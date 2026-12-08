@@ -1,5 +1,6 @@
 /* ════════════════════════════════════════════════════════════
-   PBS Components — Buttons, Cards, Badges, Forms, Modals
+   Autoregia Components (shared — /ui/css/components.css)
+   Buttons, cards, badges, forms, modals
    Hairline borders · ambient shadows · refined detailing
    ════════════════════════════════════════════════════════════ */
 
@@ -29,7 +30,7 @@
 .btn-ghost:hover { background: var(--color-surface-2); color: var(--ink-1); }
 .btn-sm { padding: var(--space-1) var(--space-3); font-size: var(--text-xs); }
 .btn-lg { padding: var(--space-3) var(--space-6); font-size: var(--text-base); }
-.btn .loop-icon { opacity: 0.85; }
+.btn :is(.mad-icon, .pkts-icon, .pbs-icon, .wos-icon, .aias-icon, .aoos-icon, .loop-icon, .acsms-icon, .ctes-icon, .gcal-icon, .sarl-icon, .sopcs-icon) { opacity: 0.85; }
 
 .btn-icon {
   padding: var(--space-2); width: 32px; height: 32px;
@@ -101,7 +102,7 @@
   font-size: var(--text-xs); color: var(--color-text-muted);
 }
 .rc-domain { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-secondary); }
-.rc-domain .loop-icon { color: var(--color-text-muted); }
+.rc-domain :is(.mad-icon, .pkts-icon, .pbs-icon, .wos-icon, .aias-icon, .aoos-icon, .loop-icon, .acsms-icon, .ctes-icon, .gcal-icon, .sarl-icon, .sopcs-icon) { color: var(--color-text-muted); }
 .rc-tag { color: var(--color-text-secondary); font-family: var(--font-mono); font-size: var(--text-2xs); }
 
 /* ── Badges & Seals ──────────────────────────────────── */
@@ -118,14 +119,14 @@
 .badge-pending   { background: var(--color-warning-light); color: var(--status-pending); }
 .badge-blocked   { background: var(--color-danger-light); color: var(--status-blocked); }
 .badge-completed { background: var(--color-info-light); color: var(--status-completed); }
-.badge-archived  { background: var(--color-surface-2); color: var(--ink-5); }
+.badge-archived  { background: var(--color-surface-2); color: var(--ink-4); }
 .badge-scheduled { background: var(--color-info-light); color: var(--status-scheduled); }
 .badge-cancelled { background: var(--color-danger-light); color: var(--status-cancelled); }
 
 .pri-critical { background: var(--oxford-bg); color: var(--oxford-deep); }
 .pri-high     { background: var(--color-warning-light); color: var(--priority-high); }
 .pri-medium   { background: var(--gold-tint); color: var(--gold-ink); }
-.pri-low      { background: var(--color-surface-2); color: var(--ink-5); }
+.pri-low      { background: var(--color-surface-2); color: var(--ink-4); }
 
 /* Status seal (circular stamp) */
 .seal {
@@ -133,7 +134,7 @@
   width: 20px; height: 20px; border-radius: var(--radius-pill);
   border: var(--hairline) solid currentColor; flex-shrink: 0;
 }
-.seal .loop-icon { width: 11px; height: 11px; }
+.seal :is(.mad-icon, .pkts-icon, .pbs-icon, .wos-icon, .aias-icon, .aoos-icon, .loop-icon, .acsms-icon, .ctes-icon, .gcal-icon, .sarl-icon, .sopcs-icon) { width: 11px; height: 11px; }
 
 /* ── Form Elements ───────────────────────────────────── */
 .form-group { margin-bottom: var(--space-4); }

@@ -128,7 +128,7 @@
       const el = document.getElementById('shareStatus');
       if (permission !== 'edit') { el.innerHTML = updatedAt ? 'last updated ' + relative(updatedAt) : ''; return; }
       const w = body.trim() ? body.trim().split(/\s+/).length : 0;
-      el.innerHTML = (dirty ? '<span style="color:var(--gold);font-weight:600">unsaved changes</span>' : '<span>saved</span>') +
+      el.innerHTML = (dirty ? '<span style="color: var(--gold-ink);font-weight:600">unsaved changes</span>' : '<span>saved</span>') +
         ' &middot; ' + w + ' word' + (w === 1 ? '' : 's') + (updatedAt ? ' &middot; last saved ' + relative(updatedAt) : '');
     }
 

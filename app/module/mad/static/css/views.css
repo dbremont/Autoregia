@@ -124,6 +124,8 @@
 .dashboard-grid {
   display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-5);
 }
+.dashboard-grid > * { min-width: 0; }
+.mini-chart, .mini-chart svg { max-width: 100%; }
 @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
 
 /* ── Heatmap ─────────────────────────────────────────── */

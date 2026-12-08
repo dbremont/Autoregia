@@ -59,7 +59,7 @@ input[type="number"]:focus, input[type="url"]:focus {
 /* ── Practice feed (record cards) ────────────────────── */
 .practice-feed { display: flex; flex-direction: column; gap: var(--space-3); }
 .practice-feed .record-card .rc-meta .rc-rating { display: inline-flex; align-items: center; gap: 3px; color: var(--gold-ink); }
-.practice-feed .record-card .rc-meta .rc-rating .acsms-icon { color: var(--gold); }
+.practice-feed .record-card .rc-meta .rc-rating .acsms-icon { color: var(--gold-ink); }
 .practice-feed .record-card .rc-del { position: absolute; right: var(--space-3); top: var(--space-3); opacity: 0; transition: opacity var(--transition-fast); }
 .practice-feed .record-card:hover .rc-del { opacity: 1; }
 .rating-stars { color: var(--gold-ink); letter-spacing: 1px; font-size: var(--text-2xs); }
@@ -73,7 +73,7 @@ input[type="number"]:focus, input[type="url"]:focus {
 .state-pill-on-track { background: var(--color-success-light); color: var(--color-success); border-color: transparent; }
 .state-pill-neglected { background: var(--color-danger-light); color: var(--color-danger); border-color: transparent; }
 .state-pill-paused { background: var(--color-info-light); color: var(--color-info); border-color: transparent; }
-.state-pill-retired { background: var(--color-surface-2); color: var(--ink-5); }
+.state-pill-retired { background: var(--color-surface-2); color: var(--ink-4); }
 
 .row-actions { display: inline-flex; gap: 2px; }
 .row-actions .btn-icon { width: 28px; height: 28px; }
@@ -90,7 +90,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
   letter-spacing: 0.18em; text-transform: uppercase;
   color: var(--color-text-muted); margin-top: 2px;
 }
-.header-brand .brand-tagline .tag-dot { color: var(--gold); padding: 0 2px; }
+.header-brand .brand-tagline .tag-dot { color: var(--gold-ink); padding: 0 2px; }
 
 /* ═══ Dashboard ═══════════════════════════════════════════ */
 .dash-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-6); align-items: start; }

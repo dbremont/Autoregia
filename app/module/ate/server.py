@@ -102,6 +102,18 @@ TOOLS = [
         "vsm": "Toolbox — Language Review",
         "href": "/ate/tool/sarl/",
     },
+    {
+        # External tool: lives outside the repo, so there is no
+        # tool/market-research/ to mount. The href is a placeholder until
+        # the site gets a real URL.
+        "id": "market-research",
+        "name": "Market Research",
+        "summary": ("Toolbox, Research, Systems and Datasets — the external "
+                    "market research site: a price series goes in, "
+                    "understanding comes out. Link target pending."),
+        "vsm": "Toolbox — Market Study",
+        "href": "#",
+    },
 ]
 
 app = Flask(__name__, static_folder=None)
@@ -135,10 +147,21 @@ class _ToolMount:
         return self.root(environ, start_response)
 
 
-app.wsgi_app = _ToolMount(app.wsgi_app, {
-    t["id"]: _load_tool(f"ate_tool_{t['id']}", f"tool/{t['id']}/server.py")
-    for t in TOOLS
-})
+def _mounted_tools():
+    """Registry entries that have a ``tool/<id>/server.py`` to mount.
+
+    External tools are cards only — their files live outside the repo, so
+    they have no server to import.
+    """
+    mounts = {}
+    for t in TOOLS:
+        rel = f"tool/{t['id']}/server.py"
+        if os.path.isfile(os.path.join(HERE, rel)):
+            mounts[t["id"]] = _load_tool(f"ate_tool_{t['id']}", rel)
+    return mounts
+
+
+app.wsgi_app = _ToolMount(app.wsgi_app, _mounted_tools())
 
 
 # ── ATE's own routes ────────────────────────────────────────────────────────

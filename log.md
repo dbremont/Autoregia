@@ -29,6 +29,130 @@ TODO:
 
 ## Index
 
+### 2026 — UI standard v2, Phase 1: one shell, shared components, delta-only tool css
+
+**Question.** Twelve tools each shipped their own `layout.css`, `components.css`
+and `views.css`; most differed only by the icon element name, and four were
+byte-identical. How do we make “one shell” true without a risky visual rewrite?
+
+**Decision.**
+
+1. **One app shell.** `/ui/css/layout.css` carries the header, brand,
+   monogram, unified search/actions, sidebar, labels, colophon, main,
+   content header, filter bar, footer, grid utilities and the icon-element
+   rules for all twelve tools.
+2. **One component library.** `/ui/css/components.css` carries buttons,
+   cards, badges, seals, forms, modals, stat cards, empty states and toasts;
+   its icon selectors are grouped across every tool's icon class.
+3. **One generic view layer.** `/ui/css/views.css` carries the shared
+   dashboard primitives; WOS, CTES, GCAL and SARL — previously four
+   byte-identical copies — now link it and keep no shell css at all.
+4. **Deltas only.** PKTS keeps its tab bar, GIS its search glyph, AIAS its
+   dialect shell, AOOS its two-row header and help modal; the other tools
+   keep only their own `views.css` + accent css. MAD, LOOP, ACSMS and SOPCS
+   need no layout/file at all.
+5. **Cleanup.** Removed 12 forked layout/component files and 4 duplicate
+   view files; removed the dead per-tool `fonts.css`/`base.css` links from
+   PKTS and GIS.
+6. **Interaction glue stays per tool.** `shell.js` is not needed: routers,
+   palettes and header bindings remain owned by each tool's `app.js`.
+
+**Rationale.** The visual language was already shared; the implementation was
+not. A canonical shell plus explicit deltas makes the standard enforceable and
+leaves no byte-identical copies to drift.
+
+**Trade-offs accepted.** Tools with a bespoke header (AOOS) or nav (PKTS) now
+carry a small, named delta instead of a full fork. Shared search geometry
+changes AIAS's pill field and MAD/PKTS/LOOP/GIS inputs slightly. Tests and the
+headless audit confirm no overflow or JS regressions.
+
+**Implements.** `app/support/ui/css/{layout,components,views}.css`,
+`app/module/*/static/index.html` (link order), `app/module/{pkts,gis,aias,aoos}/static/css/*` deltas,
+`app/module/pwts/static/css/pwts.css`, `design.md`, `spec/ui.spec`.
+
+### 2026 — UI standard v2, Phase 2: the editorial pivot (KPI ledger, quiet nav, chart grammar)
+
+**Question.** Phase 0 made the system correct and accessible, but dashboards still
+read as generic card grids and the toolbox index as a wall of equal boxes. How do
+we move the visual register toward the “editorial instrument” without another
+full rewrite?
+
+**Decision.**
+
+1. **KPI ledger.** `.ov-kpis`, `.dashboard-stats` and `.stat-row` become one
+   ruled row: transparent cells separated by hairlines, values at the display
+   scale, no per-metric border, shadow or gold stripe. Applies to MAD, WOS,
+   CTES, GCAL, SARL, SOPCS and the WOS views at once.
+2. **Quiet navigation.** Sidebar active state drops the pink fill: surface
+   background, 2px gold rule, oxford text; hover uses the warm inset surface.
+3. **Empty-state voice.** Empty panels center a Spectral italic line and no
+   longer reserve a chart's height (`:has(.empty-state)`), so “nothing yet”
+   reads as a deliberate state instead of a broken panel.
+4. **Chart grammar.** `AUTOREGIA.CHART.category()` becomes a muted
+   ink/ochre/identity ramp — status hues are no longer categories. MAD bars
+   drop to 12px with 12px gaps and the same muted palette.
+5. **Toolbox index.** `/ate/` stops being a card grid: a ruled index with the
+   id and VSM role on the left, name and summary in the middle, and the open
+   affordance on the right; one column on mobile.
+6. **Layer.** The refinements live in `/ui/css/shell.css`, loaded last on every
+   application surface, so they win over the forked per-tool copies while
+   Phase 1 folds those copies into the shared shell.
+
+**Rationale.** The editorial register lives in rules, spacing and type — not
+in more boxes. A single ruled KPI row and a quieter nav do more for the
+perceived sophistication than any new component.
+
+**Trade-offs accepted.** Dashboards lose the per-card “instrument tile”
+look; stat cells are narrower at 900–1100px and fold to two columns below
+900px. Chart categories are less immediately distinct — the price of not
+borrowing semantic status colours.
+
+**Implements.** `app/support/ui/css/shell.css`, `app/support/ui/js/ui.js`,
+`app/module/mad/static/js/charts.js`, `app/module/ate/static/index.html`,
+all app-shell index pages (shell.css link), `design.md`, `spec/ui.spec`.
+
+### 2026 — UI standard v2, Phase 0: correctness, AA contrast, one footer, responsive shell
+
+**Question.** The UI has a strong editorial identity but no enforceable system:
+every tool re-implements the shell, micro-text sits below the WCAG floor, several
+dashboards overflow or render broken defaults, and standalone plates use three
+different footer patterns. What is the smallest pass that makes the interface
+trustworthy and coherent without waiting for the full redesign?
+
+**Decision.**
+
+1. **Rewrite the standard, converge in phases.** `spec/ui.spec` §5.2 now names
+   one shared shell (`/ui/css/shell.css` + `/ui/js/shell.js`) and a responsive
+   contract; §4.2 sets a type floor; §7.11 defines the KPI ledger, empty-state
+   kit, editorial table, plate footer and chart grammar; §10.1 records the
+   audited contrast pairs. `design.md` §5 tracks the forked shells as debt.
+2. **Phase 0 fixes defects, not aesthetics:** LOOP defaults to `gap` (was
+   “Unknown view”), CES uses mount-relative API paths, MAD grid items get
+   `min-width:0` and its chart a label gutter, GIS tables scroll instead of
+   clipping, ATE cards wrap long role labels and its nav lists all tools.
+3. **One responsive layer.** `/ui/css/responsive.css` loads last everywhere:
+   below 980px the sidebar becomes a horizontal nav strip and the shell
+   collapses to one column; below 700px plate navs wrap and the header search
+   takes its own row.
+4. **AA text and one footer.** `--color-text-faint` resolves to `--ink-4`,
+   gold text uses `--gold-ink`, warning text `--color-warning-ink`; every
+   document plate uses `.plate-footer` on the navbar rails.
+5. **Guardrails.** `make audit-ui` drives headless Chromium over every surface
+   at 1440/1280/1024/390, asserting no horizontal overflow, no console errors,
+   and linting contrast, raw hex/px type, and duplicate shell files.
+
+**Rationale.** The identity is already good; the sophistication gap is
+structural. Fixing correctness, contrast and chrome first gives every later
+redesign a stable, measurable base.
+
+**Trade-offs accepted.** Visual weight of muted metadata increases slightly
+(faint → ink-4). `spec/ui.spec` now describes a shell the tools do not yet
+share — tracked as Phase 1 debt rather than silently left inconsistent.
+**Implements.** `spec/ui.spec`, `design.md`, `app/support/ui/css/{tokens,standalone,responsive}.css`,
+`app/module/loop/static/js/app.js`, `app/module/ate/tool/ces/static/js/exec.js`,
+`app/module/mad/static/{css/views.css,js/charts.js}`, `app/module/gis/static/css/views.css`,
+`app/module/ate/static/index.html`, `app/support/tools/ui_audit.py`, root and module plates.
+
 ### 2026 — Naturgnosis Index: a frozen space of spaces in PKS
 
 **Question.** Naturgnosis already has a universal viewer over its five graph

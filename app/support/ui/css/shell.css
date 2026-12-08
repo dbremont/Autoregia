@@ -1,0 +1,146 @@
+/* ════════════════════════════════════════════════════════════
+   Autoregia Shell & Editorial Refinements (shared — /ui/css/shell.css)
+   Loaded LAST on application surfaces, after the tool's own css.
+   Standard v2, Phase 2: one KPI grammar, one empty-state voice, a
+   quieter navigation state, and chart rules that match the print
+   register.
+
+   Phase 1 will fold the structural shell primitives into this file;
+   for now it carries the cross-surface refinements that must win
+   over the forked per-tool copies.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── Navigation: quieter active state ─────────────────────── */
+.sidebar-nav a:hover {
+  background: var(--color-surface-2);
+}
+
+.sidebar-nav a.active {
+  background: var(--color-surface);
+  border-left-color: var(--rule-gold);
+  color: var(--oxford-deep);
+}
+
+.sidebar-nav a.active .nav-icon { color: var(--oxford); }
+
+/* ── KPI ledger — a ruled row, not a wall of cards ────────── */
+.ov-kpis,
+.dashboard-stats,
+.stat-row,
+.dash-stat-row {
+  gap: 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ov-kpi,
+.dashboard-stats > .stat-card,
+.stat-row > .stat-card,
+.dash-stat-row > .stat-card {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--color-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.ov-kpi { padding: var(--space-4); }
+.dashboard-stats > .stat-card,
+.stat-row > .stat-card,
+.dash-stat-row > .stat-card { padding: var(--space-5) var(--space-4); }
+
+.ov-kpi:last-child,
+.dashboard-stats > .stat-card:last-child,
+.stat-row > .stat-card:last-child,
+.dash-stat-row > .stat-card:last-child { border-right: 0; }
+
+.dashboard-stats > .stat-card::after,
+.stat-row > .stat-card::after,
+.dash-stat-row > .stat-card::after { display: none; }
+
+.ov-kpi-v,
+.dashboard-stats .stat-value,
+.stat-row .stat-value,
+.dash-stat-row .stat-value {
+  font-size: var(--text-3xl);
+  letter-spacing: var(--tracking-tight);
+}
+
+@media (max-width: 900px) {
+  .ov-kpis,
+  .dashboard-stats,
+  .stat-row,
+  .dash-stat-row { grid-template-columns: repeat(2, 1fr); }
+
+  .ov-kpi:nth-child(2n),
+  .dashboard-stats > .stat-card:nth-child(2n),
+  .stat-row > .stat-card:nth-child(2n),
+  .dash-stat-row > .stat-card:nth-child(2n) { border-right: 0; }
+
+  .ov-kpi:nth-child(n + 3),
+  .dashboard-stats > .stat-card:nth-child(n + 3),
+  .stat-row > .stat-card:nth-child(n + 3),
+  .dash-stat-row > .stat-card:nth-child(n + 3) {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+/* ── Empty states: intentional, not a blank rectangle ─────── */
+.empty-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 120px;
+  height: 100%;
+  padding: var(--space-6);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-md);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 120px;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.empty-state h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.empty-state p {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  max-width: var(--measure-narrow);
+}
+
+.empty-note {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+/* An empty panel should not reserve a chart's height. */
+.card-body:has(> .empty-state),
+.card-body:has(> .empty-inline) { min-height: 0; }
+
+/* ── Chart ergonomics at the component level ──────────────── */
+.chart-box,
+.chart-card { min-width: 0; }
+
+.chart-card canvas,
+.chart-box canvas,
+.chart-card svg,
+.chart-box svg { max-width: 100%; }

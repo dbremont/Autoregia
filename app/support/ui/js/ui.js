@@ -156,15 +156,16 @@ AUTOREGIA.CHART = {
     }
     return this._cache[name];
   },
-  /* Categorical series palette — every value is a §3 token. */
+  /* Categorical series palette — a muted editorial ramp. Status hues
+     (success/warning/info) are semantic and never used as categories. */
   category(n) {
     const g = (t, f) => this._get(t, f);
     const all = [
-      g('--oxford', '#7A1A2A'), g('--color-warning', '#B4742A'),
-      g('--color-info', '#3F6092'), g('--status-active', '#2D6A4F'),
-      g('--class-identity', '#5C4E78'), g('--gold', '#A8854A'),
-      g('--color-success', '#3F6E50'), g('--oxford-bright', '#962030'),
-      g('--ink-5', '#8C877B'), g('--oxford-deep', '#641020')
+      g('--ink-3', '#5B574E'), g('--gold', '#A8854A'),
+      g('--class-identity', '#5C4E78'), g('--ink-5', '#8C877B'),
+      g('--oxford', '#7A1A2A'), g('--color-info', '#3F6092'),
+      g('--gold-soft', '#C7A972'), g('--ink-2', '#44413B'),
+      g('--oxford-deep', '#641020'), g('--ink-6', '#A7A296')
     ];
     return n ? all.slice(0, n) : all;
   },

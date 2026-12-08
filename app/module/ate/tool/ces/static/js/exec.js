@@ -1,4 +1,4 @@
-const API = "/ate/tool/ces";
+const API = "";
 
 async function api(path, opts = {}) {
   const res = await fetch(API + path, {
@@ -39,7 +39,7 @@ async function loadEnvironments() {
   const select = document.getElementById("env-select");
   let envs;
   try {
-    envs = await api("/ate/tool/ces/api/environments");
+    envs = await api("api/environments");
   } catch (e) {
     grid.innerHTML = '<p class="empty-note" role="alert" style="grid-column:1/-1">Failed to load environments: ' +
       escapeHtml(e.message) + "</p>";
@@ -72,7 +72,7 @@ async function loadSessions() {
   const list = document.getElementById("session-list");
   let sessions;
   try {
-    sessions = await api("/ate/tool/ces/api/sessions");
+    sessions = await api("api/sessions");
   } catch (e) {
     list.innerHTML = '<p class="empty-note" role="alert">Failed to load sessions: ' +
       escapeHtml(e.message) + "</p>";
@@ -109,7 +109,7 @@ async function run() {
   btn.disabled = true;
   status.textContent = "Running...";
   try {
-    const result = await api("/ate/tool/ces/api/execute", {
+    const result = await api("api/execute", {
       method: "POST",
       body: JSON.stringify({
         env_id: document.getElementById("env-select").value,
@@ -139,7 +139,7 @@ async function clearSessions() {
   });
   if (!ok) return;
   try {
-    await api("/ate/tool/ces/api/sessions", { method: "DELETE" });
+    await api("api/sessions", { method: "DELETE" });
     toast("Session history cleared");
   } catch (e) {
     toast("Failed to clear sessions: " + e.message, true);

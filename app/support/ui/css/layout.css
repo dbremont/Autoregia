@@ -1,9 +1,9 @@
 /* ════════════════════════════════════════════════════════════
-   LOOP Layout — App Shell (Header + Sidebar + Main + Footer)
-   The canonical two-column shell (ui.spec §5.2): a sticky header
-   spanning both columns, a warm-toned left sidebar, and a scrolling
-   main content region on paper. Editorial rhythm, gold-rule active
-   state, monogram brand.
+   Autoregia App Shell (shared — /ui/css/layout.css)
+   The canonical two-column shell (ui.spec §5.2): sticky header across
+   both columns, warm left sidebar, scrolling paper main, colophon footer.
+   A tool's own layout.css keeps only its deltas (grid rows, tab bar,
+   bespoke header row, icon element).
    ════════════════════════════════════════════════════════════ */
 
 .app-shell {
@@ -53,8 +53,27 @@
 }
 .header-brand .brand-wordmark em { color: var(--oxford); font-style: normal; }
 
-/* ── Header search: styled in wos.css (flex pill; must load after
-   components.css so the input padding cannot collapse under it) ── */
+/* ── Header search & actions (one geometry for every tool) ── */
+.header-search { flex: 1; max-width: 480px; position: relative; }
+.header-search .search-icon {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--color-text-muted); pointer-events: none; display: inline-flex;
+}
+.header-search input {
+  width: 100%;
+  padding: var(--space-2) var(--space-4); padding-left: var(--space-8);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm); font-family: inherit; color: var(--color-text);
+  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+.header-search input::placeholder { color: var(--color-text-faint); }
+.header-search input:focus {
+  outline: none; border-color: var(--oxford); background: var(--color-surface);
+  box-shadow: var(--ring-focus);
+}
+.header-actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 
 /* ── Sidebar (LOOP primary navigation) ──────────────── */
 .app-sidebar {
@@ -211,5 +230,11 @@
 }
 
 /* ── Tool icon element ────────────────────────────────── */
-.sopcs-icon { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
-sopcs-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.mad-icon, .pkts-icon, .pbs-icon, .wos-icon, .aias-icon, .aoos-icon,
+.loop-icon, .acsms-icon, .ctes-icon, .gcal-icon, .sarl-icon, .sopcs-icon {
+  display: inline-block; vertical-align: -0.18em; flex-shrink: 0;
+}
+mad-icon, pkts-icon, pbs-icon, wos-icon, aias-icon, aoos-icon,
+loop-icon, acsms-icon, ctes-icon, gcal-icon, sarl-icon, sopcs-icon {
+  display: inline-flex; align-items: center; justify-content: center; line-height: 0;
+}

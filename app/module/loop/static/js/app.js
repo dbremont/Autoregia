@@ -28,7 +28,7 @@ LOOP.init = async function () {
   this.setupKeyboard();
   this.setupHeader();
   this.setupWindow();
-  this.navigate(this.getHash() || 'loop');
+  this.navigate(this.getHash() || 'gap');
 };
 
 LOOP.renderSidebar = function () {
@@ -48,6 +48,7 @@ LOOP.setupRouter = function () {
 LOOP.getHash = function () { return location.hash.slice(1); };
 
 LOOP.navigate = function (view) {
+  if (!LOOP.VIEWS.some(v => v.id === view)) view = 'gap';
   this.current = view; location.hash = '#' + view;
   document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.toggle('active', a.dataset.view === view));
   const c = document.getElementById('appContent');

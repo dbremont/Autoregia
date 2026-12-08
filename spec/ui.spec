@@ -93,8 +93,12 @@ All tokens are CSS custom properties defined once per project in a `variables.cs
 | ------------------------- | ---------- |
 | `--color-text`            | `--ink-1`  |
 | `--color-text-secondary`  | `--ink-3`  |
-| `--color-text-muted`      | `--ink-5`  |
-| `--color-text-faint`      | `--ink-6`  |
+| `--color-text-muted`      | `--ink-4`  |
+| `--color-text-faint`      | `--ink-4`  |
+
+`--ink-5` (`#8C877B`) is 3.4:1 on paper: **decorative only** — icon tints,
+disabled glyphs, hairlines. It is never the color of readable text. Both muted
+and faint therefore resolve to the AA-passing `--ink-4` step.
 
 ### 3.5 Oxford Accent (library binding red)
 
@@ -121,9 +125,13 @@ All tokens are CSS custom properties defined once per project in a `variables.cs
 | `--gold`             | `#A8854A`        |
 | `--gold-soft`        | `#C7A972`        |
 | `--gold-tint`        | `#F6EFE1`        |
+| `--gold-ink`         | `#8A6A2F`        |
 | `--rule-gold`        | `--gold-soft`    |
 | `--color-gold`       | `--gold`         |
 | `--color-gold-light` | `--gold-tint`    |
+
+`--gold-ink` is the only gold sanctioned **as text** (4.8:1 on paper); the
+base `--gold` (3.3:1) stays a rule/icon/border accent.
 
 ### 3.7 Semantic Status Colors
 
@@ -133,6 +141,7 @@ All tokens are CSS custom properties defined once per project in a `variables.cs
 | `--color-success-light`  | `#ECF3EE` | Success surface        |
 | `--color-warning`        | `#B4742A` | Caution / pending      |
 | `--color-warning-light`  | `#FBF1E3` | Warning surface        |
+| `--color-warning-ink`    | `#8F5A1E` | Warning **text** on the warning tint (5.1:1) |
 | `--color-danger`         | `#A33434` | Error / blocked        |
 | `--color-danger-light`   | `#FAECEC` | Danger surface         |
 | `--color-info`           | `#3F6092` | Neutral informational  |
@@ -203,6 +212,11 @@ steps as its bounds) and third-party vendored css. Raw px/rem font-sizes
 in first-party css are a conformance error (§10-level, tracked in
 design.md §5).
 
+**Type floor (standard v2).** 12px (`--text-2sm`) is the minimum for
+secondary/UI text; 11px (`--text-xs`) is reserved for labels and eyebrows;
+10px (`--text-2xs`) only for folios, keycaps, and metadata set in mono.
+Nothing readable is set below 10px.
+
 ### 4.3 Leading, Tracking, Measure
 
 - **Leading:** `--leading-tight` `1.18` (headings) · `--leading-snug` `1.35` · `--leading-normal` `1.5` (body) · `--leading-relaxed` `1.7` (prose).
@@ -266,6 +280,25 @@ The canonical **application shell** is a two-column CSS grid: a sticky header sp
 │              │                                │
 └──────────────┴───────────────────────────────┘
 ```
+
+**Shared shell (standard v2).** The shell is **one implementation**, served
+from `/ui/css/layout.css` + `/ui/css/components.css` + `/ui/css/views.css`.
+A tool's own css carries only its deltas and views — never a second copy of
+the header, sidebar, colophon, card, table or empty-state rules. Phase 1
+removed the forked `layout.css` / `components.css` / duplicate `views.css`
+copies; the remaining tool css is intentionally tool-specific (PKTS tab bar,
+GIS search glyph, AOOS header/help, AIAS dialect, per-tool views).
+`/ui/css/shell.css` is loaded **last** and carries the shared refinements
+that must win over any delta: the KPI ledger, the quiet nav state,
+empty-state voice and chart containment.
+
+**Responsive contract.** Below `980px` the shell becomes a single column:
+header, a horizontal scrollable nav strip (the sidebar's links, group labels
+hidden), main, footer. Below `700px` the header wraps and search takes its own
+row. Every grid child declares `min-width: 0`; tables scroll inside their card
+rather than clipping; no surface may exceed the viewport width at
+320/390/768/1024/1280/1440. The shared layer for this is
+`/ui/css/responsive.css`, loaded last.
 
 ### 5.3 Content Grids & Breakpoints
 
@@ -334,6 +367,30 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
 
 `.detail-header` uses a 2px `--rule-gold` bottom border. `.detail-section h4` labels are small-caps, `--gold`, `--tracking-widest`. `.sidebar-colophon` closes the sidebar with a gold rule + italic display title + mono meta line (e.g. version/state). These editorial flourishes are what distinguish the Autoregia register from generic dashboards and are mandatory.
 
+### 7.11 Editorial Composition (standard v2)
+
+- **KPI ledger.** A page's headline numbers are a ruled row, not a wall of
+  cards: value in `--font-display` (`--text-3xl`), label at `--text-2sm` in
+  `--color-text-muted`, delta/meta in mono. Hairline separators only; no
+  per-metric border or shadow. Cards are reserved for interactive units.
+- **Empty-state kit.** A collection with no data shows a 40px icon at 35%
+  opacity, a one-line headline, one sentence of *why*, and one primary
+  action. Panels collapse to their content height — a blank dashboard never
+  reserves five empty rectangles.
+- **Editorial table.** One table component: 44px rows, hairline row rules,
+  2px `--ink-2` head rule, numeric columns right-aligned and tabular, dates
+  and IDs in mono, hover `--gold-tint`. Columns degrade by priority
+  (tags → date → description) and the table scrolls inside its card before it
+  ever clips.
+- **Plate footer.** `.plate-footer` — full-bleed 1px `--rule` top border,
+  content on the navbar's `.wrap` rails, split left context / right meta,
+  12px mono in `--muted`; 60px tall on document plates. Every standalone
+  plate uses this one pattern; centered and floating footers are retired.
+- **Chart grammar.** Bars 10–12px, one accent hue plus `--ink-3`, direct
+  labels in a fixed gutter, no category rainbow; status hues are reserved for
+  status. Categorical series use the neutral/ochre ramp, never
+  success/warning/info as categories.
+
 ---
 
 ## 8. Interaction Model
@@ -390,10 +447,16 @@ Essential metadata first; advanced sections collapse (`.meta-section` with chevr
   `--paper` / `--surface` pass. `--faint` (`#8C877B`) and lighter warm
   grays are **decorative only** — never for informative text below 24px.
 - `--gold` (`#A8854A`) is a **non-text accent** (rules, eyebrows at display
-  sizes, borders, icons); it is never the color of body-size text.
+  sizes, borders, icons); gold text uses `--gold-ink` (`#8A6A2F`, 4.8:1).
+- Warning text on `--color-warning-light` uses `--color-warning-ink`
+  (`#8F5A1E`, 5.1:1); the base warning (`#B4742A`) is 3.4:1 there and is a
+  surface/icon color only.
 - Text on accent fills uses `--paper-on-accent` (warm near-white, ≥ 4.5:1
   on `--oxford`). Define the token in `variables.css`; do not inline
   ad-hoc hexes (audited offender: raw `#FAF1E6` across wos/gis/aoos/loop).
+- Audited pairs (paper/surface): ink-1 13.7:1 · ink-3 6.9:1 · ink-4 5.5:1 ·
+  oxford 10.0:1 · gold-ink 4.8:1 · warning-ink 5.2:1 · faint/ink-5 3.4:1
+  (decorative). `make audit-ui --lint` re-checks these.
 
 ### 10.2 Keyboard (WCAG 2.1.1, 2.1.4)
 

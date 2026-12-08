@@ -23,7 +23,7 @@ ifneq (,$(wildcard .env))
 ENV_MOUNT := -v $(CURDIR)/.env:/srv/.env:ro
 endif
 
-.PHONY: help run test build deploy-local deploy-server logs stop prefix-assets
+.PHONY: help run test build deploy-local deploy-server logs stop prefix-assets audit-ui
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' Makefile | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -52,6 +52,9 @@ stop: ## stop and remove container autoregia
 
 prefix-assets: ## re-bake URL prefixes into static assets (after SUBSYSTEMS changes)
 	python3 app/support/tools/prefix_assets.py
+
+audit-ui: ## headless UI audit + contrast/token lint (server must be running)
+	python3 app/support/tools/ui_audit.py --check --lint
 
 # Shared by both deploy targets: same semantics as the old run.sh — host
 # network, restart policy, AUTOREGIA_PORT passed explicitly, .env mounted

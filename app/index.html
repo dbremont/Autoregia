@@ -44,7 +44,7 @@
   .action-grid{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:10px;align-content:start;justify-content:end;padding-top:2px}
   a.action{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;transition:transform .16s,box-shadow .16s,border-color .16s}
   a.action:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(28,25,22,.4);border-color:var(--gold)}
-  a.action svg{flex:0 0 auto;width:20px;height:20px;color:var(--gold)}
+  a.action svg{flex:0 0 auto;width:20px;height:20px;color: var(--gold-ink)}
   .action .a-label{font-family:var(--sans);font-size:var(--text-sm);font-weight:650;color:var(--ink-0)}
 
   /* ── sections ── */
@@ -64,7 +64,7 @@
   /* ── Situation Model — verbatim content ── */
   .sit-card{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:22px 24px;box-shadow:var(--shadow-sm)}
   .sit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-  .sit-eyebrow{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:600}
+  .sit-eyebrow{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.18em;text-transform:uppercase;color: var(--gold-ink);font-weight:600}
   .sit-posture{font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.04em;border:1px solid var(--rule);border-radius:999px;padding:3px 11px;color:var(--muted)}
   .sit-posture.warn{color:var(--accent);border-color:var(--accent);background:var(--oxford-bg)}
   .syn{font-size:var(--text-lg);line-height:1.65;color:var(--ink-2);font-style:italic;border-left:2px solid var(--gold);padding:2px 0 2px 18px;margin:0 0 20px}
@@ -96,13 +96,14 @@
   .ls-item{display:grid;grid-template-columns:92px 1fr auto;gap:9px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule-soft);font-size:var(--text-sm)}
   .ls-item:last-child{border-bottom:0}
   .ls-item.now{background:var(--gold-tint);margin:0 -8px;padding:6px 8px;border-bottom:1px solid var(--gold-tint)}
-  .ls-stage{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:600}
+  .ls-stage{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.08em;text-transform:uppercase;color: var(--gold-ink);font-weight:600}
   .ls-state{color:var(--ink-2)}
   .ls-tool{font-family:var(--mono);font-size:var(--text-2xs);color:var(--muted)}
   .sit-note{font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4);text-align:center;margin-top:12px;font-style:italic}
 
   /* ── Footer — thin strip, pinned to the viewport bottom ── */
   footer{flex:0 0 auto;border-top:1px solid var(--rule);margin-top:auto;padding-top:9px}
+  footer.plate-footer{margin-top:auto}
   .f-row{display:flex;align-items:baseline;justify-content:space-between;gap:18px}
   .f-brand{font-family:var(--serif);font-size:var(--text-base);color:var(--ink-0)}
   .f-mono{font-family:var(--mono);font-size:var(--text-xs);color:var(--muted)}
@@ -159,6 +160,7 @@
   body.sit-inline #sitLink{display:inline}
   body.sit-inline #situation .sit-close{display:none}
 </style>
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
 </head>
 <body>
 
@@ -170,8 +172,8 @@
       <a href="#loop">Systems</a>
       <button class="sit-link" id="sitBtn" type="button">Situation</button>
       <a id="sitLink" href="#situation">Situation</a>
-      <a href="about.html">About <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:0;margin-left:2px"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-      <a href="docs.html">Docs <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:0;margin-left:2px"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a href="about.html">About</a>
+      <a href="docs.html">Docs</a>
     </div>
   </div>
 </nav>
@@ -431,17 +433,18 @@
        viewport cannot hold the whole plate without scroll ═══ -->
   <div class="sit-modal" id="situation-modal" role="dialog" aria-modal="true" aria-label="The Situation — state estimate" hidden></div>
 
+  </div><!-- /.wrap.page-col -->
+  </main>
+
   <!-- ═══ Footer ═══ -->
-    </main>
-  <footer>
-    <div class="f-row">
+  <footer class="plate-footer">
+    <div class="wrap f-row">
       <div><span class="f-brand">Autoregia</span> </div>
       <nav class="f-links">
         <a href="about.html">About</a>
         <a href="docs.html">Docs</a></nav>
     </div>
   </footer>
-</div>
 
 <!-- ═══ search float ═══ -->
 <div class="finder" id="finder">

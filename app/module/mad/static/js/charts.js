@@ -8,15 +8,21 @@ MAD.Charts = {
     const entries = Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,8);
     const max = Math.max(...entries.map(e=>e[1]),1);
     const w = el.clientWidth || 280;
-    const barH = 22; const gap = 6;
+    const barH = 12; const gap = 12;
+    const labelW = 110, valueW = 30, pad = 8;
     const h = entries.length * (barH + gap) + 10;
-    const colors = ['#7A1A2A','#2D6A4F','#B4742A','#3F6092','#A8854A','#5C4E78','#2D6A4F','#8C877B'];
+    const colors = ['#5B574E','#A8854A','#5C4E78','#8C877B','#7A1A2A','#3F6092','#C7A972','#44413B'];
     let svg = `<svg role="img" aria-label="Data chart" width="100%" height="${h}" viewBox="0 0 ${w} ${h}">`;
     entries.forEach((e,i) => {
-      const bw = (e[1]/max)*(w-80);
-      svg += `<text x="0" y="${i*(barH+gap)+barH-3}" font-size="11" fill="#5B574E" text-anchor="start">${e[0]}</text>`;
-      svg += `<rect x="${w-75-bw}" y="${i*(barH+gap)}" width="${bw}" height="${barH}" rx="3" fill="${colors[i%colors.length]}" opacity="0.85"/>`;
-      svg += `<text x="${w-5}" y="${i*(barH+gap)+barH-3}" font-size="11" fill="#5B574E" text-anchor="end">${e[1]}</text>`;
+      // Bars start after a fixed label gutter so the longest bar never
+      // covers its own label.
+      const track = Math.max(24, w - labelW - valueW - pad);
+      const bw = (e[1]/max)*track;
+      const label = e[0].length > 16 ? e[0].slice(0, 15) + '\u2026' : e[0];
+      const y = i * (barH + gap);
+      svg += `<text x="0" y="${y + barH - 1}" font-size="11" fill="#5B574E" text-anchor="start">${label}</text>`;
+      svg += `<rect x="${labelW}" y="${y}" width="${bw}" height="${barH}" rx="2" fill="${colors[i%colors.length]}"/>`;
+      svg += `<text x="${w-2}" y="${y + barH - 1}" font-size="11" fill="#5B574E" text-anchor="end">${e[1]}</text>`;
     });
     svg += `</svg>`;
     el.innerHTML = svg;

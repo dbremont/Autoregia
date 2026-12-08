@@ -35,8 +35,8 @@ palettes, generic dashboard chrome, decoration gradients, web-font CDNs.
 | `--surface-warm` | `#FBF9F4` | warm tint surfaces                         |
 | `--ink`        | `#2C2A26` | primary text                                 |
 | `--ink-soft`   | `#44413B` | secondary text                               |
-| `--muted`      | `#6B665B` | muted text                                   |
-| `--faint`      | `#8C877B` | faint text                                   |
+| `--muted`      | `#6B665B` | muted text (AA)                              |
+| `--faint`      | `#8C877B` | decorative glyphs only — never readable text |
 | `--rule`       | `#E2DED4` | hairline borders                             |
 | `--rule-soft`  | `#EEEAE0` | soft borders                                 |
 | `--oxford`     | `#7A1A2A` | accent — links, primary actions, emphasis    |
@@ -44,6 +44,7 @@ palettes, generic dashboard chrome, decoration gradients, web-font CDNs.
 | `--gold`       | `#A8854A` | gold rule, eyebrows, section labels          |
 | `--gold-soft`  | `#C7A972` | gold hairlines                               |
 | `--gold-tint`  | `#F6EFE1` | gold-tinted fills                            |
+| `--gold-ink`   | `#8A6A2F` | gold **as text** (4.8:1)                     |
 
 Semantic status (meaning only, never decoration):
 
@@ -51,6 +52,7 @@ Semantic status (meaning only, never decoration):
 | ---------- | --------- | ---------------------------------- |
 | success    | `#3F6E50` / bg `#ECF3EE` | completed, enacted, healthy |
 | warning    | `#B4742A` / bg `#FBF1E3` | pending, timed out, partial |
+| warning-ink| `#8F5A1E` | warning **text** on the warning tint (5.1:1) |
 | danger     | `#A33434` / bg `#FAECEC` | failed, blocked    |
 | info       | `#3F6092` / bg `#EAEFF6` | informational               |
 
@@ -86,25 +88,30 @@ font-sizes use the tokens — raw px only inside fluid `clamp()`
 
 ### 3.1 App shell (interactive sub-system UIs)
 
-Link the shared layer, then the tool's own files:
+Link the shared layer, then the tool's own deltas:
 
 ```html
 <link rel="stylesheet" href="/ui/css/tokens.css">   <!-- §2.1 tokens -->
 <link rel="stylesheet" href="/ui/css/fonts.css">    <!-- self-hosted -->
 <link rel="stylesheet" href="/ui/css/base.css">
-<link rel="stylesheet" href="/<tool>/css/layout.css">
-<link rel="stylesheet" href="/<tool>/css/components.css">
-<link rel="stylesheet" href="/<tool>/css/views.css">
+<link rel="stylesheet" href="/ui/css/layout.css">   <!-- app shell -->
+<link rel="stylesheet" href="/ui/css/components.css">
+<link rel="stylesheet" href="/ui/css/views.css">
+<link rel="stylesheet" href="/<tool>/css/layout.css">      <!-- optional delta -->
+<link rel="stylesheet" href="/<tool>/css/views.css">       <!-- tool views -->
 <link rel="stylesheet" href="/<tool>/css/command-palette.css">
 ```
 
 The shared layer lives in `app/support/ui/`, served at `/ui/` — there are
-no per-module copies of tokens or fonts (ui.spec §11.2). The tool's
-`layout.css` carries the app shell (header, sidebar, grids) and its own
-`<x-icon>` element rule; `views.css` is view-specific.
+no per-module copies of tokens or fonts (ui.spec §11.2). `layout.css`
+carries the app shell (header, sidebar, search, grids, icon elements),
+`components.css` the component library, and `views.css` the generic
+dashboard primitives. A tool keeps only its deltas (PKTS tab bar, GIS
+search glyph, AOOS two-row header + help modal, AIAS dialect) and its own
+view/palette css.
 
-Users of this archetype: `mad`, `pkts`, `pwts` (shares pkts's shell +
-`pwts.css`), `wos` (+`wos.css`), `gis`, `aias`, `aoos`, `loop`.
+Users of this archetype: `mad`, `pkts`, `pwts` (shared shell + `pwts.css` +
+pkts views), `wos` (+`wos.css`), `gis`, `aias`, `aoos`, `loop`.
 
 The shell's sticky header and sidebar — closed by the `.sidebar-colophon` —
 satisfy the context-chrome rule (Rule 7): no additional navbar/footer is
@@ -204,6 +211,29 @@ endpoint) and is reported as unpersisted.
 Derived SVG tints in the Fig. 1 control-loop plate (`#f7f0df`, `#f3ecdb`,
 `#e0d2b0`, `#f4ecda`, …) predate the token set; they sit inside the family
 and may converge onto token-derived values progressively.
+
+**Tracked debt — standard v2 / Phase 0 (2026-12).** Phase 0 fixed the concrete
+defects (LOOP default view, CES API prefix, MAD grid blowout and chart-label
+gutter, GIS table clipping, ATE card/nav), added `/ui/css/responsive.css`
+(nav strip below 980px, wrapping plate navs below 700px), unified plate
+footers on `.plate-footer`, and swept text to AA (`--color-text-faint` →
+`--ink-4`, gold text → `--gold-ink`, warning text → `--color-warning-ink`).
+
+**Shell extraction — Phase 1 (2026-12) complete.** The app shell,
+component library and generic view primitives now live once in
+`/ui/css/{layout,components,views}.css`. WOS/CTES/GCAL/SARL carry no shell
+css; the other tools keep only deltas (PKTS tab bar, GIS search glyph,
+AIAS dialect, AOOS two-row header + help modal) and their own views. The
+12-fork `layout.css`/`components.css` sets and the four duplicate
+`views.css` copies are gone.
+
+**Phase 2 — editorial refinement (2026-12).** `/ui/css/shell.css` now carries
+the cross-surface refinements loaded last: the ruled KPI ledger
+(`.ov-kpis`, `.dashboard-stats`, `.stat-row`), the quiet sidebar active state,
+the centered empty-state voice, and chart containment. `AUTOREGIA.CHART.category()`
+and MAD's SVG bars use a muted ink/ochre/identity ramp (status hues stay
+semantic). `/ate/` is a ruled editorial index rather than a card grid. The
+remaining per-tool shell copies are still Phase-1 debt.
 
 ---
 

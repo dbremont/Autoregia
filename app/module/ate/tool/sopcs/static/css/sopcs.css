@@ -84,7 +84,7 @@
 .search-input-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
 .search-input-wrap .search-icon{
   position:absolute;left:12px;top:50%;transform:translateY(-50%);
-  color:var(--ink-5);pointer-events:none;display:inline-flex;
+  color: var(--ink-4);pointer-events:none;display:inline-flex;
 }
 .search-input-wrap input{
   width:100%;min-width:0;

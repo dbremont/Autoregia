@@ -1,0 +1,131 @@
+/* ════════════════════════════════════════════════════════════
+   Autoregia Responsive Contract (shared — /ui/css/responsive.css)
+   Loaded LAST on every surface, after the tool's own css, so it
+   can replace the per-tool "hide the sidebar" rules with a real
+   small-screen navigation (a horizontal scroll strip).
+
+   Phase 0 of the UI standard rewrite (spec/ui.spec §5.2):
+   - one shell: header → nav strip → main → footer below 980px
+   - plate nav wraps instead of overflowing below 700px
+   ════════════════════════════════════════════════════════════ */
+
+img, video { max-width: 100%; height: auto; }
+
+@media (max-width: 980px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "header" "sidebar" "main" "footer";
+  }
+  .app-header { grid-area: header; grid-column: 1 / -1; }
+
+  /* The sidebar becomes a horizontal, scrollable nav strip. */
+  .app-sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    position: static;
+    top: auto;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    max-height: none;
+    border-right: 0;
+    border-bottom: var(--hairline) solid var(--color-border);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+  .sidebar-nav {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+    width: auto;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+  }
+  .sidebar-nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0;
+  }
+  .sidebar-nav a:hover { background: transparent; }
+  .sidebar-nav a.active {
+    border-left-color: transparent;
+    border-bottom-color: var(--rule-gold);
+  }
+  .sidebar-label, .sidebar-sublabel, .sidebar-colophon { display: none; }
+
+  .app-main {
+    grid-area: main;
+    min-width: 0;
+    padding: var(--space-5) var(--space-4) var(--space-10);
+  }
+  .app-footer { grid-area: footer; }
+
+  /* Charts and canvases shrink with their container. */
+  .app-main svg, .app-main canvas { max-width: 100%; }
+  .an-heatmap-svg { min-width: 0; width: 100%; }
+
+  /* Grid items default to min-width:auto, which lets a chart or table
+     widen the whole shell. Opt every common item out. */
+  .grid-2 > *, .grid-3 > *, .grid-4 > *,
+  .dashboard-grid > *, .duo-grid > * { min-width: 0; }
+  .card { min-width: 0; }
+}
+
+@media (max-width: 700px) {
+  .app-header {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: var(--header-height);
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-3);
+    row-gap: var(--space-2);
+  }
+  .header-search,
+  .app-header .header-search { order: 3; flex: 1 1 100%; min-width: 0; max-width: none; }
+  .header-search input,
+  .app-header .header-search input { width: 100%; min-width: 0; }
+  .header-brand,
+  .app-header .header-brand { min-width: 0; }
+  .header-brand .brand-wordmark,
+  .app-header .header-brand .brand-wordmark {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .header-actions,
+  .app-header .header-actions { margin-left: auto; flex-wrap: wrap; }
+  .app-header .header-row { flex-wrap: wrap; width: 100%; min-width: 0; }
+
+  /* Standalone plates: let the nav links take their own row. */
+  .topnav-in,
+  nav.topnav .topnav-in {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+  .topnav-in .links,
+  nav.topnav .links {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+  .topnav-in .links a,
+  nav.topnav .links a,
+  .topnav-in .links button,
+  nav.topnav .links button { font-size: var(--text-sm); }
+
+  /* Wide editorial tables scroll rather than push the page. */
+  .wrap table, article table { display: block; max-width: 100%; overflow-x: auto; }
+}

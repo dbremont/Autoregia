@@ -1,5 +1,11 @@
 /* PWTS-specific layout. Reuses the Oxford design tokens (/ui/css/tokens.css)
-   and the PKTS app shell (design.md §3.1). */
+   and the shared app shell (design.md §3.1). */
+
+/* PWTS has no sidebar: one column. */
+.app-shell {
+  grid-template-columns: 1fr;
+  grid-template-areas: "header" "main" "footer";
+}
 
 .pwts-empty { text-align: center; padding: var(--space-16) var(--space-4); color: var(--color-text-secondary); }
 .pwts-empty h2 { font-family: var(--font-display); font-weight: 500; color: var(--color-text); margin-bottom: var(--space-3); }

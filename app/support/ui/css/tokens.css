@@ -40,7 +40,9 @@
   --color-text:           var(--ink-1);
   --color-text-secondary: var(--ink-3);
   --color-text-muted:     var(--ink-4);
-  --color-text-faint:     var(--ink-5);
+  /* Faint is text too: always the AA-passing step. Decorative hairlines
+     use --ink-5 directly. */
+  --color-text-faint:     var(--ink-4);
 
   /* ── Oxford Accent (library binding red, deepened) ─────── */
   --oxford:        #7A1A2A;
@@ -68,6 +70,8 @@
   --color-success-light:  #ECF3EE;
   --color-warning:        #B4742A;
   --color-warning-light:  #FBF1E3;
+  /* Warning as TEXT on its tint needs 4.5:1 (the base warning is 3.4:1). */
+  --color-warning-ink:    #8F5A1E;
   --color-danger:         #A33434;
   --color-danger-light:   #FAECEC;
   --color-info:           #3F6092;
@@ -75,19 +79,19 @@
 
   /* Status colors (alias the semantic palette; unique values define it) */
   --status-active:    #2D6A4F;
-  --status-draft:     var(--ink-5);
-  --status-pending:   var(--color-warning);
+  --status-draft:     var(--ink-4);
+  --status-pending:   var(--color-warning-ink);
   --status-blocked:   var(--color-danger);
   --status-completed: var(--color-info);
-  --status-archived:  var(--ink-5);
+  --status-archived:  var(--ink-4);
   --status-scheduled: var(--color-info);
   --status-cancelled: var(--color-danger);
 
   /* Priority colors */
   --priority-critical: var(--oxford);
-  --priority-high:     var(--color-warning);
-  --priority-medium:   var(--gold);
-  --priority-low:      var(--ink-5);
+  --priority-high:     var(--color-warning-ink);
+  --priority-medium:   var(--gold-ink);
+  --priority-low:      var(--ink-4);
 
   /* State class colors */
   --class-internal:      var(--oxford);

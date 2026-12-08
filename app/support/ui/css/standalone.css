@@ -10,7 +10,7 @@
   --ink:      var(--ink-1);
   --ink-soft: var(--ink-3);
   --muted:    var(--ink-4);
-  --faint:    var(--ink-5);
+  --faint:    var(--ink-4);   /* text: AA-passing; ink-5 is decorative */
   --rule:     var(--ink-8);
   --rule-soft: var(--ink-9);
 
@@ -26,9 +26,56 @@
   /* semantic aliases (document-plate vocabulary) */
   --built: var(--color-success);
   --warn:  var(--color-warning);
+  --warn-ink: var(--color-warning-ink);
+  --warning-ink: var(--color-warning-ink);
 
   /* typography stacks — aliases of the token layer (single definition) */
   --serif: var(--font-display);
   --sans:  var(--font-body);
   --mono:  var(--font-mono);
+}
+
+/* ════════════════════════════════════════════════════════════
+   Plate footer — one colophon rail for every document plate
+   (spec/ui.spec §7.11). Full-bleed hairline, content on the
+   navbar's rails, split left context / right meta.
+   ════════════════════════════════════════════════════════════ */
+.plate-footer {
+  margin-top: var(--space-16);
+  border-top: 1px solid var(--rule);
+  padding: var(--space-4) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  font-family: var(--mono);
+  font-size: var(--text-2sm);
+  color: var(--muted);
+  text-align: left;
+}
+.plate-footer .wrap {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+.plate-footer .f-links,
+.plate-footer .footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+.plate-footer .footer-links a,
+.plate-footer .f-links a { margin: 0; }
+.plate-footer a { color: var(--muted); text-decoration: none; }
+.plate-footer a:hover { color: var(--accent); }
+.plate-footer .mono,
+.plate-footer .f-mono {
+  font-family: var(--mono);
+  font-size: var(--text-2sm);
+  color: var(--muted);
 }
