@@ -7,6 +7,7 @@ Fundamentally, a MAD exists to maintain persistent representations of the states
 - **External World State** — relevant aspects of the environment, events, opportunities, constraints, resources, and ongoing processes.
 - **Internal Cognitive State** — intentions, plans, hypotheses, beliefs, decisions, reflections, mental models, and other cognitive structures that influence reasoning and action.
 - **Social Cognitive State** — shared commitments, expectations, agreements, delegations, coordination structures, and other forms of jointly maintained social context.
+- **Identity & Continuity** — the standing record of what the agent is, has committed to, and was doing; the persistence against which state loss, interruption, and re-entry are repaired, and through which the agent remains recognizably the same agent across time.
 - By preserving these states across time, a MAD functions as an externalized memory and coordination substrate, reducing state loss, improving continuity, and enabling more reliable individual and collective action.
 
 ## Formulation
@@ -15,6 +16,7 @@ Fundamentally, a MAD exists to maintain persistent representations of the states
 
 A `Memory Aid System (MAD)` is a technical object with the role of externalizing **cognitive and intentional processes** to scaffold extended agency:
 
+- preserve identity,
 - preserve temporal coherence,
 - stabilize intentional structures,
 - reduce cognitive state loss,
