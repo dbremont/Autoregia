@@ -48,8 +48,13 @@
   text-decoration: none;
   color: var(--color-text-secondary);
   border-left: 2px solid transparent;
+  cursor: grab;
+  user-select: none;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
+.doc-item:active { cursor: grabbing; }
+.doc-item.is-dragging { opacity: .45; }
+.doc-item:focus-visible { outline: 2px solid var(--oxford); outline-offset: 1px; }
 .doc-item:hover { background: var(--color-surface-2); color: var(--ink-1); }
 .doc-item.is-active {
   background: var(--color-surface);
@@ -90,6 +95,16 @@
   transition: border-color var(--transition-fast), color var(--transition-fast);
 }
 .doc-new:hover { border-color: var(--gold); color: var(--oxford); }
+
+.doc-hint {
+  margin-top: var(--space-2);
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+  letter-spacing: .02em;
+  color: var(--color-text-faint);
+}
 
 /* ── Workspace head ──────────────────────────────────────── */
 .workspace-head { max-width: none; }

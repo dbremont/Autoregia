@@ -82,7 +82,7 @@ TOOLS = [
         "name": "General Scratchpad System",
         "summary": ("The general working surface: a list of persistent "
                     "markdown + LaTeX scratchpads with write/split/preview, "
-                    "metrics, export, and per-page share links (view or edit). "
+                    "drag-to-reorder, metrics, and per-page share links (view or edit). "
                     "Not a record store: records live in MAD, knowledge in PKS, "
                     "action in AOOS."),
         "vsm": "Toolbox — Working Surface",

@@ -63,37 +63,46 @@ def _title_from_body(body):
     return "Untitled"
 
 
-def _new_doc(title="Untitled", body="", pad_id=None):
+def _new_doc(title="Untitled", body="", pad_id=None, order=0):
     now = now_iso()
     return {
         "id": pad_id or (PAD_PREFIX + uuid.uuid4().hex[:8].upper()),
         "title": _clean_title(title),
         "body": body or "",
+        "order": order,
         "shares": [],
         "created_at": now,
         "updated_at": now,
     }
 
 
-def _bootstrap():
-    """Migrate the pre-list singleton into the first document."""
-    if store.get(FIRST_ID):
-        return
-    legacy = store.get(LEGACY_ID)
-    if legacy:
-        legacy["id"] = FIRST_ID
-        legacy.setdefault("title", "Scratchpad")
-        legacy.setdefault("shares", [])
-        store.put(legacy)
-        store.delete(LEGACY_ID)
+def _raw_pads():
+    return [d for d in store.all() if str(d.get("id", "")).startswith(PAD_PREFIX)]
 
 
 def _pads():
-    return sorted(
-        (d for d in store.all() if str(d.get("id", "")).startswith(PAD_PREFIX)),
-        key=lambda d: d.get("updated_at") or "",
-        reverse=True,
-    )
+    """Pads in the manual order (drag-and-drop), not recency."""
+    return sorted(_raw_pads(), key=lambda d: (d.get("order", 0), d.get("updated_at") or ""))
+
+
+def _bootstrap():
+    """Migrate the pre-list singleton, then assign an initial order once."""
+    if not store.get(FIRST_ID):
+        legacy = store.get(LEGACY_ID)
+        if legacy:
+            legacy["id"] = FIRST_ID
+            legacy.setdefault("title", "Scratchpad")
+            legacy.setdefault("shares", [])
+            store.put(legacy)
+            store.delete(LEGACY_ID)
+
+    unordered = [d for d in _raw_pads() if "order" not in d]
+    if unordered:
+        ordered = sorted(_raw_pads(),
+                         key=lambda d: d.get("updated_at") or "", reverse=True)
+        for i, doc in enumerate(ordered):
+            doc["order"] = i
+            store.put(doc)
 
 
 def _get_pad(pad_id):
@@ -120,6 +129,7 @@ def _summary(doc):
     return {
         "id": doc["id"],
         "title": doc.get("title") or "Untitled",
+        "order": doc.get("order", 0),
         "created_at": doc.get("created_at"),
         "updated_at": doc.get("updated_at"),
         "words": len(body.split()),
@@ -147,10 +157,28 @@ def list_pads():
 @app.route("/api/pads", methods=["POST"])
 def create_pad():
     data = request.get_json(silent=True) or {}
+    pads = _pads()
+    top = min((p.get("order", 0) for p in pads), default=1) - 1
     doc = _new_doc(title=data.get("title") or "Untitled",
-                   body=data.get("body") or "")
+                   body=data.get("body") or "", order=top)
     store.put(doc)
     return jsonify(doc), 201
+
+
+@app.route("/api/pads/order", methods=["PUT"])
+def reorder_pads():
+    """Persist the drag-and-drop order: {ids: [...]} in visual order."""
+    data = request.get_json(silent=True) or {}
+    ids = data.get("ids")
+    pads = {d["id"]: d for d in _raw_pads()}
+    if (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)
+            or set(ids) != set(pads.keys()) or len(ids) != len(pads)):
+        return jsonify({"error": "ids must list every scratchpad exactly once"}), 400
+    for i, pad_id in enumerate(ids):
+        doc = pads[pad_id]
+        doc["order"] = i
+        store.put(doc)
+    return jsonify({"pads": [_summary(d) for d in _pads()]})
 
 
 @app.route("/api/pads/<pad_id>", methods=["GET"])

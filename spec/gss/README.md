@@ -29,10 +29,9 @@ the scratch surfaces and the operations system owns operations.
 
     /ate/tool/gss/
 
-A document list, a title, and a Markdown + LaTeX editor with
-**Write / Split / Preview**, document metrics, Markdown export, and
-per-document share links (view / edit). CouchDB-backed (`gss` DB), seeded from
-`data/pads.json`.
+A document list (drag to reorder), a title, and a Markdown + LaTeX editor
+with **Write / Split / Preview**, document metrics, and per-document share
+links (view / edit). CouchDB-backed (`gss` DB), seeded from `data/pads.json`.
 
 ## Model
 
@@ -45,6 +44,7 @@ listed by last update, opened one at a time, and addressed by URL hash
 | **Id** | Document identifier (`PAD-` + 8 hex chars). The first page keeps `PAD-SCRATCHPAD`. | `PAD-7BB5735B` |
 | **Title** | Human label. Derived from the first `#` heading until renamed by hand. | `"Working note"` |
 | **Body** | The page — GitHub-flavored Markdown (headings, lists, checkboxes, `code`, links, quotes) with LaTeX math (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, rendered by KaTeX). | `"# Today\n- [ ] draft PR"` |
+| **Order** | Manual position in the sidebar, set by drag-and-drop (0 = top). Autosaves never reorder. | `0`, `1`, `2` |
 | **Shares** | Active share grants for *this page* — permissioned links (`view` read-only, `edit`). | `[{"token", "permission", "created_at"}]` |
 | **Created / Updated At** | Provenance timestamps; `updated_at` orders the list. | ISO 8601. |
 
@@ -58,9 +58,10 @@ intact) and deletes the old id.
 
 ## Functionality
 
-- **Document list** — the sidebar lists pages by last update with word count;
-  **New page** creates a blank one; delete removes the current page (the last
-  page is never lost — an empty default is recreated).
+- **Document list** — the sidebar lists pages in a manual order with word
+  count; **drag a row** (or `Alt+↑/↓`) to reorder, and the order is saved;
+  **New page** creates a blank one at the top; delete removes the current page
+  (the last page is never lost — an empty default is recreated).
 - **Editor** — Write, Split (side-by-side), and Preview modes; formatting
   toolbar (bold, italic, code, headings, list, quote, link, equation);
   `Ctrl/Cmd+B` / `Ctrl/Cmd+I` / `Ctrl/Cmd+S`.
@@ -73,7 +74,6 @@ intact) and deletes the old id.
   renders read-only, an **edit** link may update the body. Links are
   token-scoped (unguessable), listable, and revocable, and serve a standalone
   public page at `/share/<token>`.
-- **Export** — the current body downloads as `<slug>.md`.
 - **Focus mode** — collapses the sidebar and metrics rail.
 - **Persist** — every page is server-backed; the legacy `/api/scratch`
   singleton endpoints remain as aliases for old clients and links.
@@ -91,6 +91,7 @@ intact) and deletes the old id.
 | `GET /api/pads/<id>` | Retrieve one document. |
 | `PUT /api/pads/<id>` | Update `{body?, title?}`; derived title when omitted. |
 | `DELETE /api/pads/<id>` | Delete a document (recreates a default if it was the last). |
+| `PUT /api/pads/order` | Persist the sidebar order (`{ids: [...]}`, every pad once). |
 | `POST /api/pads/<id>/share` | Create a share link (`{permission: view\|edit}`). |
 | `GET /api/pads/<id>/shares` | List that document's active grants. |
 | `DELETE /api/pads/<id>/share/<token>` | Revoke a share link. |
@@ -108,7 +109,7 @@ intact) and deletes the old id.
     ├── static/index.html  # workspace: list, title, editor, rail
     ├── static/share.html  # public share page
     ├── static/css/gss.css # workspace layout + editor + share page
-    ├── static/js/gss.js   # list, routing, editor, metrics, shares, export
+    ├── static/js/gss.js   # list, drag-reorder, editor, metrics, shares
     ├── static/js/icons.js # thin alias over /ui/js/icons.js
     └── test_gss.py        # document list + share lifecycle tests
 

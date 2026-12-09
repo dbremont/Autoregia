@@ -104,6 +104,37 @@ def test_delete_last_pad_recreates_a_default(client):
     assert pads[0]["title"] == "Scratchpad"
 
 
+def test_reorder_persists(client):
+    _reset()
+    a = _create(client, title="A")
+    b = _create(client, title="B")
+    ids = [p["id"] for p in client.get("/api/pads").get_json()["pads"]]
+    assert ids == [b["id"], a["id"], srv.FIRST_ID]   # newest goes to the top
+
+    wanted = list(reversed(ids))
+    r = client.put("/api/pads/order", json={"ids": wanted})
+    assert r.status_code == 200
+    assert [p["id"] for p in r.get_json()["pads"]] == wanted
+    assert [p["id"] for p in client.get("/api/pads").get_json()["pads"]] == wanted
+
+
+def test_reorder_requires_every_pad(client):
+    _reset()
+    doc = _create(client)
+    assert client.put("/api/pads/order", json={"ids": [doc["id"]]}).status_code == 400
+    assert client.put("/api/pads/order", json={"ids": "nope"}).status_code == 400
+
+
+def test_autosave_does_not_reorder(client):
+    _reset()
+    a = _create(client, title="A")
+    b = _create(client, title="B")
+    before = [p["id"] for p in client.get("/api/pads").get_json()["pads"]]
+    client.put("/api/pads/" + b["id"], json={"body": "edited now"})
+    after = [p["id"] for p in client.get("/api/pads").get_json()["pads"]]
+    assert before == after
+
+
 def test_unknown_pad_is_404(client):
     _reset()
     assert client.get("/api/pads/PAD-NOPE").status_code == 404

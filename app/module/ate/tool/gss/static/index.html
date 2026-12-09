@@ -34,14 +34,8 @@
       </div>
       <div class="header-actions">
         <span class="save-state" id="saveState"><i class="dot"></i><span id="saveStateText">Saved</span></span>
-        <button class="btn btn-ghost btn-sm" id="btnExport" title="Download this page as Markdown">
-          <gss-icon name="download" size="15"></gss-icon> Export .md
-        </button>
         <button class="btn btn-ghost btn-sm" id="btnFocus" title="Focus mode" aria-pressed="false">
           <gss-icon name="eye" size="15"></gss-icon> Focus
-        </button>
-        <button class="btn btn-primary btn-sm" id="btnNew" title="New scratchpad">
-          <gss-icon name="plus" size="15"></gss-icon> New page
         </button>
       </div>
     </header>
@@ -52,6 +46,7 @@
         <div class="sidebar-label">Documents</div>
         <div class="doc-list" id="docList" aria-live="polite"></div>
         <button class="doc-new" id="navNew"><gss-icon name="plus" size="14"></gss-icon> New scratchpad</button>
+        <p class="doc-hint">Drag to reorder · Alt+↑↓ when focused</p>
       </nav>
 
       <nav class="sidebar-section">

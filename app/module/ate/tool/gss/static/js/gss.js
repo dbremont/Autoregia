@@ -19,6 +19,8 @@ GSS.state = {
   timer: null,
   titleTouched: false,
   shareOpen: false,
+  dragId: null,
+  suppressClickUntil: 0,
 };
 
 GSS.el = function (id) { return document.getElementById(id); };
@@ -28,9 +30,7 @@ GSS.api = function (path, opts) { return AUTOREGIA.api('api/' + path, opts); };
 GSS.init = async function () {
   GSS.state.mode = window.matchMedia('(min-width: 1240px)').matches ? 'split' : 'write';
 
-  GSS.el('btnNew').onclick = GSS.newPad;
   GSS.el('navNew').onclick = GSS.newPad;
-  GSS.el('btnExport').onclick = GSS.exportMd;
   GSS.el('btnShare').onclick = GSS.toggleShare;
   GSS.el('btnDelete').onclick = GSS.deletePad;
   GSS.el('btnFocus').onclick = GSS.toggleFocus;
@@ -155,11 +155,88 @@ GSS.renderDocList = function () {
     return;
   }
   list.innerHTML = GSS.state.pads.map(function (p) {
-    return '<a class="doc-item' + (p.id === current ? ' is-active' : '') + '" href="#' + p.id + '" data-id="' + p.id + '">' +
+    return '<a class="doc-item' + (p.id === current ? ' is-active' : '') + '" href="#' + p.id +
+      '" draggable="true" data-id="' + p.id + '" title="Drag to reorder">' +
       '<span class="doc-name">' + GSS.esc(p.title) + '</span>' +
       '<small>' + (p.words || 0) + ' word' + (p.words === 1 ? '' : 's') + ' · ' + GSS.relative(p.updated_at) + '</small>' +
       '</a>';
   }).join('');
+  list.querySelectorAll('.doc-item[data-id]').forEach(function (row) {
+    row.addEventListener('dragstart', GSS.onDragStart);
+    row.addEventListener('dragend', GSS.onDragEnd);
+    row.addEventListener('dragover', GSS.onDragOver);
+    row.addEventListener('click', GSS.onDocClick);
+    row.addEventListener('keydown', GSS.onDocKey);
+  });
+  if (!list.dataset.bound) {
+    list.addEventListener('dragover', function (e) { e.preventDefault(); });
+    list.addEventListener('drop', function (e) { e.preventDefault(); GSS.persistOrder(); });
+    list.dataset.bound = '1';
+  }
+};
+
+/* Drag to reorder — the DOM order is the source of truth; persist on drop. */
+GSS.onDragStart = function (e) {
+  GSS.state.dragId = this.dataset.id;
+  this.classList.add('is-dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', this.dataset.id); } catch (_) { /* noop */ }
+};
+
+GSS.onDragOver = function (e) {
+  e.preventDefault();
+  const drag = document.querySelector('.doc-item.is-dragging');
+  if (!drag || drag === this) return;
+  const r = this.getBoundingClientRect();
+  const after = e.clientY > r.top + r.height / 2;
+  this.parentNode.insertBefore(drag, after ? this.nextSibling : this);
+};
+
+GSS.onDragEnd = function () {
+  this.classList.remove('is-dragging');
+  GSS.state.dragId = null;
+  GSS.state.suppressClickUntil = Date.now() + 250;
+};
+
+GSS.onDocClick = function (e) {
+  if (Date.now() < GSS.state.suppressClickUntil) e.preventDefault();
+};
+
+GSS.onDocKey = async function (e) {
+  if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault();
+  const row = this;
+  if (e.key === 'ArrowUp' && row.previousElementSibling) {
+    row.parentNode.insertBefore(row, row.previousElementSibling);
+  } else if (e.key === 'ArrowDown' && row.nextElementSibling) {
+    row.parentNode.insertBefore(row.nextElementSibling, row);
+  } else {
+    return;
+  }
+  const id = row.dataset.id;
+  await GSS.persistOrder();
+  const again = document.querySelector('.doc-item[data-id="' + id + '"]');
+  if (again) again.focus();
+};
+
+GSS.persistOrder = async function () {
+  const list = GSS.el('docList');
+  const ids = Array.from(list.querySelectorAll('.doc-item[data-id]')).map(function (a) {
+    return a.dataset.id;
+  });
+  if (!ids.length) return;
+  const before = GSS.state.pads.map(function (p) { return p.id; });
+  if (ids.join('|') === before.join('|')) {
+    GSS.renderDocList();
+    return;
+  }
+  try {
+    const data = await GSS.api('pads/order', { method: 'PUT', body: { ids: ids } });
+    GSS.state.pads = data.pads || GSS.state.pads;
+  } catch (e) {
+    AUTOREGIA.toast('Could not save the new order');
+  }
+  GSS.renderDocList();
 };
 
 /* ── Editing ─────────────────────────────────────────────────────────── */
@@ -214,13 +291,14 @@ GSS.updateSummary = function (doc) {
     title: doc.title,
     updated_at: doc.updated_at,
     created_at: doc.created_at,
+    order: doc.order == null ? 0 : doc.order,
     words: body.trim() ? body.trim().split(/\s+/).length : 0,
     shares: (doc.shares || []).length,
   };
   GSS.state.pads = GSS.state.pads.filter(function (p) { return p.id !== doc.id; });
   GSS.state.pads.push(entry);
   GSS.state.pads.sort(function (a, b) {
-    return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+    return (a.order == null ? 0 : a.order) - (b.order == null ? 0 : b.order);
   });
   GSS.renderDocList();
 };
@@ -428,21 +506,7 @@ GSS.copyUrl = async function (url) {
   }
 };
 
-/* ── Export & keyboard ───────────────────────────────────────────────── */
-GSS.exportMd = function () {
-  const body = GSS.el('editor').value;
-  const title = (GSS.state.doc && GSS.state.doc.title) || 'scratchpad';
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'scratchpad';
-  const blob = new Blob([body], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = slug + '.md';
-  a.click();
-  URL.revokeObjectURL(url);
-  AUTOREGIA.toast('Exported ' + slug + '.md');
-};
-
+/* ── Keyboard ────────────────────────────────────────────────────────── */
 GSS.onKey = function (e) {
   const mod = e.metaKey || e.ctrlKey;
   if (!mod) return;
