@@ -242,3 +242,9 @@ def test_static_plate_served(client):
     r = client.get("/")
     assert r.status_code == 200
     assert b"General" in r.data
+
+
+def test_docs_page_served(client):
+    r = client.get("/docs.html")
+    assert r.status_code == 200
+    assert b"Reordering" in r.data

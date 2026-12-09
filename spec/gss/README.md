@@ -58,6 +58,8 @@ intact) and deletes the old id.
 
 ## Functionality
 
+- **Guide** — `docs.html` explains documents, drag-reordering, the editor,
+  sharing, and where GSS ends and MAD/PKS/AOOS begin.
 - **Document list** — the sidebar lists pages in a manual order with word
   count; **drag a row** (or `Alt+↑/↓`) to reorder, and the order is saved;
   **New page** creates a blank one at the top; delete removes the current page
@@ -107,6 +109,7 @@ intact) and deletes the old id.
     ├── server.py          # Flask app: document list, shares, migration
     ├── data/pads.json     # seed documents
     ├── static/index.html  # workspace: list, title, editor, rail
+    ├── static/docs.html   # the in-tool guide (reordering, shortcuts, shares)
     ├── static/share.html  # public share page
     ├── static/css/gss.css # workspace layout + editor + share page
     ├── static/js/gss.js   # list, drag-reorder, editor, metrics, shares

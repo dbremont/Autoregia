@@ -96,16 +96,6 @@
 }
 .doc-new:hover { border-color: var(--gold); color: var(--oxford); }
 
-.doc-hint {
-  margin-top: var(--space-2);
-  padding: 0 4px;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  line-height: 1.5;
-  letter-spacing: .02em;
-  color: var(--color-text-faint);
-}
-
 /* ── Workspace head ──────────────────────────────────────── */
 .workspace-head { max-width: none; }
 
