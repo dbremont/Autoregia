@@ -12,9 +12,11 @@
   <link rel="stylesheet" href="/ui/css/components.css?v=20261209">
   <link rel="stylesheet" href="/ui/css/views.css?v=20261209">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="css/gss.css?v=20261209">
+  <link rel="stylesheet" href="css/gss.css?v=20261210">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=20261209">
   <link rel="stylesheet" href="/ui/css/shell.css?v=20261209">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 
 <body>
@@ -34,9 +36,6 @@
       </div>
       <div class="header-actions">
         <span class="save-state" id="saveState"><i class="dot"></i><span id="saveStateText">Saved</span></span>
-        <a class="btn btn-ghost btn-sm" href="docs.html" title="GSS guide">
-          <gss-icon name="help-circle" size="15"></gss-icon> Docs
-        </a>
         <button class="btn btn-ghost btn-sm" id="btnFocus" title="Focus mode" aria-pressed="false">
           <gss-icon name="eye" size="15"></gss-icon> Focus
         </button>
@@ -49,6 +48,14 @@
         <div class="sidebar-label">Documents</div>
         <div class="doc-list" id="docList" aria-live="polite"></div>
         <button class="doc-new" id="navNew"><gss-icon name="plus" size="14"></gss-icon> New scratchpad</button>
+      </nav>
+
+      <nav class="sidebar-section">
+        <div class="sidebar-label">Help</div>
+        <ul class="sidebar-nav">
+          <li><a href="docs.html"><span class="nav-icon"><gss-icon name="help-circle" size="17"></gss-icon></span>
+              GSS guide</a></li>
+        </ul>
       </nav>
 
       <div class="sidebar-colophon">
@@ -105,10 +112,14 @@
                 <button class="tool" data-insert="[text](url)" title="Insert link">↗</button>
                 <button class="tool" data-insert="$$\n\n$$" title="Insert equation">∑</button>
               </div>
-              <div class="mode-switch" id="modeSwitch" role="group" aria-label="View mode">
-                <button data-mode="write">Write</button>
-                <button data-mode="split">Split</button>
-                <button data-mode="preview">Preview</button>
+              <div class="ed-modes">
+                <button class="tool vim-toggle" id="btnVim" title="Vim mode (modal editing)"
+                  aria-pressed="false">Vim</button>
+                <div class="mode-switch" id="modeSwitch" role="group" aria-label="View mode">
+                  <button data-mode="write">Write</button>
+                  <button data-mode="split">Split</button>
+                  <button data-mode="preview">Preview</button>
+                </div>
               </div>
             </div>
 
@@ -199,7 +210,7 @@
   <script src="/ui/js/ui.js?v=20261209"></script>
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="js/icons.js?v=20261209"></script>
-  <script src="js/gss.js?v=20261209"></script>
+  <script src="js/gss.js?v=20261210"></script>
 </body>
 
 </html>
