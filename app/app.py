@@ -155,6 +155,12 @@ def control_loop(filename):
     return send_from_directory(REPO, f"img/{filename}")
 
 
+@app.route("/favicon.ico")
+def favicon():
+    # Browsers request this implicitly when a page carries no <link rel="icon">.
+    return send_from_directory(os.path.join(REPO, "img"), "favicon.ico")
+
+
 @app.route("/ui/<path:filename>")
 def ui_assets(filename):
     # Shared design-system layer (tokens, fonts, base) — the single
