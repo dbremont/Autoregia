@@ -40,12 +40,13 @@
   .lede .lede-more{display:inline-block;margin-top:8px;font-family:var(--sans);font-style:normal;font-size:var(--text-sm);font-weight:600;letter-spacing:.01em;border-bottom:1px solid transparent}
   .lede .lede-more:hover{border-bottom-color:var(--accent)}
 
-  /* ── Quick actions — compact 2×2 rail, level with the title ── */
-  .action-grid{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:10px;align-content:start;justify-content:end;padding-top:2px}
-  a.action{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 18px;transition:transform .16s,box-shadow .16s,border-color .16s}
+  /* ── Quick actions — icon rail, 2 rows × 3, names on hover ── */
+  .action-grid{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:repeat(3,44px);gap:8px;align-content:start;justify-content:end;padding-top:2px}
+  a.action{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:10px;transition:transform .16s,box-shadow .16s,border-color .16s}
   a.action:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(28,25,22,.4);border-color:var(--gold)}
-  a.action svg{flex:0 0 auto;width:20px;height:20px;color: var(--gold-ink)}
-  .action .a-label{font-family:var(--sans);font-size:var(--text-sm);font-weight:650;color:var(--ink-0)}
+  a.action svg{flex:0 0 auto;width:19px;height:19px;color: var(--gold-ink)}
+  .action .a-label{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translate(-50%,4px);z-index:var(--z-dropdown);font-family:var(--sans);font-size:var(--text-2sm);font-weight:600;letter-spacing:.02em;white-space:nowrap;color:var(--paper-on-accent);background:var(--ink-0);padding:4px 8px;border-radius:5px;box-shadow:0 6px 16px -10px rgba(30,28,25,.6);opacity:0;pointer-events:none;transition:opacity .14s ease,transform .14s ease}
+  a.action:hover .a-label,a.action:focus-visible .a-label{opacity:1;transform:translate(-50%,0)}
 
   /* ── sections ── */
   .section-head{display:flex;align-items:baseline;gap:18px}
