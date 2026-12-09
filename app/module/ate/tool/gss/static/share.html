@@ -5,44 +5,66 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Scratchpad — shared · GSS</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261209">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261209">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261209">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261209">
-  <link rel="stylesheet" href="/ui/css/views.css?v=20261209">
-  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261210">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261210">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261210">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261210">
+  <link rel="stylesheet" href="/ui/css/components.css?v=20261210">
+  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261210">
 </head>
 
 <body class="share-page">
-  <nav class="site-chrome">
-    <a class="brand" href="/ate/tool/gss/"><span class="mono">GSS</span> · shared scratchpad</a>
-    <div class="links"><a href="/ate/tool/gss/">App</a><a href="/ate/">Toolbox</a><a href="/about.html">About</a></div>
-  </nav>
+  <div class="share-wrap">
 
-  <div class="share-shell">
-    <div class="share-top">
-      <div class="share-brand"><gss-icon name="file-text" size="20"></gss-icon> <span class="mono">GSS</span> &middot;
-        shared Scratchpad</div>
-      <div id="sharePill"></div>
-    </div>
-    <h2 class="share-doc-title" id="shareTitle"></h2>
-    <div class="share-toolbar" id="shareToolbar"></div>
-    <div class="share-status" id="shareStatus"></div>
-    <div id="shareBody"></div>
+    <nav class="topnav">
+      <div class="topnav-in">
+        <a class="lockup" href="/ate/tool/gss/" title="Open GSS">
+          <span class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h11l5 5v11H4z" />
+              <path d="M15 4v5h5" />
+              <path d="M8 12h8M8 16h5" />
+            </svg></span>
+          <span class="lockup-text">General <em>Scratch</em>pad System</span>
+        </a>
+        <div class="links">
+          <span class="tag">GSS · shared scratchpad</span>
+          <a href="/ate/tool/gss/">Open in GSS →</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="share-main">
+      <div class="share-masthead">
+        <span class="share-eyebrow">Shared scratchpad</span>
+        <h1 class="share-title" id="shareTitle">—</h1>
+        <div class="share-subrow">
+          <span id="sharePill"></span>
+          <span class="share-sub" id="shareSub"></span>
+        </div>
+      </div>
+
+      <div class="share-toolbar" id="shareToolbar"></div>
+      <div class="share-status" id="shareStatus"></div>
+      <div id="shareBody"></div>
+    </main>
+
+    <footer class="share-footer">
+      <span>Autoregia · General Scratchpad System</span>
+      <a href="/ate/tool/gss/">the working surface</a>
+    </footer>
+
   </div>
-
-  <footer class="site-colophon">Autoregia · General Scratchpad System — shared view; edits require an edit link.</footer>
 
   <div id="toast" class="wm-toast" role="status" aria-live="polite"></div>
 
-  <script src="/ui/js/icons.js?v=20261209"></script>
-  <script src="/ui/js/md.js?v=20261209"></script>
-  <script src="/ui/js/ui.js?v=20261209"></script>
+  <script src="/ui/js/icons.js?v=20261210"></script>
+  <script src="/ui/js/md.js?v=20261210"></script>
+  <script src="/ui/js/ui.js?v=20261210"></script>
   <script src="/ui/vendor/katex/katex.min.js"></script>
-  <script src="/ate/tool/gss/js/icons.js?v=20261209"></script>
+  <script src="/ate/tool/gss/js/icons.js?v=20261210"></script>
   <script>
     const API = '/ate/tool/gss/api/shared/';
     const TOKEN = (location.pathname.split('/share/')[1] || '').replace(/\/+$/, '');
@@ -66,6 +88,7 @@
       updatedAt = d.updated_at || '';
       mode = (permission === 'edit') ? 'edit' : 'view';
       renderPill();
+      renderSub();
       renderToolbar();
       renderSurface();
       renderStatus();
@@ -77,6 +100,12 @@
         '<span class="share-pill ' + (editable ? 'is-edit' : 'is-view') + '">' +
         '<gss-icon name="' + (editable ? 'pencil-line' : 'book-open') + '" size="12"></gss-icon> ' +
         (editable ? 'editable' : 'view-only') + '</span>';
+    }
+
+    function renderSub() {
+      document.getElementById('shareSub').textContent =
+        (updatedAt ? 'updated ' + relative(updatedAt) : '') +
+        (permission === 'edit' ? ' · changes are saved to the original page' : '');
     }
 
     function renderToolbar() {
@@ -97,11 +126,11 @@
     function renderSurface() {
       const el = document.getElementById('shareBody');
       if (mode === 'preview' || permission !== 'edit') {
-        el.innerHTML = '<div class="share-card"><div class="md scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></div>';
+        el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></article>';
         return;
       }
-      el.innerHTML = '<div class="share-card"><textarea class="share-area" id="shareArea" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
-        esc(body) + '</textarea></div>';
+      el.innerHTML = '<article class="share-card"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
+        esc(body) + '</textarea></article>';
       const ta = document.getElementById('shareArea');
       ta.addEventListener('input', function () { dirty = true; renderStatus(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); });
       ta.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
@@ -110,10 +139,10 @@
 
     function renderStatus() {
       const el = document.getElementById('shareStatus');
-      if (permission !== 'edit') { el.innerHTML = updatedAt ? 'last updated ' + relative(updatedAt) : ''; return; }
+      if (permission !== 'edit') { el.innerHTML = ''; return; }
       const w = body.trim() ? body.trim().split(/\s+/).length : 0;
       el.innerHTML = (dirty ? '<span class="scratch-dirty">unsaved changes</span>' : '<span class="scratch-saved">saved</span>') +
-        ' &middot; ' + w + ' word' + (w === 1 ? '' : 's') + (updatedAt ? ' &middot; last saved ' + relative(updatedAt) : '');
+        ' &middot; ' + w + ' word' + (w === 1 ? '' : 's');
     }
 
     function setMode(m) {
@@ -134,25 +163,29 @@
         if (r.status === 403) { toast('This link is view-only'); return; }
         if (!r.ok) { toast('Save failed'); return; }
         const d = await r.json();
-        body = d.body; updatedAt = d.updated_at; dirty = false; renderStatus();
+        body = d.body; updatedAt = d.updated_at; dirty = false; renderSub(); renderStatus();
       } catch (e) { toast('Save failed — server unreachable'); }
     }
 
     function relative(iso) {
       if (!iso) return '';
       const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
-      if (s < 60) return 'just now';
+      if (s < 45) return 'just now';
       const m = Math.round(s / 60); if (m < 60) return m + 'm ago';
       const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
       return Math.round(h / 24) + 'd ago';
     }
 
     function showMsg(icon, title, detail) {
+      document.getElementById('shareTitle').textContent = title;
+      document.getElementById('shareSub').textContent = '';
+      document.getElementById('sharePill').innerHTML = '';
       document.getElementById('shareToolbar').innerHTML = '';
       document.getElementById('shareStatus').innerHTML = '';
       document.getElementById('shareBody').innerHTML =
-        '<div class="share-msg"><div style="opacity:.4;margin-bottom:8px"><gss-icon name="' + icon + '" size="36"></gss-icon></div>' +
-        '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p></div>';
+        '<article class="share-card"><div class="share-msg">' +
+        '<div class="share-msg-icon"><gss-icon name="' + icon + '" size="34"></gss-icon></div>' +
+        '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p></div></article>';
     }
 
     document.addEventListener('DOMContentLoaded', load);

@@ -68,8 +68,9 @@ intact) and deletes the old id.
   toolbar (bold, italic, code, headings, list, quote, link, equation);
   `Ctrl/Cmd+B` / `Ctrl/Cmd+I` / `Ctrl/Cmd+S`.
 - **Vim mode** — an optional modal layer (toggle in the toolbar, remembered
-  per browser): normal/insert, `hjkl w b e 0 ^ $ gg G`, `i I a A o O`,
-  `x X dd dw D yy p P`, `u` / `Ctrl+r`, and counts.
+  per browser): normal/insert/visual (`v`, `V`), `hjkl w b e 0 ^ $ gg G`,
+  `i I a A o O`, `x X dd dw D yy p P`, visual `d x y c o`, `u` / `Ctrl+r`,
+  and counts.
 - **Autosave** — debounced server save; the header shows `Saved` /
   `Unsaved changes` / `Saving…`, and the footer carries character and line
   counts.

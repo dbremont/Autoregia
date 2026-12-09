@@ -245,7 +245,8 @@
     <section id="vim">
       <h2>Vim mode</h2>
       <p class="body">Toggle <b>Vim</b> in the editor toolbar for modal editing. The footer shows
-        <b>-- NORMAL --</b> or <b>-- INSERT --</b>; <kbd>Esc</kbd> returns to normal mode.</p>
+        <b>-- NORMAL --</b>, <b>-- INSERT --</b>, <b>-- VISUAL --</b>, or <b>-- VISUAL LINE --</b>;
+        <kbd>Esc</kbd> returns to normal mode.</p>
       <table class="t">
         <thead>
           <tr>
@@ -267,6 +268,12 @@
             <td>Edit</td>
             <td class="code"><kbd>x</kbd> <kbd>X</kbd> · <kbd>dd</kbd> <kbd>dw</kbd> <kbd>D</kbd> ·
               <kbd>yy</kbd> <kbd>p</kbd> <kbd>P</kbd></td>
+          </tr>
+          <tr>
+            <td>Visual</td>
+            <td class="code"><kbd>v</kbd> charwise · <kbd>V</kbd> linewise · motions extend ·
+              <kbd>d</kbd> <kbd>x</kbd> <kbd>y</kbd> <kbd>c</kbd> · <kbd>o</kbd> swap ends ·
+              <kbd>Esc</kbd></td>
           </tr>
           <tr>
             <td>Undo / redo</td>

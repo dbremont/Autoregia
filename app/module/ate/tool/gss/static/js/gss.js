@@ -384,6 +384,8 @@ GSS.vim = {
   undo: [],
   redo: [],
   desiredCol: null,
+  anchor: 0,
+  cursor: 0,
 };
 
 GSS.vimInit = function () {
@@ -398,7 +400,12 @@ GSS.vimInit = function () {
     GSS.vim.pending = '';
     GSS.vim.count = '';
     GSS.vim.desiredCol = null;
-    GSS.vimSetMode('normal');
+    if (GSS.vimIsVisual()) {
+      GSS.vimSetMode('normal');
+      GSS.vimMoveTo(GSS.vim.cursor);
+    } else {
+      GSS.vimSetMode('normal');
+    }
   });
   GSS.vimSetEnabled(GSS.vim.enabled);
 };
@@ -436,7 +443,16 @@ GSS.vimSetMode = function (mode) {
     return;
   }
   el.className = 'vim-state is-' + mode;
-  el.textContent = mode === 'insert' ? '-- INSERT --' : '-- NORMAL --';
+  el.textContent = GSS.vimLabel(mode);
+};
+
+GSS.vimLabel = function (mode) {
+  return {
+    insert: '-- INSERT --',
+    normal: '-- NORMAL --',
+    visual: '-- VISUAL --',
+    vline: '-- VISUAL LINE --',
+  }[mode] || '-- NORMAL --';
 };
 
 GSS.vimRenderStatus = function () {
@@ -444,7 +460,7 @@ GSS.vimRenderStatus = function () {
   const el = GSS.el('footState');
   if (!el) return;
   const suffix = (GSS.vim.count || '') + (GSS.vim.pending || '');
-  el.textContent = (GSS.vim.mode === 'insert' ? '-- INSERT --' : '-- NORMAL --') + (suffix ? '  ' + suffix : '');
+  el.textContent = GSS.vimLabel(GSS.vim.mode) + (suffix ? '  ' + suffix : '');
   el.className = 'vim-state is-' + GSS.vim.mode;
 };
 
@@ -467,6 +483,36 @@ GSS.vimMoveTo = function (p) {
   const ta = GSS.el('editor');
   const c = Math.max(0, Math.min(p, ta.value.length));
   ta.selectionStart = ta.selectionEnd = c;
+};
+
+GSS.vimIsVisual = function () {
+  return GSS.vim.mode === 'visual' || GSS.vim.mode === 'vline';
+};
+
+GSS.vimCurrentPos = function () {
+  return GSS.vimIsVisual() ? GSS.vim.cursor : GSS.el('editor').selectionStart;
+};
+
+GSS.vimSelection = function () {
+  const ta = GSS.el('editor');
+  const v = ta.value;
+  let start = Math.min(GSS.vim.anchor, GSS.vim.cursor);
+  let end = Math.max(GSS.vim.anchor, GSS.vim.cursor);
+  if (GSS.vim.mode === 'vline') {
+    start = GSS.vimLineStart(v, start);
+    end = GSS.vimLineEnd(v, end);
+    if (end < v.length) end += 1;
+  } else {
+    end = Math.min(v.length, end + 1);   // charwise selection is inclusive
+  }
+  return { start: start, end: end };
+};
+
+GSS.vimUpdateSelection = function () {
+  const ta = GSS.el('editor');
+  const sel = GSS.vimSelection();
+  ta.selectionStart = sel.start;
+  ta.selectionEnd = sel.end;
 };
 
 GSS.vimWordFwd = function (v, p) {
@@ -499,7 +545,7 @@ GSS.vimWordEnd = function (v, p) {
 GSS.vimVertical = function (dir, n) {
   const ta = GSS.el('editor');
   const v = ta.value;
-  let p = ta.selectionStart;
+  let p = GSS.vimCurrentPos();
   let col = GSS.vim.desiredCol;
   if (col == null) {
     col = p - GSS.vimLineStart(v, p);
@@ -518,13 +564,19 @@ GSS.vimVertical = function (dir, n) {
   }
   const targetStart = GSS.vimLineStart(v, p);
   const targetEnd = GSS.vimLineEnd(v, p);
-  ta.selectionStart = ta.selectionEnd = Math.min(targetStart + col, targetEnd);
+  const target = Math.min(targetStart + col, targetEnd);
+  if (GSS.vimIsVisual()) {
+    GSS.vim.cursor = target;
+    GSS.vimUpdateSelection();
+  } else {
+    ta.selectionStart = ta.selectionEnd = target;
+  }
 };
 
 GSS.vimMotion = function (key, n) {
   const ta = GSS.el('editor');
   const v = ta.value;
-  const pos = ta.selectionStart;
+  const pos = GSS.vimCurrentPos();
   let p = pos;
   switch (key) {
     case 'h': p = Math.max(0, pos - n); break;
@@ -545,7 +597,64 @@ GSS.vimMotion = function (key, n) {
     case 'G': p = GSS.vimLineStart(v, v.length); break;
   }
   GSS.vim.desiredCol = null;
-  GSS.vimMoveTo(p);
+  if (GSS.vimIsVisual()) {
+    GSS.vim.cursor = p;
+    GSS.vimUpdateSelection();
+  } else {
+    GSS.vimMoveTo(p);
+  }
+};
+
+
+/* ── Visual mode (v / V) ─────────────────────────────────────────────── */
+GSS.vimEnterVisual = function (linewise) {
+  const ta = GSS.el('editor');
+  GSS.vim.anchor = ta.selectionStart;
+  GSS.vim.cursor = ta.selectionStart;
+  GSS.vim.pending = '';
+  GSS.vim.count = '';
+  GSS.vim.desiredCol = null;
+  GSS.vimSetMode(linewise ? 'vline' : 'visual');
+  GSS.vimUpdateSelection();
+  GSS.vimRenderStatus();
+};
+
+GSS.vimExitVisual = function () {
+  const ta = GSS.el('editor');
+  const pos = GSS.vim.cursor;
+  GSS.vimSetMode('normal');
+  ta.selectionStart = ta.selectionEnd = Math.max(0, Math.min(pos, ta.value.length));
+  GSS.vimRenderStatus();
+};
+
+GSS.vimVisualDelete = function (change) {
+  const sel = GSS.vimSelection();
+  if (sel.start === sel.end) {
+    GSS.vimExitVisual();
+    return;
+  }
+  GSS.vimSetMode('normal');
+  GSS.vimReplace(sel.start, sel.end, '', sel.start);
+  if (change) {
+    GSS.vimEnterInsert();
+  } else {
+    GSS.vimSetMode('normal');
+    GSS.vimRenderStatus();
+  }
+};
+
+GSS.vimVisualYank = function () {
+  const sel = GSS.vimSelection();
+  GSS.vim.yank = GSS.el('editor').value.slice(sel.start, sel.end);
+  AUTOREGIA.toast('Yanked ' + (sel.end - sel.start) + ' character' + (sel.end - sel.start === 1 ? '' : 's'));
+  GSS.vimExitVisual();
+};
+
+GSS.vimSwapEnds = function () {
+  const a = GSS.vim.anchor;
+  GSS.vim.anchor = GSS.vim.cursor;
+  GSS.vim.cursor = a;
+  GSS.vimUpdateSelection();
 };
 
 /* ── Mutations (normal mode) ─────────────────────────────────────────── */
@@ -751,6 +860,37 @@ GSS.onVimKey = function (e) {
     return;
   }
 
+  if (GSS.vimIsVisual()) {
+    if (k === 'Escape') { e.preventDefault(); GSS.vimExitVisual(); return; }
+    if (/^[1-9]$/.test(k) || (k === '0' && GSS.vim.count)) {
+      e.preventDefault();
+      GSS.vim.count += k;
+      GSS.vimRenderStatus();
+      return;
+    }
+    const vn = GSS.vimCount();
+    if ('hjklwbe0^$ '.indexOf(k) !== -1 || k === 'G') {
+      e.preventDefault();
+      GSS.vimMotion(k === ' ' ? 'l' : k, vn);
+      GSS.vim.count = '';
+      GSS.vimRenderStatus();
+      return;
+    }
+    if (k === 'd' || k === 'x') { e.preventDefault(); GSS.vimVisualDelete(false); GSS.vim.count = ''; return; }
+    if (k === 'c') { e.preventDefault(); GSS.vimVisualDelete(true); GSS.vim.count = ''; return; }
+    if (k === 'y') { e.preventDefault(); GSS.vimVisualYank(); GSS.vim.count = ''; return; }
+    if (k === 'o') { e.preventDefault(); GSS.vimSwapEnds(); return; }
+    if (k === 'v' || k === 'V') {
+      e.preventDefault();
+      const target = k === 'V' ? 'vline' : 'visual';
+      if (GSS.vim.mode === target) GSS.vimExitVisual();
+      else { GSS.vimSetMode(target); GSS.vimUpdateSelection(); GSS.vimRenderStatus(); }
+      return;
+    }
+    e.preventDefault();
+    return;
+  }
+
   if (k === 'Escape') { e.preventDefault(); GSS.vimClear(); return; }
 
   if (/^[1-9]$/.test(k) || (k === '0' && GSS.vim.count)) {
@@ -814,6 +954,8 @@ GSS.onVimKey = function (e) {
     case 'p': GSS.vimPaste(false); break;
     case 'P': GSS.vimPaste(true); break;
     case 'u': GSS.vimUndo(); break;
+    case 'v': GSS.vimEnterVisual(false); break;
+    case 'V': GSS.vimEnterVisual(true); break;
     default: GSS.vimClear(); return;
   }
   GSS.vim.count = '';
