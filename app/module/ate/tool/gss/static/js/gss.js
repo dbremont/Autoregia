@@ -339,7 +339,14 @@ GSS.renderMetrics = function () {
 GSS.renderPreview = function () {
   const target = GSS.el('preview');
   if (!target) return;
-  target.innerHTML = AUTOREGIA.Markdown.render(GSS.el('editor').value);
+  const tpl = document.createElement('div');
+  tpl.innerHTML = AUTOREGIA.Markdown.render(GSS.el('editor').value);
+  const first = tpl.firstElementChild;
+  const title = ((GSS.el('docTitle').value || (GSS.state.doc && GSS.state.doc.title) || '') + '').trim();
+  if (first && first.tagName === 'H1' && title && first.textContent.trim() === title) {
+    first.remove();
+  }
+  target.innerHTML = tpl.innerHTML;
 };
 
 GSS.renderDetails = function () {
@@ -362,6 +369,7 @@ GSS.setMode = function (mode) {
   GSS.el('edArea').classList.toggle('is-split', split);
   GSS.el('writePane').hidden = !showWrite;
   GSS.el('previewPane').hidden = !showPreview;
+  document.body.classList.toggle('preview-mode', mode === 'preview');
   document.querySelectorAll('#modeSwitch [data-mode]').forEach(function (b) {
     b.classList.toggle('is-active', b.dataset.mode === mode);
   });
