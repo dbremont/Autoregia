@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/ui/css/base.css?v=20261210">
   <link rel="stylesheet" href="/ui/css/components.css?v=20261210">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261215">
+  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261220">
 </head>
 
 <body class="share-page">
@@ -106,24 +106,10 @@
       document.getElementById('mSave').onclick = save;
     }
 
-    function renderedBody() {
-      const html = AUTOREGIA.Markdown.render(body);
-      // The page already carries the note's title; drop a leading H1 that just
-      // repeats it so the note reads as content, not a second masthead.
-      const tpl = document.createElement('div');
-      tpl.innerHTML = html;
-      const first = tpl.firstElementChild;
-      const title = (document.getElementById('shareTitle').textContent || '').trim();
-      if (first && first.tagName === 'H1' && title && first.textContent.trim() === title) {
-        first.remove();
-      }
-      return tpl.innerHTML;
-    }
-
     function renderSurface() {
       const el = document.getElementById('shareBody');
       if (mode === 'preview' || permission !== 'edit') {
-        el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + renderedBody() + '</div></article>';
+        el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></article>';
         return;
       }
       el.innerHTML = '<article class="share-card"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +

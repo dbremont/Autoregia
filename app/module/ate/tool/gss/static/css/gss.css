@@ -5,13 +5,6 @@
    buttons, cards and tokens come from /ui/css/….
    ════════════════════════════════════════════════════════════ */
 
-/* ── One note scale for the preview and the public share page ── */
-:root {
-  --note-size: clamp(1.0625rem, 0.95rem + 0.35vw, 1.1875rem);
-  --note-measure: 80ch;
-  --note-pad: clamp(28px, 4vw, 56px);
-}
-
 /* ── Workspace ────────────────────────────────────────────── */
 .gss-main { padding: var(--space-4) var(--space-5) var(--space-8); }
 
@@ -132,7 +125,7 @@
   background: transparent;
   padding: 0 0 2px;
   font-family: var(--font-display);
-  font-size: clamp(28px, 2.8vw, 38px);
+  font-size: clamp(28px, 3vw, 38px);
   font-weight: 500;
   letter-spacing: -.025em;
   line-height: 1.08;
@@ -304,7 +297,7 @@
   height: clamp(420px, calc(100vh - 300px), 900px);
   min-height: 360px;
   overflow: auto;
-  padding: var(--note-pad);
+  padding: 32px 30px;
 }
 
 .ed-foot {
@@ -324,10 +317,10 @@
 
 /* ── Markdown rendered document (preview) ─────────────────── */
 .scratch-doc {
-  font-size: var(--note-size);
-  line-height: 1.8;
+  font-size: var(--text-base);
+  line-height: 1.7;
   color: var(--ink-2);
-  max-width: var(--note-measure);
+  max-width: var(--measure);
 }
 .scratch-doc > :first-child { margin-top: 0; }
 .scratch-doc > :last-child { margin-bottom: 0; }
@@ -504,10 +497,6 @@
 .tip b { font-style: normal; color: var(--oxford); font-weight: 500; }
 
 /* ── Preview mode: the note gets the whole column ───────── */
-body.preview-mode .gss-rail { display: none; }
-body.preview-mode .gss-cols { grid-template-columns: minmax(0, 1fr); max-width: 1440px; }
-body.preview-mode .pane-label { display: none; }
-
 /* ── Focus mode ─────────────────────────────────────────── */
 body.focus .app-shell { grid-template-columns: 1fr; grid-template-areas: "header" "main" "footer"; }
 body.focus .app-sidebar { display: none; }
@@ -563,7 +552,7 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
 .share-title {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(28px, 2.8vw, 38px);
+  font-size: clamp(28px, 3vw, 38px);
   letter-spacing: -.02em;
   line-height: 1.06;
   margin: 0;
@@ -637,7 +626,7 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
   background: var(--color-surface);
   border: 1px solid var(--color-border-light);
   border-radius: 12px;
-  padding: var(--note-pad);
+  padding: 32px 30px;
   box-shadow: 0 40px 110px -90px rgba(30, 28, 25, .5);
 }
 .share-area:focus-visible { outline: 2px solid var(--oxford); outline-offset: -6px; border-radius: var(--radius-md); }
