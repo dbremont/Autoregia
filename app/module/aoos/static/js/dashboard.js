@@ -37,7 +37,6 @@ AO.renderDashboard = async function () {
     AO._statCard('Scheduled Hours', hrs, 'clock', '#B4742A') +
     AO._statCard('Blocked Actions', s.blocked_actions || 0, 'alert-triangle', '#A33434') +
     AO._statCard('Pinned', s.pinned || 0, 'bookmark', '#5C4E78') +
-    AO._statCard('Scratchpad', (s.scratch_words || 0) + 'w', 'file-text', '#A8854A') +
     AO._statCard('Conflicts', s.conflicts || 0, 'alert-triangle', '#A33434') +
     goalList +
     '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By Kind</div>' +

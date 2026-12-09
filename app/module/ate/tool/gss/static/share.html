@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scratchpad — shared · GSS</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/components.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/views.css?v=20261209">
+  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261209">
+</head>
+
+<body class="share-page">
+  <nav class="site-chrome">
+    <a class="brand" href="/ate/tool/gss/"><span class="mono">GSS</span> · shared scratchpad</a>
+    <div class="links"><a href="/ate/tool/gss/">App</a><a href="/ate/">Toolbox</a><a href="/about.html">About</a></div>
+  </nav>
+
+  <div class="share-shell">
+    <div class="share-top">
+      <div class="share-brand"><gss-icon name="file-text" size="20"></gss-icon> <span class="mono">GSS</span> &middot;
+        shared Scratchpad</div>
+      <div id="sharePill"></div>
+    </div>
+    <div class="share-toolbar" id="shareToolbar"></div>
+    <div class="share-status" id="shareStatus"></div>
+    <div id="shareBody"></div>
+  </div>
+
+  <footer class="site-colophon">Autoregia · General Scratchpad System — shared view; edits require an edit link.</footer>
+
+  <div id="toast" class="wm-toast" role="status" aria-live="polite"></div>
+
+  <script src="/ui/js/icons.js?v=20261209"></script>
+  <script src="/ui/js/md.js?v=20261209"></script>
+  <script src="/ui/js/ui.js?v=20261209"></script>
+  <script src="/ui/vendor/katex/katex.min.js"></script>
+  <script src="/ate/tool/gss/js/icons.js?v=20261209"></script>
+  <script>
+    const API = '/ate/tool/gss/api/scratch/shared/';
+    const TOKEN = (location.pathname.split('/share/')[1] || '').replace(/\/+$/, '');
+    let permission = 'view', body = '', updatedAt = '', mode = 'view', dirty = false, saveTimer = null;
+
+    function esc(s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+    function toast(m) { AUTOREGIA.toast(m); }
+
+    async function load() {
+      if (!TOKEN) return showMsg('alert-triangle', 'No share token', 'This link is incomplete.');
+      let r;
+      try { r = await fetch(API + encodeURIComponent(TOKEN)); }
+      catch (e) { return showMsg('alert-triangle', 'Cannot reach the server', 'Make sure Autoregia is running.'); }
+      if (r.status === 404) return showMsg('alert-triangle', 'Link not valid', 'This share link is invalid or has been revoked.');
+      if (!r.ok) return showMsg('alert-triangle', 'Could not load', 'Status ' + r.status);
+      const d = await r.json();
+      permission = d.permission || 'view';
+      body = d.body || '';
+      updatedAt = d.updated_at || '';
+      mode = (permission === 'edit') ? 'edit' : 'view';
+      renderPill();
+      renderToolbar();
+      renderSurface();
+      renderStatus();
+    }
+
+    function renderPill() {
+      const editable = permission === 'edit';
+      document.getElementById('sharePill').innerHTML =
+        '<span class="share-pill ' + (editable ? 'is-edit' : 'is-view') + '">' +
+        '<gss-icon name="' + (editable ? 'pencil-line' : 'book-open') + '" size="12"></gss-icon> ' +
+        (editable ? 'editable' : 'view-only') + '</span>';
+    }
+
+    function renderToolbar() {
+      const el = document.getElementById('shareToolbar');
+      if (permission !== 'edit') { el.innerHTML = ''; return; }
+      const edit = mode === 'edit';
+      el.innerHTML =
+        '<div class="seg">' +
+        '<button class="seg-btn' + (edit ? ' is-active' : '') + '" id="mEdit"><gss-icon name="pencil-line" size="14"></gss-icon> Edit</button>' +
+        '<button class="seg-btn' + (!edit ? ' is-active' : '') + '" id="mPrev"><gss-icon name="book-open" size="14"></gss-icon> Preview</button>' +
+        '</div>' +
+        '<button class="btn btn-primary btn-sm" id="mSave"><gss-icon name="check" size="14"></gss-icon> Save</button>';
+      document.getElementById('mEdit').onclick = function () { setMode('edit'); };
+      document.getElementById('mPrev').onclick = function () { setMode('preview'); };
+      document.getElementById('mSave').onclick = save;
+    }
+
+    function renderSurface() {
+      const el = document.getElementById('shareBody');
+      if (mode === 'preview' || permission !== 'edit') {
+        el.innerHTML = '<div class="share-card"><div class="md scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></div>';
+        return;
+      }
+      el.innerHTML = '<div class="share-card"><textarea class="share-area" id="shareArea" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
+        esc(body) + '</textarea></div>';
+      const ta = document.getElementById('shareArea');
+      ta.addEventListener('input', function () { dirty = true; renderStatus(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); });
+      ta.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+      ta.addEventListener('blur', function () { if (dirty) save(); });
+    }
+
+    function renderStatus() {
+      const el = document.getElementById('shareStatus');
+      if (permission !== 'edit') { el.innerHTML = updatedAt ? 'last updated ' + relative(updatedAt) : ''; return; }
+      const w = body.trim() ? body.trim().split(/\s+/).length : 0;
+      el.innerHTML = (dirty ? '<span class="scratch-dirty">unsaved changes</span>' : '<span class="scratch-saved">saved</span>') +
+        ' &middot; ' + w + ' word' + (w === 1 ? '' : 's') + (updatedAt ? ' &middot; last saved ' + relative(updatedAt) : '');
+    }
+
+    function setMode(m) {
+      if (mode === m) return;
+      const go = function () { mode = m; renderToolbar(); renderSurface(); renderStatus(); };
+      if (dirty) save().then(go); else go();
+    }
+
+    async function save() {
+      clearTimeout(saveTimer);
+      if (mode !== 'edit') { dirty = false; renderStatus(); return; }
+      const ta = document.getElementById('shareArea');
+      if (!ta) return;
+      try {
+        const r = await fetch(API + encodeURIComponent(TOKEN), {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: ta.value })
+        });
+        if (r.status === 403) { toast('This link is view-only'); return; }
+        if (!r.ok) { toast('Save failed'); return; }
+        const d = await r.json();
+        body = d.body; updatedAt = d.updated_at; dirty = false; renderStatus();
+      } catch (e) { toast('Save failed — server unreachable'); }
+    }
+
+    function relative(iso) {
+      if (!iso) return '';
+      const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+      if (s < 60) return 'just now';
+      const m = Math.round(s / 60); if (m < 60) return m + 'm ago';
+      const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
+      return Math.round(h / 24) + 'd ago';
+    }
+
+    function showMsg(icon, title, detail) {
+      document.getElementById('shareToolbar').innerHTML = '';
+      document.getElementById('shareStatus').innerHTML = '';
+      document.getElementById('shareBody').innerHTML =
+        '<div class="share-msg"><div style="opacity:.4;margin-bottom:8px"><gss-icon name="' + icon + '" size="36"></gss-icon></div>' +
+        '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p></div>';
+    }
+
+    document.addEventListener('DOMContentLoaded', load);
+  </script>
+</body>
+
+</html>

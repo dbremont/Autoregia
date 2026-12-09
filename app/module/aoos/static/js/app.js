@@ -56,7 +56,7 @@ AO.navigate = function (view) {
   if (active) active.classList.add('active');
   const c = document.getElementById('appContent');
   const views = { dashboard: 'Dashboard', actions: 'Actions', hierarchy: 'Hierarchy',
-                  goals: 'Goals', calendar: 'Calendar', sessions: 'Sessions', scratch: 'Scratchpad',
+                  goals: 'Goals', calendar: 'Calendar', sessions: 'Sessions',
                   google: 'Google', analytics: 'Analytics', export: 'Export' };
   if (view === 'dashboard') c.innerHTML = AO.DashboardView();
   else if (view === 'actions') c.innerHTML = AO.ActionsView();
@@ -64,7 +64,6 @@ AO.navigate = function (view) {
   else if (view === 'goals') { c.innerHTML = AO.GoalsView(); AO.bindGoals(); }
   else if (view === 'calendar') { c.innerHTML = AO.CalendarView(); AO.Calendar.bind(); }
   else if (view === 'sessions') { c.innerHTML = AO.SessionsView(); AO.bindSessions(); }
-  else if (view === 'scratch') { c.innerHTML = AO.ScratchView(); AO.bindScratch(); }
   else if (view === 'google') { c.innerHTML = AO.GoogleView(); AO.Google.bind(); }
   else if (view === 'analytics') { c.innerHTML = AO.AnalyticsView(); AO.Analytics.bind(); }
   else if (view === 'export') c.innerHTML = AO.ExportView();

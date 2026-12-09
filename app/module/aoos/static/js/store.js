@@ -6,7 +6,6 @@ AO.Store = (function () {
   let actions = [];
   let blocks = [];
   let sessions = [];
-  let scratch = {};
   let stats = {};
   let listeners = [];
 
@@ -16,35 +15,31 @@ AO.Store = (function () {
     const sa = localStorage.getItem('aoos_actions');
     const sb = localStorage.getItem('aoos_blocks');
     const ss = localStorage.getItem('aoos_sessions');
-    const sc = localStorage.getItem('aoos_scratch');
     if (sa) { try { actions = JSON.parse(sa); } catch { actions = []; } }
     if (sb) { try { blocks = JSON.parse(sb); } catch { blocks = []; } }
     if (ss) { try { sessions = JSON.parse(ss); } catch { sessions = []; } }
-    if (sc) { try { scratch = JSON.parse(sc); } catch { scratch = {}; } }
-    if (!actions.length && !blocks.length && !sessions.length && !scratch.id) { await fetchFromAPI(); }
+    if (!actions.length && !blocks.length && !sessions.length) { await fetchFromAPI(); }
     await refreshStats();
     notify();
-    return { actions: actions, blocks: blocks, sessions: sessions, scratch: scratch };
+    return { actions: actions, blocks: blocks, sessions: sessions };
   }
 
   async function fetchFromAPI() {
     try {
-      const [ra, rb, rs, rc] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions'), fetch('/aoos/api/scratch')]);
+      const [ra, rb, rs] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions')]);
       if (ra.ok) actions = await ra.json();
       if (rb.ok) blocks = await rb.json();
       if (rs.ok) sessions = await rs.json();
-      if (rc.ok) scratch = await rc.json();
       saveLocal();
     } catch (e) { console.warn('API unavailable, using local storage only'); }
   }
 
   async function refreshFromAPI() {
     try {
-      const [ra, rb, rs, rc] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions'), fetch('/aoos/api/scratch')]);
+      const [ra, rb, rs] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions')]);
       if (ra.ok) actions = await ra.json();
       if (rb.ok) blocks = await rb.json();
       if (rs.ok) sessions = await rs.json();
-      if (rc.ok) scratch = await rc.json();
       saveLocal(); await refreshStats(); notify();
     } catch (e) { /* keep local */ }
   }
@@ -60,13 +55,11 @@ AO.Store = (function () {
     localStorage.setItem('aoos_actions', JSON.stringify(actions));
     localStorage.setItem('aoos_blocks', JSON.stringify(blocks));
     localStorage.setItem('aoos_sessions', JSON.stringify(sessions));
-    localStorage.setItem('aoos_scratch', JSON.stringify(scratch));
   }
 
   function getActions() { return [...actions]; }
   function getBlocks() { return [...blocks]; }
   function getSessions() { return [...sessions]; }
-  function getScratch() { return scratch; }
   function getStats() { return stats; }
   function getById(id) { return actions.find(function (a) { return a.id === id; }); }
   function getSessionById(id) { return sessions.find(function (s) { return s.id === id; }); }
@@ -183,44 +176,6 @@ AO.Store = (function () {
     catch (e) { sessions = sessions.filter(function (s) { return s.id !== id; }); saveLocal(); notify(); }
   }
 
-  /* ── Scratchpad (Component S — a single markdown working document) ─ */
-  async function updateScratch(body) {
-    try {
-      const res = await fetch('/aoos/api/scratch', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: body }) });
-      scratch = await res.json(); saveLocal(); await refreshStats(); notify();
-      return scratch;
-    } catch (e) {
-      scratch = Object.assign({}, scratch, { body: body, updated_at: new Date().toISOString() });
-      saveLocal(); notify(); return scratch;
-    }
-  }
-
-  async function createScratchShare(permission) {
-    try {
-      const res = await fetch('/aoos/api/scratch/share', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ permission: permission }) });
-      if (!res.ok) return null;
-      const g = await res.json();
-      scratch.shares = scratch.shares || []; scratch.shares.push(g); saveLocal(); notify();
-      return g;
-    } catch (e) { return null; }
-  }
-
-  async function listScratchShares() {
-    try {
-      const res = await fetch('/aoos/api/scratch/shares');
-      if (res.ok) { scratch.shares = await res.json(); saveLocal(); notify(); }
-    } catch (e) { /* keep */ }
-    return (scratch.shares) || [];
-  }
-
-  async function revokeScratchShare(token) {
-    try {
-      await fetch('/aoos/api/scratch/share/' + token, { method: 'DELETE' });
-      scratch.shares = (scratch.shares || []).filter(function (s) { return s.token !== token; });
-      saveLocal(); notify();
-    } catch (e) { /* keep */ }
-  }
-
   function genId(prefix) {
     return prefix + '-2026-' + Math.random().toString(36).substr(2, 5).toUpperCase();
   }
@@ -235,10 +190,9 @@ AO.Store = (function () {
     });
   }
 
-  return { load, refreshFromAPI, refreshStats, getActions, getBlocks, getSessions, getScratch, getStats,
+  return { load, refreshFromAPI, refreshStats, getActions, getBlocks, getSessions, getStats,
            getById, getSessionById, getActiveSession, getPinned,
            addAction, updateAction, removeAction, togglePin, addBlock, removeBlock,
            startSession, stopSession, addSession, updateSession, removeSession,
-           updateScratch, createScratchShare, listScratchShares, revokeScratchShare,
            subscribe, searchActions, genId };
 })();

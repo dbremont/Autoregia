@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="/ui/css/views.css?v=20261208">
   <link rel="stylesheet" href="/aoos/css/views.css">
   <link rel="stylesheet" href="/aoos/css/command-palette.css">
-  <link rel="stylesheet" href="/aoos/katex/katex.min.css">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/shell.css?v=20261208">
 </head>
@@ -51,7 +50,6 @@
         <li><a href="#dashboard" data-view="dashboard"><span class="nav-icon"><ao-icon name="gauge" size="17"></ao-icon></span> Dashboard</a></li>
         <li><a href="#analytics" data-view="analytics"><span class="nav-icon"><ao-icon name="bar-chart-3" size="17"></ao-icon></span> Analytics</a></li>
         <li><a href="#actions" data-view="actions" class="active"><span class="nav-icon"><ao-icon name="list-checks" size="17"></ao-icon></span> Actions</a></li>
-        <li><a href="#scratch" data-view="scratch"><span class="nav-icon"><ao-icon name="file-text" size="17"></ao-icon></span> Scratchpad</a></li>
         <li><a href="#hierarchy" data-view="hierarchy"><span class="nav-icon"><ao-icon name="git-fork" size="17"></ao-icon></span> Action Hierarchy</a></li>
         <li><a href="#goals" data-view="goals"><span class="nav-icon"><ao-icon name="target" size="17"></ao-icon></span> Goals</a></li>
         <li><a href="#calendar" data-view="calendar"><span class="nav-icon"><ao-icon name="calendar" size="17"></ao-icon></span> Calendar</a></li>
@@ -177,7 +175,6 @@
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="gauge" size="15"></ao-icon></span> Dashboard</span><span>at-a-glance stats &amp; summaries</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="bar-chart-3" size="15"></ao-icon></span> Analytics</span><span>throughput, backlog, deadline adherence (app.todoist)</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="list-checks" size="15"></ao-icon></span> Actions</span><span>filter, search, create, edit</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="file-text" size="15"></ao-icon></span> Scratchpad</span><span>one markdown working doc · edit &amp; preview · share</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="git-fork" size="15"></ao-icon></span> Hierarchy</span><span>Objective → Initiative → Project → Task</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="target" size="15"></ao-icon></span> Goals</span><span>tracked objectives · target vs progress · key results</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="calendar" size="15"></ao-icon></span> Calendar</span><span>day / week / month / year blocks</span></div>
@@ -189,7 +186,6 @@
       <div class="help-section">
         <h3>Core ideas</h3>
         <div class="help-component"><span class="help-comp-tag">A</span><div><strong>Work Organization</strong> — the action hierarchy &amp; dependency graph. “What to do.”</div></div>
-        <div class="help-component"><span class="help-comp-tag">S</span><div><strong>Scratchpad</strong> — one markdown working document. Edit &amp; preview, share. “What’s on my mind, right now.”</div></div>
         <div class="help-component"><span class="help-comp-tag">B</span><div><strong>Calendarization</strong> — blocks, conflict detection, workload. “When, on the real calendar.”</div></div>
         <div class="help-component"><span class="help-comp-tag">C</span><div><strong>Platforms</strong> — Google Calendar two-way sync. “How it connects.”</div></div>
         <div class="help-component"><span class="help-comp-tag">D</span><div><strong>Execution &amp; Actuals</strong> — work sessions / time tracking. “What actually happened” vs the plan.</div></div>
@@ -209,8 +205,6 @@
 <script src="/ui/js/icons.js?v=20260917"></script>
 
 <script src="/aoos/js/icons.js"></script>
-<script src="/aoos/katex/katex.min.js"></script>
-<script src="/aoos/js/md.js"></script>
 <script src="/aoos/js/vendor/echarts.min.js"></script>
 <script src="/ui/js/ui.js?v=20260917"></script>
 
@@ -223,7 +217,6 @@
 <script src="/aoos/js/goals.js"></script>
 <script src="/aoos/js/analytics.js"></script>
 <script src="/aoos/js/sessions.js"></script>
-<script src="/aoos/js/scratch.js"></script>
 <script src="/aoos/js/command-palette.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => { AO.init(); });

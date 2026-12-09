@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GSS — General Scratchpad System</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/components.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/views.css?v=20261209">
+  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/gss.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261209">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=20261209">
+</head>
+
+<body>
+
+  <div class="app-shell">
+
+    <!-- ═══ Header ═══ -->
+    <header class="app-header">
+      <div class="header-brand">
+        <span class="header-monogram" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h11l5 5v11H4z" />
+            <path d="M15 4v5h5" />
+            <path d="M8 12h8M8 16h5" />
+          </svg></span>
+        <span class="brand-wordmark">General <em>Scratch</em>pad System</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" id="btnShareTop" title="Share links">
+          <gss-icon name="share-2" size="15"></gss-icon> Share
+        </button>
+        <button class="btn btn-primary btn-sm" id="btnSaveTop" title="Save (Ctrl/Cmd+S)">
+          <gss-icon name="check" size="15"></gss-icon> Save
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ Sidebar ═══ -->
+    <aside class="app-sidebar">
+      <nav class="sidebar-section">
+        <div class="sidebar-label">Working surface</div>
+        <ul class="sidebar-nav">
+          <li><a href="#" id="navScratch" class="active"><span class="nav-icon"><gss-icon name="file-text"
+                  size="17"></gss-icon></span> Scratchpad</a></li>
+          <li><a href="#" id="navShare"><span class="nav-icon"><gss-icon name="share-2" size="17"></gss-icon></span>
+              Share links</a></li>
+        </ul>
+      </nav>
+
+      <nav class="sidebar-section">
+        <div class="sidebar-label">Toolbox</div>
+        <ul class="sidebar-nav">
+          <li><a href="/ate/"><span class="nav-icon"><gss-icon name="box" size="17"></gss-icon></span> ATE</a></li>
+          <li><a href="/about.html"><span class="nav-icon"><gss-icon name="compass" size="17"></gss-icon></span>
+              About</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-colophon">
+        <div class="colophon-rule"></div>
+        <div class="colophon-title">General Scratchpad System</div>
+        <div class="colophon-meta">the working surface</div>
+      </div>
+    </aside>
+
+    <!-- ═══ Main ═══ -->
+    <main class="app-main">
+      <div class="content-header">
+        <div>
+          <span class="eyebrow" id="scratchEyebrow">Working surface · one living page</span>
+          <h1>Scratchpad</h1>
+          <p class="content-sub">Whatever is in front of mind right now — markdown with LaTeX, autosaved, shareable.</p>
+        </div>
+        <div class="actions" id="scratchToolbar"></div>
+      </div>
+
+      <div class="scratch-status" id="scratchStatus"></div>
+      <div class="scratch-share hidden" id="scratchShare"></div>
+      <div id="scratchSurface"></div>
+    </main>
+
+    <!-- ═══ Footer ═══ -->
+    <footer class="app-footer">
+      <div class="footer-rule"></div>
+      <div class="footer-title">GSS — the general working surface of the toolbox</div>
+      <div class="footer-meta">not a record · not knowledge · one page on the desk</div>
+    </footer>
+
+  </div>
+
+  <div id="toast" class="wm-toast" role="status" aria-live="polite"></div>
+
+  <script src="/ui/js/icons.js?v=20261209"></script>
+  <script src="/ui/js/md.js?v=20261209"></script>
+  <script src="/ui/js/ui.js?v=20261209"></script>
+  <script src="/ui/vendor/katex/katex.min.js"></script>
+  <script src="js/icons.js?v=20261209"></script>
+  <script src="js/gss.js?v=20261209"></script>
+</body>
+
+</html>

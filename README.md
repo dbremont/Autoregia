@@ -65,6 +65,7 @@ Autoregia/
     │   │       ├── ces/  #   Computation Execution System
     │   │       ├── ctes/  #   Computation Task Execution System (WOS-style shell: handle register, task specs, runs, audit)
     │   │       ├── sopcs/ #   Standard Operating Procedure Catalog System (markdown SOPs, full-text + semantic search, figures as CouchDB attachments)
+    │   │       ├── gss/   #   General Scratchpad System (one markdown + LaTeX working page, share by link)
     │   │       ├── gcal/  #   General Connector Abstraction Layer (wave 1 live: 6 connectors, lifecycle, gateway)
     │   │       └── sarl/  #   Sistema Asistencia de Revisión Lingüística (WOS-style shell: text edition tasks, rule packs, glossaries, phrase catalog, audit)
     │   ├── acsms/       # Agent Capability Self Management System
@@ -117,6 +118,7 @@ The sub-systems developed within this workspace:
 - **[General Index System (GIS)](app/module/gis/README.md)** — the Intelligence System component; a general index of everything the agent knows and uses — each entry a point → element pair pointing into the systems or out to the world (GitHub projects, documents, services). The entry point to everything.
 - **[Agency Grounding System (AGS)](app/ags/index.html)** — the grounding substrate (in the model, not yet built): binds the World boundary, the Self Model, and Policy into one coherent stance. Its **policy corpus** is live — [charter](app/ags/policies/charter.html), principles, values, commitments, and domain policies (health, learning, conduct) under `app/ags/policies/`, served at `/ags/policies/…`.
 - **[Agent Operation Organization System (AOOS)](app/module/aoos/README.md)** — the Operations System component (VSM System 1); organizes action constructs (tasks, projects, routines, commitments) over MAD records, with a dependency graph, calendarization (conflict detection, workload), and Google Calendar two-way sync. Includes a working prototype.
+- **[General Scratchpad System (GSS)](spec/gss/README.md)** — the toolbox's working surface: one persistent markdown + LaTeX page with edit/preview, autosave, and permissioned share links. Extracted from AOOS Component [S]; records live in MAD, knowledge in PKS, action in AOOS.
 
 > The design rationale and decision log live in [`log.md`](log.md).
 

@@ -11,6 +11,7 @@ complete Flask sub-app that lives in ``tool/<id>/`` and is mounted here under
     /ate/               toolbox index (plate listing the tools)
     /ate/api/tools      machine-readable tool registry
     /ate/tool/ces/...   Computation Execution System
+    /ate/tool/gss/...   General Scratchpad System
 
 Adding a tool: create ``tool/<id>/`` with a ``server.py`` exposing a Flask
 ``app``, then add one entry to ``TOOLS`` (the mount is derived from it).
@@ -75,6 +76,16 @@ TOOLS = [
                     "audited."),
         "vsm": "Toolbox — Procedure Knowledge",
         "href": "/ate/tool/sopcs/",
+    },
+    {
+        "id": "gss",
+        "name": "General Scratchpad System",
+        "summary": ("The general working surface: one persistent markdown + "
+                    "LaTeX page — the desk page — with edit/preview and "
+                    "share-by-link (view or edit). A singleton by design: "
+                    "records live in MAD, knowledge in PKS, action in AOOS."),
+        "vsm": "Toolbox — Working Surface",
+        "href": "/ate/tool/gss/",
     },
     {
         "id": "gcal",

@@ -29,6 +29,47 @@ TODO:
 
 ## Index
 
+### 2026 — Extract the scratchpad out of AOOS into the General Scratchpad System
+
+**Question.** The AOOS prototype carried a scratchpad (Component [S]) — one
+persistent markdown + LaTeX page with share links — inside the operations
+system. AOOS is the action layer: a hierarchy, a calendar, and actuals. Should
+a working page live there?
+
+**Decision.**
+
+1. **Extract, do not copy.** Component [S] leaves AOOS entirely — routes,
+   view, nav, help, command palette, dashboard stat, store accessors, export,
+   seed, CSS, `share.html`, and the `[S]` spec section. AOOS points at the new
+   home once, then keeps only action.
+2. **It is toolbox furniture.** The scratchpad becomes the **General
+   Scratchpad System (GSS)** at `/ate/tool/gss/`, registered in ATE's `TOOLS`
+   registry. It owns a `gss` DB and the singleton `GSS-SCRATCHPAD`, seeded from
+   `data/scratch.json` (the old seed content, unchanged).
+3. **Singleton by design.** One document, not a collection. Records live in
+   MAD, knowledge in PKS, action in AOOS; GSS holds the page on the desk.
+4. **Share the renderer, move the math.** Markdown comes from `/ui/js/md.js`;
+   KaTeX moves from `aoos/static/katex/` to `/ui/vendor/katex/` so any surface
+   can typeset math without a per-tool copy.
+5. **Specs follow.** New `spec/gss/README.md`; `spec/aoos/spec.md` and
+   `schema.json` drop the `[S]` model, with a one-line moved-notice.
+
+**Rationale.** A scratch surface is a general tool, not operations logic. In
+the VSM mapping AOOS is System 1 (Operations); leaving a free-form page inside
+it blurred what AOOS owns and made the toolbox's simplest object reachable only
+through the heaviest one. Extraction also unblocks multi-document scratchpads
+later without touching AOOS.
+
+**Trade-offs accepted.** One more mounted tool and one more test suite; an
+orphan `SCR-SCRATCHPAD` doc remains in the old `aoos` DB (harmless, identical to
+the committed seed); the scratchpad now costs a navigation step from AOOS.
+
+**Implements.** [`app/module/ate/tool/gss/`](app/module/ate/tool/gss/),
+[`spec/gss/README.md`](spec/gss/README.md),
+[`app/module/ate/server.py`](app/module/ate/server.py),
+[`app/module/aoos/`](app/module/aoos/),
+[`spec/aoos/spec.md`](spec/aoos/spec.md).
+
 ### 2026 — UI standard v2, Phase 1: one shell, shared components, delta-only tool css
 
 **Question.** Twelve tools each shipped their own `layout.css`, `components.css`
