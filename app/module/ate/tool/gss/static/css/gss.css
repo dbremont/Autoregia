@@ -504,9 +504,9 @@ body.focus .gss-cols { grid-template-columns: minmax(0, 1fr); max-width: 920px; 
 body.focus .gss-main { padding-left: max(6vw, var(--space-6)); padding-right: max(6vw, var(--space-6)); }
 
 /* ── Public share page ───────────────────────────────────── */
-body.share-page { background: var(--paper); }
+body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--paper); }
 
-.share-wrap { max-width: 1440px; margin: 0 auto; padding: 0 clamp(24px, 5vw, 72px) 48px; }
+.share-wrap { max-width: 1440px; margin: 0 auto; padding: 0 var(--share-gutter) 48px; }
 
 .share-page .topnav {
   position: sticky;
@@ -518,7 +518,7 @@ body.share-page { background: var(--paper); }
 .share-page .topnav-in {
   max-width: none;
   margin: 0 auto;
-  padding: 0 clamp(20px, 4vw, 40px);
+  padding: 0 var(--share-gutter);
   display: flex;
   align-items: center;
   height: 58px;
@@ -553,7 +553,7 @@ body.share-page { background: var(--paper); }
 
 .share-masthead {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
@@ -563,7 +563,7 @@ body.share-page { background: var(--paper); }
 .share-title {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: clamp(26px, 2.6vw, 36px);
   letter-spacing: -.02em;
   line-height: 1.06;
   margin: 0;
@@ -576,7 +576,7 @@ body.share-page { background: var(--paper); }
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin: 0 0 4px;
+  margin: 0;
 }
 .share-sub {
   font-family: var(--font-mono);
@@ -683,5 +683,5 @@ body.share-page { background: var(--paper); }
   .ed-area.is-split { grid-template-columns: 1fr; }
   .ed-pane + .ed-pane { border-left: 0; border-top: 1px solid var(--color-border-light); }
   #editor, .preview { padding: 30px 18px; }
-  .share-wrap { padding: 0 var(--space-4) var(--space-12); }
+  .share-wrap { padding: 0 var(--share-gutter) var(--space-12); }
 }
