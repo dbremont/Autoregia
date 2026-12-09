@@ -506,7 +506,7 @@ body.focus .gss-main { padding-left: max(6vw, var(--space-6)); padding-right: ma
 /* ── Public share page ───────────────────────────────────── */
 body.share-page { background: var(--paper); }
 
-.share-wrap { max-width: 980px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 44px) var(--space-16); }
+.share-wrap { max-width: 1440px; margin: 0 auto; padding: 0 clamp(24px, 5vw, 72px) 48px; }
 
 .share-page .topnav {
   position: sticky;
@@ -516,9 +516,9 @@ body.share-page { background: var(--paper); }
   border-bottom: 1px solid var(--rule);
 }
 .share-page .topnav-in {
-  max-width: 980px;
+  max-width: none;
   margin: 0 auto;
-  padding: 0 var(--space-5);
+  padding: 0 clamp(20px, 4vw, 40px);
   display: flex;
   align-items: center;
   height: 58px;
@@ -549,24 +549,34 @@ body.share-page { background: var(--paper); }
   box-shadow: inset 0 0 0 1px var(--oxford-deep);
 }
 .share-page .brandmark svg { width: 17px; height: 17px; }
-.share-main { padding-top: clamp(44px, 8vw, 96px); }
+.share-main { padding-top: var(--space-5); }
+
+.share-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
 
 .share-title {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(34px, 5vw, 54px);
+  font-size: clamp(34px, 4vw, 48px);
   letter-spacing: -.02em;
   line-height: 1.06;
-  margin: 0 0 14px;
+  margin: 0;
   color: var(--ink-0);
   overflow-wrap: anywhere;
 }
+
 .share-subrow {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: clamp(30px, 4vw, 52px);
+  margin: 0 0 4px;
 }
 .share-sub {
   font-family: var(--font-mono);
@@ -589,6 +599,7 @@ body.share-page { background: var(--paper); }
 .share-pill.is-view { color: var(--color-text-secondary); }
 
 .share-toolbar { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.share-toolbar:empty, .share-status:empty { display: none; }
 
 .seg {
   display: inline-flex;
@@ -622,16 +633,17 @@ body.share-page { background: var(--paper); }
 }
 
 .share-card {
+  margin-top: var(--space-2);
   background: var(--color-surface);
   border: 1px solid var(--color-border-light);
   border-radius: 12px;
-  padding: clamp(32px, 6vw, 72px);
+  padding: clamp(28px, 4vw, 56px);
   box-shadow: 0 40px 110px -90px rgba(30, 28, 25, .5);
 }
 .share-card .scratch-doc {
-  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  font-size: clamp(1.0625rem, 0.95rem + 0.35vw, 1.1875rem);
   line-height: 1.8;
-  max-width: 72ch;
+  max-width: 80ch;
 }
 
 .share-area:focus-visible { outline: 2px solid var(--oxford); outline-offset: -6px; border-radius: var(--radius-md); }
@@ -657,21 +669,6 @@ body.share-page { background: var(--paper); }
   margin-bottom: var(--space-2);
   font-size: var(--text-xl);
 }
-
-.share-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-top: clamp(48px, 7vw, 96px);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule-soft);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--color-text-faint);
-}
-.share-footer a { color: var(--color-text-muted); text-decoration: none; }
-.share-footer a:hover { color: var(--oxford); }
 
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 1240px) {
