@@ -29,16 +29,11 @@
             </svg></span>
           <span class="lockup-text">General <em>Scratch</em>pad System</span>
         </a>
-        <div class="links">
-          <span class="tag">GSS · shared scratchpad</span>
-          <a href="/ate/tool/gss/">Open in GSS →</a>
-        </div>
       </div>
     </nav>
 
     <main class="share-main">
       <div class="share-masthead">
-        <span class="share-eyebrow">Shared scratchpad</span>
         <h1 class="share-title" id="shareTitle">—</h1>
         <div class="share-subrow">
           <span id="sharePill"></span>
@@ -53,7 +48,6 @@
 
     <footer class="share-footer">
       <span>Autoregia · General Scratchpad System</span>
-      <a href="/ate/tool/gss/">the working surface</a>
     </footer>
 
   </div>
@@ -123,10 +117,24 @@
       document.getElementById('mSave').onclick = save;
     }
 
+    function renderedBody() {
+      const html = AUTOREGIA.Markdown.render(body);
+      // The page already carries the note's title; drop a leading H1 that just
+      // repeats it so the note reads as content, not a second masthead.
+      const tpl = document.createElement('div');
+      tpl.innerHTML = html;
+      const first = tpl.firstElementChild;
+      const title = (document.getElementById('shareTitle').textContent || '').trim();
+      if (first && first.tagName === 'H1' && title && first.textContent.trim() === title) {
+        first.remove();
+      }
+      return tpl.innerHTML;
+    }
+
     function renderSurface() {
       const el = document.getElementById('shareBody');
       if (mode === 'preview' || permission !== 'edit') {
-        el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></article>';
+        el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + renderedBody() + '</div></article>';
         return;
       }
       el.innerHTML = '<article class="share-card"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
