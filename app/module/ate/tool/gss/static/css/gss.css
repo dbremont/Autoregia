@@ -516,7 +516,7 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
   border-bottom: 1px solid var(--rule);
 }
 .share-page .topnav-in {
-  max-width: none;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 0 var(--share-gutter);
   display: flex;
@@ -537,18 +537,6 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
 }
 .share-page .lockup-text { white-space: nowrap; }
 .share-page .lockup em { color: var(--oxford); font-style: normal; }
-.share-page .brandmark {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  background: var(--oxford);
-  border-radius: 7px;
-  color: var(--paper-on-accent);
-  box-shadow: inset 0 0 0 1px var(--oxford-deep);
-}
-.share-page .brandmark svg { width: 17px; height: 17px; }
 .share-main { padding-top: var(--space-5); }
 
 .share-masthead {
