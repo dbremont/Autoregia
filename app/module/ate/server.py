@@ -80,10 +80,11 @@ TOOLS = [
     {
         "id": "gss",
         "name": "General Scratchpad System",
-        "summary": ("The general working surface: one persistent markdown + "
-                    "LaTeX page — the desk page — with edit/preview and "
-                    "share-by-link (view or edit). A singleton by design: "
-                    "records live in MAD, knowledge in PKS, action in AOOS."),
+        "summary": ("The general working surface: a list of persistent "
+                    "markdown + LaTeX scratchpads with write/split/preview, "
+                    "metrics, export, and per-page share links (view or edit). "
+                    "Not a record store: records live in MAD, knowledge in PKS, "
+                    "action in AOOS."),
         "vsm": "Toolbox — Working Surface",
         "href": "/ate/tool/gss/",
     },

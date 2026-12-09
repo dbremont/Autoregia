@@ -1,97 +1,341 @@
 /* ════════════════════════════════════════════════════════════
    GSS — General Scratchpad System (client)
 
-   One persistent Markdown document (with LaTeX math) — the agent's general
-   working surface. Edit (textarea) ↔ Preview (rendered), autosave
-   (Ctrl/Cmd+S or idle), and share by link with view/edit permission.
+   A list of persistent Markdown documents ("scratchpads"), one open at a
+   time: sidebar list, title, markdown + LaTeX editor with Write / Split /
+   Preview, metrics, per-document share links, and Markdown export.
 
-   Server: ../../server.py — GET/PUT api/scratch, api/scratch/share[s].
-   Rendering: AUTOREGIA.Markdown (/ui/js/md.js) + KaTeX.
+   Server: ../../server.py — /api/pads (list, create, get, put, delete) and
+   /api/pads/<id>/share[s]. Rendering: AUTOREGIA.Markdown + KaTeX.
    ════════════════════════════════════════════════════════════ */
 window.GSS = window.GSS || {};
 
-GSS.state = { doc: {}, mode: 'edit', dirty: false, shareOpen: false, timer: null };
-
-/* ── View ────────────────────────────────────────────────────────────── */
-GSS.renderToolbar = function () {
-  const tb = document.getElementById('scratchToolbar');
-  if (!tb) return;
-  const edit = GSS.state.mode === 'edit';
-  tb.innerHTML =
-    '<div class="seg">' +
-    '<button class="seg-btn' + (edit ? ' is-active' : '') + '" id="btnEdit"><gss-icon name="pencil-line" size="14"></gss-icon> Edit</button>' +
-    '<button class="seg-btn' + (!edit ? ' is-active' : '') + '" id="btnPreview"><gss-icon name="book-open" size="14"></gss-icon> Preview</button>' +
-    '</div>' +
-    '<button class="btn btn-ghost btn-sm' + (GSS.state.shareOpen ? ' is-active' : '') + '" id="btnShare"><gss-icon name="share-2" size="14"></gss-icon> Share</button>' +
-    '<button class="btn btn-primary btn-sm" id="btnSave"><gss-icon name="check" size="14"></gss-icon> Save</button>';
-  document.getElementById('btnEdit').onclick = () => GSS.setMode('edit');
-  document.getElementById('btnPreview').onclick = () => GSS.setMode('preview');
-  document.getElementById('btnShare').onclick = () => GSS.toggleShare();
-  document.getElementById('btnSave').onclick = () => GSS.save();
+GSS.state = {
+  pads: [],
+  doc: null,
+  mode: 'write',
+  dirty: false,
+  saving: false,
+  timer: null,
+  titleTouched: false,
+  shareOpen: false,
 };
 
-GSS.renderSurface = function () {
-  const el = document.getElementById('scratchSurface');
-  if (!el) return;
-  const doc = GSS.state.doc || {};
-  if (GSS.state.mode === 'preview') {
-    el.innerHTML = '<div class="card"><div class="card-body"><div class="md scratch-doc">' +
-      AUTOREGIA.Markdown.render(doc.body || '') + '</div></div></div>';
+GSS.el = function (id) { return document.getElementById(id); };
+GSS.api = function (path, opts) { return AUTOREGIA.api('api/' + path, opts); };
+
+/* ── Boot ────────────────────────────────────────────────────────────── */
+GSS.init = async function () {
+  GSS.state.mode = window.matchMedia('(min-width: 1240px)').matches ? 'split' : 'write';
+
+  GSS.el('btnNew').onclick = GSS.newPad;
+  GSS.el('navNew').onclick = GSS.newPad;
+  GSS.el('btnExport').onclick = GSS.exportMd;
+  GSS.el('btnShare').onclick = GSS.toggleShare;
+  GSS.el('btnDelete').onclick = GSS.deletePad;
+  GSS.el('btnFocus').onclick = GSS.toggleFocus;
+
+  GSS.el('editor').addEventListener('input', GSS.onBodyInput);
+  GSS.el('docTitle').addEventListener('input', function () {
+    GSS.state.titleTouched = true;
+    GSS.markDirty();
+  });
+
+  document.querySelectorAll('[data-wrap]').forEach(function (b) {
+    b.onclick = function () { GSS.wrapSelection(b.dataset.wrap); };
+  });
+  document.querySelectorAll('[data-prefix]').forEach(function (b) {
+    b.onclick = function () { GSS.prefixLine(b.dataset.prefix); };
+  });
+  document.querySelectorAll('[data-insert]').forEach(function (b) {
+    b.onclick = function () { GSS.insertText(b.dataset.insert); };
+  });
+  document.querySelectorAll('#modeSwitch [data-mode]').forEach(function (b) {
+    b.onclick = function () { GSS.setMode(b.dataset.mode); };
+  });
+
+  document.addEventListener('keydown', GSS.onKey);
+  window.addEventListener('hashchange', GSS.onHashChange);
+
+  await GSS.loadPads();
+  const wanted = (location.hash || '').replace(/^#/, '');
+  const target = GSS.state.pads.some(function (p) { return p.id === wanted; })
+    ? wanted
+    : (GSS.state.pads[0] && GSS.state.pads[0].id);
+  if (target) {
+    await GSS.openPad(target);
+    if (!location.hash) history.replaceState(null, '', '#' + target);
+  }
+  GSS.setMode(GSS.state.mode);
+};
+
+/* ── Documents ───────────────────────────────────────────────────────── */
+GSS.loadPads = async function () {
+  try {
+    const data = await GSS.api('pads');
+    GSS.state.pads = data.pads || [];
+  } catch (e) {
+    GSS.state.pads = [];
+    AUTOREGIA.toast('Could not load the scratchpad list');
+  }
+  GSS.renderDocList();
+};
+
+GSS.openPad = async function (id) {
+  if (!id) return;
+  try {
+    const doc = await GSS.api('pads/' + encodeURIComponent(id));
+    GSS.state.doc = doc;
+    GSS.state.titleTouched = false;
+    GSS.el('editor').value = doc.body || '';
+    GSS.el('docTitle').value = doc.title || '';
+    GSS.state.dirty = false;
+    GSS.setSaveState('saved');
+    GSS.renderAll();
+    GSS.renderDocList();
+    GSS.renderShare();
+  } catch (e) {
+    AUTOREGIA.toast('Could not open that scratchpad');
+  }
+};
+
+GSS.newPad = async function () {
+  if (GSS.state.dirty) await GSS.save();
+  try {
+    const doc = await GSS.api('pads', { method: 'POST', body: {} });
+    await GSS.loadPads();
+    GSS.state.doc = null;
+    location.hash = doc.id;
+    await GSS.openPad(doc.id);
+    GSS.el('docTitle').focus();
+    AUTOREGIA.toast('New scratchpad');
+  } catch (e) {
+    AUTOREGIA.toast('Could not create a scratchpad');
+  }
+};
+
+GSS.deletePad = async function () {
+  const doc = GSS.state.doc;
+  if (!doc) return;
+  const ok = await AUTOREGIA.confirmDialog({
+    title: 'Delete scratchpad',
+    message: 'Delete “' + (doc.title || 'Untitled') + '”? This cannot be undone.',
+    confirmText: 'Delete',
+  });
+  if (!ok) return;
+  try {
+    await GSS.api('pads/' + encodeURIComponent(doc.id), { method: 'DELETE' });
+    GSS.state.doc = null;
+    await GSS.loadPads();
+    const next = GSS.state.pads[0] && GSS.state.pads[0].id;
+    if (next) {
+      history.replaceState(null, '', '#' + next);
+      await GSS.openPad(next);
+    }
+    AUTOREGIA.toast('Scratchpad deleted');
+  } catch (e) {
+    AUTOREGIA.toast('Could not delete the scratchpad');
+  }
+};
+
+GSS.onHashChange = async function () {
+  const id = (location.hash || '').replace(/^#/, '');
+  if (!id) return;
+  if (GSS.state.doc && id === GSS.state.doc.id) return;
+  if (GSS.state.dirty) await GSS.save();
+  await GSS.openPad(id);
+};
+
+GSS.renderDocList = function () {
+  const list = GSS.el('docList');
+  if (!list) return;
+  const current = GSS.state.doc && GSS.state.doc.id;
+  if (!GSS.state.pads.length) {
+    list.innerHTML = '<div class="doc-item"><span class="doc-name">No pages yet</span></div>';
     return;
   }
-  el.innerHTML = '<div class="card"><div class="card-body">' +
-    '<textarea id="scratchArea" class="scratch-area" placeholder="# A heading\n\nWrite freely — markdown + LaTeX supported.  $A = \\pi r^2$\n\nCtrl/Cmd+S to save.">' +
-    GSS.esc(doc.body || '') + '</textarea></div></div>';
-  const ta = document.getElementById('scratchArea');
-  ta.addEventListener('input', function () {
-    GSS.state.dirty = true;
-    GSS.renderStatus();
-    clearTimeout(GSS.state.timer);
-    GSS.state.timer = setTimeout(GSS.save, 1200);
-  });
-  ta.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      GSS.save();
-    }
-  });
-  ta.addEventListener('blur', function () {
-    if (GSS.state.dirty) GSS.save();
-  });
+  list.innerHTML = GSS.state.pads.map(function (p) {
+    return '<a class="doc-item' + (p.id === current ? ' is-active' : '') + '" href="#' + p.id + '" data-id="' + p.id + '">' +
+      '<span class="doc-name">' + GSS.esc(p.title) + '</span>' +
+      '<small>' + (p.words || 0) + ' word' + (p.words === 1 ? '' : 's') + ' · ' + GSS.relative(p.updated_at) + '</small>' +
+      '</a>';
+  }).join('');
 };
 
-GSS.renderStatus = function () {
-  const el = document.getElementById('scratchStatus');
-  if (!el) return;
-  const doc = GSS.state.doc || {};
-  const body = (doc.body || '').trim();
-  const w = body ? body.split(/\s+/).length : 0;
-  el.innerHTML =
-    (GSS.state.dirty
-      ? '<span class="scratch-dirty">unsaved changes</span>'
-      : '<span class="scratch-saved">saved</span>') +
-    ' &middot; ' + w + ' word' + (w === 1 ? '' : 's') +
-    (doc.updated_at ? ' &middot; last saved ' + GSS.relative(doc.updated_at) : '');
+/* ── Editing ─────────────────────────────────────────────────────────── */
+GSS.onBodyInput = function () {
+  GSS.markDirty();
+  GSS.renderMetrics();
+  GSS.renderPreview();
 };
 
-/* ── Share panel (view / edit links) ─────────────────────────────────── */
+GSS.markDirty = function () {
+  GSS.state.dirty = true;
+  GSS.setSaveState('dirty');
+  clearTimeout(GSS.state.timer);
+  GSS.state.timer = setTimeout(GSS.save, 900);
+};
+
+GSS.save = async function () {
+  clearTimeout(GSS.state.timer);
+  const doc = GSS.state.doc;
+  if (!doc) return;
+  const body = GSS.el('editor').value;
+  const payload = { body: body };
+  if (GSS.state.titleTouched) {
+    payload.title = GSS.el('docTitle').value.trim();
+  } else {
+    payload.title = GSS.deriveTitle(body);
+  }
+  GSS.state.saving = true;
+  GSS.setSaveState('saving');
+  try {
+    const saved = await GSS.api('pads/' + encodeURIComponent(doc.id), {
+      method: 'PUT', body: payload,
+    });
+    GSS.state.doc = saved;
+    if (!GSS.state.titleTouched) GSS.el('docTitle').value = saved.title;
+    GSS.state.dirty = false;
+    GSS.updateSummary(saved);
+    GSS.setSaveState('saved');
+    GSS.renderDetails();
+  } catch (e) {
+    GSS.setSaveState('error');
+    AUTOREGIA.toast('Save failed — server unreachable');
+  } finally {
+    GSS.state.saving = false;
+  }
+};
+
+GSS.updateSummary = function (doc) {
+  const body = doc.body || '';
+  const entry = {
+    id: doc.id,
+    title: doc.title,
+    updated_at: doc.updated_at,
+    created_at: doc.created_at,
+    words: body.trim() ? body.trim().split(/\s+/).length : 0,
+    shares: (doc.shares || []).length,
+  };
+  GSS.state.pads = GSS.state.pads.filter(function (p) { return p.id !== doc.id; });
+  GSS.state.pads.push(entry);
+  GSS.state.pads.sort(function (a, b) {
+    return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
+  });
+  GSS.renderDocList();
+};
+
+GSS.setSaveState = function (kind) {
+  const wrap = GSS.el('saveState');
+  const label = GSS.el('saveStateText');
+  if (!wrap || !label) return;
+  const text = { saved: 'Saved', dirty: 'Unsaved changes', saving: 'Saving…', error: 'Save failed' }[kind] || 'Saved';
+  label.textContent = text;
+  wrap.classList.toggle('is-dirty', kind === 'dirty' || kind === 'error');
+};
+
+/* ── Rendering ───────────────────────────────────────────────────────── */
+GSS.renderAll = function () {
+  GSS.renderMetrics();
+  GSS.renderPreview();
+  GSS.renderDetails();
+};
+
+GSS.renderMetrics = function () {
+  const text = GSS.el('editor').value;
+  const words = (text.trim().match(/\S+/g) || []).length;
+  const chars = text.length;
+  const lines = text.split('\n').length;
+  const reading = Math.max(0, Math.ceil(words / 220));
+  GSS.el('mWords').textContent = words;
+  GSS.el('mChars').textContent = chars.toLocaleString();
+  GSS.el('mLines').textContent = lines;
+  GSS.el('mReading').textContent = reading + 'm';
+  GSS.el('metaWords').textContent = words + ' word' + (words === 1 ? '' : 's');
+  GSS.el('charCount').textContent = chars.toLocaleString();
+  GSS.el('lineCount').textContent = lines;
+};
+
+GSS.renderPreview = function () {
+  const target = GSS.el('preview');
+  if (!target) return;
+  target.innerHTML = AUTOREGIA.Markdown.render(GSS.el('editor').value);
+};
+
+GSS.renderDetails = function () {
+  const doc = GSS.state.doc;
+  if (!doc) return;
+  const title = (doc.title || 'Untitled').toUpperCase();
+  GSS.el('crumbTitle').textContent = title;
+  GSS.el('metaUpdated').textContent = 'updated ' + GSS.relative(doc.updated_at);
+  GSS.el('infoCreated').textContent = GSS.stamp(doc.created_at);
+  GSS.el('infoUpdated').textContent = GSS.relative(doc.updated_at);
+  const shared = (doc.shares || []).length;
+  GSS.el('metaShared').textContent = shared ? shared + ' share link' + (shared === 1 ? '' : 's') : 'not shared';
+};
+
+GSS.setMode = function (mode) {
+  GSS.state.mode = mode;
+  const split = mode === 'split';
+  const showWrite = mode !== 'preview';
+  const showPreview = mode !== 'write';
+  GSS.el('edArea').classList.toggle('is-split', split);
+  GSS.el('writePane').hidden = !showWrite;
+  GSS.el('previewPane').hidden = !showPreview;
+  document.querySelectorAll('#modeSwitch [data-mode]').forEach(function (b) {
+    b.classList.toggle('is-active', b.dataset.mode === mode);
+  });
+  if (showPreview) GSS.renderPreview();
+};
+
+GSS.toggleFocus = function () {
+  const on = document.body.classList.toggle('focus');
+  GSS.el('btnFocus').setAttribute('aria-pressed', on ? 'true' : 'false');
+};
+
+/* ── Formatting helpers ──────────────────────────────────────────────── */
+GSS.wrapSelection = function (mark) {
+  const ta = GSS.el('editor');
+  const a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+  ta.value = v.slice(0, a) + mark + v.slice(a, z) + mark + v.slice(z);
+  ta.focus();
+  ta.selectionStart = a + mark.length;
+  ta.selectionEnd = z + mark.length;
+  GSS.onBodyInput();
+};
+
+GSS.prefixLine = function (prefix) {
+  const ta = GSS.el('editor');
+  const a = ta.selectionStart;
+  const start = ta.value.lastIndexOf('\n', a - 1) + 1;
+  ta.value = ta.value.slice(0, start) + prefix + ta.value.slice(start);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = a + prefix.length;
+  GSS.onBodyInput();
+};
+
+GSS.insertText = function (text) {
+  const ta = GSS.el('editor');
+  const a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+  ta.value = v.slice(0, a) + text + v.slice(z);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = a + text.length;
+  GSS.onBodyInput();
+};
+
+/* ── Share panel ─────────────────────────────────────────────────────── */
 GSS.toggleShare = function () {
   GSS.state.shareOpen = !GSS.state.shareOpen;
-  GSS.renderToolbar();
-  const panel = document.getElementById('scratchShare');
-  if (GSS.state.shareOpen) {
-    panel.classList.remove('hidden');
-    GSS.renderShare();
-  } else {
-    panel.classList.add('hidden');
-  }
+  const panel = GSS.el('sharePanel');
+  panel.classList.toggle('hidden', !GSS.state.shareOpen);
+  if (GSS.state.shareOpen) GSS.renderShare();
 };
 
 GSS.renderShare = function () {
-  const panel = document.getElementById('scratchShare');
-  if (!panel) return;
-  const shares = (GSS.state.doc || {}).shares || [];
-  const list = shares.map(function (s) {
+  const panel = GSS.el('sharePanel');
+  if (!panel || !GSS.state.doc) return;
+  const shares = GSS.state.doc.shares || [];
+  const rows = shares.map(function (s) {
     const url = GSS.shareUrl(s);
     const editable = s.permission === 'edit';
     return '<div class="share-row">' +
@@ -108,12 +352,13 @@ GSS.renderShare = function () {
     '<span class="share-label">Create a link:</span>' +
     '<button class="btn btn-ghost btn-sm" id="btnShareView"><gss-icon name="book-open" size="13"></gss-icon> View-only</button>' +
     '<button class="btn btn-ghost btn-sm" id="btnShareEdit"><gss-icon name="pencil-line" size="13"></gss-icon> Editable</button>' +
-    '<span class="share-hint">view links are read-only; edit links can change the document.</span>' +
+    '<span class="share-hint">view links are read-only; edit links can change this page.</span>' +
     '</div>' +
-    (shares.length ? '<div class="share-list">' + list + '</div>' : '<div class="share-empty">No active links yet.</div>');
+    (shares.length ? '<div class="share-list">' + rows + '</div>'
+                   : '<div class="share-empty">No active links for this page.</div>');
 
-  document.getElementById('btnShareView').onclick = () => GSS.createShare('view');
-  document.getElementById('btnShareEdit').onclick = () => GSS.createShare('edit');
+  GSS.el('btnShareView').onclick = function () { GSS.createShare('view'); };
+  GSS.el('btnShareEdit').onclick = function () { GSS.createShare('edit'); };
   panel.querySelectorAll('[data-open]').forEach(function (b) {
     b.onclick = function () { window.open(b.dataset.open, '_blank'); };
   });
@@ -132,31 +377,37 @@ GSS.shareUrl = function (grant) {
 };
 
 GSS.createShare = async function (permission) {
+  if (!GSS.state.doc) return;
   try {
-    const grant = await AUTOREGIA.api('api/scratch/share', {
-      method: 'POST', body: { permission: permission }
+    const grant = await GSS.api('pads/' + encodeURIComponent(GSS.state.doc.id) + '/share', {
+      method: 'POST', body: { permission: permission },
     });
     GSS.state.doc.shares = GSS.state.doc.shares || [];
     GSS.state.doc.shares.push(grant);
-    AUTOREGIA.toast((permission === 'edit' ? 'Editable' : 'View') + ' link created');
     GSS.renderShare();
+    GSS.renderDetails();
+    AUTOREGIA.toast((permission === 'edit' ? 'Editable' : 'View') + ' link created');
   } catch (e) {
     AUTOREGIA.toast('Could not create link');
   }
 };
 
 GSS.revokeShare = async function (token) {
+  if (!GSS.state.doc) return;
   const ok = await AUTOREGIA.confirmDialog({
     title: 'Revoke share link',
     message: 'Revoke this share link? Anyone holding it loses access.',
-    confirmText: 'Revoke'
+    confirmText: 'Revoke',
   });
   if (!ok) return;
   try {
-    await AUTOREGIA.api('api/scratch/share/' + encodeURIComponent(token), { method: 'DELETE' });
+    await GSS.api('pads/' + encodeURIComponent(GSS.state.doc.id) + '/share/' + encodeURIComponent(token), {
+      method: 'DELETE',
+    });
     GSS.state.doc.shares = (GSS.state.doc.shares || []).filter(function (s) { return s.token !== token; });
-    AUTOREGIA.toast('Link revoked');
     GSS.renderShare();
+    GSS.renderDetails();
+    AUTOREGIA.toast('Link revoked');
   } catch (e) {
     AUTOREGIA.toast('Could not revoke link');
   }
@@ -177,7 +428,47 @@ GSS.copyUrl = async function (url) {
   }
 };
 
-/* ── Actions ─────────────────────────────────────────────────────────── */
+/* ── Export & keyboard ───────────────────────────────────────────────── */
+GSS.exportMd = function () {
+  const body = GSS.el('editor').value;
+  const title = (GSS.state.doc && GSS.state.doc.title) || 'scratchpad';
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'scratchpad';
+  const blob = new Blob([body], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = slug + '.md';
+  a.click();
+  URL.revokeObjectURL(url);
+  AUTOREGIA.toast('Exported ' + slug + '.md');
+};
+
+GSS.onKey = function (e) {
+  const mod = e.metaKey || e.ctrlKey;
+  if (!mod) return;
+  const key = e.key.toLowerCase();
+  const inEditor = document.activeElement === GSS.el('editor');
+  if (key === 's') {
+    e.preventDefault();
+    GSS.save();
+  } else if (key === 'b' && inEditor) {
+    e.preventDefault();
+    GSS.wrapSelection('**');
+  } else if (key === 'i' && inEditor) {
+    e.preventDefault();
+    GSS.wrapSelection('*');
+  } else if (key === 'n' && e.altKey) {
+    e.preventDefault();
+    GSS.newPad();
+  }
+};
+
+/* ── Utilities ───────────────────────────────────────────────────────── */
+GSS.deriveTitle = function (body) {
+  const line = (body || '').split('\n').find(function (l) { return l.indexOf('# ') === 0; });
+  return line ? line.slice(2).trim().slice(0, 120) || 'Untitled' : 'Untitled';
+};
+
 GSS.esc = function (s) {
   if (s == null) return '';
   const d = document.createElement('div');
@@ -186,71 +477,22 @@ GSS.esc = function (s) {
 };
 
 GSS.relative = function (iso) {
-  if (!iso) return '';
-  const ms = Date.now() - new Date(iso).getTime();
-  const s = Math.round(ms / 1000);
-  if (s < 60) return 'just now';
+  if (!iso) return '—';
+  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 45) return 'just now';
   const m = Math.round(s / 60);
   if (m < 60) return m + 'm ago';
   const h = Math.round(m / 60);
   if (h < 24) return h + 'h ago';
-  return Math.round(h / 24) + 'd ago';
+  const d = Math.round(h / 24);
+  if (d < 30) return d + 'd ago';
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 
-GSS.setMode = async function (mode) {
-  if (GSS.state.mode === mode) return;
-  if (GSS.state.dirty) await GSS.save();
-  GSS.state.mode = mode;
-  GSS.renderToolbar();
-  GSS.renderSurface();
-};
-
-GSS.save = async function () {
-  clearTimeout(GSS.state.timer);
-  if (GSS.state.mode !== 'edit') {
-    GSS.state.dirty = false;
-    GSS.renderStatus();
-    return;
-  }
-  const ta = document.getElementById('scratchArea');
-  if (!ta) return;
-  try {
-    GSS.state.doc = await AUTOREGIA.api('api/scratch', {
-      method: 'PUT', body: { body: ta.value }
-    });
-    GSS.state.dirty = false;
-    GSS.renderStatus();
-  } catch (e) {
-    AUTOREGIA.toast('Save failed — server unreachable');
-  }
-};
-
-/* ── Boot ────────────────────────────────────────────────────────────── */
-GSS.init = async function () {
-  try {
-    GSS.state.doc = await AUTOREGIA.api('api/scratch');
-  } catch (e) {
-    AUTOREGIA.toast('Could not load the scratchpad');
-    GSS.state.doc = { body: '' };
-  }
-  GSS.renderToolbar();
-  GSS.renderStatus();
-  GSS.renderSurface();
-
-  document.getElementById('btnShareTop').onclick = () => {
-    if (!GSS.state.shareOpen) GSS.toggleShare();
-  };
-  document.getElementById('btnSaveTop').onclick = () => GSS.save();
-  document.getElementById('navShare').onclick = function (e) {
-    e.preventDefault();
-    if (!GSS.state.shareOpen) GSS.toggleShare();
-  };
-  document.getElementById('navScratch').onclick = function (e) {
-    e.preventDefault();
-    GSS.setMode('edit');
-    const ta = document.getElementById('scratchArea');
-    if (ta) ta.focus();
-  };
+GSS.stamp = function (iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
 document.addEventListener('DOMContentLoaded', GSS.init);

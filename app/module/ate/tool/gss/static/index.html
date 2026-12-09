@@ -33,11 +33,15 @@
         <span class="brand-wordmark">General <em>Scratch</em>pad System</span>
       </div>
       <div class="header-actions">
-        <button class="btn btn-ghost btn-sm" id="btnShareTop" title="Share links">
-          <gss-icon name="share-2" size="15"></gss-icon> Share
+        <span class="save-state" id="saveState"><i class="dot"></i><span id="saveStateText">Saved</span></span>
+        <button class="btn btn-ghost btn-sm" id="btnExport" title="Download this page as Markdown">
+          <gss-icon name="download" size="15"></gss-icon> Export .md
         </button>
-        <button class="btn btn-primary btn-sm" id="btnSaveTop" title="Save (Ctrl/Cmd+S)">
-          <gss-icon name="check" size="15"></gss-icon> Save
+        <button class="btn btn-ghost btn-sm" id="btnFocus" title="Focus mode" aria-pressed="false">
+          <gss-icon name="eye" size="15"></gss-icon> Focus
+        </button>
+        <button class="btn btn-primary btn-sm" id="btnNew" title="New scratchpad">
+          <gss-icon name="plus" size="15"></gss-icon> New page
         </button>
       </div>
     </header>
@@ -45,13 +49,9 @@
     <!-- ═══ Sidebar ═══ -->
     <aside class="app-sidebar">
       <nav class="sidebar-section">
-        <div class="sidebar-label">Working surface</div>
-        <ul class="sidebar-nav">
-          <li><a href="#" id="navScratch" class="active"><span class="nav-icon"><gss-icon name="file-text"
-                  size="17"></gss-icon></span> Scratchpad</a></li>
-          <li><a href="#" id="navShare"><span class="nav-icon"><gss-icon name="share-2" size="17"></gss-icon></span>
-              Share links</a></li>
-        </ul>
+        <div class="sidebar-label">Documents</div>
+        <div class="doc-list" id="docList" aria-live="polite"></div>
+        <button class="doc-new" id="navNew"><gss-icon name="plus" size="14"></gss-icon> New scratchpad</button>
       </nav>
 
       <nav class="sidebar-section">
@@ -66,31 +66,139 @@
       <div class="sidebar-colophon">
         <div class="colophon-rule"></div>
         <div class="colophon-title">General Scratchpad System</div>
-        <div class="colophon-meta">the working surface</div>
+        <div class="colophon-meta">the working surfaces</div>
       </div>
     </aside>
 
     <!-- ═══ Main ═══ -->
-    <main class="app-main">
-      <div class="content-header">
-        <div>
-          <span class="eyebrow" id="scratchEyebrow">Working surface · one living page</span>
-          <h1>Scratchpad</h1>
-          <p class="content-sub">Whatever is in front of mind right now — markdown with LaTeX, autosaved, shareable.</p>
-        </div>
-        <div class="actions" id="scratchToolbar"></div>
-      </div>
+    <main class="app-main gss-main">
+      <div class="gss-cols">
 
-      <div class="scratch-status" id="scratchStatus"></div>
-      <div class="scratch-share hidden" id="scratchShare"></div>
-      <div id="scratchSurface"></div>
+        <div class="gss-editor-col">
+          <div class="workspace-head">
+            <div class="breadcrumb">GSS&nbsp; / &nbsp;<b id="crumbTitle">SCRATCHPAD</b></div>
+            <div class="title-row">
+              <div class="title-wrap">
+                <input id="docTitle" class="doc-title" aria-label="Document title" placeholder="Untitled"
+                  autocomplete="off" spellcheck="false">
+                <p class="content-sub">A working surface for thoughts in progress.</p>
+              </div>
+              <div class="doc-actions">
+                <button class="btn btn-ghost btn-sm" id="btnShare">
+                  <gss-icon name="share-2" size="14"></gss-icon> Share
+                </button>
+                <button class="btn-icon-inline" id="btnDelete" title="Delete this scratchpad">
+                  <gss-icon name="trash-2" size="15"></gss-icon>
+                </button>
+              </div>
+            </div>
+            <div class="doc-meta">
+              <span id="metaWords">0 words</span><i class="sep"></i>
+              <span>Markdown + LaTeX</span><i class="sep"></i>
+              <span id="metaUpdated">—</span><i class="sep"></i>
+              <span id="metaShared">not shared</span>
+            </div>
+          </div>
+
+          <div class="scratch-share hidden" id="sharePanel"></div>
+
+          <section class="ed-card">
+            <div class="ed-toolbar">
+              <div class="tool-group" role="toolbar" aria-label="Formatting">
+                <button class="tool" data-wrap="**" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+                <button class="tool" data-wrap="*" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
+                <button class="tool" data-wrap="`" title="Inline code">‹›</button>
+                <span class="tool-divider"></span>
+                <button class="tool" data-prefix="# " title="Heading">H₁</button>
+                <button class="tool" data-prefix="## " title="Subheading">H₂</button>
+                <button class="tool" data-prefix="- " title="List">☷</button>
+                <button class="tool" data-prefix="&gt; " title="Quote">❞</button>
+                <span class="tool-divider"></span>
+                <button class="tool" data-insert="[text](url)" title="Insert link">↗</button>
+                <button class="tool" data-insert="$$\n\n$$" title="Insert equation">∑</button>
+              </div>
+              <div class="mode-switch" id="modeSwitch" role="group" aria-label="View mode">
+                <button data-mode="write">Write</button>
+                <button data-mode="split">Split</button>
+                <button data-mode="preview">Preview</button>
+              </div>
+            </div>
+
+            <div class="ed-area" id="edArea">
+              <div class="ed-pane" id="writePane">
+                <span class="pane-label">Markdown source</span>
+                <textarea id="editor" spellcheck="false" aria-label="Scratchpad markdown editor"
+                  placeholder="Begin with a thought…"></textarea>
+              </div>
+              <div class="ed-pane" id="previewPane" hidden>
+                <span class="pane-label">Rendered</span>
+                <div class="preview scratch-doc" id="preview"></div>
+              </div>
+            </div>
+
+            <div class="ed-foot">
+              <span><strong id="footState">Ready to think.</strong></span>
+              <span><span id="charCount">0</span> characters&nbsp;&nbsp;·&nbsp;&nbsp; <span id="lineCount">1</span>
+                lines&nbsp;&nbsp;·&nbsp;&nbsp; <kbd class="kbd">⌘S</kbd> save</span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="gss-rail">
+          <section class="rail-panel">
+            <div class="rail-title">Document metrics</div>
+            <div class="metric-grid">
+              <div class="metric">
+                <div class="metric-v" id="mWords">0</div>
+                <div class="metric-l">words</div>
+              </div>
+              <div class="metric">
+                <div class="metric-v" id="mChars">0</div>
+                <div class="metric-l">characters</div>
+              </div>
+              <div class="metric">
+                <div class="metric-v" id="mLines">1</div>
+                <div class="metric-l">lines</div>
+              </div>
+              <div class="metric">
+                <div class="metric-v" id="mReading">0m</div>
+                <div class="metric-l">reading</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="rail-panel">
+            <div class="rail-title">Details</div>
+            <div class="info-row"><span>Format</span><span>Markdown</span></div>
+            <div class="info-row"><span>Storage</span><span>CouchDB</span></div>
+            <div class="info-row"><span>Autosave</span><span>on</span></div>
+            <div class="info-row"><span>Created</span><span id="infoCreated">—</span></div>
+            <div class="info-row"><span>Updated</span><span id="infoUpdated">—</span></div>
+          </section>
+
+          <section class="rail-panel">
+            <div class="rail-title">Working principle</div>
+            <div class="tip"><b>Keep the surface open.</b> Capture fragments, questions, references, and unfinished
+              lines of thought. Structure can come later.</div>
+          </section>
+
+          <section class="rail-panel">
+            <div class="rail-title">Keyboard</div>
+            <div class="info-row"><span>Save</span><span>⌘ / Ctrl + S</span></div>
+            <div class="info-row"><span>Bold</span><span>⌘ / Ctrl + B</span></div>
+            <div class="info-row"><span>Italic</span><span>⌘ / Ctrl + I</span></div>
+            <div class="info-row"><span>New page</span><span>⌘ / Ctrl + Alt + N</span></div>
+          </section>
+        </aside>
+
+      </div>
     </main>
 
     <!-- ═══ Footer ═══ -->
     <footer class="app-footer">
       <div class="footer-rule"></div>
-      <div class="footer-title">GSS — the general working surface of the toolbox</div>
-      <div class="footer-meta">not a record · not knowledge · one page on the desk</div>
+      <div class="footer-title">GSS — the working surfaces of the toolbox</div>
+      <div class="footer-meta">not a record · not knowledge · pages on the desk</div>
     </footer>
 
   </div>

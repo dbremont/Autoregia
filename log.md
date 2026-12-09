@@ -29,6 +29,49 @@ TODO:
 
 ## Index
 
+### 2026 — GSS: several scratchpads and a real editor
+
+**Question.** GSS shipped as one singleton page behind a bare textarea. A
+scratchpad should be zero-friction, but one page cannot hold two contexts, keep
+an old draft, or share a page without sharing everything — and the editor had
+no formatting, no split view, and no document list.
+
+**Decision.**
+
+1. **A small document list.** Scratchpads become documents (`PAD-*`) with a
+   title and last-updated ordering; the sidebar lists them, New creates one,
+   Delete removes it (the last page is recreated empty). The first page keeps
+   `PAD-SCRATCHPAD`; the legacy singleton is migrated in place with its body
+   and share tokens.
+2. **Flat and short.** No folders, tags, or hierarchy — recency only. Titles
+   derive from the first `#` heading until renamed. GSS stays a desk, not a
+   knowledge base; the archive/library question is deferred until a real need
+   appears.
+3. **Per-page sharing.** Share links move under `/api/pads/<id>/share[s]`, so a
+   link exposes one page; the public surface stays token-scoped at
+   `/api/shared/<token>` and `/share/<token>`. Legacy `/api/scratch*` routes
+   remain as aliases.
+4. **A working editor.** Write / Split / Preview, a formatting toolbar,
+   keyboard shortcuts (`⌘B`, `⌘I`, `⌘S`, `⌘⌥N`), autosave status, metrics
+   (words, characters, lines, reading time), Markdown export, focus mode, and
+   a details rail modelled on the reference mockup — restyled with the shared
+   Autoregia tokens, fonts and shell (no CDN fonts, no localStorage; CouchDB
+   stays the store).
+
+**Rationale.** The failure of the first GSS was not the singleton per se: it
+was that the only surface was a plain textarea and the only unit was "the
+whole desk". A flat list plus a per-page share scope fixes the two real
+defects (contexts and sharing) without introducing filing. The editor upgrade
+removes the friction that made the surface feel like a debug text box.
+
+**Trade-offs accepted.** A list reintroduces a small "which page?" decision;
+titles can drift until renamed; no archive/history beyond deleting a page;
+deleting is permanent.
+
+**Implements.** [`app/module/ate/tool/gss/`](app/module/ate/tool/gss/),
+[`spec/gss/README.md`](spec/gss/README.md),
+[`app/module/ate/server.py`](app/module/ate/server.py).
+
 ### 2026 — Extract the scratchpad out of AOOS into the General Scratchpad System
 
 **Question.** The AOOS prototype carried a scratchpad (Component [S]) — one

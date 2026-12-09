@@ -1,14 +1,14 @@
 # General Scratchpad System
 
 > A **General Scratchpad System (GSS)** is a technical object engineered to
-> `hold one working page` — the persistent Markdown + LaTeX surface on which the
+> `hold working pages` — persistent Markdown + LaTeX surfaces on which the
 > agent writes whatever is in front of mind right now.
 
 Within the Autoregia Personal Viable System Model (PVSM), GSS is a tool of the
 **Agent Toolbox Ecosystem (ATE)**: the working surface the agent opens when a
-thought must be written down before it has a home. It is deliberately the
-humblest object in the toolbox — one page, not a collection, and not a record
-store:
+thought must be written down before it has a home. Its pages are deliberately
+the humblest objects in the toolbox — free-form, autosaved, rendered, and
+shareable, not a record store:
 
 - **not a record** — durable, retrievable state belongs to
   [MAD](../mad/) (the ship's log);
@@ -16,45 +16,67 @@ store:
   [PKS](../pks/);
 - **not action** — tasks, commitments, and scheduling belong to
   [AOOS](../../app/module/aoos/);
-- **a page on the desk** — free-form, autosaved, rendered, and shareable, for
-  the transient material that may never earn a durable place.
+- **pages on the desk** — a short, flat list of scratchpads, created when
+  needed and deleted when done, for transient material that may never earn a
+  durable place.
 
 GSS was extracted from AOOS (formerly Component [S]) so that the toolbox owns
-the scratch surface and the operations system owns operations.
+the scratch surfaces and the operations system owns operations.
 
 ## Status
 
-**Implemented** — a WOS-style working app at:
+**Implemented** — a working app at:
 
     /ate/tool/gss/
 
-One singleton document, edit ↔ preview (rendered Markdown with KaTeX math),
-autosave, and permissioned share links (view / edit) at
-`/ate/tool/gss/share/<token>`. CouchDB-backed (`gss` DB) and seeded from
-`data/scratch.json`.
+A document list, a title, and a Markdown + LaTeX editor with
+**Write / Split / Preview**, document metrics, Markdown export, and
+per-document share links (view / edit). CouchDB-backed (`gss` DB), seeded from
+`data/pads.json`.
 
 ## Model
 
-The document is a **singleton** (fixed id `GSS-SCRATCHPAD`). Its content is one
-Markdown `body`; there are no notes, tags, or statuses.
+A scratchpad is a document with a title and one Markdown `body`. Documents are
+listed by last update, opened one at a time, and addressed by URL hash
+(`/ate/tool/gss/#PAD-…`).
 
 | Field | Description | Example |
 | --- | --- | --- |
-| **Id** | Fixed singleton identifier. | `GSS-SCRATCHPAD`. |
-| **Body** | The document — GitHub-flavored Markdown (headings, lists, checkboxes, `code`, links, quotes) with LaTeX math (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, rendered by KaTeX). The only content field. | `"# Today\n- [ ] draft PR\nThe area is $A=\\pi r^2$."` |
-| **Shares** | Active share grants — permissioned links onto the document (`view` read-only, or `edit`). Empty by default. | `[{"token", "permission", "created_at"}]` |
-| **Created / Updated At** | Provenance timestamps. | ISO 8601. |
+| **Id** | Document identifier (`PAD-` + 8 hex chars). The first page keeps `PAD-SCRATCHPAD`. | `PAD-7BB5735B` |
+| **Title** | Human label. Derived from the first `#` heading until renamed by hand. | `"Working note"` |
+| **Body** | The page — GitHub-flavored Markdown (headings, lists, checkboxes, `code`, links, quotes) with LaTeX math (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, rendered by KaTeX). | `"# Today\n- [ ] draft PR"` |
+| **Shares** | Active share grants for *this page* — permissioned links (`view` read-only, `edit`). | `[{"token", "permission", "created_at"}]` |
+| **Created / Updated At** | Provenance timestamps; `updated_at` orders the list. | ISO 8601. |
+
+> Titles are a convenience, not a filing system. There are no folders, tags,
+> or hierarchy: at most a handful of pages, ordered by recency and deleted when
+> they no longer earn a place.
+
+**Migration.** A pre-list deployment stored one document `GSS-SCRATCHPAD`; on
+first boot GSS moves it to `PAD-SCRATCHPAD` (body, shares, and timestamps
+intact) and deletes the old id.
 
 ## Functionality
 
-- **Edit** — author the document as Markdown + LaTeX in a plain editor
-  (autosaved; `Ctrl/Cmd+S` saves immediately).
-- **Preview** — toggle to the rendered Markdown with typeset math (KaTeX).
-- **Share by link** — mint a permissioned URL: a **view** link renders the
-  document read-only; an **edit** link lets the holder update it. Links are
-  token-scoped (unguessable), listable, and revocable.
-- **Persist** — one document, server-backed (`GET` / `PUT` on the singleton);
-  it survives reloads.
+- **Document list** — the sidebar lists pages by last update with word count;
+  **New page** creates a blank one; delete removes the current page (the last
+  page is never lost — an empty default is recreated).
+- **Editor** — Write, Split (side-by-side), and Preview modes; formatting
+  toolbar (bold, italic, code, headings, list, quote, link, equation);
+  `Ctrl/Cmd+B` / `Ctrl/Cmd+I` / `Ctrl/Cmd+S`.
+- **Autosave** — debounced server save; the header shows `Saved` /
+  `Unsaved changes` / `Saving…`, and the footer carries character and line
+  counts.
+- **Metrics** — words, characters, lines, and reading time (220 wpm), created
+  and updated stamps.
+- **Share by link** — permissioned URLs scoped to one page: a **view** link
+  renders read-only, an **edit** link may update the body. Links are
+  token-scoped (unguessable), listable, and revocable, and serve a standalone
+  public page at `/share/<token>`.
+- **Export** — the current body downloads as `<slug>.md`.
+- **Focus mode** — collapses the sidebar and metrics rail.
+- **Persist** — every page is server-backed; the legacy `/api/scratch`
+  singleton endpoints remain as aliases for old clients and links.
 
 > GSS is deliberately *not* a record store. Anything that must be tracked,
 > scheduled, or audited is lifted by hand into the system that owns it — a MAD
@@ -64,26 +86,31 @@ Markdown `body`; there are no notes, tags, or statuses.
 
 | Endpoint | Description |
 | --- | --- |
-| `GET /api/scratch` | Retrieve the singleton document (Markdown + LaTeX). |
-| `PUT /api/scratch` | Update the document body (`{body}`). |
-| `POST /api/scratch/share` | Create a share link (`{permission: view\|edit}`). |
-| `GET /api/scratch/shares` | List active share grants. |
-| `DELETE /api/scratch/share/<token>` | Revoke a share link. |
-| `GET /api/scratch/shared/<token>` | Public read via share token (body + permission). |
-| `PUT /api/scratch/shared/<token>` | Public edit via share token (edit grants only; `403` for view). |
+| `GET /api/pads` | List documents (id, title, timestamps, word count, share count). |
+| `POST /api/pads` | Create a blank document (`{title?, body?}`). |
+| `GET /api/pads/<id>` | Retrieve one document. |
+| `PUT /api/pads/<id>` | Update `{body?, title?}`; derived title when omitted. |
+| `DELETE /api/pads/<id>` | Delete a document (recreates a default if it was the last). |
+| `POST /api/pads/<id>/share` | Create a share link (`{permission: view\|edit}`). |
+| `GET /api/pads/<id>/shares` | List that document's active grants. |
+| `DELETE /api/pads/<id>/share/<token>` | Revoke a share link. |
+| `GET /api/shared/<token>` | Public read via share token (title, body, permission). |
+| `PUT /api/shared/<token>` | Public edit via share token (edit grants only; `403` for view). |
 | `GET /share/<token>` | Public share page (standalone HTML). |
+| `GET/PUT /api/scratch` | Legacy alias for the default document. |
+| `GET/PUT /api/scratch/shared/<token>` | Legacy alias for the public token surface. |
 
 ## Implementation
 
     app/module/ate/tool/gss/
-    ├── server.py          # Flask app: singleton + share lifecycle
-    ├── data/scratch.json  # seed document
-    ├── static/index.html  # the app plate
+    ├── server.py          # Flask app: document list, shares, migration
+    ├── data/pads.json     # seed documents
+    ├── static/index.html  # workspace: list, title, editor, rail
     ├── static/share.html  # public share page
-    ├── static/css/gss.css # working surface + share panel + share page
-    ├── static/js/gss.js   # editor, preview, autosave, share links
+    ├── static/css/gss.css # workspace layout + editor + share page
+    ├── static/js/gss.js   # list, routing, editor, metrics, shares, export
     ├── static/js/icons.js # thin alias over /ui/js/icons.js
-    └── test_gss.py        # singleton + share lifecycle tests
+    └── test_gss.py        # document list + share lifecycle tests
 
 Shared layer: `/ui/js/md.js` (renderer), `/ui/vendor/katex/` (math),
 `/ui/js/ui.js` (toast, confirm), `/ui/css/*` (tokens, shell, components).
