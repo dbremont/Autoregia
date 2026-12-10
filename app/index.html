@@ -29,7 +29,7 @@
   .page-col{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px;padding-bottom:12px}
 
   /* ── Masthead — title + lede left, quick actions right ── */
-  header.masthead{display:grid;grid-template-columns:1fr auto;gap:12px 26px;align-items:start;padding:14px 0 0}
+  header.masthead{display:grid;grid-template-columns:1fr auto;gap:12px 26px;align-items:start;padding:14px 0 var(--space-5)}
   .mh-copy{display:contents}
   h1.title{grid-column:1;grid-row:1;font-size:clamp(40px,5vw,64px);font-weight:300;letter-spacing:-.026em;line-height:.98;margin:0}
   h1.title em{font-style:italic;font-weight:400;color:var(--accent)}
@@ -52,7 +52,7 @@
   .section-head{display:flex;align-items:baseline;gap:18px}
   .section-head .sh-title{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:-.015em;color:var(--ink-0)}
   .section-head .sh-gloss{font-family:var(--mono);font-size:var(--text-xs);color:var(--muted);margin-left:auto;text-align:right}
-  section.stage{display:flex;flex-direction:column;padding:14px 0 0}
+  section.stage{display:flex;flex-direction:column;padding:var(--space-6) 0 0}
   .plate{flex:0 0 auto;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:10px 14px;margin-top:12px;box-shadow:0 24px 60px -44px rgba(60,50,30,.5)}
   .plate svg{display:block;width:100%;height:auto}
 
@@ -197,6 +197,9 @@
       <a class="action" href="/ags/policies/charter.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6Z"/><path d="m9 12 2 2 4-4"/></svg><span class="a-label">Charter</span></a>
       <a class="action" href="/pras/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span class="a-label">Review</span></a>
       <a class="action" href="/gis/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h4M16 14v4M20 18v3M14 18h3"/></svg><span class="a-label">Index</span></a>
+      <a class="action" href="/wos/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span class="a-label">Observe</span></a>
+      <a class="action" href="/pks/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg><span class="a-label">Knowledge</span></a>
+      <a class="action" href="/acsms/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg><span class="a-label">Grow</span></a>
     </div>
   </header>
 
@@ -204,7 +207,6 @@
   <section class="stage" id="loop">
     <div class="section-head">
       <span class="sh-title">Forma</span>
-      <span class="sh-gloss">the structures that organize the exercise of agency</span>
     </div>
     <figure class="plate">
         <svg viewBox="0 0 1400 642" role="img" aria-label="The agent control loop. Lower band: the World — the environment, perceived and acted upon — and the Agent: Agent self (AGS, the Agency Grounding System; GIS, the general index), Agent Knowledge (PKS, the Personal Knowledge System — home of the Naturgnosis Index), and Capability Growth (ACSMS), fed by feedback adaptations; the cycle reads this band and is instantiated by the Situation Model. Upper gold panel, the deliberative cycle: Perception (MAD; GWOB, the General World and Self Observation System, gateway to WOS, PKTS and PWTS) → Situation Model (no dedicated system yet) → Intent Management (AIAS) → Action Organization (AOOS) → commit → Execution (ATE, the Agent Toolbox Ecosystem, hosting CES). Feedback: PRAS observes outcomes and returns them to the World; adaptations feed Capability Growth. Each chip opens its system.">
@@ -381,6 +383,9 @@
             <rect x="512" y="-6" width="24" height="12" rx="2" fill="none" stroke="#A8854A" stroke-width="1.1" stroke-dasharray="6 5"/>
             <text class="leg" x="544" y="4">deliberative cycle</text>
           </g>
+
+          <!-- plate gloss — bottom-right folio -->
+          <text class="note" x="1364" y="722" text-anchor="end">the structures that organize the exercise of agency</text>
           </g>
         </svg>
     </figure>
