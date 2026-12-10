@@ -237,21 +237,27 @@ than a card grid. The remaining per-tool shell copies are still Phase-1 debt.
 
 **MAD rebuild (2026-12).** The dashboard is descriptive, not directive: a ruled
 KPI ledger of `Records · Types · Domains · Linked` whose cells order or filter
-the records table, a compact “As recorded” coverage band (tags, annotations,
-relationships and deadlines as n / 30) for metadata the system holds without
-judging, and a 2fr/1fr composition (recent records + monthly captures | by state
-class; by type | by domain). Status, priority and workflow are not fields the
+the records table, and a 2fr/1fr composition whose main column stacks Recent
+records over a year plot of captures per month — a line, not a histogram, with
+the last capture as the only accent — and whose side column stacks by state
+class, by type and by domain. Status, priority and workflow are not fields the
 archive keeps: they were purged from the stored documents as well as from every
 column, filter, chart and badge. Charts follow §7: measured label gutter, no
-folded “Other” bar, 12-month capture sparkline, `role="img"` labels, and colour
-bound through `data-*` CSS hooks. The records view is the §7.11 editorial table
-— sortable headers, search/type/domain filters that compose, columns that
-degrade by priority, a Recorded column as the default sort, and row anchors.
+folded “Other” bar, a year line plot with the last capture as the only accent,
+`role="img"` labels, and colour bound through `data-*` CSS hooks. The records
+view is the §7.11 editorial table — sortable headers, search/type/domain
+filters that compose, columns that drop in a fixed order, a Recorded column as
+the default sort, and row anchors.
 Data is read from CouchDB first (the browser cache is an offline fallback), but
 the surface does not narrate the read: no freshness line and no sync chrome; a
-failed write is reported in the toast. `MAD.afterRender` remains the single
-post-render hook; `focus-visible` rings and 24px chip targets keep the controls
-inside §8.3 / §10.4–10.5.
+failed write is reported in the toast. Record Summary is a period page, not a
+card: one instrument (`‹ June 2026 ›`, a Daily/Weekly/Monthly/Annual segment and
+a jump date), a ruled statline that reports the change against the previous
+period, ranked composition in the same chart grammar, and the period's newest
+records as a ledger whose “View all N records” hands the range to the records
+table. An empty period states one sentence and offers the nearest populated
+month. `MAD.afterRender` remains the single post-render hook; `focus-visible`
+rings and 24px chip targets keep the controls inside §8.3 / §10.4–10.5.
 
 ---
 

@@ -24,12 +24,16 @@ MAD.Dashboard = {
     const s = MAD.Store.getStats();
     return head + `
     ${this.ledgerHTML(s)}
-    ${this.recordedHTML(s)}
     <div class="dashboard-grid">
-      ${this.recentHTML(records)}
-      ${this.chartCard('chartByClass', 'By state class', `${Object.keys(s.byStateClass).length} classes`, 'delay-2')}
-      ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${Object.keys(s.byType).length}` : `${Object.keys(s.byType).length} types`, 'delay-3')}
-      ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${Object.keys(s.byDomain).length}` : `${Object.keys(s.byDomain).length} domains`, 'delay-4')}
+      <div class="dash-col-main">
+        ${this.recentHTML(records)}
+        ${this.captureHTML()}
+      </div>
+      <div class="dash-col-side">
+        ${this.chartCard('chartByClass', 'By state class', `${Object.keys(s.byStateClass).length} classes`, 'delay-2')}
+        ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${Object.keys(s.byType).length}` : `${Object.keys(s.byType).length} types`, 'delay-3')}
+        ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${Object.keys(s.byDomain).length}` : `${Object.keys(s.byDomain).length} domains`, 'delay-4')}
+      </div>
     </div>`;
   },
 
@@ -40,7 +44,7 @@ MAD.Dashboard = {
     if (document.getElementById('chartByClass')) MAD.Charts.bar('chartByClass', s.byStateClass);
     if (document.getElementById('chartByType')) MAD.Charts.bar('chartByType', s.byType, { top: 7 });
     if (document.getElementById('chartByDomain')) MAD.Charts.bar('chartByDomain', s.byDomain, { top: 7 });
-    if (document.getElementById('chartActivity')) MAD.Charts.spark('chartActivity', this.months(12));
+    if (document.getElementById('chartCapture')) MAD.Charts.plot('chartCapture', this.yearMonths());
     this.bindLive();
   },
 
@@ -72,37 +76,6 @@ MAD.Dashboard = {
   drill(kind) {
     if (!this.FACETS[kind]) return;
     MAD.record.filterByFacet(kind === 'records' ? '' : kind, this.FACETS[kind].label);
-  },
-
-  /* Metadata that exists in the records but is not work: how much of
-     the archive carries each kind, stated without a target. */
-  recordedHTML(s) {
-    const total = s.total || 1;
-    const rows = [
-      ['Tags', s.withTags, `${s.withTags} of ${s.total} records carry tags`],
-      ['Annotations', s.withAnnotations, `${s.annotations} annotations across ${s.withAnnotations} records`],
-      ['Relationships', s.withLinks, `${s.links} relationships across ${s.withLinks} records`],
-      ['Deadlines', s.withDeadlines, `${s.withDeadlines} records carry a recorded date`],
-    ];
-    return `
-    <section class="dash-recorded animate-in" aria-label="Metadata coverage">
-      <div class="dr-head">
-        <span class="eyebrow">As recorded</span>
-        <span class="dr-note">coverage of ${s.total} records</span>
-      </div>
-      <div class="dr-cells">
-        ${rows.map(([label, n, note]) => `
-          <div class="dr-cell" title="${note}">
-            <div class="dr-top">
-              <span class="dr-k">${label}</span>
-              <span class="dr-v">${n}<span class="dr-den">/${s.total}</span></span>
-            </div>
-            <span class="dr-track" role="img" aria-label="${note}">
-              <span class="dr-fill" style="width:${Math.round((n / total) * 100)}%"></span>
-            </span>
-          </div>`).join('')}
-      </div>
-    </section>`;
   },
 
   firstCapture() {
@@ -139,46 +112,41 @@ MAD.Dashboard = {
               </a>
             </li>`).join('')}
         </ul>
-        ${this.activityHTML()}
       </div>
     </div>`;
   },
 
-  /* Captures per month over the last twelve. Derived from the store,
-     so it keeps working when the API is unreachable; it reports the
-     truth about dormancy rather than hiding it. */
-  months(n = 12) {
+  /* The current calendar year, Jan–Dec, derived from the store so it
+     keeps working when the API is unreachable; dormancy reads as a
+     flat line rather than as a missing month. */
+  yearMonths() {
     const counts = {};
     MAD.Store.getAll().forEach(r => {
       const k = (r.created_at || '').slice(0, 7);
       if (k) counts[k] = (counts[k] || 0) + 1;
     });
-    const now = new Date();
-    const out = [];
-    for (let i = n - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      out.push({ key, label: d.toLocaleDateString('en-US', { month: 'short' }), count: counts[key] || 0 });
-    }
-    return out;
+    const year = new Date().getFullYear();
+    return Array.from({ length: 12 }, (_, i) => {
+      const key = `${year}-${String(i + 1).padStart(2, '0')}`;
+      return {
+        key,
+        label: new Date(year, i, 1).toLocaleDateString('en-US', { month: 'short' }),
+        count: counts[key] || 0
+      };
+    });
   },
 
-  activityHTML() {
-    const months = this.months(12);
+  captureHTML() {
+    const months = this.yearMonths();
+    const total = months.reduce((n, m) => n + m.count, 0);
+    const year = months[0].key.slice(0, 4);
     const active = months.filter(m => m.count > 0);
     const last = active[active.length - 1];
-    const note = last ? `last capture ${last.label} ${last.key.slice(0, 4)}` : 'no captures yet';
-    const first = months[0], final = months[months.length - 1];
-    return `<div class="dash-activity">
-      <div class="dash-activity-head">
-        <span class="eyebrow">Captured per month</span>
-        <span class="dash-chart-note">${note}</span>
-      </div>
-      <div class="dash-spark" id="chartActivity"></div>
-      <div class="dash-activity-axis">
-        <span>${first.label} ${first.key.slice(0, 4)}</span>
-        <span>${final.label} ${final.key.slice(0, 4)}</span>
-      </div>
+    const note = last ? `${total} in ${year} · last capture ${last.label} ${year}` : `no captures in ${year}`;
+    return `
+    <div class="card dash-card dash-capture-card animate-in delay-2">
+      <div class="card-header"><h3>Captured per month</h3><span class="dash-chart-note">${note}</span></div>
+      <div class="card-body dash-capture-body"><div class="dash-plot" id="chartCapture"></div></div>
     </div>`;
   },
 

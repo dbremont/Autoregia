@@ -27,7 +27,7 @@ MAD.Charts = {
     this._live = this._live.filter(c => document.getElementById(c.id));
     this._live.forEach(c => {
       if (c.type === 'bar') this.bar(c.id, c.data, c.opts);
-      else if (c.type === 'spark') this.spark(c.id, c.data);
+      else if (c.type === 'plot') this.plot(c.id, c.data, c.opts);
     });
   },
   _label(entries) {
@@ -109,35 +109,50 @@ MAD.Charts = {
     el.innerHTML = svg;
   },
 
-  /* ── Monthly sparkline ───────────────────────────────
-     months: [{ key: '2026-06', label: 'Jun', count: 8 }, …]
-     Chronological, no axis grid; the card's note carries the
-     interpretation ("last capture Jun 2026"). A month with no
-     captures still gets a 2px stub so absence reads as data. */
-  spark(containerId, months) {
+  /* ── Year plot ───────────────────────────────────────
+     months: [{ key: '2026-01', label: 'Jan', count: 4 }, …]
+     A line for the calendar year, not a histogram: the shape
+     carries the rhythm and a flat tail carries dormancy. The last
+     month with captures gets the one accent point. */
+  plot(containerId, months, opts = {}) {
     const el = document.getElementById(containerId);
     if (!el || !months.length) return;
     this._init();
-    this._register(containerId, 'spark', months);
+    this._register(containerId, 'plot', months, opts);
 
-    const w = Math.max(160, el.clientWidth || 260);
-    const h = 44, gap = 3;
-    const n = months.length;
-    const bw = Math.max(3, (w - gap * (n - 1)) / n);
+    const w = Math.max(280, el.clientWidth || 520);
+    const h = Math.max(120, opts.height || el.clientHeight || 160);
+    const padL = 6, padR = 10, padT = 14, padB = 20;
     const max = Math.max(1, ...months.map(m => m.count));
-    const lastActive = months.reduce((k, m) => (m.count > 0 ? m.key : k), null);
+    const x = i => padL + (i * (w - padL - padR)) / (months.length - 1);
+    const y = c => padT + (1 - c / max) * (h - padT - padB);
+    const pts = months.map((m, i) => [x(i), y(m.count)]);
+    const base = h - padB;
 
-    let svg = `<svg role="img" aria-label="Records created per month — ` +
-      `${this._esc(months.map(m => `${m.label} ${m.count}`).join(', '))}" ` +
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${base.toFixed(1)} L${pts[0][0].toFixed(1)},${base.toFixed(1)} Z`;
+    let last = -1;
+    months.forEach((m, i) => { if (m.count > 0) last = i; });
+
+    let svg = `<svg class="chart-plot" role="img" aria-label="Captures per month in ` +
+      `${months[0].key.slice(0, 4)} — ${this._esc(months.map(m => `${m.label} ${m.count}`).join(', '))}" ` +
       `width="100%" height="${h}" viewBox="0 0 ${w} ${h}">`;
+    svg += `<line class="plot-base" x1="${padL}" y1="${base.toFixed(1)}" x2="${w - padR}" y2="${base.toFixed(1)}"></line>`;
+    svg += `<path class="plot-area" d="${area}"></path>`;
+    svg += `<path class="plot-line" d="${line}"></path>`;
     months.forEach((m, i) => {
-      const zero = m.count === 0;
-      const bh = zero ? 2 : Math.max(4, Math.round((m.count / max) * (h - 3)));
-      const x = i * (bw + gap);
-      const rank = m.key === lastActive ? 'last' : 'past';
-      svg += `<rect class="spark-bar" data-rank="${rank}"${zero ? ' data-zero="1"' : ''} ` +
-        `x="${x.toFixed(1)}" y="${h - bh}" width="${Math.floor(bw)}" height="${bh}" rx="1">` +
-        `<title>${this._esc(m.label)} ${m.key.slice(0, 4)}: ${m.count}</title></rect>`;
+      svg += `<circle class="plot-dot${i === last ? ' is-last' : ''}" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" ` +
+        `r="${i === last ? 4 : 2.5}"><title>${this._esc(m.label)} ${m.key.slice(0, 4)}: ${m.count}</title></circle>`;
+    });
+    if (last >= 0) {
+      const lp = pts[last];
+      svg += `<text class="plot-value" x="${lp[0].toFixed(1)}" y="${Math.max(10, lp[1] - 9).toFixed(1)}" text-anchor="middle">${months[last].count}</text>`;
+    }
+    const every = w < 420 ? 3 : (w < 620 ? 2 : 1);
+    months.forEach((m, i) => {
+      if (i % every !== 0 && i !== months.length - 1) return;
+      const anchor = i === 0 ? 'start' : (i === months.length - 1 ? 'end' : 'middle');
+      svg += `<text class="plot-label" x="${pts[i][0].toFixed(1)}" y="${h - 5}" text-anchor="${anchor}">${this._esc(m.label)}</text>`;
     });
     svg += '</svg>';
     el.innerHTML = svg;

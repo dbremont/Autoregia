@@ -29,6 +29,98 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: the year plot, not the coverage band
+
+**Question.** The rebuilt dashboard carried two small additions that each asked
+a question nobody had asked at that altitude: a coverage band (tags,
+annotations, relationships, deadlines as `n / 30`) and a monthly histogram
+tucked inside Recent records. The band restated completeness the records table
+already exposes per record; the histogram hid the year's shape inside another
+card. What belongs on the dashboard's second band?
+
+**Decision.**
+
+1. **The coverage band is deleted.** Its fields stay in the data and in the
+   summary's period statline, where they belong to a period; the dashboard no
+   longer grades the archive. `Store.getStats` drops the counts only the band
+   used (`withTags`, `withAnnotations`, `withDeadlines`, `annotations`).
+2. **Captured per month is its own card.** The current calendar year — Jan to
+   Dec, not a rolling window — with one point per month, drawn as a line over a
+   filled area. Dormancy is a flat tail, not missing months; the last month with
+   captures carries the single gold point and the card note carries the total
+   and the last capture.
+3. **The grid stacks instead of spanning.** Two columns of flex stacks: the
+   main column holds Recent records over Captured per month, the side column
+   holds the three compositions. The capture card stretches to end on the same
+   baseline as By domain, so the page closes level.
+4. **The histogram machinery follows.** `MAD.Charts.spark` and the
+   in-card activity styles are removed; `plot()` replaces them and joins the
+   redraw registry.
+
+**Rationale.** A dashboard should describe the archive, not grade it: the band
+was a rubric without a target, while the year plot answers a question the
+archive can actually answer — when was memory captured, and when did it stop.
+Giving the plot a card and the leftover height lets the year read at a glance
+and removes the void the old left column left under Recent records.
+
+**Trade-offs accepted.** The dashboard loses its one-line summary of annotation
+and deadline coverage; both remain visible in the summary's period statline and
+in each record. The year plot fills its card, so a dormant year is a mostly
+empty area — honest, but less decorative than bars. At ≤1100px the capture card
+returns to its natural height.
+
+**Implements.** `app/module/mad/static/js/{dashboard,charts,store}.js`,
+`app/module/mad/static/css/views.css`, `spec/mad/README.md`, `design.md` §5.
+
+### 2026 — MAD: the summary is a period page, not a card
+
+**Question.** Record Summary shipped as one card containing four centered
+tiles, four pill clouds and a dot feed. Every period looked alike; the All-time
+tile compared unlike quantities; the daily view — the common case — repeated
+“No data in range.” five times; and the digest led nowhere. What should a
+reading of one period be?
+
+**Decision.**
+
+1. **One instrument, not two strips.** `‹ June 2026 ›` steps by the active
+   period; a Daily/Weekly/Monthly/Annual segmented control sets the period; a
+   date input jumps to an arbitrary day. The label is the period, the kind sits
+   under it, and “Digest” appears once — the body repeats neither the title nor
+   the record count the statline already carries.
+2. **A ruled statline, not tiles.** Records · Types · Domains · Links, each with
+   the change against the previous period (`+3 vs May`). The All-time cell is
+   gone: it is not a property of the period. The archive total stays in the
+   header. No boxes, no centering.
+3. **Composition in the chart grammar.** Top types, domains and tags as the
+   dashboard's ranked bars (top 5; the note says `top 5 of n` when the list is
+   longer). Four undifferentiated pill clouds become three measured panels;
+   subjects are dropped rather than shown as a mostly-empty “Top” list.
+4. **Highlights as a ledger.** Type · title · date, no internal ID (the records
+   table dropped it too), newest first, click opens the record.
+5. **The digest has exits.** `View all N records` hands the period to the
+   records view as a composing date-range filter with its own chip. An empty
+   period states one sentence and one button to the nearest populated month,
+   instead of five muted apologies.
+6. **Local dates.** The anchor is parsed at local midnight
+   (`new Date('YYYY-MM-DD')` is UTC), so “June 20” is June 20 in the reader's
+   day, and monthly steps start from day 1 so the 31st cannot skip a month.
+
+**Rationale.** A digest is a reading of one period: its controls, statline and
+composition should answer “this period against the last” and then let the
+reader walk to the records. Tiles and pills were decoration that made every
+period look the same; the range handoff turns the summary from a poster into a
+doorway. One empty state is honest; five are noise.
+
+**Trade-offs accepted.** The stepper can walk into the future, where every
+digest is empty; disabling it would introduce a control state the rest of the
+app does not use. The statline reports raw change, not percentages, because a
+period with zero records has no meaningful percentage. Subject composition is
+lost until the archive carries subjects consistently.
+
+**Implements.** `app/module/mad/static/js/summary.js`,
+`app/module/mad/static/js/record.js`,
+`app/module/mad/static/css/views.css`, `spec/mad/README.md`, `design.md` §5.
+
 ### 2026 — MAD: purge the workflow fields, stop narrating the read
 
 **Question.** The rebuild removed status, priority and workflow from the

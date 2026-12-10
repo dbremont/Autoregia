@@ -5,8 +5,9 @@
    compose instead of overwriting each other.
    ════════════════════════════════════════════════════════════ */
 MAD.record = {
-  filters: { q: '', type: '', domain: '', facet: '' },
+  filters: { q: '', type: '', domain: '', facet: '', from: '', to: '' },
   facetLabel: '',
+  rangeLabel: '',
   sortKey: 'created_at',
   sortDir: 'desc',
   _editingId: null,
@@ -21,7 +22,7 @@ MAD.record.esc = function(s) {
 
 MAD.record.hasFilters = function() {
   const f = this.filters;
-  return !!(f.q || f.type || f.domain || f.facet);
+  return !!(f.q || f.type || f.domain || f.facet || (f.from && f.to));
 };
 
 MAD.record.visible = function() {
@@ -36,6 +37,14 @@ MAD.record.visible = function() {
   if (f.domain) rows = rows.filter(r => (r.domain || 'General') === f.domain);
   if (f.facet === 'linked') rows = rows.filter(r => (r.links || []).length);
   if (f.facet === 'annotated') rows = rows.filter(r => (r.annotations || []).length);
+  if (f.from && f.to) {
+    const start = new Date(`${f.from}T00:00:00`).getTime();
+    const end = new Date(`${f.to}T23:59:59.999`).getTime();
+    rows = rows.filter(r => {
+      const t = new Date(r.created_at).getTime();
+      return t >= start && t <= end;
+    });
+  }
   return this.sortRows(rows);
 };
 
@@ -89,10 +98,18 @@ MAD.record.renderList = function() {
 };
 
 MAD.record.facetChipHTML = function() {
-  if (!this.filters.facet || !this.facetLabel) return '';
-  return `<span class="filter-chip">${this.esc(this.facetLabel)}
-    <button type="button" class="filter-chip-x" aria-label="Clear filter" onclick="MAD.record.setFilter('facet','')"><mad-icon name="x" size="11"></mad-icon></button>
-  </span>`;
+  let html = '';
+  if (this.filters.facet && this.facetLabel) {
+    html += `<span class="filter-chip">${this.esc(this.facetLabel)}
+      <button type="button" class="filter-chip-x" aria-label="Clear filter" onclick="MAD.record.setFilter('facet','')"><mad-icon name="x" size="11"></mad-icon></button>
+    </span>`;
+  }
+  if (this.filters.from && this.filters.to && this.rangeLabel) {
+    html += `<span class="filter-chip">${this.esc(this.rangeLabel)}
+      <button type="button" class="filter-chip-x" aria-label="Clear date range" onclick="MAD.record.clearRange()"><mad-icon name="x" size="11"></mad-icon></button>
+    </span>`;
+  }
+  return html;
 };
 
 MAD.record.tableHTML = function(rows) {
@@ -201,22 +218,40 @@ MAD.record.refreshList = function() {
 };
 
 MAD.record.clearFilters = function() {
-  this.filters = { q: '', type: '', domain: '', facet: '' };
+  this.filters = { q: '', type: '', domain: '', facet: '', from: '', to: '' };
   this.facetLabel = '';
+  this.rangeLabel = '';
   MAD.navigate('records');
 };
 
+MAD.record.clearRange = function() {
+  this.filters.from = '';
+  this.filters.to = '';
+  this.rangeLabel = '';
+  this.refreshList();
+};
+
 MAD.record.filterByFacet = function(facet, label) {
-  this.filters = { q: '', type: '', domain: '', facet: facet || '' };
+  this.filters = { q: '', type: '', domain: '', facet: facet || '', from: '', to: '' };
   this.facetLabel = facet ? (label || '') : '';
+  this.rangeLabel = '';
+  MAD.navigate('records');
+};
+
+/* A period of the archive, handed over by the summary. */
+MAD.record.filterByRange = function(label, from, to) {
+  this.filters = { q: '', type: '', domain: '', facet: '', from: from || '', to: to || '' };
+  this.facetLabel = '';
+  this.rangeLabel = (from && to) ? (label || 'Date range') : '';
   MAD.navigate('records');
 };
 
 /* Browse the archive along one of its own axes (kind, domain):
    no filter is invented, the table is just ordered by it. */
 MAD.record.browse = function(sortKey) {
-  this.filters = { q: '', type: '', domain: '', facet: '' };
+  this.filters = { q: '', type: '', domain: '', facet: '', from: '', to: '' };
   this.facetLabel = '';
+  this.rangeLabel = '';
   this.sortKey = sortKey;
   this.sortDir = 'asc';
   MAD.navigate('records');

@@ -123,25 +123,16 @@ MAD.Store = (() => {
 
   function getStats() {
     const byType = {}, byStateClass = {}, byDomain = {};
-    let withAnnotations = 0, withLinks = 0, withDeadlines = 0, withTags = 0, annotations = 0, links = 0;
+    let withLinks = 0, links = 0;
     records.forEach(r => {
       byType[r.record_type] = (byType[r.record_type]||0)+1;
       byStateClass[r.state_class || 'Unclassified'] = (byStateClass[r.state_class || 'Unclassified']||0)+1;
       byDomain[r.domain || 'General'] = (byDomain[r.domain || 'General']||0)+1;
-      const na = (r.annotations || []).length;
       const nl = (r.links || []).length;
-      annotations += na;
       links += nl;
-      if (na) withAnnotations++;
       if (nl) withLinks++;
-      if (r.deadline) withDeadlines++;
-      if ((r.tags || []).length) withTags++;
     });
-    return {
-      total: records.length,
-      byType, byStateClass, byDomain,
-      withAnnotations, withLinks, withDeadlines, withTags, annotations, links
-    };
+    return { total: records.length, byType, byStateClass, byDomain, withLinks, links };
   }
 
   function generateId() {

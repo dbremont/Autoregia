@@ -385,7 +385,7 @@ mad/
 - Ledger: records, types, domains, linked
 - Composition bars by state class, type and domain (SVG)
 - Recent records feed
-- **As recorded** band: coverage of the archive by tags, annotations, relationships and deadlines (n of 30), stated without judgement
+- **Captured per month** card: the current calendar year as a line plot (not a histogram), with the last capture marked and the year's total in the note
 
 #### Record Table
 - Editorial table: type, record, domain, notes, links, recorded date
@@ -396,7 +396,7 @@ mad/
 - **Activity Heatmap** — GitHub-style contribution grid (last 180 days)
 - **Relationship Graph** — Node-link diagram of record relationships
 - **Record Study** (`#study`) — four analyses derived from stored records: Time Reference, Time Line, Activity Heat Map, Recurrence
-- **Record Summary** (`#summary`) — period digests (Daily / Weekly / Monthly / Annual): anchor date, stat line, top subjects, highlights
+- **Record Summary** (`#summary`) — a period page (Daily / Weekly / Monthly / Annual): ‹ › stepper with a jump date, ruled statline with the change against the previous period, ranked types/domains/tags, a highlights ledger, and a link that filters the records table to the period
 
 #### Complementary Features
 - Command palette (navigation, actions, records)
