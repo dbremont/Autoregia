@@ -29,6 +29,63 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: purge the workflow fields, stop narrating the read
+
+**Question.** The rebuild removed status, priority and workflow from the
+surface but left them in three places the interface still answered to: the seed
+fixtures and live CouchDB documents, the server's create defaults and stats
+(`by_status`, `by_priority`), and the classification field tables in
+`spec/mad/`. The dashboard also advertised its own plumbing — `CouchDB · read at
+10:36`, `Offline copy · as of …` — and compressed the archive's metadata into
+one sentence ("6 annotations across 5 records · …"). If records are memory, not
+work, what should remain? And if CouchDB is the system of record, does the page
+need to say so on every read?
+
+**Decision.**
+
+1. **The fields are gone, not hidden.** `status`, `priority` and
+   `workflow_state` were removed from `data/records.json`, from the POST
+   defaults, from the `status` query filter and from the dashboard stats payload,
+   and from the field tables in `spec/mad/spec.md` / `spec/mad/README.md`.
+   Because CouchDB merges on `PUT`, deleting a key requires rewriting the
+   document: `app/module/mad/bin/purge_operational_fields.py` reads the `mad`
+   database, pops the three keys, re-puts each document, and is idempotent.
+   Owner and project stay: they name an attribution, not a lifecycle.
+2. **The store stops narrating.** `load()` still reads `/api/records` first and
+   keeps the cache as a read-only fallback, but the sync state, listeners,
+   `loadedAt` and the freshness line are deleted. A failed write is reported
+   where it matters — in the toast — and nothing else claims the database is
+   healthy.
+3. **“As recorded” is a composed panel.** Three figures — annotations,
+   relationships, deadlines, each with the records it spans — sit beside four
+   coverage bars (tags, annotations, relationships, deadlines) stated as
+   `n / 30`. Metadata is described by what it covers, not summarised in prose.
+4. **Dead chart machinery follows.** The donut and its status-coloured legend —
+   the last status ring in the codebase — are deleted, along with their CSS;
+   `charts.js` keeps ranked bars and the 12-month sparkline.
+
+**Rationale.** A field the server still defaults and the database still stores
+is not removed, only unsaid; the next read would resurrect it. Rewriting the
+documents makes the system of record match the interface, and the seed change
+keeps a fresh database identical to the migrated one. The freshness line was
+the opposite failure: it reported the mechanism instead of the memory, on every
+visit, to explain a behaviour the reader cannot act on. The composed panel
+gives the metadata the same compositional care as the ledger and the charts, so
+it reads as part of the dashboard rather than a footnote.
+
+**Trade-offs accepted.** The migration is destructive by design: once purged,
+the lifecycle values are not recoverable from CouchDB (the committed seed no
+longer carries them either). The interface loses its at-a-glance claim that the
+data is live; a stale view is only discoverable by reloading or by a failed
+write. The coverage bars count records, not completeness of each record, and
+they are descriptive — nothing is flagged for being low.
+
+**Implements.** `app/module/mad/bin/purge_operational_fields.py`,
+`app/module/mad/server.py`, `app/module/mad/data/records.json`,
+`app/module/mad/static/js/{store,dashboard,charts}.js`,
+`app/module/mad/static/css/views.css`, `spec/mad/spec.md`,
+`spec/mad/README.md`, `design.md` §5.
+
 ### 2026 — MAD: describe the archive, don't invent its obligations
 
 **Question.** The MAD surface had drifted into two fictions. First, it reported

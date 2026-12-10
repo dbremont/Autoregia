@@ -18,20 +18,19 @@ MAD.Dashboard = {
     const head = `
       <div class="content-header">
         <div><span class="eyebrow">At a Glance</span><h1>Dashboard</h1></div>
-        <div class="actions"><span class="dash-sync-slot" id="dashSync">${this.syncHTML()}</span></div>
       </div>`;
     if (!records.length) return head + this.emptyHTML();
 
     const s = MAD.Store.getStats();
     return head + `
     ${this.ledgerHTML(s)}
-    <div class="dash-recorded animate-in">${this.recordedHTML(s)}</div>
     <div class="dashboard-grid">
       ${this.recentHTML(records)}
       ${this.chartCard('chartByClass', 'By state class', `${Object.keys(s.byStateClass).length} classes`, 'delay-2')}
       ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${Object.keys(s.byType).length}` : `${Object.keys(s.byType).length} types`, 'delay-3')}
       ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${Object.keys(s.byDomain).length}` : `${Object.keys(s.byDomain).length} domains`, 'delay-4')}
-    </div>`;
+    </div>
+    ${this.recordedHTML(s)}`;
   },
 
   /* Charts are drawn here and nowhere else: app.js calls this once
@@ -42,7 +41,6 @@ MAD.Dashboard = {
     if (document.getElementById('chartByType')) MAD.Charts.bar('chartByType', s.byType, { top: 7 });
     if (document.getElementById('chartByDomain')) MAD.Charts.bar('chartByDomain', s.byDomain, { top: 7 });
     if (document.getElementById('chartActivity')) MAD.Charts.spark('chartActivity', this.months(12));
-    this.bindSync();
     this.bindLive();
   },
 
@@ -76,13 +74,54 @@ MAD.Dashboard = {
     MAD.record.filterByFacet(kind === 'records' ? '' : kind, this.FACETS[kind].label);
   },
 
-  /* Metadata that exists in the records but is not work: it is
-     stated as counts, in the same neutral voice as the rest. */
+  /* Metadata that exists in the records but is not work: a composed
+     panel of counts and coverage, never a to-do. */
   recordedHTML(s) {
-    return `<span class="eyebrow">As recorded</span>
-      <span>${s.annotations} annotations across ${s.withAnnotations} records</span>
-      <span>${s.withDeadlines} with a deadline</span>
-      <span>${s.links} relationships</span>`;
+    const total = s.total || 1;
+    const rows = [
+      ['Tags',       s.withTags,        'records carry tags'],
+      ['Annotations', s.withAnnotations, 'records carry notes'],
+      ['Relationships', s.withLinks,    'records are linked'],
+      ['Deadlines',  s.withDeadlines,   'records carry a date'],
+    ];
+    return `
+    <section class="card dash-recorded-card animate-in">
+      <div class="card-header">
+        <h3>As recorded</h3>
+        <span class="dash-chart-note">metadata the archive holds, stated without judgement</span>
+      </div>
+      <div class="card-body dash-recorded-grid">
+        <div class="dr-figures">
+          <div class="dr-fact">
+            <span class="dr-num">${s.annotations}</span>
+            <span class="dr-lbl">Annotations</span>
+            <span class="dr-note">across ${s.withAnnotations} records</span>
+          </div>
+          <div class="dr-fact">
+            <span class="dr-num">${s.links}</span>
+            <span class="dr-lbl">Relationships</span>
+            <span class="dr-note">across ${s.withLinks} records</span>
+          </div>
+          <div class="dr-fact">
+            <span class="dr-num">${s.withDeadlines}</span>
+            <span class="dr-lbl">Deadlines</span>
+            <span class="dr-note">recorded dates</span>
+          </div>
+        </div>
+        <div class="dr-coverage">
+          <div class="dc-head"><span>Coverage</span><span>of ${s.total} records</span></div>
+          ${rows.map(([label, n, note]) => {
+            const pct = Math.round((n / total) * 100);
+            return `<div class="dc-row" role="img" aria-label="${label}: ${n} of ${s.total} records">
+              <span class="dc-label">${label}</span>
+              <span class="dc-track"><span class="dc-fill" style="width:${pct}%"></span></span>
+              <span class="dc-val">${n}<span class="dc-den"> / ${s.total}</span></span>
+              <span class="dc-note">${note}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </section>`;
   },
 
   firstCapture() {
@@ -171,36 +210,8 @@ MAD.Dashboard = {
     </div>`;
   },
 
-  /* ── Honest system state (ui.spec §2) ────────────────── */
-  syncHTML() {
-    const s = MAD.Store_syncState();
-    const at = MAD.Store_loadedAt();
-    const time = at ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-    let cls = 'dash-sync is-local', icon = 'database', text = 'Reading CouchDB…';
-    if (s.source === 'server') {
-      cls = 'dash-sync is-synced'; icon = 'check-circle';
-      text = `CouchDB${time ? ` · read at ${time}` : ''}`;
-    } else if (s.source === 'cache') {
-      cls = 'dash-sync is-pending'; icon = 'alert-triangle';
-      text = `Offline copy${time ? ` · as of ${time}` : ''}`;
-    }
-    const title = s.lastError ? ` title="${this.esc(s.lastError)}"` : '';
-    return `<span class="${cls}"${title}><mad-icon name="${icon}" size="13"></mad-icon> ${text}</span>`;
-  },
-
-  bindSync() {
-    const draw = () => {
-      const el = document.getElementById('dashSync');
-      if (el) el.innerHTML = this.syncHTML();
-    };
-    draw();
-    if (this._syncBound) return;
-    this._syncBound = true;
-    MAD.Store_onSync(draw);
-  },
-
   /* Re-read CouchDB when the tab becomes visible again, so the
-     numbers and "read at" do not quietly go stale. */
+     numbers do not quietly go stale. */
   bindLive() {
     if (this._liveBound) return;
     this._liveBound = true;

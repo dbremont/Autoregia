@@ -1,10 +1,9 @@
 /* ════════════════════════════════════════════════════════════
-   MAD Charts — SVG ranked bars + status ring
+   MAD Charts — SVG ranked bars + monthly sparkline
    Chart grammar (spec/ui.spec §7): one accent hue plus ink
-   steps, direct labels in a fixed gutter, no category rainbow;
-   status hues stay semantic. Colour lives in css via data-*
-   hooks so every value resolves from the token layer — no hex
-   in this file.
+   steps, direct labels in a fixed gutter, no category rainbow.
+   Colour lives in css via data-* hooks so every value resolves
+   from the token layer — no hex in this file.
    ════════════════════════════════════════════════════════════ */
 MAD.Charts = {
   _live: [],
@@ -28,7 +27,6 @@ MAD.Charts = {
     this._live = this._live.filter(c => document.getElementById(c.id));
     this._live.forEach(c => {
       if (c.type === 'bar') this.bar(c.id, c.data, c.opts);
-      else if (c.type === 'donut') this.donut(c.id, c.data);
       else if (c.type === 'spark') this.spark(c.id, c.data);
     });
   },
@@ -109,64 +107,6 @@ MAD.Charts = {
 
     svg += '</svg>';
     el.innerHTML = svg;
-  },
-
-  /* ── Status ring + legend ─────────────────────────────
-     Radial labels were removed: at 320–1400px they clipped their
-     own viewBox. The legend carries the label and the count, so
-     the ring only has to encode proportion. */
-  donut(containerId, data) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    this._init();
-    this._register(containerId, 'donut', data);
-
-    const entries = Object.entries(data)
-      .filter(e => e[1] > 0)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    if (!entries.length) {
-      el.innerHTML = '<p class="empty-inline">No statuses to show.</p>';
-      return;
-    }
-
-    const total = entries.reduce((s, e) => s + e[1], 0) || 1;
-    const size = 132, cx = size / 2, cy = size / 2;
-    const r = 54, ir = 36;
-    const statusKey = name => name.toLowerCase().replace(/[^a-z]+/g, '-');
-
-    let svg = `<svg class="chart-ring" role="img" aria-label="Records by status — ${this._esc(this._label(entries))}" ` +
-      `width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
-
-    if (entries.length === 1) {
-      svg += `<circle class="chart-slice" data-status="${statusKey(entries[0][0])}" cx="${cx}" cy="${cy}" r="${(r + ir) / 2}" ` +
-        `style="fill:none" stroke="currentColor" stroke-width="${r - ir}"><title>${this._esc(entries[0][0])}: ${entries[0][1]}</title></circle>`;
-    } else {
-      const padAngle = 0.02;
-      let start = -Math.PI / 2;
-      entries.forEach(([name, count]) => {
-        const span = (count / total) * Math.PI * 2;
-        const a0 = start + padAngle / 2;
-        const a1 = start + span - padAngle / 2;
-        const p = (radius, angle) => [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-        const [x1, y1] = p(r, a0), [x2, y2] = p(r, a1);
-        const [ix2, iy2] = p(ir, a1), [ix1, iy1] = p(ir, a0);
-        const large = span - padAngle > Math.PI ? 1 : 0;
-        svg += `<path class="chart-slice" data-status="${statusKey(name)}" d="M${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} ` +
-          `L${ix2},${iy2} A${ir},${ir} 0 ${large},0 ${ix1},${iy1} Z">` +
-          `<title>${this._esc(name)}: ${count}</title></path>`;
-        start += span;
-      });
-    }
-    svg += '</svg>';
-
-    const legend = `<ul class="chart-legend">${entries.map(([name, count]) => `
-      <li class="chart-legend-item">
-        <span class="chart-legend-swatch" data-status="${statusKey(name)}" aria-hidden="true"></span>
-        <span class="chart-legend-label">${this._esc(name)}</span>
-        <span class="chart-legend-val">${count}</span>
-      </li>`).join('')}</ul>`;
-
-    el.innerHTML = `<div class="chart-ring-wrap">${svg}${legend}</div>`;
   },
 
   /* ── Monthly sparkline ───────────────────────────────

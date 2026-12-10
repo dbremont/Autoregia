@@ -34,14 +34,11 @@ def now_iso():
 def get_records():
     records = load_records()
     record_type = request.args.get("type")
-    status = request.args.get("status")
     search = request.args.get("q", "").lower()
     domain = request.args.get("domain")
     filtered = records
     if record_type:
         filtered = [r for r in filtered if r.get("record_type") == record_type]
-    if status:
-        filtered = [r for r in filtered if r.get("status") == status]
     if domain:
         filtered = [r for r in filtered if r.get("domain") == domain]
     if search:
@@ -66,8 +63,6 @@ def create_record():
         "content": data.get("content", ""),
         "detail": data.get("detail", ""),
         "created_at": now, "updated_at": now,
-        "status": data.get("status", "Draft"),
-        "priority": data.get("priority", "Medium"),
         "confidence": data.get("confidence", "Medium"),
         "evidence_level": data.get("evidence_level", "Anecdotal"),
         "source_type": data.get("source_type", "Personal Memory"),
@@ -79,7 +74,6 @@ def create_record():
         "horizon": data.get("horizon", "Short-term"),
         "relevance": data.get("relevance", "Current"),
         "verification_status": data.get("verification_status", "Unverified"),
-        "workflow_state": data.get("workflow_state", "Planned"),
         "recurrence": data.get("recurrence", "None"),
         "validity": data.get("validity", "Temporary"),
         "deadline": data.get("deadline"),
@@ -127,8 +121,6 @@ from collections import Counter
 def dashboard_stats():
     records = load_records()
     type_counts = Counter(r.get("record_type", "Unknown") for r in records)
-    status_counts = Counter(r.get("status", "Unknown") for r in records)
-    priority_counts = Counter(r.get("priority", "Unknown") for r in records)
     domain_counts = Counter(r.get("domain", "Unknown") for r in records)
     state_class_counts = Counter(r.get("state_class", "Unknown") for r in records)
     total = len(records)
@@ -136,7 +128,7 @@ def dashboard_stats():
     for r in records:
         month = r.get("created_at", "")[:7]
         if month: activity_months[month] = activity_months.get(month, 0) + 1
-    return jsonify({"total_records": total, "by_type": dict(type_counts), "by_status": dict(status_counts), "by_priority": dict(priority_counts), "by_domain": dict(domain_counts), "by_state_class": dict(state_class_counts), "with_deadlines": sum(1 for r in records if r.get("deadline")), "with_annotations": sum(1 for r in records if r.get("annotations")), "with_links": sum(1 for r in records if r.get("links")), "activity_by_month": dict(sorted(activity_months.items()))})
+    return jsonify({"total_records": total, "by_type": dict(type_counts), "by_domain": dict(domain_counts), "by_state_class": dict(state_class_counts), "with_deadlines": sum(1 for r in records if r.get("deadline")), "with_annotations": sum(1 for r in records if r.get("annotations")), "with_links": sum(1 for r in records if r.get("links")), "activity_by_month": dict(sorted(activity_months.items()))})
 
 
 @app.route("/api/search", methods=["GET"])

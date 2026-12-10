@@ -184,7 +184,7 @@ A state is generally worth preserving if it is:
 | Classification Dimension | Purpose                                                  | Field Set                                             |
 | ------------------------ | -------------------------------------------------------- | --------------------------------------------------------- |
 | **Semantic**             | What does this record represent?                         | Type, Domain, Subject, Topic, Keywords                    |
-| **Operational**          | How is this record managed or acted upon?                | Status, Priority, Owner, Workflow State, Project          |
+| **Operational**          | How is this record managed or acted upon?                | Owner, Project                                            |
 | **Temporal**             | How is this record situated in time?                     | Created, Updated, Deadline, Validity, Horizon, Recurrence |
 | **Epistemic**            | What is the knowledge status of this record?             | Confidence, Evidence, Verification, Source, Certainty     |
 | **Strategic**            | How does this record relate to long-term objectives?     | Objective, Initiative, Goal, Capability, Theme            |
@@ -201,11 +201,8 @@ A state is generally worth preserving if it is:
 |                 | **Domain**          | Software Engineering, Biology, Economics, Medicine, Physics, Management, ...                                            |
 |                 | **Subject**         | Any entity, concept, technology, person, organization, artifact, or phenomenon                                          |
 |                 | **Topic**           | Controlled taxonomy of topics                                                                                           |
-| **Operational** | Status              | Draft, Active, Pending, Blocked, Completed, Archived, Cancelled                                                         |
-|                 | Priority            | Critical, High, Medium, Low                                                                                             |
-|                 | Owner               | Person, Team, Organization                                                                                              |
+| **Operational** | Owner               | Person, Team, Organization                                                                                              |
 |                 | Project             | Project identifier                                                                                                      |
-|                 | Workflow State      | Planned, In Progress, Under Review, Approved, Deprecated                                                                |
 | **Temporal**    | Horizon             | Immediate, Short-term, Medium-term, Long-term                                                                           |
 |                 | Relevance           | Historical, Current, Future                                                                                             |
 |                 | Recurrence          | None, Daily, Weekly, Monthly, Yearly, Custom                                                                            |

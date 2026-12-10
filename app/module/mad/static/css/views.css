@@ -97,7 +97,6 @@
   min-width: 0; flex: 1;
 }
 .rec-tagcount { flex: 0 0 auto; font-family: var(--font-mono); white-space: nowrap; }
-.rec-priority { color: var(--color-text-secondary); font-size: var(--text-xs); }
 .detail-when { font-family: var(--font-mono); font-size: var(--text-2sm); color: var(--color-text-muted); }
 .rec-empty {
   padding: var(--space-10) var(--space-4); text-align: center;
@@ -263,15 +262,75 @@
 .dash-recent-row:hover .dash-recent-title { color: var(--oxford); }
 .dash-recent-meta { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
 
-/* Metadata that exists but is not work — stated as counts */
-.dash-recorded {
-  display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: var(--space-1) var(--space-5);
-  margin: calc(-1 * var(--space-4)) 0 var(--space-5);
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide); color: var(--color-text-muted);
+/* As recorded — the archive's metadata, composed rather than
+   summarised in a sentence. Two blocks: counts, then coverage. */
+.dash-recorded-card { margin-top: var(--space-5); }
+.dash-recorded-card .card-header { align-items: baseline; }
+.dash-recorded-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-8); align-items: start;
 }
-.dash-recorded .eyebrow { font-size: var(--text-2xs); }
+.dr-figures {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  border-right: var(--hairline) solid var(--color-border-light);
+  padding-right: var(--space-6);
+}
+.dr-fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dr-num {
+  font-family: var(--font-display); font-size: var(--text-2xl);
+  font-weight: 500; line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight); color: var(--ink-0);
+  font-variant-numeric: tabular-nums;
+}
+.dr-lbl {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  color: var(--color-text-secondary);
+}
+.dr-note { font-size: var(--text-2xs); color: var(--color-text-muted); }
+
+.dr-coverage { min-width: 0; }
+.dc-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--hairline) solid var(--color-border-light);
+}
+.dc-row {
+  display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem;
+  align-items: center; gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: var(--hairline) solid var(--color-border-light);
+}
+.dc-row:last-child { border-bottom: 0; }
+.dc-label { font-size: var(--text-xs); color: var(--ink-1); }
+.dc-track {
+  height: 6px; border-radius: var(--radius-pill);
+  background: var(--ink-8); overflow: hidden;
+}
+.dc-fill {
+  display: block; height: 100%; border-radius: var(--radius-pill);
+  background: var(--gold);
+}
+.dc-val {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-align: right; font-variant-numeric: tabular-nums;
+  color: var(--ink-0);
+}
+.dc-den { color: var(--color-text-muted); }
+.dc-note { display: none; }
+
+@media (max-width: 1100px) {
+  .dash-recorded-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .dr-figures { border-right: 0; padding-right: 0; }
+}
+@media (max-width: 640px) {
+  .dc-row { grid-template-columns: 6.5rem minmax(0, 1fr) 4rem; }
+  .dr-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* Monthly activity strip (inside the Recent records card) */
 .dash-activity {
@@ -294,16 +353,6 @@
   letter-spacing: var(--tracking-wide); color: var(--color-text-muted);
 }
 
-/* Sync / freshness line */
-.dash-sync {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide); color: var(--color-text-muted);
-}
-.dash-sync.is-synced  { color: var(--status-active); }
-.dash-sync.is-pending { color: var(--color-warning-ink); }
-.dash-sync > mad-icon { flex: 0 0 auto; }
-
 /* Dashboard empty state */
 .dash-empty { padding-top: var(--space-12); }
 .dash-empty-actions {
@@ -323,53 +372,6 @@
 .chart-bar { fill: var(--ink-3); }
 .chart-bar[data-rank="lead"] { fill: var(--gold); }
 .chart-bar[data-rank="other"] { fill: var(--ink-6); }
-
-.chart-ring-wrap {
-  display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap;
-}
-.chart-ring { flex: 0 0 auto; }
-.chart-slice, .chart-legend-swatch {
-  color: var(--ink-5); fill: currentColor; background: currentColor;
-}
-.chart-slice { stroke: var(--color-surface); stroke-width: 1; }
-.chart-slice[data-status="active"],
-.chart-legend-swatch[data-status="active"]    { color: var(--status-active); }
-.chart-slice[data-status="draft"],
-.chart-legend-swatch[data-status="draft"]     { color: var(--status-draft); }
-.chart-slice[data-status="pending"],
-.chart-legend-swatch[data-status="pending"]   { color: var(--status-pending); }
-.chart-slice[data-status="blocked"],
-.chart-legend-swatch[data-status="blocked"]   { color: var(--status-blocked); }
-.chart-slice[data-status="completed"],
-.chart-legend-swatch[data-status="completed"] { color: var(--status-completed); }
-.chart-slice[data-status="archived"],
-.chart-legend-swatch[data-status="archived"]  { color: var(--status-archived); }
-.chart-slice[data-status="scheduled"],
-.chart-legend-swatch[data-status="scheduled"] { color: var(--status-scheduled); }
-.chart-slice[data-status="cancelled"],
-.chart-legend-swatch[data-status="cancelled"] { color: var(--status-cancelled); }
-
-.chart-legend {
-  list-style: none; margin: 0; padding: 0;
-  display: flex; flex-direction: column; gap: var(--space-1);
-  flex: 1 1 120px; min-width: 110px;
-}
-.chart-legend-item {
-  display: flex; align-items: center; gap: var(--space-2);
-  font-size: var(--text-xs);
-}
-.chart-legend-swatch {
-  width: 8px; height: 8px; flex: 0 0 8px;
-  border-radius: var(--radius-xs);
-}
-.chart-legend-label {
-  flex: 1; min-width: 0; color: var(--color-text-secondary);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.chart-legend-val {
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--color-text-muted); font-variant-numeric: tabular-nums;
-}
 
 /* ── Active filter chip (records list) ───────────────── */
 .filter-chip {

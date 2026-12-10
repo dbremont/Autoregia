@@ -40,10 +40,9 @@ Autoregia/
     │   │   ├── bin/snapshot_naturgnosis.py
     │   │   └── test_pks.py
     │   ├── mad/         # Memory Aid System (MAD) — formerly PBS
-    │   │   ├── README.md
-    │   │   ├── spec.md
     │   │   ├── server.py
     │   │   ├── requirements.txt
+    │   │   ├── bin/purge_operational_fields.py
     │   │   ├── data/
     │   │   └── static/
     │   ├── pkts/        # Personal Keyword Tracking System
@@ -111,7 +110,7 @@ Autoregia/
 
 The sub-systems developed within this workspace:
 
-- **[Memory Aid System (MAD)](app/module/mad/README.md)** — the Accounting System component; a technical object that externalizes relevant states for persistent recording, discovery, and retrieval. See the MAD [specification](spec/mad/spec.md) and [implementation](app/module/mad/).
+- **[Memory Aid System (MAD)](spec/mad/README.md)** — the Accounting System component; a technical object that externalizes relevant states for persistent recording, discovery, and retrieval. See the MAD [specification](spec/mad/spec.md) and [implementation](app/module/mad/).
 - **[Personal Keyword Tracking System (PKTS)](app/module/pkts/README.md)** — a sibling accounting component tracking resource usage and keyword attention.
 - **[Personal Workstation Tracking System (PWTS)](app/module/pwts/README.md)** — a sibling accounting component recording mouse/focus interaction and joining it with PKTS keystrokes to surface application-interaction analytics (time-per-app, click-rate, app-switch frequency, focus fragmentation). Shares [`app/support/shared/focus_watcher.py`](app/support/shared/) as the single source of truth for the focused window with PKTS.
 - **[World Observation System (WOS)](app/module/wos/README.md)** — the **Perception** sub-system (VSM System 4 – Intelligence): polls a configured set of free, no-auth public feeds (Nitter/X, Hacker News, Lobsters, Reddit, Mastodon, GDELT, paper feeds) and persists each item as an unclassified `observational` event in CouchDB (topic assignment happens downstream), with batch semantic clustering and a sense-making analytics overlay (volume, spikes, trending, tone). The external-world complement of MAD. Aggregated, with PKTS and PWTS, under the **[General World and Self Observation System (GWOB)](/gwob/)** gateway. See the WOS [specification](spec/wos/spec.md) and [implementation](app/module/wos/README.md#run).

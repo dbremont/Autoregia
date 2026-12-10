@@ -13,27 +13,8 @@ MAD.Store = (() => {
   const KEY = 'mad_records';
   let records = [];
   let listeners = [];
-  let syncListeners = [];
-  // source: 'server' — the in-memory set is a CouchDB read;
-  //         'cache'  — CouchDB was unreachable, showing the last
-  //                    successful read (read-only, writes pending).
-  let sync = { source: null, lastError: null };
-  // When the in-memory set was last read from its source.
-  // Surfaced on the dashboard as "as of HH:MM" (ui.spec §2).
-  let loadedAt = null;
 
   function notify() { listeners.forEach(fn => fn(records)); }
-  function notifySync() { syncListeners.forEach(fn => fn(sync)); }
-
-  function setSync(source, err) {
-    if (sync.source === source && sync.lastError === (err || null)) return;
-    sync = { source, lastError: err || null };
-    notifySync();
-  }
-
-  MAD.Store_syncState = () => ({ ...sync });
-  MAD.Store_onSync = (fn) => { syncListeners.push(fn); return () => { syncListeners = syncListeners.filter(f => f !== fn); }; };
-  MAD.Store_loadedAt = () => loadedAt;
 
   // Returns the parsed server document, or null when the write failed.
   async function pushToAPI(method, url, body) {
@@ -44,11 +25,9 @@ MAD.Store = (() => {
         body: body ? JSON.stringify(body) : undefined
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      setSync('server');
       const text = await res.text();
       return text ? JSON.parse(text) : {};
     } catch (e) {
-      setSync('cache', e.message);
       return null;
     }
   }
@@ -58,7 +37,6 @@ MAD.Store = (() => {
   async function load() {
     const ok = await fetchFromAPI();
     if (!ok) readCache();
-    loadedAt = new Date().toISOString();
     notify();
     return records;
   }
@@ -69,10 +47,8 @@ MAD.Store = (() => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       records = await res.json();
       saveLocal();
-      setSync('server');
       return true;
     } catch (e) {
-      setSync('cache', e.message);
       return false;
     }
   }
@@ -147,7 +123,7 @@ MAD.Store = (() => {
 
   function getStats() {
     const byType = {}, byStateClass = {}, byDomain = {};
-    let withAnnotations = 0, withLinks = 0, withDeadlines = 0, annotations = 0, links = 0;
+    let withAnnotations = 0, withLinks = 0, withDeadlines = 0, withTags = 0, annotations = 0, links = 0;
     records.forEach(r => {
       byType[r.record_type] = (byType[r.record_type]||0)+1;
       byStateClass[r.state_class || 'Unclassified'] = (byStateClass[r.state_class || 'Unclassified']||0)+1;
@@ -159,11 +135,12 @@ MAD.Store = (() => {
       if (na) withAnnotations++;
       if (nl) withLinks++;
       if (r.deadline) withDeadlines++;
+      if ((r.tags || []).length) withTags++;
     });
     return {
       total: records.length,
       byType, byStateClass, byDomain,
-      withAnnotations, withLinks, withDeadlines, annotations, links
+      withAnnotations, withLinks, withDeadlines, withTags, annotations, links
     };
   }
 
