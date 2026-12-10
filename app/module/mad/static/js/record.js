@@ -381,11 +381,6 @@ MAD.record.closeDetail = function() {
 MAD.record.detailHTML = function(r) {
   const notes = r.annotations || [];
   const links = r.links || [];
-  const targets = MAD.Store.getAll()
-    .filter(x => x.id !== r.id)
-    .sort((a, b) => (a.content || '').localeCompare(b.content || ''))
-    .map(x => `<option value="${x.id}">${this.esc(x.record_type)} · ${this.esc((x.content || '').slice(0, 72))}</option>`)
-    .join('');
   return `<div class="record-detail">
     <div class="detail-header">
       <div>
@@ -428,13 +423,27 @@ MAD.record.detailHTML = function(r) {
       ${links.length ? `<ul class="link-list">${links.map(l=>{
         const target = MAD.Store.getById(l.target);
         const title = target ? target.content : l.target;
-        const when = l.created_at ? ` · ${new Date(l.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}` : '';
+        const when = l.created_at ? new Date(l.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
         return `<li class="link-item" onclick="MAD.record.showDetail('${l.target}')">
-          <span class="link-type">${this.esc(l.type)}</span> <mad-icon name="arrow-right" size="13"></mad-icon> ${this.esc(title)}${when}
+          <span class="link-type">${this.esc(l.type)}</span>
+          <mad-icon name="arrow-right" size="13"></mad-icon>
+          <span class="link-target">${this.esc(title)}</span>
+          ${when ? `<span class="link-when">${when}</span>` : ''}
         </li>`;
       }).join('')}</ul>` : `<p class="text-xs text-muted">No relations yet.</p>`}
       <div class="rel-composer">
-        <select id="relTarget" aria-label="Target record">${targets || '<option value="">No other records</option>'}</select>
+        <div class="rel-picker" id="relPicker" data-self="${r.id}">
+          <span class="rel-search-icon" aria-hidden="true"><mad-icon name="search" size="14"></mad-icon></span>
+          <input type="text" id="relTargetSearch" role="combobox" aria-expanded="false"
+                 aria-controls="relTargetList" aria-autocomplete="list" aria-label="Target record"
+                 placeholder="Search a record…" autocomplete="off"
+                 oninput="MAD.record.relSearch(this.value)" onfocus="MAD.record.relSearch(this.value, true)"
+                 onkeydown="MAD.record.relKey(event)" onblur="MAD.record.relBlur()">
+          <input type="hidden" id="relTarget" value="">
+          <button type="button" class="rel-picker-clear" id="relClear" hidden
+                  aria-label="Clear target" onclick="MAD.record.relClear()">×</button>
+          <ul class="rel-target-list" id="relTargetList" role="listbox" aria-label="Records" hidden></ul>
+        </div>
         <select id="relType" aria-label="Relation type">${this.LINK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>
         <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.addRelation('${r.id}')">Add relation</button>
       </div>
@@ -477,10 +486,154 @@ MAD.record.addNote = async function(id) {
 MAD.record.addRelation = async function(id) {
   const target = document.getElementById('relTarget')?.value;
   const type = document.getElementById('relType')?.value || 'relates-to';
-  if (!target) return;
+  if (!target) {
+    document.getElementById('relTargetSearch')?.focus();
+    MAD.toast('Search and choose a record first');
+    return;
+  }
   const saved = await MAD.Store.addRelation(id, target, type);
   if (!saved) { MAD.toast('Relation not added — it may already exist'); return; }
   this.showDetail(id);
   if (document.getElementById('recordsBody')) this.refreshList();
   MAD.toast('Relation added');
+};
+
+/* ── Relation target autocomplete ──────────────────────
+   A search field, not a select: the archive may hold far more
+   records than a list can show. Empty query offers the newest
+   captures; typing ranks title matches before domain/type/id. */
+MAD.record.relCandidates = function(query, selfId) {
+  const q = (query || '').trim().toLowerCase();
+  const all = MAD.Store.getAll().filter(r => r.id !== selfId);
+  if (!q) {
+    return [...all]
+      .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0))
+      .slice(0, 8);
+  }
+  const rank = r => {
+    const content = (r.content || '').toLowerCase();
+    if (content.startsWith(q)) return 0;
+    if (content.includes(q)) return 1;
+    if ((r.domain || '').toLowerCase().includes(q)) return 2;
+    if ((r.record_type || '').toLowerCase().includes(q)) return 2;
+    if ((r.id || '').toLowerCase().includes(q)) return 3;
+    if ((r.detail || '').toLowerCase().includes(q)) return 4;
+    return 99;
+  };
+  return all.map(r => ({ r, rank: rank(r) }))
+    .filter(x => x.rank < 99)
+    .sort((a, b) => a.rank - b.rank || new Date(b.r.created_at || 0) - new Date(a.r.created_at || 0))
+    .slice(0, 8)
+    .map(x => x.r);
+};
+
+MAD.record.relSearch = function(value, fromFocus) {
+  const picker = document.getElementById('relPicker');
+  const input = document.getElementById('relTargetSearch');
+  if (!picker || !input) return;
+  clearTimeout(this._relTimer);
+  this._relTimer = setTimeout(() => {
+    const search = document.getElementById('relTargetSearch');
+    const list = document.getElementById('relTargetList');
+    const hidden = document.getElementById('relTarget');
+    if (!search || !list) return;
+    if (fromFocus && hidden && hidden.value) return;
+    const rows = this.relCandidates(search.value, picker.dataset.self);
+    this._relResults = rows;
+    if (hidden) hidden.value = '';
+    const clear = document.getElementById('relClear');
+    if (clear) clear.hidden = true;
+    list.innerHTML = rows.length ? rows.map((r, i) => `
+      <li class="rel-target-option" role="option" id="relOpt${i}" aria-selected="false" data-id="${r.id}"
+          onmousedown="event.preventDefault();MAD.record.relPick(this.dataset.id)">
+        <span class="rel-opt-type">${this.esc(r.record_type)}</span>
+        <span class="rel-opt-title">${this.esc(r.content || '')}</span>
+        <span class="rel-opt-domain">${this.esc(r.domain || '')}</span>
+      </li>`).join('')
+      : `<li class="rel-target-empty" role="option" aria-selected="false">No record matches</li>`;
+    list.hidden = false;
+    search.setAttribute('aria-expanded', 'true');
+    // Open upward when the field sits near the bottom of the viewport,
+    // so the suggestions are not clipped by the modal.
+    list.classList.remove('opens-up');
+    const rect = search.getBoundingClientRect();
+    const needed = Math.min(260, Math.max(1, rows.length) * 58);
+    if (window.innerHeight - rect.bottom < needed + 12) list.classList.add('opens-up');
+    this.relSetActive(rows.length ? 0 : -1);
+  }, 120);
+};
+
+MAD.record.relSetActive = function(i) {
+  const list = document.getElementById('relTargetList');
+  const input = document.getElementById('relTargetSearch');
+  if (!list || !input) return;
+  const opts = [...list.querySelectorAll('.rel-target-option')];
+  if (!opts.length) { this._relActive = -1; input.removeAttribute('aria-activedescendant'); return; }
+  this._relActive = Math.max(0, Math.min(i, opts.length - 1));
+  opts.forEach((o, idx) => {
+    const on = idx === this._relActive;
+    o.classList.toggle('active', on);
+    o.setAttribute('aria-selected', String(on));
+  });
+  input.setAttribute('aria-activedescendant', opts[this._relActive].id);
+  opts[this._relActive].scrollIntoView({ block: 'nearest' });
+};
+
+MAD.record.relKey = function(e) {
+  const list = document.getElementById('relTargetList');
+  if (!list || list.hidden) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); this.relSearch(); }
+    return;
+  }
+  if (e.key === 'ArrowDown') { e.preventDefault(); this.relSetActive(this._relActive + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); this.relSetActive(this._relActive - 1); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const rows = this._relResults || [];
+    if (this._relActive >= 0 && rows[this._relActive]) this.relPick(rows[this._relActive].id);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    this.relClose();
+  } else if (e.key === 'Tab') {
+    this.relClose();
+  }
+};
+
+MAD.record.relPick = function(id) {
+  const r = MAD.Store.getById(id);
+  const input = document.getElementById('relTargetSearch');
+  const hidden = document.getElementById('relTarget');
+  if (!r || !input || !hidden) return;
+  const label = `${r.record_type} · ${r.content || ''}`;
+  input.value = label.length > 90 ? label.slice(0, 89) + '…' : label;
+  hidden.value = r.id;
+  const clear = document.getElementById('relClear');
+  if (clear) clear.hidden = false;
+  this.relClose();
+};
+
+MAD.record.relClear = function() {
+  const input = document.getElementById('relTargetSearch');
+  const hidden = document.getElementById('relTarget');
+  const clear = document.getElementById('relClear');
+  if (input) input.value = '';
+  if (hidden) hidden.value = '';
+  if (clear) clear.hidden = true;
+  this.relClose();
+  this.relSearch();
+};
+
+MAD.record.relBlur = function() {
+  setTimeout(() => this.relClose(), 120);
+};
+
+MAD.record.relClose = function() {
+  const list = document.getElementById('relTargetList');
+  const input = document.getElementById('relTargetSearch');
+  if (list) list.hidden = true;
+  if (input) {
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+  this._relActive = -1;
 };

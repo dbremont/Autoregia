@@ -360,7 +360,7 @@ mad/
 │       ├── search.js            # Full-text search + filtering
 │       ├── representation.js    # Expandable views (time, activity, evidence)
 │       ├── command-palette.js   # Universal command interface (Ctrl+K)
-│       ├── scratchpad.js        # Quick capture (Ctrl+Shift+N)
+│       ├── scratchpad.js        # Quick capture: title, tags, details
 │       ├── icons.js             # Thin alias over the /ui/ icon registry
 │       ├── charts.js            # SVG ranked bars & cumulative year
 │       └── summary.js           # Record Summary (Daily/Weekly/Monthly/Annual)
@@ -374,10 +374,10 @@ mad/
 #### Core Record Management
 - **Insert** — Short editor: Content, Details, Type, Domain, Confidence, Tags
 - **Notes** — Append-only commentary per record (text + kind), never edited or deleted
-- **Relations** — Append-only typed links to another record (`relates-to`, `based-on`, `part-of`, …); a relation is added, never removed
+- **Relations** — Append-only typed links to another record (`relates-to`, `based-on`, `part-of`, …), target chosen by search; a relation is added, never removed
 - **Search** — Full-text search weighted across content, tags, subject, domain, type, ID
 - **Share Link** — Each record has a stable ID for referencing
-- **Quick Capture** — Scratchpad with auto-type detection (Ctrl+Shift+N)
+- **Quick Capture** — Title, tags and details, three fields (Ctrl/Cmd + Shift + N)
 
 #### Dashboard
 - Ledger: records, types, domains, linked

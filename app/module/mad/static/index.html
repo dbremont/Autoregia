@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="/ui/css/layout.css?v=20261209">
   <link rel="stylesheet" href="/ui/css/components.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/views.css?v=20261208">
-  <link rel="stylesheet" href="/mad/css/views.css?v=20261224">
-  <link rel="stylesheet" href="/mad/css/command-palette.css?v=20261211">
+  <link rel="stylesheet" href="/mad/css/views.css?v=20261227">
+  <link rel="stylesheet" href="/mad/css/command-palette.css?v=20261228">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/shell.css?v=20261208">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
@@ -89,10 +89,27 @@
       <button class="btn-icon" aria-label="Close quick capture" onclick="MAD.scratchpad.close()"><mad-icon name="x" size="17"></mad-icon></button>
     </div>
     <div class="scratchpad-body">
-      <textarea id="scratchpadText" placeholder="Capture a thought, observation, or idea…"></textarea>
-      <div style="display:flex;gap:var(--space-2);margin-top:var(--space-3);justify-content:flex-end;">
-        <button class="btn btn-secondary btn-sm" onclick="MAD.scratchpad.close()">Cancel</button>
-        <button class="btn btn-primary btn-sm" onclick="MAD.scratchpad.save()">Save as Record</button>
+      <div class="scratch-field">
+        <label for="scratchpadTitle">Title</label>
+        <input type="text" id="scratchpadTitle" placeholder="What is this?" autocomplete="off">
+      </div>
+      <div class="scratch-field">
+        <label for="scratchpadTagInput">Tags</label>
+        <div class="tag-input-container scratch-tags" id="scratchpadTags" onclick="this.querySelector('input').focus()">
+          <input type="text" id="scratchpadTagInput" placeholder="Add tag + Enter" aria-label="Add tag"
+                 onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();MAD.record.addTagFromInput(this);}">
+        </div>
+      </div>
+      <div class="scratch-field">
+        <label for="scratchpadText">Details</label>
+        <textarea id="scratchpadText" rows="4" placeholder="Anything worth keeping with the title…"></textarea>
+      </div>
+      <div class="scratchpad-actions">
+        <span class="scratchpad-hint">Ctrl/⌘ + Enter to save</span>
+        <div class="scratchpad-buttons">
+          <button class="btn btn-secondary btn-sm" onclick="MAD.scratchpad.close()">Cancel</button>
+          <button class="btn btn-primary btn-sm" onclick="MAD.scratchpad.save()">Save as Record</button>
+        </div>
       </div>
     </div>
   </div>

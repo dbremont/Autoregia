@@ -62,9 +62,10 @@ model already had the two lists; this pass gives them their verbs.
 
 **Trade-offs accepted.** No typo repair and no note or relation retraction; a
 wrong domain or a mistaken link is answered by a note (retraction would be a
-separate append-only event). The target picker is a select, which stays usable
-for tens of records but will need search later. Relation inverses are not
-created automatically.
+separate append-only event). The target picker is a local autocomplete over the
+loaded set, so the real ceiling is that `/api/records` returns every record;
+past that, pagination and `/api/search` are the next step, and the control’s
+markup survives the swap. Relation inverses are not created automatically.
 
 **Implements.** `app/module/mad/server.py`,
 `app/module/mad/static/js/{record,store}.js`,

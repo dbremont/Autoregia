@@ -1,38 +1,58 @@
 /* ════════════════════════════════════════════════════════════
    MAD Scratchpad — Quick Capture (Ctrl+Shift+N)
+   Three fields: title, tags, details. The record is an Idea in
+   the General domain; everything else is appended later.
    ════════════════════════════════════════════════════════════ */
 MAD.scratchpad = {
   open() {
     const ov = document.getElementById('scratchpadOverlay');
     ov.classList.remove('hidden');
     this._dlg = AUTOREGIA.dialog(ov, { label: 'Quick capture' });
-    const ta = document.getElementById('scratchpadText');
-    ta.value = '';
-    setTimeout(()=>ta.focus(),100);
+
+    const title = document.getElementById('scratchpadTitle');
+    const tags = document.getElementById('scratchpadTags');
+    title.value = '';
+    document.getElementById('scratchpadText').value = '';
+    if (tags) [...tags.querySelectorAll('.tag-chip')].forEach(el => el.remove());
+
+    if (!ov.dataset.bound) {
+      ov.dataset.bound = '1';
+      ov.addEventListener('keydown', e => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          this.save();
+        }
+      });
+    }
+    setTimeout(() => title.focus(), 100);
   },
+
   close() {
     document.getElementById('scratchpadOverlay').classList.add('hidden');
     if (this._dlg) { this._dlg.close(); this._dlg = null; }
   },
+
   async save() {
-    const text = document.getElementById('scratchpadText').value.trim();
-    if (!text) return;
-    // Auto-detect type from content
-    let type = 'Idea';
-    if (/^TODO|^TASK/i.test(text)) type = 'Task';
-    else if (/^DECISION?|^DECIDED/i.test(text)) type = 'Decision';
-    else if (/^GOAL|^OBJECTIVE/i.test(text)) type = 'Goal';
-    else if (/^OBSERV|NOTICED?|^SAW /i.test(text)) type = 'Observation';
-    else if (/^\?|^QUESTION/i.test(text)) type = 'Question';
-    
-    await MAD.Store.add({
-      content: text.split('\n')[0].replace(/^(TODO|TASK|DECISION?|DECIDED|GOAL|OBJECTIVE|OBSERV|NOTICED?|SAW |\?)\s*/i,''),
-      detail: text.split('\n').slice(1).join('\n').trim(),
-      record_type: type,
+    const titleEl = document.getElementById('scratchpadTitle');
+    const title = (titleEl?.value || '').trim();
+    if (!title) { titleEl?.focus(); return; }
+
+    const detail = (document.getElementById('scratchpadText')?.value || '').trim();
+    const tags = [...document.querySelectorAll('#scratchpadTags .tag-chip')]
+      .map(el => (el.childNodes[0]?.textContent || '').trim())
+      .filter(Boolean);
+
+    const rec = await MAD.Store.add({
+      content: title,
+      detail,
+      record_type: 'Idea',
       domain: 'General',
-      tags: ['quick-capture']
+      tags
     });
     this.close();
     MAD.navigate(MAD.currentView);
+    MAD.toast(rec && rec._persisted === false
+      ? 'Saved locally — CouchDB unreachable'
+      : 'Record saved');
   }
 };
