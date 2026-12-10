@@ -256,8 +256,11 @@ a jump date), a ruled statline that reports the change against the previous
 period, ranked composition in the same chart grammar, and the period's newest
 records as a ledger whose “View all N records” hands the range to the records
 table. An empty period states one sentence and offers the nearest populated
-month. `MAD.afterRender` remains the single post-render hook; `focus-visible`
-rings and 24px chip targets keep the controls inside §8.3 / §10.4–10.5.
+month. Representation is one page of expandable cards — Time Reference, Time
+Line, Activity Heat Map, Confidence × Evidence — one open at a time, with the
+open card in the URL; no view owns a separate destination.
+`MAD.afterRender` remains the single post-render hook; `focus-visible` rings
+and 24px chip targets keep the controls inside §8.3 / §10.4–10.5.
 
 ---
 

@@ -25,9 +25,7 @@ MAD.CommandPalette = {
       {icon:'gauge',title:'Go to Dashboard',sub:'Navigate to dashboard view',action:()=>{this.close();MAD.navigate('dashboard');}},
       {icon:'list',title:'Browse All Records',sub:'View the records table',action:()=>{this.close();MAD.navigate('records');}},
       {icon:'clipboard-list',title:'Record Summary',sub:'Period digest of the archive',action:()=>{this.close();MAD.navigate('summary');}},
-      {icon:'chart-spline',title:'Record Study',sub:'Temporal and recurrence views',action:()=>{this.close();MAD.navigate('study');}},
-      {icon:'layout-grid',title:'Activity Heatmap',sub:'Record creation activity heatmap',action:()=>{this.close();MAD.navigate('heatmap');}},
-      {icon:'share-2',title:'Relationship Graph',sub:'Visualize record relationships',action:()=>{this.close();MAD.navigate('graph');}},
+      {icon:'layers',title:'Representation',sub:'Time, activity and evidence views',action:()=>{this.close();MAD.navigate('representation');}},
       {icon:'download',title:'Export Records',sub:'Download every record as JSON',action:()=>{this.close();window.location='/mad/api/export';}},
       {icon:'search',title:'Search Records...',sub:'Search by content, tags, or ID',action:()=>{this.close();document.getElementById('globalSearch').focus();}}
     ];

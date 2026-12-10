@@ -4,6 +4,7 @@ const MAD = window.MAD || {};
 MAD.init = async function() {
   await MAD.Store.load();
   this.currentView = 'dashboard';
+  this.normalizeHash();
   this.setupRouter();
   this.setupGlobalSearch();
   this.setupKeyboard();
@@ -20,31 +21,47 @@ MAD.setupRouter = function() {
   window.addEventListener('hashchange', () => {
     const rm = location.hash.match(/^#record=(.+)$/);
     if (rm) { MAD.record.showDetail(decodeURIComponent(rm[1])); return; }
+    this.normalizeHash();
     const v = this.getHashView();
-    // navigate() writes the hash itself; ignore the echo it causes.
-    if (v && v !== this.currentView) this.navigate(v);
+    // Representation re-renders on a hash change even when the view is
+    // already active: #representation=<card> opens a different card.
+    if (v && (v !== this.currentView || v === 'representation')) this.navigate(v);
   });
 };
-MAD.getHashView = function() { return location.hash.slice(1) || 'dashboard'; };
 
-MAD.VIEWS = ['dashboard', 'records', 'heatmap', 'graph', 'study', 'summary'];
+/* #study, #heatmap and #graph were destinations before the
+   representation page; keep old links working. */
+MAD.normalizeHash = function() {
+  const raw = location.hash.slice(1);
+  const legacy = { study: 'time-reference', heatmap: 'activity-heat-map', graph: '' };
+  if (Object.prototype.hasOwnProperty.call(legacy, raw)) {
+    const card = legacy[raw];
+    history.replaceState(null, '', '#representation' + (card ? '=' + card : ''));
+  }
+};
+
+MAD.getHashView = function() {
+  const [view] = location.hash.slice(1).split('=');
+  return view || 'dashboard';
+};
+
+MAD.VIEWS = ['dashboard', 'records', 'summary', 'representation'];
 
 MAD.navigate = function(view) {
   if (!this.VIEWS.includes(view)) view = 'dashboard';
   this.currentView = view;
-  if (location.hash !== '#' + view) location.hash = '#' + view;
+  // Keep a card parameter (#representation=time-line) intact.
+  if (location.hash.split('=')[0] !== '#' + view) location.hash = '#' + view;
   document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
   const active = document.querySelector(`.sidebar-nav a[data-view="${view}"]`);
   if (active) active.classList.add('active');
   const c = document.getElementById('appContent');
   switch(view) {
-    case 'dashboard':   c.innerHTML = MAD.Dashboard.render(); break;
-    case 'records':     c.innerHTML = MAD.record.renderList(); break;
-    case 'heatmap':     c.innerHTML = MAD.Heatmap.render(); break;
-    case 'graph':       c.innerHTML = MAD.Graph.render(); break;
-    case 'study':       c.innerHTML = MAD.Study.render(); break;
-    case 'summary':     c.innerHTML = MAD.Summary.render(); break;
-    default:            c.innerHTML = MAD.Dashboard.render();
+    case 'dashboard':      c.innerHTML = MAD.Dashboard.render(); break;
+    case 'records':        c.innerHTML = MAD.record.renderList(); break;
+    case 'summary':        c.innerHTML = MAD.Summary.render(); break;
+    case 'representation': c.innerHTML = MAD.Representation.render(); break;
+    default:               c.innerHTML = MAD.Dashboard.render();
   }
   this.afterRender(view);
 };
@@ -52,9 +69,7 @@ MAD.navigate = function(view) {
 // The single post-render hook: views that draw into their own DOM once
 // it exists register here instead of arming timers of their own.
 MAD.afterRender = function(view) {
-  if (view === 'heatmap') MAD.Heatmap.renderSVG();
-  if (view === 'graph') MAD.Graph.renderSVG();
-  if (view === 'study') MAD.Study.renderBody();
+  if (view === 'representation') MAD.Representation.afterRender();
   if (view === 'summary') MAD.Summary.renderBody();
   if (view === 'dashboard' || view === undefined) MAD.Dashboard.afterRender();
 };

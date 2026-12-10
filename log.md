@@ -29,6 +29,53 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: one representation page, four cards
+
+**Question.** Representation had become three destinations — Record Study (with
+four tabs), Activity Heatmap and Relationship Graph — that each restated the
+archive with a page header and a card. The heat map existed twice (a Study tab
+and a standalone view), the graph was a static layout with no legend or
+control, and the Recurrence tab mostly drew cadences nothing recorded. What
+should representation be?
+
+**Decision.**
+
+1. **One destination.** The Representation section becomes the page: Main
+   keeps Dashboard, All Records and Record Summary; Representation is a single
+   item that opens the cards.
+2. **Cards, not tabs.** Four expandable cards in one stack — Time Reference,
+   Time Line, Activity Heat Map, and a new **Confidence × Evidence** matrix
+   (declared confidence against the evidence level, with row/column totals).
+   One card is open at a time; the open card is the URL
+   (`#representation=time-line`), and legacy `#study` / `#heatmap` links open
+   the matching card, `#graph` lands on the page.
+3. **The tabbed Study shell is deleted.** Its three renderers become the
+   cards; the tab row, `switch()`/`renderBody()` and the `.study-tab` CSS go.
+4. **The duplicate heat map is deleted.** The standalone heatmap shell and
+   Study's copy collapse into one renderer used by the Activity Heat Map card.
+5. **Relationship Graph is deleted** — view, script, nav item, palette command, `MAD.Graph`
+   hook and its CSS. Study dots get their own `.rep-dot` rule instead of
+   borrowing `.graph-node`.
+6. **Recurrence is deleted** as a representation: the tab, renderer, drawer and
+   spoke CSS. The `recurrence` field stays in the record model.
+
+**Rationale.** These are views of one archive, not separate places in it; a
+single page lets them share a title, a rhythm and an expansion gesture, and
+removes the duplication of the heat map. A card that expands keeps the page
+quiet until a view is asked for, and the URL keeps a card linkable. The
+evidence matrix adds the one read the page lacked: what the archive claims
+against what backs it.
+
+**Trade-offs accepted.** One card is open at a time, so two views cannot be
+compared side by side; the page is a stack rather than a dashboard. The
+evidence matrix omits no levels, so an empty row (Very Low) is drawn as data.
+Deleting the graph removes the only visualisation of links; relationships
+remain in each record's detail and in the table's Links count.
+
+**Implements.** `app/module/mad/static/js/{representation,app,command-palette}.js`,
+`app/module/mad/static/index.html`, `app/module/mad/static/css/views.css`,
+`spec/mad/README.md`, `design.md` §5.
+
 ### 2026 — MAD: the year is cumulative
 
 **Question.** The year plot drew monthly counts as a continuous line. After

@@ -338,35 +338,77 @@
 .heatmap-cell[data-level="3"] { fill: var(--gold); fill-opacity: 0.60; }
 .heatmap-cell[data-level="4"] { fill: var(--gold); fill-opacity: 0.85; }
 
-/* ── Graph ───────────────────────────────────────────── */
-.graph-container {
-  width: 100%; min-height: 400px; border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius-lg); background: var(--color-surface);
-  position: relative; overflow: hidden;
+/* ── Representation (one page, expandable cards) ─────── */
+.rep-list { display: flex; flex-direction: column; gap: var(--space-4); }
+.rep-card { padding: 0; overflow: hidden; }
+.rep-card-head {
+  display: flex; align-items: center; gap: var(--space-3);
+  width: 100%; padding: var(--space-4) var(--space-5);
+  background: none; border: 0; text-align: left; color: inherit;
+  font: inherit; cursor: pointer;
 }
-.graph-svg { width: 100%; height: 100%; min-height: 400px; }
-.graph-node { cursor: pointer; transition: filter 150ms var(--ease-out-soft); }
-.graph-node:hover { filter: brightness(0.95); }
-/* ── Study (Record Study / Analysis) ─────────────────── */
-.study-tabs {
-  display: flex; flex-wrap: wrap; gap: var(--space-2);
-  margin-bottom: var(--space-5); padding-bottom: var(--space-3);
+.rep-card-head:hover { background: var(--color-surface-1); }
+.rep-card-head:focus-visible { outline: 2px solid var(--oxford); outline-offset: -2px; }
+.rep-card-icon { display: inline-flex; flex: 0 0 auto; color: var(--gold-ink); }
+.rep-card-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.rep-card-title {
+  font-family: var(--font-display); font-size: var(--text-lg);
+  font-weight: 500; letter-spacing: var(--tracking-tight); color: var(--ink-0);
+}
+.rep-card-note {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rep-card-chevron {
+  display: inline-flex; flex: 0 0 auto; color: var(--color-text-muted);
+  transition: transform var(--transition-fast);
+}
+.rep-card.is-open .rep-card-chevron { transform: rotate(90deg); color: var(--gold-ink); }
+.rep-card-body {
+  padding: 0 var(--space-5) var(--space-5);
+  border-top: var(--hairline) solid var(--color-border-light);
+}
+.rep-card-body[hidden] { display: none; }
+.rep-viz { padding-top: var(--space-3); width: 100%; }
+.rep-svg { width: 100%; height: auto; display: block; }
+.rep-caption {
+  margin: var(--space-3) 0 0; max-width: 74ch;
+  font-size: var(--text-xs); color: var(--color-text-muted);
+}
+.rep-dot { fill: var(--ink-3); transition: fill var(--transition-fast); cursor: pointer; }
+.rep-dot:hover { fill: var(--gold); }
+
+/* Confidence × Evidence matrix */
+.ev-scroll { overflow-x: auto; }
+.ev-matrix { border-collapse: collapse; width: 100%; font-size: var(--text-xs); }
+.ev-matrix th, .ev-matrix td { padding: var(--space-2); text-align: center; }
+.ev-matrix thead th {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  color: var(--color-text-secondary); font-weight: 400;
   border-bottom: var(--hairline) solid var(--color-border-light);
 }
-.study-tab {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  background: var(--color-surface); border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);
-  font-size: var(--text-xs); color: var(--color-text-secondary);
-  cursor: pointer; transition: all var(--transition-fast); white-space: nowrap;
-  font-family: inherit;
+.ev-matrix tbody th {
+  text-align: left; font-weight: 400; white-space: nowrap;
+  color: var(--color-text-secondary);
 }
-.study-tab:hover { border-color: var(--color-border-strong); color: var(--ink-1); }
-.study-tab.active {
-  background: var(--oxford); color: var(--paper-on-accent); border-color: var(--oxford-deep);
+.ev-matrix tfoot th { text-align: left; font-weight: 400; color: var(--color-text-muted); }
+.ev-matrix tfoot td, .ev-matrix tfoot th { border-top: var(--hairline) solid var(--color-border-light); }
+.ev-cell {
+  font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  color: var(--ink-1); border-radius: var(--radius-xs);
 }
-.study-viz { width: 100%; }
-.study-svg { width: 100%; height: auto; display: block; }
+.ev-cell[data-level="0"] { color: var(--ink-7); }
+.ev-cell[data-level="1"] { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.ev-cell[data-level="2"] { background: color-mix(in srgb, var(--gold) 26%, transparent); }
+.ev-cell[data-level="3"] { background: color-mix(in srgb, var(--gold) 44%, transparent); }
+.ev-cell[data-level="4"] { background: color-mix(in srgb, var(--gold) 64%, transparent); }
+.ev-total {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--color-text-muted); font-variant-numeric: tabular-nums;
+}
 
 /* ── Summary (Record Summary) ────────────────────────── */
 /* One period instrument: ‹ label › , period segment, jump date. */
@@ -502,38 +544,10 @@
   .summary-hl { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
 }
 
-.graph-edge { stroke: var(--color-border); stroke-width: 1.5; fill: none; }
-
-.graph-circle {
-  fill: var(--ink-6); fill-opacity: 0.18;
-  stroke: var(--ink-4); stroke-width: 1.5;
-}
-.graph-label { fill: var(--ink-1); }
-.graph-caption {
-  fill: var(--color-text-muted); font-size: var(--text-2xs);
-  font-family: var(--font-mono);
-}
-
-/* ── Study series (token ramp, no category rainbow) ──── */
-.study-series { stroke: none; opacity: 0.72; }
-.study-swatch { rx: 2; }
-.study-series[data-c="0"], .study-swatch[data-c="0"] { fill: var(--ink-3); }
-.study-series[data-c="1"], .study-swatch[data-c="1"] { fill: var(--gold); }
-.study-series[data-c="2"], .study-swatch[data-c="2"] { fill: var(--class-identity); }
-.study-series[data-c="3"], .study-swatch[data-c="3"] { fill: var(--ink-5); }
-.study-series[data-c="4"], .study-swatch[data-c="4"] { fill: var(--ink-7); }
-
-.study-dot { fill: var(--ink-3); transition: fill var(--transition-fast); }
-.study-dot:hover { fill: var(--gold); }
-.study-dot[data-c="0"] { fill: var(--ink-3); }
-.study-dot[data-c="1"] { fill: var(--gold); }
-.study-dot[data-c="2"] { fill: var(--class-identity); }
-.study-dot[data-c="3"] { fill: var(--ink-5); }
-.study-dot[data-c="4"] { fill: var(--ink-7); }
-
-.study-spoke { stroke-width: 1; opacity: 0.45; }
-.study-spoke[data-c="0"] { stroke: var(--ink-3); }
-.study-spoke[data-c="1"] { stroke: var(--gold); }
-.study-spoke[data-c="2"] { stroke: var(--class-identity); }
-.study-spoke[data-c="3"] { stroke: var(--ink-5); }
-.study-spoke[data-c="4"] { stroke: var(--ink-7); }
+/* ── Representation series (token ramp, no category rainbow) ── */
+.rep-series { stroke: none; opacity: 0.85; }
+.rep-swatch { rx: 2; }
+.rep-series[data-c="0"], .rep-swatch[data-c="0"] { fill: var(--ink-2); }
+.rep-series[data-c="1"], .rep-swatch[data-c="1"] { fill: var(--gold); }
+.rep-series[data-c="2"], .rep-swatch[data-c="2"] { fill: var(--ink-5); }
+.rep-series[data-c="3"], .rep-swatch[data-c="3"] { fill: var(--ink-7); }

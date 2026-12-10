@@ -356,15 +356,13 @@ mad/
 │       ├── store.js             # Data layer (CouchDB first, cache fallback)
 │       ├── app.js               # SPA router, view switching, keyboard
 │       ├── record.js            # Record table, editor, viewer, annotations
-│       ├── dashboard.js         # Ledger, composition charts, As recorded panel
+│       ├── dashboard.js         # Ledger, composition charts, cumulative year
 │       ├── search.js            # Full-text search + filtering
-│       ├── heatmap.js           # GitHub-style activity heatmap (SVG)
-│       ├── graph.js             # Relationship graph (SVG)
+│       ├── representation.js    # Expandable views (time, activity, evidence)
 │       ├── command-palette.js   # Universal command interface (Ctrl+K)
 │       ├── scratchpad.js        # Quick capture (Ctrl+Shift+N)
 │       ├── icons.js             # Thin alias over the /ui/ icon registry
-│       ├── charts.js            # SVG ranked bars & 12-month sparkline
-│       ├── study.js             # Record Study (four analyses)
+│       ├── charts.js            # SVG ranked bars & cumulative year
 │       └── summary.js           # Record Summary (Daily/Weekly/Monthly/Annual)
 └── requirements.txt
 ```
@@ -393,9 +391,7 @@ mad/
 - Stable row anchors (`#record=<id>`)
 
 #### Derivative Functionality (Visualizations)
-- **Activity Heatmap** — GitHub-style contribution grid (last 180 days)
-- **Relationship Graph** — Node-link diagram of record relationships
-- **Record Study** (`#study`) — four analyses derived from stored records: Time Reference, Time Line, Activity Heat Map, Recurrence
+- **Representation** (`#representation`) — one page of expandable cards, each a view of the stored records: Time Reference (horizon by creation month), Time Line (one point per record, day × hour), Activity Heat Map (last 180 days) and Confidence × Evidence (declared confidence against the evidence behind it). A card can be linked directly with `#representation=<card>`.
 - **Record Summary** (`#summary`) — a period page (Daily / Weekly / Monthly / Annual): ‹ › stepper with a jump date, ruled statline with the change against the previous period, ranked types/domains/tags, a highlights ledger, and a link that filters the records table to the period
 
 #### Complementary Features
