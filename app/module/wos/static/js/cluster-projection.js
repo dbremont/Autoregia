@@ -31,7 +31,8 @@ WOS.ClusterProjection = (() => {
       WOS.toast('Clustering… (first run downloads the model)');
       try{
         await WOS.Store.recomputeClusters();
-        WOS.navigate('cluster-analysis/projection');
+        if (WOS.RepPreview) WOS.RepPreview.invalidate();
+        WOS.navigate('representation/projection');
         WOS.toast('Clusters updated');
       }catch(e){ WOS.toast('Clustering failed: '+e); }
     });

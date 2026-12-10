@@ -46,6 +46,7 @@ WOS.Clusters = (() => {
         await WOS.Store.recomputeClusters();
         await WOS.Store.loadClustersMeta();
         await WOS.Store.loadAnalytics();
+        if (WOS.RepPreview) WOS.RepPreview.invalidate();
         WOS.navigate('clusters'); WOS.renderSidebar();
         WOS.toast('Clusters updated');
       }catch(e){ WOS.toast('Clustering failed: '+e); }

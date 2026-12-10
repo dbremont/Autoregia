@@ -12,8 +12,7 @@ WOS.VIEWS = [
   { id:'sources',       label:'Sources',       icon:'rss',       group:'Observation', desc:'watched feeds' },
   { id:'search',        label:'Observations',  icon:'radio',     group:'Observation', desc:'the observation stream' },
 
-  { id:'overview',          label:'Overview',            icon:'compass',      group:'Analysis', desc:'trends, anomalies, evolution, geography, flow — the world at a glance' },
-  { id:'cluster-analysis',  label:'Clustering Analysis', icon:'layers',       group:'Analysis', desc:'projection, profiles, trends, composition, similarity' },
+  { id:'representation',   label:'Representation',  icon:'compass',  group:'Representation', desc:'the stream read eleven ways, and clustered into topics' },
 
   { id:'documentation', label:'Documentation', icon:'book-open', group:'System',      desc:'about this dashboard' },
   { id:'about',         label:'About',         icon:'info',      group:'System',      desc:'what WOS is' },
@@ -21,17 +20,35 @@ WOS.VIEWS = [
   { id:'self-monitoring', label:'Self Monitoring', icon:'gauge', group:'System',      desc:'the system observing itself' },
 ];
 
-// Pre-rename hashes, kept as aliases so old bookmarks keep working.
+// Pre-rename hashes, kept as aliases so old bookmarks keep working. Analysis
+// was once two routes — Overview and Clustering Analysis — and bare tab names
+// predate both; everything now lives under #representation/<tab>, with the
+// cluster views behind cards inside one Clustering tab.
 WOS._ALIASES = {
   pulse:'dashboard', reading:'search', topics:'sources',
-  trends:'overview/trends', emerging:'overview/emerging', anomalies:'overview/anomalies',
-  spatiotemporal:'overview/spatiotemporal', evolution:'overview/evolution',
-  wordcloud:'overview/wordcloud', recent:'overview/recent', treemap:'overview/treemap',
-  flow:'overview/flow', geo:'overview/geo', landscape:'overview/wordcloud',
-  'cluster-projection':'cluster-analysis/projection', clusters:'cluster-analysis/profiles',
-  'cluster-trends':'cluster-analysis/trends', 'cluster-composition':'cluster-analysis/composition',
-  'cluster-similarity':'cluster-analysis/similarity',
+  overview:'representation',
+  landscape:'representation/wordcloud',
+  'cluster-analysis':'representation/clustering',
 };
+['trends','emerging','anomalies','spatiotemporal','evolution','wordcloud',
+ 'recent','treemap','flow','geo','composition']
+  .forEach(t => { WOS._ALIASES[t] = 'representation/'+t; });
+// Cluster views: bare name, the pre-merge tab path, and the old cluster route.
+['projection','profiles','cluster-trends','cluster-composition','cluster-similarity']
+  .forEach(t => {
+    WOS._ALIASES[t] = 'representation/clustering/'+t;
+    WOS._ALIASES['representation/'+t] = 'representation/clustering/'+t;
+  });
+['projection','profiles','trends','composition','similarity']
+  .forEach(t => { WOS._ALIASES['cluster-analysis/'+t] = 'representation/clustering/'+(
+    (t==='projection'||t==='profiles') ? t : 'cluster-'+t); });
+WOS._ALIASES['clusters'] = 'representation/clustering/profiles';
+WOS._ALIASES['cluster-projection'] = 'representation/clustering/projection';
+
+// Overview was renamed; its tab paths keep working without aliasing every tab.
+WOS.resolveView = (view) => view.indexOf('overview/') === 0
+  ? 'representation/' + view.slice('overview/'.length)
+  : (WOS._ALIASES[view] || view);
 
 // Sidebar items that trigger chrome instead of navigating to a view.
 WOS.runAction = function (name) {
@@ -78,18 +95,23 @@ WOS.renderSidebar = function () {
 };
 
 WOS.setupRouter = function () {
-  window.addEventListener('hashchange', () => { const v=this.getHash(); if(v) this.navigate(v); });
+  window.addEventListener('hashchange', () => {
+    const v = this.getHash();
+    if (!v || WOS.resolveView(v) === this.current) return;   // already rendered
+    this.navigate(v);
+  });
 };
 WOS.getHash = () => location.hash.slice(1);
 
 WOS.navigate = function (view) {
-  view = WOS._ALIASES[view] || view;
+  view = WOS.resolveView(view);
   const slash = view.indexOf('/');
   const sub = slash >= 0 ? view.slice(slash+1) : '';
   const base = slash >= 0 ? view.slice(0, slash) : view;
   const def = WOS.VIEWS.find(v=>v.id===base);
   if (def && def.action){ WOS.runAction(def.action); return; }   // chrome, not a view
-  this.current = view; this.currentSub = sub; location.hash = '#'+view;
+  this.current = view; this.currentSub = sub;
+  if (location.hash !== '#'+view) location.hash = '#'+view;   // no self-triggered re-render
   document.querySelectorAll('.sidebar-nav a').forEach(a=>a.classList.toggle('active', a.dataset.view===base));
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('');
@@ -134,6 +156,7 @@ WOS.setupWindow = function () {
   document.body.addEventListener('click', (e)=>{
     const b = e.target.closest('#windowSeg button'); if(!b) return;
     WOS.Store.setWindow(parseInt(b.dataset.h,10));
+    if (WOS.RepPreview) WOS.RepPreview.invalidate();
     // reload analytics for the new window, then re-render
     WOS.Store.loadAnalytics().then(()=>{ WOS.Store.loadObservations().then(()=>{ WOS.navigate(WOS.current); WOS.renderSidebar(); }).catch(()=>WOS.toast('Could not refresh observations')); }).catch(()=>WOS.toast('Could not refresh analytics'));
   });
@@ -213,7 +236,7 @@ WOS.docsHTML = function () {
     <h4>Purpose</h4>
     <p>A sense-making dashboard over what <strong>other agents</strong> say about the world — comments, posts and news collected from free feeds (Hacker News, Lobsters, Reddit, Mastodon, GDELT). Every item is stored as an <em>observational</em> event in CouchDB; the instruments here turn that stream into orientation.</p>
     <h4>The instruments</h4>
-    <p><strong>Dashboard</strong> orients — volume over time, spikes, and what is hot now. The <strong>Analysis</strong> section is two tabbed pages: <em>Overview</em> — trends, emerging topics, anomalies, spatiotemporal detection, evolution, word cloud, recent arrivals, source treemap, flow, geography, composition — and <em>Clustering Analysis</em> — the 2-D projection, cluster profiles, cluster trends, composition, and similarity (all built by a local embedding model; Recompute refreshes them). <strong>Search</strong> is the ground-truth observation stream. <strong>Sources</strong> lists the configured poll specs — plain poll specs managed in <code>config/seed.json</code> (the panel is read-only; edit the file to change the watched set).</p>
+    <p><strong>Dashboard</strong> orients — volume over time, spikes, and what is hot now. <strong>Representation</strong> is one tabbed page: <em>Overview</em> is a card index of the whole surface; eleven reading tabs answer one question each — trends, emerging topics, anomalies, spatiotemporal detection, evolution, word cloud, recent arrivals, source treemap, flow, geography, composition; and <em>Clustering</em> gathers the topics the corpus falls into as cards — projection, profiles, trends, composition, similarity — each opening its instrument (Recompute refreshes them; clustering runs on a local embedding model). <strong>Search</strong> is the ground-truth observation stream. <strong>Sources</strong> lists the configured poll specs — plain poll specs managed in <code>config/seed.json</code> (the panel is read-only; edit the file to change the watched set).</p>
     <h4>The click→filter bus</h4>
     <p>Click almost any chart element (a source wedge, a cluster card, a word) to filter the Search stream. It is how the charts stop being decoration and start being sense.</p>
     <h4>Navigation</h4><div class="kbd-grid">${binds}</div>
