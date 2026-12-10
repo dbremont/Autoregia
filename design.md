@@ -238,9 +238,9 @@ than a card grid. The remaining per-tool shell copies are still Phase-1 debt.
 **MAD rebuild (2026-12).** The dashboard is descriptive, not directive: a ruled
 KPI ledger of `Records · Types · Domains · Linked` whose cells order or filter
 the records table, and a 2fr/1fr composition whose main column stacks Recent
-records over a year plot of captures per month — a line, not a histogram, with
-the last capture as the only accent — and whose side column stacks by state
-class, by type and by domain. Status, priority and workflow are not fields the
+records over a cumulative step plot of the year — solid until the last capture,
+dashed through the dormant months, with the total as the only direct label —
+and whose side column stacks by state class, by type and by domain. Status, priority and workflow are not fields the
 archive keeps: they were purged from the stored documents as well as from every
 column, filter, chart and badge. Charts follow §7: measured label gutter, no
 folded “Other” bar, a year line plot with the last capture as the only accent,

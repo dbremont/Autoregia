@@ -29,6 +29,41 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: the year is cumulative
+
+**Question.** The year plot drew monthly counts as a continuous line. After
+June it fell to zero and lay on the baseline for six months: a cliff, a dead
+tail, and a grey wedge under a falling line. Half the card said “collapse” when
+the archive meant “dormant”. What shape should the year take?
+
+**Decision.**
+
+1. **Cumulative, step-after.** The running total runs Jan–Dec (4 → 8 → 12 → 15
+   → 20 → 28 in the current data). A step, not a smooth curve: captures arrive
+   in monthly batches, and a smooth line would invent accumulation between
+   them.
+2. **Solid while it grows, dashed while it sleeps.** The line and the fill stop
+   at the last capture; a dashed muted tail carries the total to the current
+   month. Nothing is drawn into the future, and future month labels are dimmed.
+3. **One direct label.** The total sits at the end of the rise; dots mark only
+   the months that changed it, and the last capture is the single gold point.
+   Each tooltip carries the month's addition and the running total.
+4. **The method is in the name.** The card reads “Captured per month ·
+   cumulative”, with the note keeping `28 in 2026 · last capture Jun 2026`.
+   `plot()` becomes `cumulative()`.
+
+**Rationale.** A falling monthly line reads as failure and wastes half the
+card; cumulative reads as accumulation, and dormancy becomes a plateau rather
+than a cliff. The step keeps the archive honest about when memory actually
+arrived.
+
+**Trade-offs accepted.** The month-to-month rhythm is no longer visible in the
+shape (the tooltips keep it); a dormant year is a long flat line; the card
+relies on the direct total label because it has no y-axis.
+
+**Implements.** `app/module/mad/static/js/{charts,dashboard}.js`,
+`app/module/mad/static/css/views.css`, `spec/mad/README.md`, `design.md` §5.
+
 ### 2026 — MAD: the year plot, not the coverage band
 
 **Question.** The rebuilt dashboard carried two small additions that each asked

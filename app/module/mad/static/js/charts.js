@@ -27,7 +27,7 @@ MAD.Charts = {
     this._live = this._live.filter(c => document.getElementById(c.id));
     this._live.forEach(c => {
       if (c.type === 'bar') this.bar(c.id, c.data, c.opts);
-      else if (c.type === 'plot') this.plot(c.id, c.data, c.opts);
+      else if (c.type === 'cumulative') this.cumulative(c.id, c.data, c.opts);
     });
   },
   _label(entries) {
@@ -109,50 +109,74 @@ MAD.Charts = {
     el.innerHTML = svg;
   },
 
-  /* ── Year plot ───────────────────────────────────────
+  /* ── Year, cumulative ────────────────────────────────
      months: [{ key: '2026-01', label: 'Jan', count: 4 }, …]
-     A line for the calendar year, not a histogram: the shape
-     carries the rhythm and a flat tail carries dormancy. The last
-     month with captures gets the one accent point. */
-  plot(containerId, months, opts = {}) {
+     The running total as a step-after line — captures arrive in
+     monthly batches, so a smooth curve would invent accumulation
+     between them. Solid and filled until the last capture, then a
+     dashed tail to the current month: dormancy reads as a fact,
+     and nothing is drawn into the future. */
+  cumulative(containerId, months, opts = {}) {
     const el = document.getElementById(containerId);
     if (!el || !months.length) return;
     this._init();
-    this._register(containerId, 'plot', months, opts);
+    this._register(containerId, 'cumulative', months, opts);
 
     const w = Math.max(280, el.clientWidth || 520);
     const h = Math.max(120, opts.height || el.clientHeight || 160);
-    const padL = 6, padR = 10, padT = 14, padB = 20;
-    const max = Math.max(1, ...months.map(m => m.count));
-    const x = i => padL + (i * (w - padL - padR)) / (months.length - 1);
-    const y = c => padT + (1 - c / max) * (h - padT - padB);
-    const pts = months.map((m, i) => [x(i), y(m.count)]);
+    const padL = 7, padR = 12, padT = 16, padB = 20;
     const base = h - padB;
 
-    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-    const area = `${line} L${pts[pts.length - 1][0].toFixed(1)},${base.toFixed(1)} L${pts[0][0].toFixed(1)},${base.toFixed(1)} Z`;
+    let acc = 0;
+    const cum = months.map(m => (acc += m.count));
+    const total = acc;
+    const top = Math.max(1, total);
+
+    const now = new Date();
+    const year = Number(months[0].key.slice(0, 4));
+    const nowIdx = year === now.getFullYear() ? now.getMonth() : months.length - 1;
     let last = -1;
     months.forEach((m, i) => { if (m.count > 0) last = i; });
+    const end = Math.min(nowIdx, months.length - 1);
 
-    let svg = `<svg class="chart-plot" role="img" aria-label="Captures per month in ` +
-      `${months[0].key.slice(0, 4)} — ${this._esc(months.map(m => `${m.label} ${m.count}`).join(', '))}" ` +
+    const x = i => padL + (i * (w - padL - padR)) / (months.length - 1);
+    const y = c => padT + (1 - c / top) * (h - padT - padB);
+
+    let svg = `<svg class="chart-cum" role="img" aria-label="Cumulative captures in ` +
+      `${year} — ${this._esc(months.map((m, i) => `${m.label} ${cum[i]}`).join(', '))}" ` +
       `width="100%" height="${h}" viewBox="0 0 ${w} ${h}">`;
-    svg += `<line class="plot-base" x1="${padL}" y1="${base.toFixed(1)}" x2="${w - padR}" y2="${base.toFixed(1)}"></line>`;
-    svg += `<path class="plot-area" d="${area}"></path>`;
-    svg += `<path class="plot-line" d="${line}"></path>`;
-    months.forEach((m, i) => {
-      svg += `<circle class="plot-dot${i === last ? ' is-last' : ''}" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" ` +
-        `r="${i === last ? 4 : 2.5}"><title>${this._esc(m.label)} ${m.key.slice(0, 4)}: ${m.count}</title></circle>`;
-    });
+    svg += `<line class="cum-base" x1="${padL}" y1="${base.toFixed(1)}" x2="${w - padR}" y2="${base.toFixed(1)}"></line>`;
+
     if (last >= 0) {
-      const lp = pts[last];
-      svg += `<text class="plot-value" x="${lp[0].toFixed(1)}" y="${Math.max(10, lp[1] - 9).toFixed(1)}" text-anchor="middle">${months[last].count}</text>`;
+      /* Step-after, starting at the baseline so January's batch reads as a rise. */
+      let active = `M${x(0).toFixed(1)},${base.toFixed(1)} L${x(0).toFixed(1)},${y(cum[0]).toFixed(1)}`;
+      for (let i = 1; i <= last; i++) {
+        active += ` L${x(i).toFixed(1)},${y(cum[i - 1]).toFixed(1)} L${x(i).toFixed(1)},${y(cum[i]).toFixed(1)}`;
+      }
+      svg += `<path class="cum-area" d="${active} L${x(last).toFixed(1)},${base.toFixed(1)} Z"></path>`;
+      svg += `<path class="cum-line" d="${active}"></path>`;
+
+      months.forEach((m, i) => {
+        if (!m.count || i > end) return;
+        const isLast = i === last;
+        svg += `<circle class="cum-dot${isLast ? ' is-last' : ''}" cx="${x(i).toFixed(1)}" cy="${y(cum[i]).toFixed(1)}" ` +
+          `r="${isLast ? 4 : 2.5}"><title>${this._esc(m.label)} ${year}: +${m.count} · ${cum[i]} total</title></circle>`;
+      });
+
+      if (last < end) {
+        svg += `<path class="cum-tail" d="M${x(last).toFixed(1)},${y(total).toFixed(1)} L${x(end).toFixed(1)},${y(total).toFixed(1)}"></path>`;
+      }
+      const lx = x(last), ly = y(total);
+      svg += `<text class="cum-value" x="${lx.toFixed(1)}" y="${Math.max(10, ly - 9).toFixed(1)}" ` +
+        `text-anchor="${lx < padL + 16 ? 'start' : 'middle'}">${total}</text>`;
     }
+
     const every = w < 420 ? 3 : (w < 620 ? 2 : 1);
     months.forEach((m, i) => {
       if (i % every !== 0 && i !== months.length - 1) return;
       const anchor = i === 0 ? 'start' : (i === months.length - 1 ? 'end' : 'middle');
-      svg += `<text class="plot-label" x="${pts[i][0].toFixed(1)}" y="${h - 5}" text-anchor="${anchor}">${this._esc(m.label)}</text>`;
+      svg += `<text class="cum-label${i > end ? ' is-future' : ''}" x="${x(i).toFixed(1)}" y="${h - 5}" ` +
+        `text-anchor="${anchor}">${this._esc(m.label)}</text>`;
     });
     svg += '</svg>';
     el.innerHTML = svg;

@@ -385,7 +385,7 @@ mad/
 - Ledger: records, types, domains, linked
 - Composition bars by state class, type and domain (SVG)
 - Recent records feed
-- **Captured per month** card: the current calendar year as a line plot (not a histogram), with the last capture marked and the year's total in the note
+- **Captured per month · cumulative** card: the current calendar year as a cumulative step plot, solid until the last capture and dashed through the dormant months, with the total as a direct label
 
 #### Record Table
 - Editorial table: type, record, domain, notes, links, recorded date

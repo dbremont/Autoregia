@@ -44,7 +44,7 @@ MAD.Dashboard = {
     if (document.getElementById('chartByClass')) MAD.Charts.bar('chartByClass', s.byStateClass);
     if (document.getElementById('chartByType')) MAD.Charts.bar('chartByType', s.byType, { top: 7 });
     if (document.getElementById('chartByDomain')) MAD.Charts.bar('chartByDomain', s.byDomain, { top: 7 });
-    if (document.getElementById('chartCapture')) MAD.Charts.plot('chartCapture', this.yearMonths());
+    if (document.getElementById('chartCapture')) MAD.Charts.cumulative('chartCapture', this.yearMonths());
     this.bindLive();
   },
 
@@ -145,7 +145,7 @@ MAD.Dashboard = {
     const note = last ? `${total} in ${year} · last capture ${last.label} ${year}` : `no captures in ${year}`;
     return `
     <div class="card dash-card dash-capture-card animate-in delay-2">
-      <div class="card-header"><h3>Captured per month</h3><span class="dash-chart-note">${note}</span></div>
+      <div class="card-header"><h3>Captured per month · cumulative</h3><span class="dash-chart-note">${note}</span></div>
       <div class="card-body dash-capture-body"><div class="dash-plot" id="chartCapture"></div></div>
     </div>`;
   },
