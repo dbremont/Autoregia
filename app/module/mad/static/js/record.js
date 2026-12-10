@@ -291,7 +291,6 @@ MAD.record.editorForm = function(rec) {
       <div class="form-group"><label for="edConfidence">Confidence</label><select id="edConfidence">
         ${['Very Low','Low','Medium','High','Very High'].map(c=>`<option${rec?.confidence===c?' selected':''}>${c}</option>`).join('')}
       </select></div>
-      <div class="form-group"><label for="edDeadline">Deadline</label><input type="date" id="edDeadline" value="${rec?.deadline?rec.deadline.split('T')[0]:''}"></div>
     </div>
     <div class="meta-section open">
       <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
@@ -338,7 +337,6 @@ MAD.record.saveCurrent = async function() {
     subject: document.getElementById('edSubject')?.value || '',
     project: document.getElementById('edProject')?.value || '',
     confidence: document.getElementById('edConfidence')?.value || 'Medium',
-    deadline: document.getElementById('edDeadline')?.value || null,
     tags: getTags(),
     state_class: getStateClass(document.getElementById('edType')?.value||'Idea')
   };
@@ -418,7 +416,6 @@ MAD.record.detailHTML = function(r) {
           <div><strong>Relevance:</strong> ${r.relevance||'—'}</div>
           <div><strong>Recurrence:</strong> ${r.recurrence||'—'}</div><div><strong>Validity:</strong> ${r.validity||'—'}</div>
           <div><strong>Verification:</strong> ${r.verification_status||'—'}</div><div><strong>Owner:</strong> ${r.owner||'—'}</div>
-          ${r.deadline?`<div><strong>Deadline:</strong> ${r.deadline.split('T')[0]}</div>`:''}
           <div><strong>Updated:</strong> ${r.updated_at?new Date(r.updated_at).toLocaleString():'—'}</div>
         </div>
       </div>

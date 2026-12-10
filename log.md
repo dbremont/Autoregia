@@ -29,6 +29,42 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: records do not carry deadlines
+
+**Question.** The record model still carried `deadline` (9 of 30 documents),
+and New Record asked for one. A deadline is a commitment with a clock: it asks
+the archive to remember an obligation, while the surface had already stopped
+showing overdue or “needs attention” states because a memory aid cannot
+adjudicate them. If the system only records, should a record carry one?
+
+**Decision.**
+
+1. **The field leaves the model.** Removed from `schema.json`, from the
+   temporal field set (`Created · Updated · Validity · Horizon · Recurrence`),
+   from the record model line, and from the seed fixtures.
+2. **The surface stops asking.** The editor drops the Deadline row, the detail’s
+   All Metadata drops the line, and `server.py` drops it from the POST defaults
+   and from `/api/dashboard/stats`.
+3. **Stored documents are rewritten.** `bin/purge_operational_fields.py` now
+   removes `status`, `priority`, `workflow_state` and `deadline`; it is
+   idempotent and is run against the `mad` database.
+4. **Real dates stay where they were written.** The CFP date lives in that
+   record’s text; nothing is converted into another field.
+
+**Rationale.** Recording, not management. A date worth keeping is part of the
+memory; a deadline *field* is a task attribute and the last management artifact
+in the model. Removing it also shortens New Record by a row.
+
+**Trade-offs accepted.** There is no queryable date any more, and the nine
+stored dates are discarded by the migration — recoverable only from the text
+that mentioned them. If MAD later needs temporal ordering of events, an event
+record with a timestamp is the representation, not a deadline field.
+
+**Implements.** `spec/mad/schema.json`, `spec/mad/spec.md`,
+`spec/mad/README.md`, `app/module/mad/server.py`,
+`app/module/mad/static/js/record.js`, `app/module/mad/data/records.json`,
+`app/module/mad/bin/purge_operational_fields.py`.
+
 ### 2026 — MAD: a 2×2 of previews, opened in a modal
 
 **Question.** The representation page arrived as an accordion: four full-width

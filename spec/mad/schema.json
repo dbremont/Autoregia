@@ -48,17 +48,6 @@
       "$ref": "#/$defs/iso8601Timestamp",
       "description": "Temporal metadata: last modification timestamp."
     },
-    "deadline": {
-      "oneOf": [
-        {
-          "$ref": "#/$defs/iso8601Timestamp"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Temporal metadata: deadline by which an action must occur."
-    },
     "horizon": {
       "$ref": "#/$defs/horizonEnum",
       "description": "Temporal metadata: temporal horizon."

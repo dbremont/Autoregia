@@ -84,7 +84,6 @@
     "verification_status": "Verified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-07-01T23:59:59Z",
     "annotations": [],
     "links": [
       {
@@ -350,7 +349,6 @@
     "verification_status": "Verified",
     "recurrence": "Weekly",
     "validity": "Temporary",
-    "deadline": "2026-06-27T10:00:00Z",
     "annotations": [],
     "links": []
   },
@@ -416,7 +414,6 @@
     "verification_status": "Unverified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-07-05T23:59:59Z",
     "annotations": [],
     "links": [
       {
@@ -615,7 +612,6 @@
     "verification_status": "Unverified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-07-10T23:59:59Z",
     "annotations": [],
     "links": [
       {
@@ -662,7 +658,6 @@
     "verification_status": "Unverified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-07-08T23:59:59Z",
     "annotations": [],
     "links": [
       {
@@ -733,7 +728,6 @@
     "verification_status": "Unverified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-07-12T23:59:59Z",
     "annotations": [],
     "links": [
       {
@@ -834,7 +828,6 @@
     "verification_status": "Verified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-06-30T23:59:59Z",
     "annotations": [
       {
         "id": "ann-006",
@@ -874,7 +867,6 @@
     "verification_status": "Unverified",
     "recurrence": "None",
     "validity": "Temporary",
-    "deadline": "2026-07-15T23:59:59Z",
     "annotations": [],
     "links": [
       {
@@ -969,7 +961,6 @@
     "verification_status": "Verified",
     "recurrence": "Yearly",
     "validity": "Temporary",
-    "deadline": "2026-07-15T23:59:59Z",
     "annotations": [],
     "links": []
   },

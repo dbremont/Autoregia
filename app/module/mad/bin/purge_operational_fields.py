@@ -1,10 +1,10 @@
-"""Remove the operational workflow fields from MAD records.
+"""Remove the management fields from MAD records.
 
-``status``, ``priority`` and ``workflow_state`` describe a task lifecycle
-that MAD does not implement: a record is memory, not work. The fields were
-carried by the seed fixtures and by documents written before the surface
-dropped them; this script removes them in place, so CouchDB — the system of
-record — matches the archive the interface describes.
+``status``, ``priority``, ``workflow_state`` and ``deadline`` describe work
+with a lifecycle that MAD does not implement: a record is memory, not a task.
+The fields were carried by the seed fixtures and by documents written before
+the surface dropped them; this script removes them in place, so CouchDB — the
+system of record — matches the archive the interface describes.
 
 Idempotent: documents without the fields are left untouched.
 
@@ -23,7 +23,7 @@ sys.path.insert(
 
 from support.storage import Store
 
-FIELDS = ("status", "priority", "workflow_state")
+FIELDS = ("status", "priority", "workflow_state", "deadline")
 
 
 def main():

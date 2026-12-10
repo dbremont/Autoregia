@@ -76,7 +76,6 @@ def create_record():
         "verification_status": data.get("verification_status", "Unverified"),
         "recurrence": data.get("recurrence", "None"),
         "validity": data.get("validity", "Temporary"),
-        "deadline": data.get("deadline"),
         "annotations": [], "links": data.get("links", []),
     }
     saved = store.put(record)
@@ -128,7 +127,7 @@ def dashboard_stats():
     for r in records:
         month = r.get("created_at", "")[:7]
         if month: activity_months[month] = activity_months.get(month, 0) + 1
-    return jsonify({"total_records": total, "by_type": dict(type_counts), "by_domain": dict(domain_counts), "by_state_class": dict(state_class_counts), "with_deadlines": sum(1 for r in records if r.get("deadline")), "with_annotations": sum(1 for r in records if r.get("annotations")), "with_links": sum(1 for r in records if r.get("links")), "activity_by_month": dict(sorted(activity_months.items()))})
+    return jsonify({"total_records": total, "by_type": dict(type_counts), "by_domain": dict(domain_counts), "by_state_class": dict(state_class_counts), "with_annotations": sum(1 for r in records if r.get("annotations")), "with_links": sum(1 for r in records if r.get("links")), "activity_by_month": dict(sorted(activity_months.items()))})
 
 
 @app.route("/api/search", methods=["GET"])

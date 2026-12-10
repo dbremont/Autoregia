@@ -96,7 +96,7 @@ A state is generally worth preserving if it is:
 | **Record Content**          | The primary semantic payload of the record representing the core informational, cognitive, operational, or observational substance.              | A decision rationale, hypothesis, meeting summary, task description, strategic insight.               |
 | **Record Detail**           | Extended explanatory, analytical, contextual, or supporting information expanding the primary content.                                           | Supporting arguments, implementation notes, evidence, commentary, diagrams, attachments.              |
 | **Annotation Log**          | Append-only commentary written *about* the record. Annotations attach reflection, questions, review notes, and provenance commentary **without mutating the record's content**, `detail`, or revision history. | Reflections, open questions, review comments, correction requests, provenance notes. Each entry: `{id, created-at, author, kind, text, state}`. |
-| **Temporal Metadata**       | Metadata describing temporal positioning, duration, sequencing, validity, or temporal orientation of the record.                                 | Creation timestamp, modification timestamp, deadline, recurrence interval, future projection horizon. |
+| **Temporal Metadata**       | Metadata describing temporal positioning, duration, sequencing, validity, or temporal orientation of the record.                                 | Creation timestamp, modification timestamp, recurrence interval, future projection horizon. |
 | **Contextual Metadata**     | Metadata representing the situational, environmental, institutional, emotional, strategic, or operational context under which the record exists. | Project context, meeting context, organizational state, emotional state, geopolitical condition.      |
 | **Epistemic Metadata**      | Metadata characterizing certainty, evidence quality, validation state, inference status, and epistemic reliability.                              | Confirmed, speculative, inferred, disputed, confidence score, evidence source.                        |
 | **Operational Metadata**    | Metadata related to execution, coordination, workflows, operational status, and actionability.                                                   | Pending, active, blocked, delegated, completed, execution priority.                                   |
@@ -185,7 +185,7 @@ A state is generally worth preserving if it is:
 | ------------------------ | -------------------------------------------------------- | --------------------------------------------------------- |
 | **Semantic**             | What does this record represent?                         | Type, Domain, Subject, Topic, Keywords                    |
 | **Operational**          | How is this record managed or acted upon?                | Owner, Project                                            |
-| **Temporal**             | How is this record situated in time?                     | Created, Updated, Deadline, Validity, Horizon, Recurrence |
+| **Temporal**             | How is this record situated in time?                     | Created, Updated, Validity, Horizon, Recurrence           |
 | **Epistemic**            | What is the knowledge status of this record?             | Confidence, Evidence, Verification, Source, Certainty     |
 | **Strategic**            | How does this record relate to long-term objectives?     | Objective, Initiative, Goal, Capability, Theme            |
 | **Free**                 | What additional user-defined classifications are useful? | Custom Tags, Labels                                       |
@@ -344,7 +344,7 @@ hand-crafted CSS, sharing the design-system layer at `/ui/`.
 mad/
 ├── server.py                    # Flask API over CouchDB (records, search, stats, export)
 ├── bin/
-│   └── purge_operational_fields.py  # drop status/priority/workflow_state from stored docs
+│   └── purge_operational_fields.py  # drop status/priority/workflow_state/deadline from stored docs
 ├── data/
 │   └── records.json             # initial dataset (30 records spanning all record types)
 ├── static/
@@ -375,7 +375,6 @@ mad/
 - **Insert** — Full editor with progressive disclosure for all metadata categories
 - **Annotation** — Append-only commentary log per record
 - **Search** — Full-text search weighted across content, tags, subject, domain, type, ID
-- **Reminders** — Deadline tracking with date fields
 - **Share Link** — Each record has a stable ID for referencing
 - **Quick Capture** — Scratchpad with auto-type detection (Ctrl+Shift+N)
 
@@ -421,7 +420,7 @@ Each record implements the full spec schema (11 metadata categories):
 
 **Operational:** `owner`, `project`. Records are memory, not work items: they carry no status, priority or workflow state.
 
-**Temporal:** `horizon`, `relevance`, `recurrence`, `validity`, `deadline`
+**Temporal:** `horizon`, `relevance`, `recurrence`, `validity`
 
 **Epistemic:** `confidence`, `evidence_level`, `source_type`, `verification_status`
 
