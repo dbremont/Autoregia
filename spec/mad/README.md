@@ -336,7 +336,7 @@ MAD is a sub-system of the unified Autoregia server, mounted at **/mad/**. The
 Flask API persists records in CouchDB; the client is vanilla JS and
 hand-crafted CSS, sharing the design-system layer at `/ui/`.
 
-> **Note:** Records live in CouchDB, which is the system of record. The browser cache is only a read-only fallback when the API is unreachable. The initial dataset is applied only when the `mad` database is empty.
+> **Note:** Records live in CouchDB, which is the system of record. The browser cache is only a read-only fallback when the API is unreachable. An optional initial dataset in `data/records.json` is applied only when the `mad` database is empty; the file ships empty, so the archive starts at zero.
 
 ### Architecture
 
@@ -346,7 +346,7 @@ mad/
 ├── bin/
 │   └── purge_operational_fields.py  # drop status/priority/workflow_state/deadline from stored docs
 ├── data/
-│   └── records.json             # initial dataset (30 records spanning all record types)
+│   └── records.json             # optional initial dataset (empty: the archive starts at zero)
 ├── static/
 │   ├── index.html               # SPA shell (single entry point)
 │   ├── css/

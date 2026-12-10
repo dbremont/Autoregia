@@ -19,6 +19,10 @@ MAD.record.esc = function(s) {
   const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML;
 };
 
+MAD.record.countLabel = function(n) {
+  return `${n} ${n === 1 ? 'record' : 'records'}`;
+};
+
 MAD.record.hasFilters = function() {
   const f = this.filters;
   return !!(f.q || f.type || f.domain || f.facet || (f.from && f.to));
@@ -91,7 +95,7 @@ MAD.record.renderList = function() {
       <span id="facetSlot">${this.facetChipHTML()}</span>
       <button type="button" class="btn btn-ghost btn-sm" id="clearFilters"
               onclick="MAD.record.clearFilters()"${this.hasFilters() ? '' : ' hidden'}>Clear</button>
-      <span class="list-count" id="listCount">${this.visible().length} records</span>
+      <span class="list-count" id="listCount">${this.countLabel(this.visible().length)}</span>
     </div>
     <div id="recordsBody">${this.tableHTML(this.visible())}</div>`;
 };
@@ -113,6 +117,12 @@ MAD.record.facetChipHTML = function() {
 
 MAD.record.tableHTML = function(rows) {
   if (!rows.length) {
+    if (!MAD.Store.getAll().length) {
+      return `<div class="rec-empty">
+        <p>No records yet. The archive starts empty.</p>
+        <button class="btn btn-secondary btn-sm" onclick="MAD.record.openEditor()">New record</button>
+      </div>`;
+    }
     return `<div class="rec-empty">
       <p>No records match these filters.</p>
       <button class="btn btn-secondary btn-sm" onclick="MAD.record.clearFilters()">Clear filters</button>
@@ -209,7 +219,7 @@ MAD.record.refreshList = function() {
   if (!body) return;
   body.innerHTML = this.tableHTML(this.visible());
   const count = document.getElementById('listCount');
-  if (count) count.textContent = `${this.visible().length} records`;
+  if (count) count.textContent = this.countLabel(this.visible().length);
   const slot = document.getElementById('facetSlot');
   if (slot) slot.innerHTML = this.facetChipHTML();
   const clear = document.getElementById('clearFilters');

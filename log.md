@@ -29,6 +29,46 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: demo data removed, the archive begins at zero
+
+**Question.** MAD shipped with 30 seed records that demonstrated every record
+type and every chart. Every number on the dashboard was a demonstration rather
+than a memory, and the tool is now going into real use. Should the demo stay?
+
+**Decision.**
+
+1. **The seed is emptied.** `data/records.json` becomes `[]`, and the live
+   `mad` database is reset with `bin/reset_archive.py`; a fresh install starts
+   empty. The optional-seed behaviour stays, but the file ships empty.
+2. **A backup was taken first.** The 31 pre-reset records (30 seed + 1 test
+   capture) were exported to `/tmp/opencode/mad-export-20261210.json`, outside
+   the repository.
+3. **The reset is recorded.** `REC-2026-00000` — “The archive begins” — an Event
+   in Knowledge Management, High confidence, Long-term horizon, tagged
+   `milestone`. The count is 1, and the zero record is the only thing the demo
+   left behind.
+4. **Empty states stopped lying.** The records table says “No records yet. The
+   archive starts empty.” instead of “no records match these filters”; the
+   summary says “The archive is empty” instead of offering a link to the empty
+   month it already displays.
+5. **Docs stop describing a 30-record initial dataset.** The seed file is
+   documented as optional and empty.
+
+**Rationale.** A memory aid whose archive is sample data cannot be trusted.
+Starting at zero makes every subsequent number the user’s own, and keeping one
+record of the reset makes the transition part of the memory instead of
+invisible.
+
+**Trade-offs accepted.** Every view starts nearly empty: Time Reference has one
+datapoint, the heat map one cell, the evidence matrix one cell, the summary one
+record, and the demo’s coverage of every record type is gone. A browser holding
+the old cache still shows the old records until the next reload. The backup is
+outside the repository and is not a restore path in the UI.
+
+**Implements.** `app/module/mad/data/records.json`,
+`app/module/mad/bin/reset_archive.py`, `app/module/mad/server.py`,
+`app/module/mad/static/js/{record,summary}.js`, `spec/mad/README.md`, `log.md`.
+
 ### 2026 — MAD: captures are fixed, notes and relations append
 
 **Question.** The detail still offered Edit (`PUT`), so a capture could be

@@ -22,6 +22,9 @@ MAD.Dashboard = {
     if (!records.length) return head + this.emptyHTML();
 
     const s = MAD.Store.getStats();
+    const classCount = Object.keys(s.byStateClass).length;
+    const typeCount = Object.keys(s.byType).length;
+    const domainCount = Object.keys(s.byDomain).length;
     return head + `
     ${this.ledgerHTML(s)}
     <div class="dashboard-grid">
@@ -30,11 +33,15 @@ MAD.Dashboard = {
         ${this.captureHTML()}
       </div>
       <div class="dash-col-side">
-        ${this.chartCard('chartByClass', 'By state class', `${Object.keys(s.byStateClass).length} classes`, 'delay-2')}
-        ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${Object.keys(s.byType).length}` : `${Object.keys(s.byType).length} types`, 'delay-3')}
-        ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${Object.keys(s.byDomain).length}` : `${Object.keys(s.byDomain).length} domains`, 'delay-4')}
+        ${this.chartCard('chartByClass', 'By state class', this.plural(classCount, 'class', 'classes'), 'delay-2')}
+        ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${typeCount}` : this.plural(typeCount, 'type', 'types'), 'delay-3')}
+        ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${domainCount}` : this.plural(domainCount, 'domain', 'domains'), 'delay-4')}
       </div>
     </div>`;
+  },
+
+  plural(n, one, many) {
+    return `${n} ${n === 1 ? one : many}`;
   },
 
   /* Charts are drawn here and nowhere else: app.js calls this once
@@ -57,7 +64,7 @@ MAD.Dashboard = {
       ${this.kpi('records', s.total, 'Records', note)}
       ${this.kpi('types', Object.keys(s.byType).length, 'Types', 'kinds of memory', 'record_type')}
       ${this.kpi('domains', Object.keys(s.byDomain).length, 'Domains', 'areas of work and life', 'domain')}
-      ${this.kpi('linked', s.withLinks, 'Linked', `${s.links} relationships`)}
+      ${this.kpi('linked', s.withLinks, 'Linked', this.plural(s.links, 'relationship', 'relationships'))}
     </div>`;
   },
 

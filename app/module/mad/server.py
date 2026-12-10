@@ -3,8 +3,8 @@ Memory Aid System (MAD) — API Server.
 
 Flask backend persisting MAD records in CouchDB (db ``mad``), which is the
 system of record: every read comes from CouchDB and every write is stored
-there. The initial dataset lives in data/records.json and is applied only
-when the database is empty (first run).
+there. An optional initial dataset in data/records.json is applied only
+when the database is empty; it ships empty, so a fresh archive starts at zero.
 
 Run:   python3 mad/server.py
 Open:  http://localhost:5000

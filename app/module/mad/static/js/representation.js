@@ -45,7 +45,7 @@ MAD.Representation = {
     return `
     <div class="content-header">
       <div><span class="eyebrow">Instruments</span><h1>Representation</h1></div>
-      <div class="actions"><span class="text-sm text-muted">${this.cards.length} views · derived from ${total} records</span></div>
+      <div class="actions"><span class="text-sm text-muted">${this.cards.length} views · derived from ${total} ${total === 1 ? 'record' : 'records'}</span></div>
     </div>
     <div class="rep-grid">
       ${this.cards.map(c => `

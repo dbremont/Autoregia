@@ -196,9 +196,9 @@ MAD.Summary = {
     };
 
     const cards = [
-      typeData.length ? this.chartCard('sumChartType', 'By type', this._note(typeData, cur.types, 'kinds')) : '',
-      domainData.length ? this.chartCard('sumChartDomain', 'By domain', this._note(domainData, cur.domains, 'areas')) : '',
-      tagData.length ? this.chartCard('sumChartTag', 'By tag', this._note(tagTop, tagData.length, 'tags')) : ''
+      typeData.length ? this.chartCard('sumChartType', 'By type', this._note(typeData, cur.types, 'kind', 'kinds')) : '',
+      domainData.length ? this.chartCard('sumChartDomain', 'By domain', this._note(domainData, cur.domains, 'area', 'areas')) : '',
+      tagData.length ? this.chartCard('sumChartTag', 'By tag', this._note(tagTop, tagData.length, 'tag', 'tags')) : ''
     ].filter(Boolean).join('');
 
     const highlights = [...rows]
@@ -242,8 +242,10 @@ MAD.Summary = {
     </div>`;
   },
 
-  _note(entries, all, noun) {
-    return all > entries.length ? `top ${entries.length} of ${all} ${noun}` : `${all} ${noun}`;
+  _note(entries, all, one, many) {
+    const shown = entries.length;
+    const noun = (n) => `${n} ${n === 1 ? one : many}`;
+    return all > shown ? `top ${shown} of ${noun(all)}` : noun(all);
   },
 
   chartCard(id, title, note) {
@@ -298,6 +300,13 @@ MAD.Summary = {
   },
 
   emptyHTML(s, e) {
+    if (!MAD.Store.getAll().length) {
+      return `<div class="card summary-empty animate-in">
+        <span class="eyebrow">Nothing recorded</span>
+        <p>The archive is empty. The first capture will define its scale.</p>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.openEditor()">New record</button>
+      </div>`;
+    }
     const fmt = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
     const same = s.toDateString() === e.toDateString();
     const range = same
