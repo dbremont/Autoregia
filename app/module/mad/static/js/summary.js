@@ -2,18 +2,25 @@
    MAD Summary — Record Summary (Daily / Weekly / Monthly / Annual)
    ════════════════════════════════════════════════════════════ */
 MAD.Summary = {
-  period: 'daily',
+  period: 'monthly',
   esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML;},
+
+  /* An archive digest opens on the last active month, not on an empty
+     "today": the anchor is visible and editable, so nothing is hidden. */
+  defaultAnchor() {
+    const dates = MAD.Store.getAll().map(r=>r.created_at).filter(Boolean).sort();
+    return dates.length ? dates[dates.length-1].slice(0,10) : new Date().toISOString().slice(0,10);
+  },
 
   render() {
     const periods = [['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['annual','Annual']];
-    const today = new Date().toISOString().slice(0,10);
+    const today = this.defaultAnchor();
     const bar = periods.map(([k,label])=>
       `<button class="study-tab ${k===this.period?'active':''}" data-period="${k}" onclick="MAD.Summary.setPeriod('${k}')">${label}</button>`
     ).join('');
     return `
     <div class="content-header"><div><span class="eyebrow">Digest</span><h1>Record Summary</h1></div>
-      <div class="actions"><span class="text-sm text-muted">Rollups · <span class="badge badge-draft">Mock</span></span></div>
+      <div class="actions"><span class="text-sm text-muted">Derived from ${MAD.Store.getAll().length} records</span></div>
     </div>
     <div class="study-tabs">${bar}</div>
     <div class="summary-controls">
@@ -69,15 +76,13 @@ MAD.Summary = {
     const stats = MAD.Store.getStats();
     const topTypes = this._topBy(inRange,'record_type');
     const topDomains = this._topBy(inRange,'domain');
-    const topTags = this._topBy(inRange,'tags');
+    const topSubjects = this._topBy(inRange,'subject');
     const tagCounts = {};
     inRange.forEach(r=>(r.tags||[]).forEach(t=>{tagCounts[t]=(tagCounts[t]||0)+1;}));
     const topTagEntries = Object.entries(tagCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
-    const statusCounts = this._topBy(inRange,'status');
-    const deadlines = inRange.filter(r=>r.deadline).length;
+    const links = inRange.reduce((s,r)=>s+((r.links||[]).length),0);
     const annotations = inRange.reduce((s,r)=>s+((r.annotations||[]).length),0);
     const highlights = [...inRange].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,5);
-    const accent = {'daily':'#7A1A2A','weekly':'#3F6092','monthly':'#2D6A4F','annual':'#B4742A'}[period];
 
     const pillRow = (entries) => entries.length
       ? `<div class="summary-pill-row">${entries.map(([k,v])=>`<span class="summary-pill"><span class="summary-pill-k">${this.esc(k)}</span><span class="summary-pill-v">${v}</span></span>`).join('')}</div>`
@@ -85,14 +90,14 @@ MAD.Summary = {
 
     return `
     <div class="card animate-in">
-      <div class="card-header" style="border-left:4px solid ${accent};">
+      <div class="card-header" style="border-left:4px solid var(--gold);">
         <h3>${rangeLabel}</h3>
-        <span class="badge badge-active">${inRange.length} records</span>
+        <span class="text-sm text-muted">${inRange.length} records</span>
       </div>
       <div class="card-body">
         <div class="summary-statline">
           <div class="summary-stat"><span class="ss-num">${inRange.length}</span><span class="ss-lbl">Records</span></div>
-          <div class="summary-stat"><span class="ss-num">${deadlines}</span><span class="ss-lbl">Deadlines</span></div>
+          <div class="summary-stat"><span class="ss-num">${links}</span><span class="ss-lbl">Links</span></div>
           <div class="summary-stat"><span class="ss-num">${annotations}</span><span class="ss-lbl">Annotations</span></div>
           <div class="summary-stat"><span class="ss-num">${stats.total}</span><span class="ss-lbl">All-time</span></div>
         </div>
@@ -100,20 +105,19 @@ MAD.Summary = {
           <div><h4 class="summary-h4">Top Types</h4>${pillRow(topTypes)}</div>
           <div><h4 class="summary-h4">Top Domains</h4>${pillRow(topDomains)}</div>
           <div><h4 class="summary-h4">Top Tags</h4>${pillRow(topTagEntries)}</div>
-          <div><h4 class="summary-h4">Status Mix</h4>${pillRow(statusCounts)}</div>
+          <div><h4 class="summary-h4">Top Subjects</h4>${pillRow(topSubjects)}</div>
         </div>
         <h4 class="summary-h4" style="margin-top:var(--space-5);">Highlights</h4>
         <div class="summary-highlights">
           ${highlights.length ? highlights.map(r=>`
             <div class="summary-hl" onclick="MAD.record.showDetail('${r.id}')">
-              <span class="summary-hl-dot" style="background:${TYPE_COLORS[r.record_type]||'#999'};"></span>
+              <span class="summary-hl-dot"></span>
               <div>
                 <div class="summary-hl-title">${this.esc((r.content||'').slice(0,80))}</div>
                 <div class="summary-hl-meta">${r.record_type} · ${r.id} · ${new Date(r.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
               </div>
             </div>`).join('') : `<p class="text-xs text-muted">No records in this period.</p>`}
         </div>
-        <p class="text-xs text-muted" style="margin-top:var(--space-4);">Mocked: generated client-side from stored records. Automated summary generation is a planned backend feature.</p>
       </div>
     </div>`;
   },

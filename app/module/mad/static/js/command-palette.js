@@ -3,16 +3,18 @@
    ════════════════════════════════════════════════════════════ */
 MAD.CommandPalette = {
   open(initialQuery) {
-    try { input.setAttribute('aria-expanded','true'); } catch(e){}
     const overlay = document.getElementById('cmdPalette');
     overlay.classList.remove('hidden');
     const input = document.getElementById('cmdInput');
+    input.setAttribute('aria-expanded','true');
     input.value = initialQuery || '';
     input.focus();
     this.renderResults('');
   },
   close() {
-    try { document.getElementById('cmdInput').setAttribute('aria-expanded','false'); } catch(e){} document.getElementById('cmdPalette').classList.add('hidden'); },
+    try { document.getElementById('cmdInput').setAttribute('aria-expanded','false'); } catch(e){}
+    document.getElementById('cmdPalette').classList.add('hidden');
+  },
   renderResults(query) {
     const el = document.getElementById('cmdResults');
     const q = (query||'').toLowerCase();
@@ -20,13 +22,13 @@ MAD.CommandPalette = {
     const commands = [
       {icon:'plus',title:'New Record',sub:'Create a new record',action:()=>MAD.record.openEditor()},
       {icon:'pencil-line',title:'Quick Capture',sub:'Open scratchpad for quick capture',action:()=>MAD.scratchpad.open()},
-      {icon:'inbox',title:'Working Memory',sub:'Open the browser-only working area',action:()=>{this.close();MAD.navigate('working');}},
-      {icon:'file-text',title:'Generate Log Records',sub:'Promote working todos/notes into formal records',action:()=>{this.close();MAD.navigate('working');setTimeout(()=>MAD.Working.generate(),120);}},
       {icon:'gauge',title:'Go to Dashboard',sub:'Navigate to dashboard view',action:()=>{this.close();MAD.navigate('dashboard');}},
-      {icon:'list',title:'Browse All Records',sub:'View all records list',action:()=>{this.close();MAD.navigate('records');}},
-      {icon:'clock',title:'View Timeline',sub:'Chronological record timeline',action:()=>{this.close();MAD.navigate('timeline');}},
+      {icon:'list',title:'Browse All Records',sub:'View the records table',action:()=>{this.close();MAD.navigate('records');}},
       {icon:'layout-grid',title:'Activity Heatmap',sub:'Record creation activity heatmap',action:()=>{this.close();MAD.navigate('heatmap');}},
       {icon:'share-2',title:'Relationship Graph',sub:'Visualize record relationships',action:()=>{this.close();MAD.navigate('graph');}},
+      {icon:'chart-spline',title:'Record Study',sub:'Temporal and recurrence views',action:()=>{this.close();MAD.navigate('study');}},
+      {icon:'clipboard-list',title:'Record Summary',sub:'Period digest of the archive',action:()=>{this.close();MAD.navigate('summary');}},
+      {icon:'download',title:'Export Records',sub:'Download every record as JSON',action:()=>{this.close();window.location='/mad/api/export';}},
       {icon:'search',title:'Search Records...',sub:'Search by content, tags, or ID',action:()=>{this.close();document.getElementById('globalSearch').focus();}}
     ];
     let html = '<div class="cmd-group-label">Commands</div>';
@@ -44,8 +46,8 @@ MAD.CommandPalette = {
         html += '<div class="cmd-group-label">Records</div>';
         results.forEach(r => {
           html += `<div class="cmd-result-item" onclick="MAD.CommandPalette.close();MAD.record.showDetail('${r.id}')">
-            <span class="cmd-result-icon" style="color:${TYPE_COLORS[r.record_type]||'#999'}">${MAD.icon('circle-dot',16)}</span>
-            <div class="cmd-result-text"><div class="cmd-result-title">${r.content.substring(0,60)}</div><div class="cmd-result-subtitle">${r.record_type} · ${r.id} · ${r.status}</div></div>
+            <span class="cmd-result-icon">${MAD.icon('file-text',16)}</span>
+            <div class="cmd-result-text"><div class="cmd-result-title">${MAD.record.esc(r.content).substring(0,60)}</div><div class="cmd-result-subtitle">${MAD.record.esc(r.record_type)} · ${r.id} · ${MAD.record.esc(r.domain || '—')}</div></div>
           </div>`;
         });
       }
@@ -57,8 +59,11 @@ MAD.CommandPalette = {
       it.setAttribute('aria-selected', it.classList.contains('active') ? 'true' : 'false');
     });
     // Bind click handlers
-    el.querySelectorAll('.cmd-result-item[data-action]').forEach((item,i) => {
-      item.addEventListener('click', () => { this.close(); commands[i]?.action?.(); });
+    el.querySelectorAll('.cmd-result-item[data-action]').forEach((item) => {
+      item.addEventListener('click', () => {
+        this.close();
+        commands.find(c => c.title === item.querySelector('.cmd-result-title').textContent)?.action?.();
+      });
     });
   }
 };
@@ -81,7 +86,7 @@ document.addEventListener('DOMContentLoaded',() => {
         const next = e.key==='ArrowDown'?Math.min(cur+1,items.length-1):Math.max(cur-1,0);
         items[next]?.classList.add('active');
         items.forEach((it,i)=>it.setAttribute('aria-selected', i===next ? 'true' : 'false'));
-        if (items[next]) { items[next].scrollIntoView({block:'nearest'}); input.setAttribute('aria-activedescendant', items[next].id); }
+        if (items[next]) { items[next].scrollIntoView({block:'nearest'}); cmdInput.setAttribute('aria-activedescendant', items[next].id); }
       }
     });
   }

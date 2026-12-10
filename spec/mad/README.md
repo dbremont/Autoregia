@@ -346,15 +346,15 @@ python3 server.py
 
 Open **http://localhost:5000** in your browser.
 
-> **Note:** The frontend works fully offline via `localStorage`. If the API is unavailable, it uses seeded mock data. To reset to seed data, clear localStorage (or open an incognito window).
+> **Note:** Records live in CouchDB, which is the system of record. The browser cache is only a read-only fallback when the API is unreachable; writes made offline are reported as pending. The initial dataset is applied only when the `mad` database is empty.
 
 ### Architecture
 
 ```
-tool-pbs/
-├── server.py                    # Flask mock API (records, search, stats, export/import)
+mad/
+├── server.py                    # Flask API over CouchDB (records, search, stats, export/import)
 ├── data/
-│   └── mock_records.json        # 30 seed records spanning all record types
+│   └── records.json             # initial dataset (30 records spanning all record types)
 ├── static/
 │   ├── index.html               # SPA shell (single entry point)
 │   ├── css/

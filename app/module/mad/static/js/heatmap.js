@@ -37,7 +37,7 @@ MAD.Heatmap.renderSVG = function() {
   const w = weeks * (cellSize+cellGap) + 30;
   const h = 7 * (cellSize+cellGap) + 20;
   
-  let svg = `<svg class="heatmap-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`;
+  let svg = `<svg class="heatmap-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Records created per day over the last 180 days">`;
   // Month labels
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   // Day labels
@@ -50,20 +50,16 @@ MAD.Heatmap.renderSVG = function() {
     const x = 28 + week*(cellSize+cellGap);
     const y = dow*(cellSize+cellGap);
     const intensity = count===0?0:Math.ceil((count/maxCount)*4);
-    const colors = ['#F6EFE1','#E8D9B8','#D4BE85','#BE9A5E','#A8854A'];
     const title = `${date}: ${count} record${count!==1?'s':''}`;
-    svg += `<rect class="heatmap-cell" x="${x}" y="${y}" width="${cellSize}" height="${cellSize}"
-      fill="${colors[intensity]}" rx="2" data-count="${count}"><title>${title}</title></rect>`;
+    svg += `<rect class="heatmap-cell" data-level="${intensity}" x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2" data-count="${count}"><title>${title}</title></rect>`;
   });
   // Legend
   const lx = 28; const ly = h-5;
-  svg += `<text x="${lx}" y="${ly}" font-size="10" fill="#999">Less</text>`;
+  svg += `<text x="${lx}" y="${ly}" font-size="10" fill="var(--color-text-muted)">Less</text>`;
   [0,1,2,3,4].forEach(i=>{
-    svg += `<rect x="${lx+25+i*16}" y="${ly-10}" width="12" height="12" rx="2"
-      fill="${['#F6EFE1','#E8D9B8','#D4BE85','#BE9A5E','#A8854A'][i]}"/>`;
+    svg += `<rect class="heatmap-cell" data-level="${i}" x="${lx+25+i*16}" y="${ly-10}" width="12" height="12" rx="2"/>`;
   });
-  svg += `<text x="${lx+105}" y="${ly}" font-size="10" fill="#999">More</text>`;
+  svg += `<text x="${lx+105}" y="${ly}" font-size="10" fill="var(--color-text-muted)">More</text>`;
   svg += `</svg>`;
   el.innerHTML = svg;
 };
-setTimeout(MAD.Heatmap.renderSVG, 50);

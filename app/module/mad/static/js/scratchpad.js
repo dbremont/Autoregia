@@ -29,8 +29,6 @@ MAD.scratchpad = {
       content: text.split('\n')[0].replace(/^(TODO|TASK|DECISION?|DECIDED|GOAL|OBJECTIVE|OBSERV|NOTICED?|SAW |\?)\s*/i,''),
       detail: text.split('\n').slice(1).join('\n').trim(),
       record_type: type,
-      status: 'Draft',
-      priority: 'Medium',
       domain: 'General',
       tags: ['quick-capture']
     });

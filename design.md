@@ -231,9 +231,24 @@ AIAS dialect, AOOS two-row header + help modal) and their own views. The
 the cross-surface refinements loaded last: the ruled KPI ledger
 (`.ov-kpis`, `.dashboard-stats`, `.stat-row`), the quiet sidebar active state,
 the centered empty-state voice, and chart containment. `AUTOREGIA.CHART.category()`
-and MAD's SVG bars use a muted ink/ochre/identity ramp (status hues stay
-semantic). `/ate/` is a ruled editorial index rather than a card grid. The
-remaining per-tool shell copies are still Phase-1 debt.
+narrows to four hues (ink-3, gold, identity, ink-5) followed by neutral ink
+steps; status hues stay semantic. `/ate/` is a ruled editorial index rather
+than a card grid. The remaining per-tool shell copies are still Phase-1 debt.
+
+**MAD rebuild (2026-12).** The dashboard is descriptive, not directive: a ruled
+KPI ledger of `Records · Types · Domains · Linked` whose cells order or filter
+the records table, an “As recorded” line for metadata the system holds without
+judging, and a 2fr/1fr composition (recent records + monthly captures | by state
+class; by type | by domain). Status, priority and workflow are stored fields,
+not surface states — they appear in no column, filter, chart or badge. Charts
+follow §7: measured label gutter, no folded “Other” bar, 12-month capture
+sparkline, `role="img"` labels, and colour bound through `data-*` CSS hooks. The
+records view is the §7.11 editorial table — sortable headers,
+search/type/domain filters that compose, columns that degrade by priority, a
+Recorded column as the default sort, and row anchors. Data is read from CouchDB
+first (the browser cache is an offline fallback) and the freshness line says so.
+`MAD.afterRender` remains the single post-render hook; `focus-visible` rings and
+24px chip targets keep the controls inside §8.3 / §10.4–10.5.
 
 ---
 

@@ -156,16 +156,20 @@ AUTOREGIA.CHART = {
     }
     return this._cache[name];
   },
-  /* Categorical series palette — a muted editorial ramp. Status hues
-     (success/warning/info) are semantic and never used as categories. */
+  /* Categorical series palette — the editorial ramp (ui.spec §7):
+     four hues at most (ink, ochre/gold, identity, muted ink), with
+     neutral steps beyond four. Status hues (success/warning/info)
+     are semantic and never used as categories. Surfaces with more
+     than four categories should fold the tail into "Other" rather
+     than rely on hue. */
   category(n) {
     const g = (t, f) => this._get(t, f);
     const all = [
       g('--ink-3', '#5B574E'), g('--gold', '#A8854A'),
       g('--class-identity', '#5C4E78'), g('--ink-5', '#8C877B'),
-      g('--oxford', '#7A1A2A'), g('--color-info', '#3F6092'),
-      g('--gold-soft', '#C7A972'), g('--ink-2', '#44413B'),
-      g('--oxford-deep', '#641020'), g('--ink-6', '#A7A296')
+      g('--ink-2', '#44413B'), g('--ink-6', '#A7A296'),
+      g('--gold-soft', '#C7A972'), g('--ink-7', '#C9C4B8'),
+      g('--ink-4', '#6B665B'), g('--ink-8', '#E2DED4')
     ];
     return n ? all.slice(0, n) : all;
   },

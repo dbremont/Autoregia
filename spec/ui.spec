@@ -388,8 +388,12 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
   plate uses this one pattern; centered and floating footers are retired.
 - **Chart grammar.** Bars 10–12px, one accent hue plus `--ink-3`, direct
   labels in a fixed gutter, no category rainbow; status hues are reserved for
-  status. Categorical series use the neutral/ochre ramp, never
-  success/warning/info as categories.
+  status. `AUTOREGIA.CHART.category()` returns four hues (ink-3, gold,
+  identity, ink-5) then neutral ink steps — a surface with more series folds
+  the tail into “Other” and says so in the card note rather than drawing a
+  folded bar that can outrank the leader. Rings always pair with a legend;
+  radial labels are retired. SVG charts carry `role="img"` and a data-bearing
+  `aria-label`. Colour is bound through `data-*` CSS hooks, never hex in JS.
 
 ---
 

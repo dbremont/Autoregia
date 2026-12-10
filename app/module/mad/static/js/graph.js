@@ -40,7 +40,7 @@ MAD.Graph.renderSVG = function() {
 
   let svg = `<svg class="graph-svg" viewBox="0 0 ${W} ${H}">
     <defs><marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-      <polygon points="0 0, 8 3, 0 6" fill="#ccc"/>
+      <polygon points="0 0, 8 3, 0 6" fill="var(--ink-6)"/>
     </marker></defs>`;
 
   // Edges
@@ -48,7 +48,7 @@ MAD.Graph.renderSVG = function() {
     const s=positions[e.source], t=positions[e.target];
     if (!s || !t) return;
     svg += `<line class="graph-edge" x1="${s.x}" y1="${s.y}" x2="${t.x}" y2="${t.y}"
-      marker-end="url(#arrowhead)" stroke="#ccc" stroke-width="1.5">
+      marker-end="url(#arrowhead)">
       <title>${e.type}</title></line>`;
   });
 
@@ -56,16 +56,16 @@ MAD.Graph.renderSVG = function() {
   nodes.forEach(n => {
     const p=positions[n.id];
     if(!p)return;
-    const tc=TYPE_COLORS[n.rec.record_type]||'#888';
     svg += `<g class="graph-node" onclick="MAD.record.showDetail('${n.id}')">
-      <circle cx="${p.x}" cy="${p.y}" r="22" fill="${tc}22" stroke="${tc}" stroke-width="2"/>
-      <text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="9" fill="#333"
-        style="pointer-events:none;font-weight:600;">${n.rec.record_type.substring(0,3)}</text>
-      <text x="${p.x}" y="${p.y+36}" text-anchor="middle" class="graph-label" fill="#666">
-        ${n.rec.content.substring(0,18)}</text>
+      <circle cx="${p.x}" cy="${p.y}" r="22" class="graph-circle"/>
+      <text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="9" class="graph-label" style="pointer-events:none;font-weight:600;">${n.rec.record_type.substring(0,3)}</text>
+      <text x="${p.x}" y="${p.y+36}" text-anchor="middle" class="graph-caption">${this.esc(n.rec.content.substring(0,18))}</text>
     </g>`;
   });
   svg += `</svg>`;
   el.innerHTML = svg;
 };
-setTimeout(MAD.Graph.renderSVG, 100);
+
+MAD.Graph.esc = function(s) {
+  const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML;
+};

@@ -29,6 +29,91 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: describe the archive, don't invent its obligations
+
+**Question.** The MAD surface had drifted into two fictions. First, it reported
+work the system cannot know: “overdue”, “due soon”, “needs attention” turned
+`deadline` and `verification_status` — metadata fields with no transition model —
+into obligations. Second, it did not read its own system of record: `store.js`
+preferred `localStorage` and called `/api/records` only when the cache was empty,
+so the dashboard showed whatever this browser last saw rather than the CouchDB
+record set. Around those, the IA had accumulated views that repeated the archive
+(Working Memory, Timeline, Calendar, Suggestions, Export/Import, a By Type
+sidebar) and copy that described the product as a mock. What should the surface
+be?
+
+**Decision.**
+
+1. **CouchDB is the system of record.** `load()` reads `/mad/api/records` first;
+   the browser cache is a read-only fallback consulted only when the API is
+   unreachable. Writes are awaited (`add`/`update`/`remove`/`addAnnotation`)
+   before the local copy is committed, `DELETE /api/records/<id>` was added
+   server-side, and the legacy `pbs_records` cache adoption was dropped. The
+   freshness line reports `CouchDB · read at HH:MM` or `Offline copy · as of HH:MM`
+   from the store's real source.
+2. **Memory, not workflow.** `status`, `priority` and `workflow_state` are
+   carried fields, not states the interface arbitrates: they are gone from the
+   table, the filters, the ledger, the editor, the detail bar and the summary,
+   and remain only as stored data (server defaults apply on create). The
+   dashboard reports the archive's own axes — a ruled ledger of
+   `Records · Types · Domains · Linked`, an “As recorded” line (annotations,
+   deadlines, relationships in one neutral voice), and composition charts by
+   state class, type and domain. The Types and Domains KPIs order the table by
+   that axis; Linked opens the linked facet. Nothing is red, nothing is ranked
+   by urgency.
+3. **The archive's own instruments.** Navigation is Dashboard, All Records,
+   Activity Heatmap, Relationship Graph, with Representation (Record Study,
+   Record Summary) below. Working Memory, Timeline, Calendar, Suggestions and
+   Export/Import are deleted, with their CSS, palette commands and the review
+   modal; type filtering moved into the records toolbar, so the By Type sidebar
+   is gone. Export survives as a command-palette action over `/mad/api/export`.
+4. **Records is an editorial table.** Rows of title and clipped detail,
+   `Type · Record · Domain · Notes · Links · Recorded`; sortable headers;
+   search plus type and domain selects that compose, with a facet chip and a
+   clear action. Recorded — not “updated” — is the default sort: continuity runs
+   from the moment of capture. Rows are anchors (`#record=<id>`) with a
+   row-click fallback; the internal ID left the row and stays in the detail.
+   Domain and the annotation/link counts are the first columns to go at 1280px;
+   the date and the record itself never degrade.
+5. **Only what the data supports.** Record Study drops Topic Landscape
+   “evolution” and the Record Embedding Graph — a seeded `sin/cos` scatter is not
+   an embedding, and a dashed “growth trajectory” is not recorded — and keeps
+   Time Reference, Time Line, Activity Heat Map and Recurrence, with copy that
+   describes the aggregation. Record Summary keeps its real client-side
+   aggregates but loses the “Rollups · Mock” badge and disclaimer.
+6. **No prototype vocabulary.** `data/mock_records.json` became
+   `data/records.json`; “mock”, “mocked” and “rollup” are gone from the surface
+   and from `server.py`'s docstring.
+7. **Charts keep the §7 grammar** established in the previous pass: measured
+   label gutter, no folded “Other” bar, `role="img"` labels, and colour bound
+   through `data-*` CSS hooks. The study panels now use the same token ramp
+   instead of per-category hex.
+
+**Rationale.** A memory aid can report what was recorded; it cannot infer what
+is owed. Status and priority were the last of the workflow vocabulary — fields
+the archive stores, not states it adjudicates — so they left the surface
+entirely, and the table's axes became kind, domain, time and connection. Making
+the store server-first makes the number on the page the number in CouchDB, and
+cutting the invented views removes surfaces that restated the archive with less
+fidelity than the table. The two fabricated study panels could not be repaired
+by relabelling — the geometry itself was invented — so they were deleted rather
+than dressed as data.
+
+**Trade-offs accepted.** The dashboard no longer tells you what to do next; that
+was never information the system held, and “what is open” belongs to a task
+system, not to a memory aid. The records table gives up the record card's
+preview space for comparability and time-ordering. Removing Export/Import
+views leaves the JSON download reachable only through Ctrl-K (the API route
+remains). Record Summary opens on the last active month rather than today, so an
+archive with dormant months lands on a populated digest; the anchor date is
+visible and editable. The study panels use four neutral steps, so distinguishing
+horizons relies on lightness rather than hue.
+
+**Implements.** `app/module/mad/server.py`,
+`app/module/mad/static/js/{store,dashboard,record,app,study,summary,search,command-palette,heatmap,graph}.js`,
+`app/module/mad/static/index.html`, `app/module/mad/static/css/views.css`,
+`app/module/mad/data/records.json`, `spec/mad/README.md`, `design.md` §5.
+
 ### 2026 — GSS: several scratchpads and a real editor
 
 **Question.** GSS shipped as one singleton page behind a bare textarea. A

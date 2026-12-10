@@ -1,9 +1,10 @@
 """
 Memory Aid System (MAD) — API Server.
 
-Flask backend persisting MAD records in CouchDB (db ``mad``). The public API
-shape is unchanged from the earlier mock prototype; records are seeded from
-data/mock_records.json on first run against an empty database.
+Flask backend persisting MAD records in CouchDB (db ``mad``), which is the
+system of record: every read comes from CouchDB and every write is stored
+there. The initial dataset lives in data/records.json and is applied only
+when the database is empty (first run).
 
 Run:   python3 mad/server.py
 Open:  http://localhost:5000
@@ -17,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from support.storage import Store
 
 app = Flask(__name__, static_folder="static")
-SEED_PATH = os.path.join(os.path.dirname(__file__), "data", "mock_records.json")
+SEED_PATH = os.path.join(os.path.dirname(__file__), "data", "records.json")
 store = Store("mad", seed_paths=[SEED_PATH])
 
 
@@ -100,6 +101,13 @@ def update_record(record_id):
     return jsonify(saved)
 
 
+@app.route("/api/records/<record_id>", methods=["DELETE"])
+def delete_record(record_id):
+    if not store.delete(record_id):
+        return jsonify({"error": "Record not found"}), 404
+    return jsonify({"deleted": record_id})
+
+
 @app.route("/api/records/<record_id>/annotations", methods=["POST"])
 def add_annotation(record_id):
     record = store.get(record_id)
@@ -122,12 +130,13 @@ def dashboard_stats():
     status_counts = Counter(r.get("status", "Unknown") for r in records)
     priority_counts = Counter(r.get("priority", "Unknown") for r in records)
     domain_counts = Counter(r.get("domain", "Unknown") for r in records)
+    state_class_counts = Counter(r.get("state_class", "Unknown") for r in records)
     total = len(records)
     activity_months = {}
     for r in records:
         month = r.get("created_at", "")[:7]
         if month: activity_months[month] = activity_months.get(month, 0) + 1
-    return jsonify({"total_records": total, "by_type": dict(type_counts), "by_status": dict(status_counts), "by_priority": dict(priority_counts), "by_domain": dict(domain_counts), "with_deadlines": sum(1 for r in records if r.get("deadline")), "with_annotations": sum(1 for r in records if r.get("annotations")), "with_links": sum(1 for r in records if r.get("links")), "activity_by_month": dict(sorted(activity_months.items()))})
+    return jsonify({"total_records": total, "by_type": dict(type_counts), "by_status": dict(status_counts), "by_priority": dict(priority_counts), "by_domain": dict(domain_counts), "by_state_class": dict(state_class_counts), "with_deadlines": sum(1 for r in records if r.get("deadline")), "with_annotations": sum(1 for r in records if r.get("annotations")), "with_links": sum(1 for r in records if r.get("links")), "activity_by_month": dict(sorted(activity_months.items()))})
 
 
 @app.route("/api/search", methods=["GET"])

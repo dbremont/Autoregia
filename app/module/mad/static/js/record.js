@@ -1,25 +1,67 @@
 /* ════════════════════════════════════════════════════════════
    MAD Record — CRUD, Editor, Viewer, List
+   The list is an editorial table: one row per record, dates and
+   counts visible without opening anything, and filters that
+   compose instead of overwriting each other.
    ════════════════════════════════════════════════════════════ */
 MAD.record = {
-  currentFilter: null,
-  currentTypeFilter: null
+  filters: { q: '', type: '', domain: '', facet: '' },
+  facetLabel: '',
+  sortKey: 'created_at',
+  sortDir: 'desc',
+  _editingId: null,
+  _queryTimer: null
 };
 
-const TYPE_COLORS = {
-  Goal:'#7A1A2A', Decision:'#2D6A4F', Task:'#B4742A', Project:'#3F6092',
-  Event:'#A8854A', Observation:'#2D6A4F', Hypothesis:'#5C4E78',
-  Question:'#B4742A', Principle:'#7A1A2A', Reference:'#3F6092', Lesson:'#A8854A',
-  Idea:'#8C877B', Meeting:'#3F6092', Procedure:'#2D6A4F', Commitment:'#7A1A2A',
-  Constraint:'#A33434', Resource:'#2D6A4F', Opportunity:'#A8854A'
+/* ── List ─────────────────────────────────────────────── */
+MAD.record.esc = function(s) {
+  if (s == null) return '';
+  const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML;
+};
+
+MAD.record.hasFilters = function() {
+  const f = this.filters;
+  return !!(f.q || f.type || f.domain || f.facet);
+};
+
+MAD.record.visible = function() {
+  const f = this.filters;
+  let rows = MAD.Store.getAll();
+  if (f.q) {
+    const q = f.q.toLowerCase();
+    rows = rows.filter(r => [r.content, r.detail, r.subject, r.domain, r.record_type, r.id, (r.tags || []).join(' ')]
+      .join(' ').toLowerCase().includes(q));
+  }
+  if (f.type) rows = rows.filter(r => r.record_type === f.type);
+  if (f.domain) rows = rows.filter(r => (r.domain || 'General') === f.domain);
+  if (f.facet === 'linked') rows = rows.filter(r => (r.links || []).length);
+  if (f.facet === 'annotated') rows = rows.filter(r => (r.annotations || []).length);
+  return this.sortRows(rows);
+};
+
+MAD.record.sortRows = function(rows) {
+  const dir = this.sortDir === 'asc' ? 1 : -1;
+  const key = this.sortKey;
+  const val = r => {
+    if (key === 'created_at') return new Date(r.created_at || 0).getTime();
+    if (key === 'notes') return (r.annotations || []).length;
+    if (key === 'links') return (r.links || []).length;
+    return String(r[key] == null ? '' : r[key]).toLowerCase();
+  };
+  return [...rows].sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x < y) return -1 * dir;
+    if (x > y) return 1 * dir;
+    return 0;
+  });
 };
 
 MAD.record.renderList = function() {
-  const records = this.currentFilter
-    ? MAD.Store.search(this.currentFilter)
-    : this.currentTypeFilter
-      ? MAD.Store.getByType(this.currentTypeFilter)
-      : MAD.Store.getAll();
+  const f = this.filters;
+  const stats = MAD.Store.getStats();
+  const types = Object.keys(stats.byType).sort();
+  const domains = Object.keys(stats.byDomain).sort();
+  const opts = (list, cur) => list.map(v => `<option${v === cur ? ' selected' : ''}>${v}</option>`).join('');
 
   return `
     <div class="content-header">
@@ -29,76 +71,161 @@ MAD.record.renderList = function() {
       </div>
     </div>
     <div class="list-toolbar">
-      <select onchange="MAD.record.filterByStatus(this.value)">
-        <option value="">All Statuses</option>
-        <option>Active</option><option>Draft</option><option>Pending</option>
-        <option>Completed</option><option>Archived</option><option>Blocked</option>
+      <label class="sr-only" for="recFilterQ">Search records</label>
+      <input type="search" id="recFilterQ" placeholder="Search records…" value="${this.esc(f.q)}"
+             oninput="MAD.record.onQuery(this.value)">
+      <select aria-label="Filter by type" onchange="MAD.record.setFilter('type', this.value)">
+        <option value="">All Types</option>${opts(types, f.type)}
       </select>
-      <select onchange="MAD.record.filterByPriority(this.value)">
-        <option value="">All Priorities</option>
-        <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
+      <select aria-label="Filter by domain" onchange="MAD.record.setFilter('domain', this.value)">
+        <option value="">All Domains</option>${opts(domains, f.domain)}
       </select>
-      <span class="list-count">${records.length} records</span>
+      <span id="facetSlot">${this.facetChipHTML()}</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="clearFilters"
+              onclick="MAD.record.clearFilters()"${this.hasFilters() ? '' : ' hidden'}>Clear</button>
+      <span class="list-count" id="listCount">${this.visible().length} records</span>
     </div>
-    <div class="record-list">
-      ${records.length === 0 ? '<div class="empty-state"><div class="empty-icon"><mad-icon name="file-text" size="46"></mad-icon></div><h3>No records found</h3><p>Create your first record to get started.</p></div>'
-        : records.map((r,i) => this.cardHTML(r,i)).join('')}
-    </div>`;
+    <div id="recordsBody">${this.tableHTML(this.visible())}</div>`;
 };
 
-MAD.record.cardHTML = function(r, i) {
-  const typeColor = TYPE_COLORS[r.record_type] || '#888';
-  const statusClass = r.status?.toLowerCase().replace(' ','-') || 'draft';
-  const priClass = r.priority?.toLowerCase() || 'medium';
+MAD.record.facetChipHTML = function() {
+  if (!this.filters.facet || !this.facetLabel) return '';
+  return `<span class="filter-chip">${this.esc(this.facetLabel)}
+    <button type="button" class="filter-chip-x" aria-label="Clear filter" onclick="MAD.record.setFilter('facet','')"><mad-icon name="x" size="11"></mad-icon></button>
+  </span>`;
+};
+
+MAD.record.tableHTML = function(rows) {
+  if (!rows.length) {
+    return `<div class="rec-empty">
+      <p>No records match these filters.</p>
+      <button class="btn btn-secondary btn-sm" onclick="MAD.record.clearFilters()">Clear filters</button>
+    </div>`;
+  }
   return `
-    <div class="record-card animate-in delay-${(i%5)+1}" style="--rc-accent:${typeColor};" onclick="MAD.record.showDetail('${r.id}')">
-      <span class="rc-type" style="background:${typeColor}15;color:${typeColor}">${r.record_type}</span>
-      <div class="rc-title">${this.esc(r.content)}</div>
-      ${r.detail ? `<div class="rc-preview">${this.esc(r.detail)}</div>` : ''}
-      <div class="rc-meta">
-        <span class="badge badge-${statusClass}">${r.status||'Draft'}</span>
-        <span class="badge pri-${priClass}">${r.priority||'Medium'}</span>
-        ${r.domain ? `<span class="rc-domain"><mad-icon name="folder" size="13"></mad-icon> ${r.domain}</span>` : ''}
-        ${r.tags && r.tags.length ? r.tags.slice(0,3).map(t=>`<span class="rc-tag">#${t}</span>`).join(' ') : ''}
-        <span style="margin-left:auto;font-family:var(--font-mono);font-size:var(--text-2xs);">${r.id}</span>
-      </div>
+    <div class="rec-table-wrap">
+      <table class="rec-table">
+        <colgroup>
+          <col class="c-type"><col><col class="c-domain">
+          <col class="c-num"><col class="c-num"><col class="c-date">
+        </colgroup>
+        <thead>
+          <tr>
+            ${this.th('record_type', 'Type', 'c-type')}
+            ${this.th('content', 'Record')}
+            ${this.th('domain', 'Domain', 'c-domain')}
+            ${this.th('notes', 'Notes', 'c-num')}
+            ${this.th('links', 'Links', 'c-num')}
+            ${this.th('created_at', 'Recorded', 'c-date')}
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => this.rowHTML(r)).join('')}
+        </tbody>
+      </table>
     </div>`;
 };
 
-MAD.record.esc = function(s) {
-  if (!s) return '';
-  const d = document.createElement('div'); d.textContent = s; return d.innerHTML;
+MAD.record.th = function(key, label, cls) {
+  const active = this.sortKey === key;
+  const dir = active ? (this.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+  return `<th${cls ? ` class="${cls}"` : ''} scope="col" aria-sort="${dir}">
+    <button type="button" class="th-sort${active ? ' is-active' : ''}" onclick="MAD.record.setSort('${key}')">${label}${
+      active ? `<span class="th-arrow" aria-hidden="true">${this.sortDir === 'asc' ? '↑' : '↓'}</span>` : ''}</button>
+  </th>`;
 };
 
-MAD.record.filterByType = function(type) {
-  this.currentTypeFilter = type;
+MAD.record.rowHTML = function(r) {
+  const notes = (r.annotations || []).length;
+  const links = (r.links || []).length;
+  const tagCount = (r.tags || []).length;
+  const sub = [
+    r.detail ? `<span class="rec-snippet" title="${this.esc(r.detail)}">${this.esc(r.detail)}</span>` : '<span class="rec-snippet"></span>',
+    tagCount ? `<span class="rec-tagcount">${tagCount} tag${tagCount === 1 ? '' : 's'}</span>` : ''
+  ].join('');
+  return `<tr class="rec-row" onclick="MAD.record.rowClick(event, '${r.id}')">
+    <td class="c-type"><span class="rec-type">${this.esc(r.record_type)}</span></td>
+    <td class="c-record">
+      <a class="rec-title" href="#record=${encodeURIComponent(r.id)}">${this.esc(r.content)}</a>
+      <span class="rec-sub">${sub}</span>
+    </td>
+    <td class="c-domain">${this.esc(r.domain || '—')}</td>
+    <td class="c-num" title="${notes} annotation${notes === 1 ? '' : 's'}">${notes || '—'}</td>
+    <td class="c-num" title="${links} relationship${links === 1 ? '' : 's'}">${links || '—'}</td>
+    <td class="c-date"><time datetime="${this.esc(r.created_at || '')}">${this.date(r.created_at)}</time></td>
+  </tr>`;
+};
+
+MAD.record.rowClick = function(e, id) {
+  if (e.target.closest('a')) return; // the title anchor owns the hash
+  this.showDetail(id);
+};
+
+MAD.record.date = function(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d) ? '—' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+/* ── Filter state (all filters compose) ───────────────── */
+MAD.record.setFilter = function(key, value) {
+  this.filters[key] = value || '';
+  if (key === 'facet' && !value) this.facetLabel = '';
+  this.refreshList();
+};
+
+MAD.record.onQuery = function(value) {
+  clearTimeout(this._queryTimer);
+  this._queryTimer = setTimeout(() => {
+    this.filters.q = value || '';
+    this.refreshList();
+  }, 150);
+};
+
+MAD.record.setSort = function(key) {
+  if (this.sortKey === key) this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+  else { this.sortKey = key; this.sortDir = key === 'updated_at' ? 'desc' : 'asc'; }
+  this.refreshList();
+};
+
+MAD.record.refreshList = function() {
+  const body = document.getElementById('recordsBody');
+  if (!body) return;
+  body.innerHTML = this.tableHTML(this.visible());
+  const count = document.getElementById('listCount');
+  if (count) count.textContent = `${this.visible().length} records`;
+  const slot = document.getElementById('facetSlot');
+  if (slot) slot.innerHTML = this.facetChipHTML();
+  const clear = document.getElementById('clearFilters');
+  if (clear) clear.hidden = !this.hasFilters();
+};
+
+MAD.record.clearFilters = function() {
+  this.filters = { q: '', type: '', domain: '', facet: '' };
+  this.facetLabel = '';
   MAD.navigate('records');
 };
 
-MAD.record.filterByStatus = function(status) {
-  // Re-render with status filter applied
-  const container = document.getElementById('appContent');
-  let records = this.currentTypeFilter ? MAD.Store.getByType(this.currentTypeFilter) : MAD.Store.getAll();
-  if (status) records = records.filter(r => r.status === status);
-  container.querySelector('.list-count').textContent = `${records.length} records`;
-  const listEl = container.querySelector('.record-list');
-  listEl.innerHTML = records.length ? records.map((r,i)=>this.cardHTML(r,i)).join('')
-    : '<div class="empty-state"><h3>No matching records</h3></div>';
+MAD.record.filterByFacet = function(facet, label) {
+  this.filters = { q: '', type: '', domain: '', facet: facet || '' };
+  this.facetLabel = facet ? (label || '') : '';
+  MAD.navigate('records');
 };
 
-MAD.record.filterByPriority = function(pri) {
-  const container = document.getElementById('appContent');
-  let records = this.currentTypeFilter ? MAD.Store.getByType(this.currentTypeFilter) : MAD.Store.getAll();
-  if (pri) records = records.filter(r => r.priority === pri);
-  container.querySelector('.list-count').textContent = `${records.length} records`;
-  const listEl = container.querySelector('.record-list');
-  listEl.innerHTML = records.length ? records.map((r,i)=>this.cardHTML(r,i)).join('')
-    : '<div class="empty-state"><h3>No matching records</h3></div>';
+/* Browse the archive along one of its own axes (kind, domain):
+   no filter is invented, the table is just ordered by it. */
+MAD.record.browse = function(sortKey) {
+  this.filters = { q: '', type: '', domain: '', facet: '' };
+  this.facetLabel = '';
+  this.sortKey = sortKey;
+  this.sortDir = 'asc';
+  MAD.navigate('records');
 };
 
 // ── Record Editor Modal ────────────────────────────────
 MAD.record.openEditor = function(id) {
   const rec = id ? MAD.Store.getById(id) : null;
+  this._editingId = rec ? rec.id : null;
   document.getElementById('modalTitle').textContent = rec ? 'Edit Record' : 'New Record';
   document.getElementById('modalBody').innerHTML = this.editorForm(rec);
   const ov = document.getElementById('recordModal');
@@ -110,6 +237,7 @@ MAD.record.openEditor = function(id) {
 MAD.record.closeModal = function() {
   document.getElementById('recordModal').classList.add('hidden');
   if (this._modal) { this._modal.close(); this._modal = null; }
+  this._editingId = null;
 };
 
 MAD.record.editorForm = function(rec) {
@@ -121,12 +249,6 @@ MAD.record.editorForm = function(rec) {
     <div class="meta-grid">
       <div class="form-group"><label for="edType">Type</label><select id="edType">
         ${['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity'].map(t=>`<option${rec?.record_type===t?' selected':''}>${t}</option>`).join('')}
-      </select></div>
-      <div class="form-group"><label for="edStatus">Status</label><select id="edStatus">
-        ${['Draft','Active','Pending','Blocked','Completed','Archived','Scheduled','Cancelled'].map(s=>`<option${rec?.status===s?' selected':''}>${s}</option>`).join('')}
-      </select></div>
-      <div class="form-group"><label for="edPriority">Priority</label><select id="edPriority">
-        ${['Critical','High','Medium','Low'].map(p=>`<option${rec?.priority===p?' selected':''}>${p}</option>`).join('')}
       </select></div>
       <div class="form-group"><label for="edDomain">Domain</label><input type="text" id="edDomain" value="${rec?this.esc(rec.domain||''):'Software Engineering'}"></div>
       <div class="form-group"><label for="edSubject">Subject</label><input type="text" id="edSubject" value="${rec?this.esc(rec.subject||''):''}"></div>
@@ -177,8 +299,6 @@ MAD.record.saveCurrent = async function() {
     content: document.getElementById('edContent')?.value || '',
     detail: document.getElementById('edDetail')?.value || '',
     record_type: document.getElementById('edType')?.value || 'Idea',
-    status: document.getElementById('edStatus')?.value || 'Draft',
-    priority: document.getElementById('edPriority')?.value || 'Medium',
     domain: document.getElementById('edDomain')?.value || '',
     subject: document.getElementById('edSubject')?.value || '',
     project: document.getElementById('edProject')?.value || '',
@@ -194,10 +314,13 @@ MAD.record.saveCurrent = async function() {
     return;
   }
   if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
-  const rec = await MAD.Store.add(data);
+  const editing = this._editingId;
+  const rec = editing ? await MAD.Store.update(editing, data) : await MAD.Store.add(data);
   this.closeModal();
   MAD.navigate(MAD.currentView);
-  MAD.toast(rec && rec._persisted === false ? 'Record saved locally — sync pending' : 'Record saved');
+  MAD.toast(rec && rec._persisted === false
+    ? 'Saved locally — CouchDB unreachable'
+    : (editing ? 'Record updated' : 'Record saved'));
 };
 
 function getStateClass(type) {
@@ -223,31 +346,31 @@ MAD.record.showDetail = function(id) {
 MAD.record.closeDetail = function() {
   document.getElementById('detailModal').classList.add('hidden');
   if (this._detailModal) { this._detailModal.close(); this._detailModal = null; }
+  // A row links to #record=<id>; without resetting the hash the
+  // same row could not be opened twice.
+  if (location.hash.startsWith('#record=')) {
+    history.replaceState(null, '', '#' + (MAD.currentView || 'dashboard'));
+  }
 };
 
 MAD.record.detailHTML = function(r) {
-  const tc = TYPE_COLORS[r.record_type]||'#888';
-  const sc = r.status?.toLowerCase().replace(' ','-')||'draft';
-  const pc = r.priority?.toLowerCase()||'medium';
   return `<div class="record-detail">
     <div class="detail-header">
       <div>
-        <div class="rc-type" style="background:${tc}15;color:${tc};margin-bottom:var(--space-2)">${r.record_type}</div>
+        <div class="rc-type rc-type-plain" style="margin-bottom:var(--space-2)">${r.record_type}</div>
         <h1 class="detail-title">${this.esc(r.content)}</h1>
         <div class="detail-id">${r.id}</div>
       </div>
       <button class="btn btn-secondary btn-sm" onclick="MAD.record.closeDetail();MAD.record.openEditor('${r.id}')">Edit</button>
     </div>
     <div class="detail-meta-bar">
-      <span class="badge badge-${sc}">${r.status}</span>
-      <span class="badge pri-${pc}">${r.priority}</span>
       ${r.domain?`<span class="rc-domain"><mad-icon name="folder" size="14"></mad-icon> ${this.esc(r.domain)}</span>`:''}
-      ${r.created_at?`<span style="font-family:var(--font-mono);font-size:var(--text-2sm);">${new Date(r.created_at).toLocaleDateString()}</span>`:''}
-      <span class="folio" style="margin-left:auto;font-family:var(--font-mono);font-size:var(--text-2sm);color:var(--color-text-faint);">${r.id}</span>
+      ${r.created_at?`<span class="detail-when">recorded ${this.date(r.created_at)}</span>`:''}
+      ${r.updated_at?`<span class="detail-when">updated ${this.date(r.updated_at)}</span>`:''}
     </div>
     ${r.detail?`<div class="detail-section"><h4>Detail</h4><div class="detail-content"><p>${this.esc(r.detail)}</p></div></div>`:''}
     ${r.tags?.length?`<div class="detail-section"><h4>Tags</h4>${r.tags.map(t=>`<span class="tag-chip" style="cursor:default">#${t}</span>`).join(' ')}</div>`:''}
-    ${r.links?.length?`<div class="detail-section"><h4>Relationships</h4><ul class="link-list">${r.links.map(l=>`<li class="link-item" onclick="MAD.record.showDetail('${l.target}')"><span class="link-type">${l.type}</span> <mad-icon name="arrow-right" size="13"></mad-icon> ${l.target}</li>`).join('')}</ul></div>`:''}
+    ${r.links?.length?`<div class="detail-section"><h4>Relationships (${r.links.length})</h4><ul class="link-list">${r.links.map(l=>`<li class="link-item" onclick="MAD.record.showDetail('${l.target}')"><span class="link-type">${l.type}</span> <mad-icon name="arrow-right" size="13"></mad-icon> ${l.target}</li>`).join('')}</ul></div>`:''}
     ${r.annotations?.length?`<div class="detail-section"><h4>Annotations (${r.annotations.length})</h4><ul class="annotation-list">${r.annotations.map(a=>`<li class="annotation-item"><div class="annotation-kind">${a.kind}</div><div class="annotation-text">${this.esc(a.text)}</div><div class="annotation-meta">${a.author} · ${new Date(a.created_at).toLocaleDateString()}</div></li>`).join('')}</ul></div>`:''}
     <div class="meta-section">
       <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
@@ -257,9 +380,10 @@ MAD.record.detailHTML = function(r) {
         <div class="meta-grid" style="font-size:var(--text-sm);color:var(--color-text-secondary);">
           <div><strong>State Class:</strong> ${r.state_class||'—'}</div><div><strong>Evidence:</strong> ${r.evidence_level||'—'}</div>
           <div><strong>Source:</strong> ${r.source_type||'—'}</div><div><strong>Horizon:</strong> ${r.horizon||'—'}</div>
-          <div><strong>Relevance:</strong> ${r.relevance||'—'}</div><div><strong>Workflow:</strong> ${r.workflow_state||'—'}</div>
+          <div><strong>Relevance:</strong> ${r.relevance||'—'}</div>
           <div><strong>Recurrence:</strong> ${r.recurrence||'—'}</div><div><strong>Validity:</strong> ${r.validity||'—'}</div>
-          <div><strong>Owner:</strong> ${r.owner||'—'}</div>${r.deadline?`<div><strong>Deadline:</strong> ${r.deadline.split('T')[0]}</div>`:''}
+          <div><strong>Verification:</strong> ${r.verification_status||'—'}</div><div><strong>Owner:</strong> ${r.owner||'—'}</div>
+          ${r.deadline?`<div><strong>Deadline:</strong> ${r.deadline.split('T')[0]}</div>`:''}
           <div><strong>Updated:</strong> ${r.updated_at?new Date(r.updated_at).toLocaleString():'—'}</div>
         </div>
       </div>
