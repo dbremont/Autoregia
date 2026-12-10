@@ -92,7 +92,7 @@ MAD.setupKeyboard = function() {
     if(e.key==='n'&&!isInputFocused()&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();MAD.record.openEditor();}
     if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key==='N'){e.preventDefault();MAD.scratchpad.open();}
     if(e.key==='/'&&!isInputFocused()&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();document.getElementById('globalSearch')?.focus();}
-    if(e.key==='Escape'){MAD.CommandPalette.close();MAD.scratchpad.close();MAD.record.closeModal();MAD.record.closeDetail();}
+    if(e.key==='Escape'){MAD.CommandPalette.close();MAD.scratchpad.close();MAD.record.closeModal();MAD.record.closeDetail();MAD.Representation.closeModal();}
   });
 };
 function isInputFocused(){const t=document.activeElement?.tagName;return t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||document.activeElement?.contentEditable==='true';}

@@ -391,7 +391,7 @@ mad/
 - Stable row anchors (`#record=<id>`)
 
 #### Derivative Functionality (Visualizations)
-- **Representation** (`#representation`) — one page of expandable cards, each a view of the stored records: Time Reference (horizon by creation month), Time Line (one point per record, day × hour), Activity Heat Map (last 180 days) and Confidence × Evidence (declared confidence against the evidence behind it). A card can be linked directly with `#representation=<card>`.
+- **Representation** (`#representation`) — a 2×2 of cards, each a scaled preview of a view: Time Reference (horizon by creation month), Time Line (one point per record, day × hour), Activity Heat Map (last 180 days) and Confidence × Evidence (declared confidence against the evidence behind it). A card opens the complete view in a modal, linkable as `#representation=<card>`.
 - **Record Summary** (`#summary`) — a period page (Daily / Weekly / Monthly / Annual): ‹ › stepper with a jump date, ruled statline with the change against the previous period, ranked types/domains/tags, a highlights ledger, and a link that filters the records table to the period
 
 #### Complementary Features

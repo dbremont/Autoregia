@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/ui/css/layout.css?v=20261209">
   <link rel="stylesheet" href="/ui/css/components.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/views.css?v=20261208">
-  <link rel="stylesheet" href="/mad/css/views.css?v=20261219">
+  <link rel="stylesheet" href="/mad/css/views.css?v=20261221">
   <link rel="stylesheet" href="/mad/css/command-palette.css?v=20261211">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/shell.css?v=20261208">
@@ -121,6 +121,20 @@
       <button class="btn-icon" aria-label="Close record detail" onclick="MAD.record.closeDetail()"><mad-icon name="x" size="17"></mad-icon></button>
     </div>
     <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ═══ Representation Modal ═══ -->
+<div class="modal-overlay hidden" id="repModal">
+  <div class="modal rep-modal" style="max-width:960px;">
+    <div class="modal-header">
+      <div class="rep-modal-titles">
+        <h2 id="repModalTitle">Representation</h2>
+        <span class="rep-card-note" id="repModalNote"></span>
+      </div>
+      <button class="btn-icon" aria-label="Close representation" onclick="MAD.Representation.closeModal()"><mad-icon name="x" size="17"></mad-icon></button>
+    </div>
+    <div class="modal-body" id="repModalBody"></div>
   </div>
 </div>
 

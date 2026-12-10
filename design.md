@@ -256,9 +256,10 @@ a jump date), a ruled statline that reports the change against the previous
 period, ranked composition in the same chart grammar, and the period's newest
 records as a ledger whose “View all N records” hands the range to the records
 table. An empty period states one sentence and offers the nearest populated
-month. Representation is one page of expandable cards — Time Reference, Time
-Line, Activity Heat Map, Confidence × Evidence — one open at a time, with the
-open card in the URL; no view owns a separate destination.
+month. Representation is a 2×2 of cards — Time Reference, Time Line, Activity
+Heat Map, Confidence × Evidence — each carrying a scaled preview (shape only,
+no axes or legends); a card opens the complete view in a modal, addressed as
+`#representation=<card>`, and no view owns a separate destination.
 `MAD.afterRender` remains the single post-render hook; `focus-visible` rings
 and 24px chip targets keep the controls inside §8.3 / §10.4–10.5.
 

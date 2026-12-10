@@ -29,6 +29,43 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: a 2×2 of previews, opened in a modal
+
+**Question.** The representation page arrived as an accordion: four full-width
+card headers with one chart open at a time. It read as a list of headings, the
+other three views were invisible, and the four shapes could not be compared at
+a glance. What should a set of views be?
+
+**Decision.**
+
+1. **A 2×2 grid of cards** (one column at ≤900px), equal heights. Each card is
+   the expand target, with an `external-link` glyph in its corner.
+2. **Each card carries a scaled preview** drawn for its own box: shape only, no
+   axes, month labels, legends or table headers. The previews are their own
+   render mode, not the full chart shrunk to 4px text.
+3. **The complete view opens in a modal** (`#repModal`, 960px), with axes,
+   labels, the legend, the full Confidence × Evidence table with totals, and
+   the caption. Close via X, overlay or Esc — Esc joins the existing handler.
+4. **The URL still addresses a view**: `#representation=time-line` opens that
+   modal, closing rewrites to `#representation`; legacy `#study` / `#heatmap`
+   open the matching modal and `#graph` lands on the grid.
+5. **One renderer, two scales.** Each view takes a `compact` flag; the preview
+   and the modal draw from the same data code.
+
+**Rationale.** A set of views should show its shapes at once; the preview grid
+does, while the modal provides the reading size. The accordion spent the page
+on headings and still asked for a click to see anything. The previews keep
+their own type sizes, so they read as thumbnails rather than as shrunken charts.
+
+**Trade-offs accepted.** The previews hide the legends and axis values — the
+modal carries them, so a preview is a shape, not a reading. Opening a view costs
+a click and covers the page. The evidence preview is a bare 5×5 mosaic; the
+row/column names exist only in the modal.
+
+**Implements.** `app/module/mad/static/js/{representation,app}.js`,
+`app/module/mad/static/index.html`, `app/module/mad/static/css/views.css`,
+`spec/mad/README.md`, `design.md` §5.
+
 ### 2026 — MAD: one representation page, four cards
 
 **Question.** Representation had become three destinations — Record Study (with
