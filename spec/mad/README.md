@@ -372,7 +372,7 @@ mad/
 ### Features
 
 #### Core Record Management
-- **Insert** — Full editor with progressive disclosure for all metadata categories
+- **Insert** — Short editor: Content, Details, Type, Domain, Confidence, Tags
 - **Annotation** — Append-only commentary log per record
 - **Search** — Full-text search weighted across content, tags, subject, domain, type, ID
 - **Share Link** — Each record has a stable ID for referencing

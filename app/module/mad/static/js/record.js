@@ -279,15 +279,13 @@ MAD.record.editorForm = function(rec) {
   return `<div class="form-group"><label for="edContent">Content *</label>
     <textarea id="edContent" rows="2" placeholder="What do you want to record?">${rec?this.esc(rec.content):''}</textarea></div>
     <div class="form-error" id="edError" role="alert" hidden></div>
-    <div class="form-group"><label for="edDetail">Detail / Notes</label>
+    <div class="form-group"><label for="edDetail">Details</label>
       <textarea id="edDetail" rows="4" placeholder="Extended information...">${rec?this.esc(rec.detail):''}</textarea></div>
     <div class="meta-grid">
       <div class="form-group"><label for="edType">Type</label><select id="edType">
         ${['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity'].map(t=>`<option${rec?.record_type===t?' selected':''}>${t}</option>`).join('')}
       </select></div>
       <div class="form-group"><label for="edDomain">Domain</label><input type="text" id="edDomain" value="${rec?this.esc(rec.domain||''):'Software Engineering'}"></div>
-      <div class="form-group"><label for="edSubject">Subject</label><input type="text" id="edSubject" value="${rec?this.esc(rec.subject||''):''}"></div>
-      <div class="form-group"><label for="edProject">Project</label><input type="text" id="edProject" value="${rec?this.esc(rec.project||''):'MAD Implementation'}"></div>
       <div class="form-group"><label for="edConfidence">Confidence</label><select id="edConfidence">
         ${['Very Low','Low','Medium','High','Very High'].map(c=>`<option${rec?.confidence===c?' selected':''}>${c}</option>`).join('')}
       </select></div>
@@ -334,8 +332,6 @@ MAD.record.saveCurrent = async function() {
     detail: document.getElementById('edDetail')?.value || '',
     record_type: document.getElementById('edType')?.value || 'Idea',
     domain: document.getElementById('edDomain')?.value || '',
-    subject: document.getElementById('edSubject')?.value || '',
-    project: document.getElementById('edProject')?.value || '',
     confidence: document.getElementById('edConfidence')?.value || 'Medium',
     tags: getTags(),
     state_class: getStateClass(document.getElementById('edType')?.value||'Idea')
