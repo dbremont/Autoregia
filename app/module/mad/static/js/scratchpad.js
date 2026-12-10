@@ -39,7 +39,7 @@ MAD.scratchpad = {
 
     const detail = (document.getElementById('scratchpadText')?.value || '').trim();
     const tags = [...document.querySelectorAll('#scratchpadTags .tag-chip')]
-      .map(el => (el.childNodes[0]?.textContent || '').trim())
+      .map(el => String(el.dataset.tag || el.childNodes[0]?.textContent || '').trim().replace(/^@/, ''))
       .filter(Boolean);
 
     const rec = await MAD.Store.add({

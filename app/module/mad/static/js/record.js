@@ -293,21 +293,138 @@ MAD.record.editorForm = function(rec) {
       <div class="meta-section-body">
         <div class="tag-input-container" id="tagInputContainer" onclick="this.querySelector('input').focus()">
           ${(rec?.tags||[]).map(t=>this.tagChipHTML(t)).join('')}
-          <input type="text" placeholder="Add tag + Enter" aria-label="Add tag" onkeydown="if(event.key==='Enter'){event.preventDefault();MAD.record.addTagFromInput(this);}">
+          <input type="text" id="edTagInput" placeholder="Add @tag…" aria-label="Add tag" role="combobox" aria-expanded="false"
+                 oninput="MAD.record.tagQuery(this)" onfocus="MAD.record.tagQuery(this)"
+                 onkeydown="MAD.record.tagKey(event, this)" onblur="MAD.record.tagBlur(this)">
+          <ul class="tag-suggestions" role="listbox" aria-label="Existing tags" hidden></ul>
         </div>
       </div>
     </div>`;
 };
 
 MAD.record.tagChipHTML = function(t) {
-  return `<span class="tag-chip">${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" onclick="event.stopPropagation();this.parentElement.remove()"><mad-icon name="x" size="11"></mad-icon></button></span>`;
+  return `<span class="tag-chip" data-tag="${this.esc(t)}">@${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" onclick="event.stopPropagation();this.parentElement.remove()"><mad-icon name="x" size="11"></mad-icon></button></span>`;
+};
+
+/* ── Tag mentions (@) and autocomplete ─────────────────
+   Typing @ opens the archive's existing tags; storage stays
+   plain, the chip only displays the mention form. */
+MAD.record.tagRegistry = function() {
+  const counts = {};
+  MAD.Store.getAll().forEach(r => (r.tags || []).forEach(t => {
+    const v = String(t || '').trim().replace(/^@/, '');
+    if (v) counts[v] = (counts[v] || 0) + 1;
+  }));
+  return counts;
+};
+
+MAD.record.tagSuggestions = function(query) {
+  const counts = this.tagRegistry();
+  const q = String(query || '').toLowerCase().replace(/^@/, '');
+  return Object.entries(counts)
+    .filter(([t]) => !q || t.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (q) {
+        const ap = a[0].toLowerCase().startsWith(q) ? 0 : 1;
+        const bp = b[0].toLowerCase().startsWith(q) ? 0 : 1;
+        if (ap !== bp) return ap - bp;
+      }
+      return b[1] - a[1] || a[0].localeCompare(b[0]);
+    })
+    .slice(0, 8);
+};
+
+MAD.record.tagList = function(input) {
+  return input.parentElement ? input.parentElement.querySelector('.tag-suggestions') : null;
+};
+
+MAD.record.tagQuery = function(input) {
+  const list = this.tagList(input);
+  if (!list) return;
+  if (!input.value.startsWith('@')) { this.tagClose(input); return; }
+  const rows = this.tagSuggestions(input.value.slice(1));
+  this._tagRows = rows;
+  if (!rows.length) { this.tagClose(input); return; }
+  list.innerHTML = rows.map(([t, n], i) => `
+    <li class="tag-suggestion${i === 0 ? ' active' : ''}" role="option" id="tagOpt${i}" aria-selected="${i === 0}" data-tag="${this.esc(t)}"
+        onmousedown="event.preventDefault();MAD.record.tagPick(this.closest('.tag-input-container').querySelector('input'), this.dataset.tag)">
+      <span class="tag-name">@${this.esc(t)}</span>
+      <span class="tag-count">${n} record${n === 1 ? '' : 's'}</span>
+    </li>`).join('');
+  list.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  list.classList.remove('opens-up');
+  const rect = input.getBoundingClientRect();
+  if (window.innerHeight - rect.bottom < Math.min(220, rows.length * 34) + 12) list.classList.add('opens-up');
+  this.tagSetActive(input, 0);
+};
+
+MAD.record.tagSetActive = function(input, i) {
+  const list = this.tagList(input);
+  if (!list) return;
+  const opts = [...list.querySelectorAll('.tag-suggestion')];
+  if (!opts.length) { this._tagActive = -1; return; }
+  this._tagActive = Math.max(0, Math.min(i, opts.length - 1));
+  opts.forEach((o, idx) => {
+    const on = idx === this._tagActive;
+    o.classList.toggle('active', on);
+    o.setAttribute('aria-selected', String(on));
+  });
+  input.setAttribute('aria-activedescendant', opts[this._tagActive].id);
+  opts[this._tagActive].scrollIntoView({ block: 'nearest' });
+};
+
+MAD.record.tagKey = function(event, input) {
+  const list = this.tagList(input);
+  const open = list && !list.hidden;
+  if (open) {
+    if (event.key === 'ArrowDown') { event.preventDefault(); this.tagSetActive(input, this._tagActive + 1); return; }
+    if (event.key === 'ArrowUp') { event.preventDefault(); this.tagSetActive(input, this._tagActive - 1); return; }
+    if (event.key === 'Escape') { event.preventDefault(); this.tagClose(input); return; }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const rows = this._tagRows || [];
+      if (this._tagActive >= 0 && rows[this._tagActive]) {
+        this.tagPick(input, rows[this._tagActive][0]);
+      } else {
+        this.addTagFromInput(input);
+      }
+      return;
+    }
+  }
+  if (event.key === 'Enter' || event.key === ',') {
+    event.preventDefault();
+    this.addTagFromInput(input);
+  }
+};
+
+MAD.record.tagPick = function(input, tag) {
+  const container = input.parentElement;
+  const exists = [...container.querySelectorAll('.tag-chip')]
+    .some(el => String(el.dataset.tag || '').toLowerCase() === tag.toLowerCase());
+  if (!exists) input.insertAdjacentHTML('beforebegin', this.tagChipHTML(tag));
+  input.value = '';
+  this.tagClose(input);
+  input.focus();
 };
 
 MAD.record.addTagFromInput = function(input) {
-  const v = input.value.trim();
-  if (!v) return;
-  input.insertAdjacentHTML('beforebegin', this.tagChipHTML(v));
-  input.value = '';
+  const v = String(input.value || '').trim().replace(/^@/, '').trim();
+  if (!v) { input.value = ''; return; }
+  this.tagPick(input, v);
+};
+
+MAD.record.tagBlur = function(input) {
+  setTimeout(() => this.tagClose(input), 120);
+};
+
+MAD.record.tagClose = function(input) {
+  const list = this.tagList(input);
+  if (list) list.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  this._tagActive = -1;
+  this._tagRows = [];
 };
 
 // ── Save Record Handler ────────────────────────────────
@@ -320,7 +437,7 @@ MAD.record.saveCurrent = async function() {
     const c = document.getElementById('tagInputContainer');
     if (!c) return [];
     return [...c.querySelectorAll('.tag-chip')]
-      .map(el => (el.childNodes[0]?.textContent || '').trim())
+      .map(el => String(el.dataset.tag || el.childNodes[0]?.textContent || '').trim().replace(/^@/, ''))
       .filter(Boolean);
   };
   const data = {

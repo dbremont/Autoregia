@@ -377,7 +377,7 @@ mad/
 - **Relations** — Append-only typed links to another record (`relates-to`, `based-on`, `part-of`, …), target chosen by search; a relation is added, never removed
 - **Search** — Full-text search weighted across content, tags, subject, domain, type, ID
 - **Share Link** — Each record has a stable ID for referencing
-- **Quick Capture** — Title, tags and details, three fields (Ctrl/Cmd + Shift + N)
+- **Quick Capture** — Title, tags and details, three fields (Ctrl/Cmd + Shift + N); typing `@` suggests existing tags
 
 #### Dashboard
 - Ledger: records, types, domains, linked

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/ui/css/layout.css?v=20261209">
   <link rel="stylesheet" href="/ui/css/components.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/views.css?v=20261208">
-  <link rel="stylesheet" href="/mad/css/views.css?v=20261227">
+  <link rel="stylesheet" href="/mad/css/views.css?v=20261229">
   <link rel="stylesheet" href="/mad/css/command-palette.css?v=20261228">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
   <link rel="stylesheet" href="/ui/css/shell.css?v=20261208">
@@ -96,8 +96,10 @@
       <div class="scratch-field">
         <label for="scratchpadTagInput">Tags</label>
         <div class="tag-input-container scratch-tags" id="scratchpadTags" onclick="this.querySelector('input').focus()">
-          <input type="text" id="scratchpadTagInput" placeholder="Add tag + Enter" aria-label="Add tag"
-                 onkeydown="if(event.key==='Enter'||event.key===','){event.preventDefault();MAD.record.addTagFromInput(this);}">
+          <input type="text" id="scratchpadTagInput" placeholder="Add @tag…" aria-label="Add tag" role="combobox" aria-expanded="false"
+                 oninput="MAD.record.tagQuery(this)" onfocus="MAD.record.tagQuery(this)"
+                 onkeydown="MAD.record.tagKey(event, this)" onblur="MAD.record.tagBlur(this)">
+          <ul class="tag-suggestions" role="listbox" aria-label="Existing tags" hidden></ul>
         </div>
       </div>
       <div class="scratch-field">
