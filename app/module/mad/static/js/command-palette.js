@@ -24,10 +24,10 @@ MAD.CommandPalette = {
       {icon:'pencil-line',title:'Quick Capture',sub:'Open scratchpad for quick capture',action:()=>MAD.scratchpad.open()},
       {icon:'gauge',title:'Go to Dashboard',sub:'Navigate to dashboard view',action:()=>{this.close();MAD.navigate('dashboard');}},
       {icon:'list',title:'Browse All Records',sub:'View the records table',action:()=>{this.close();MAD.navigate('records');}},
+      {icon:'clipboard-list',title:'Record Summary',sub:'Period digest of the archive',action:()=>{this.close();MAD.navigate('summary');}},
+      {icon:'chart-spline',title:'Record Study',sub:'Temporal and recurrence views',action:()=>{this.close();MAD.navigate('study');}},
       {icon:'layout-grid',title:'Activity Heatmap',sub:'Record creation activity heatmap',action:()=>{this.close();MAD.navigate('heatmap');}},
       {icon:'share-2',title:'Relationship Graph',sub:'Visualize record relationships',action:()=>{this.close();MAD.navigate('graph');}},
-      {icon:'chart-spline',title:'Record Study',sub:'Temporal and recurrence views',action:()=>{this.close();MAD.navigate('study');}},
-      {icon:'clipboard-list',title:'Record Summary',sub:'Period digest of the archive',action:()=>{this.close();MAD.navigate('summary');}},
       {icon:'download',title:'Export Records',sub:'Download every record as JSON',action:()=>{this.close();window.location='/mad/api/export';}},
       {icon:'search',title:'Search Records...',sub:'Search by content, tags, or ID',action:()=>{this.close();document.getElementById('globalSearch').focus();}}
     ];

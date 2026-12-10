@@ -237,8 +237,8 @@ than a card grid. The remaining per-tool shell copies are still Phase-1 debt.
 
 **MAD rebuild (2026-12).** The dashboard is descriptive, not directive: a ruled
 KPI ledger of `Records · Types · Domains · Linked` whose cells order or filter
-the records table, a composed “As recorded” panel (annotation, relationship and
-deadline figures over four coverage bars) for metadata the system holds without
+the records table, a compact “As recorded” coverage band (tags, annotations,
+relationships and deadlines as n / 30) for metadata the system holds without
 judging, and a 2fr/1fr composition (recent records + monthly captures | by state
 class; by type | by domain). Status, priority and workflow are not fields the
 archive keeps: they were purged from the stored documents as well as from every

@@ -24,13 +24,13 @@ MAD.Dashboard = {
     const s = MAD.Store.getStats();
     return head + `
     ${this.ledgerHTML(s)}
+    ${this.recordedHTML(s)}
     <div class="dashboard-grid">
       ${this.recentHTML(records)}
       ${this.chartCard('chartByClass', 'By state class', `${Object.keys(s.byStateClass).length} classes`, 'delay-2')}
       ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${Object.keys(s.byType).length}` : `${Object.keys(s.byType).length} types`, 'delay-3')}
       ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${Object.keys(s.byDomain).length}` : `${Object.keys(s.byDomain).length} domains`, 'delay-4')}
-    </div>
-    ${this.recordedHTML(s)}`;
+    </div>`;
   },
 
   /* Charts are drawn here and nowhere else: app.js calls this once
@@ -74,52 +74,33 @@ MAD.Dashboard = {
     MAD.record.filterByFacet(kind === 'records' ? '' : kind, this.FACETS[kind].label);
   },
 
-  /* Metadata that exists in the records but is not work: a composed
-     panel of counts and coverage, never a to-do. */
+  /* Metadata that exists in the records but is not work: how much of
+     the archive carries each kind, stated without a target. */
   recordedHTML(s) {
     const total = s.total || 1;
     const rows = [
-      ['Tags',       s.withTags,        'records carry tags'],
-      ['Annotations', s.withAnnotations, 'records carry notes'],
-      ['Relationships', s.withLinks,    'records are linked'],
-      ['Deadlines',  s.withDeadlines,   'records carry a date'],
+      ['Tags', s.withTags, `${s.withTags} of ${s.total} records carry tags`],
+      ['Annotations', s.withAnnotations, `${s.annotations} annotations across ${s.withAnnotations} records`],
+      ['Relationships', s.withLinks, `${s.links} relationships across ${s.withLinks} records`],
+      ['Deadlines', s.withDeadlines, `${s.withDeadlines} records carry a recorded date`],
     ];
     return `
-    <section class="card dash-recorded-card animate-in">
-      <div class="card-header">
-        <h3>As recorded</h3>
-        <span class="dash-chart-note">metadata the archive holds, stated without judgement</span>
+    <section class="dash-recorded animate-in" aria-label="Metadata coverage">
+      <div class="dr-head">
+        <span class="eyebrow">As recorded</span>
+        <span class="dr-note">coverage of ${s.total} records</span>
       </div>
-      <div class="card-body dash-recorded-grid">
-        <div class="dr-figures">
-          <div class="dr-fact">
-            <span class="dr-num">${s.annotations}</span>
-            <span class="dr-lbl">Annotations</span>
-            <span class="dr-note">across ${s.withAnnotations} records</span>
-          </div>
-          <div class="dr-fact">
-            <span class="dr-num">${s.links}</span>
-            <span class="dr-lbl">Relationships</span>
-            <span class="dr-note">across ${s.withLinks} records</span>
-          </div>
-          <div class="dr-fact">
-            <span class="dr-num">${s.withDeadlines}</span>
-            <span class="dr-lbl">Deadlines</span>
-            <span class="dr-note">recorded dates</span>
-          </div>
-        </div>
-        <div class="dr-coverage">
-          <div class="dc-head"><span>Coverage</span><span>of ${s.total} records</span></div>
-          ${rows.map(([label, n, note]) => {
-            const pct = Math.round((n / total) * 100);
-            return `<div class="dc-row" role="img" aria-label="${label}: ${n} of ${s.total} records">
-              <span class="dc-label">${label}</span>
-              <span class="dc-track"><span class="dc-fill" style="width:${pct}%"></span></span>
-              <span class="dc-val">${n}<span class="dc-den"> / ${s.total}</span></span>
-              <span class="dc-note">${note}</span>
-            </div>`;
-          }).join('')}
-        </div>
+      <div class="dr-cells">
+        ${rows.map(([label, n, note]) => `
+          <div class="dr-cell" title="${note}">
+            <div class="dr-top">
+              <span class="dr-k">${label}</span>
+              <span class="dr-v">${n}<span class="dr-den">/${s.total}</span></span>
+            </div>
+            <span class="dr-track" role="img" aria-label="${note}">
+              <span class="dr-fill" style="width:${Math.round((n / total) * 100)}%"></span>
+            </span>
+          </div>`).join('')}
       </div>
     </section>`;
   },

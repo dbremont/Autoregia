@@ -385,7 +385,7 @@ mad/
 - Ledger: records, types, domains, linked
 - Composition bars by state class, type and domain (SVG)
 - Recent records feed
-- **As recorded** panel: annotation/relationship/deadline counts plus metadata coverage bars, stated without judgement
+- **As recorded** band: coverage of the archive by tags, annotations, relationships and deadlines (n of 30), stated without judgement
 
 #### Record Table
 - Editorial table: type, record, domain, notes, links, recorded date

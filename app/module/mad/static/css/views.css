@@ -262,74 +262,53 @@
 .dash-recent-row:hover .dash-recent-title { color: var(--oxford); }
 .dash-recent-meta { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
 
-/* As recorded — the archive's metadata, composed rather than
-   summarised in a sentence. Two blocks: counts, then coverage. */
-.dash-recorded-card { margin-top: var(--space-5); }
-.dash-recorded-card .card-header { align-items: baseline; }
-.dash-recorded-grid {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: var(--space-8); align-items: start;
+/* As recorded — how much of the archive carries each kind of metadata.
+   A compact band under the ledger: four labelled coverage bars. */
+.dash-recorded {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
 }
-.dr-figures {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  border-right: var(--hairline) solid var(--color-border-light);
-  padding-right: var(--space-6);
-}
-.dr-fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.dr-num {
-  font-family: var(--font-display); font-size: var(--text-2xl);
-  font-weight: 500; line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight); color: var(--ink-0);
-  font-variant-numeric: tabular-nums;
-}
-.dr-lbl {
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  text-transform: uppercase; letter-spacing: var(--tracking-wide);
-  color: var(--color-text-secondary);
-}
-.dr-note { font-size: var(--text-2xs); color: var(--color-text-muted); }
-
-.dr-coverage { min-width: 0; }
-.dc-head {
-  display: flex; justify-content: space-between; align-items: baseline;
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  text-transform: uppercase; letter-spacing: var(--tracking-wide);
-  color: var(--color-text-muted);
+.dr-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--space-3);
   padding-bottom: var(--space-2);
   border-bottom: var(--hairline) solid var(--color-border-light);
 }
-.dc-row {
-  display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem;
-  align-items: center; gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: var(--hairline) solid var(--color-border-light);
+.dr-head .eyebrow { font-size: var(--text-2xs); }
+.dr-note { font-size: var(--text-2xs); color: var(--color-text-muted); }
+.dr-cells {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5); padding-top: var(--space-3);
 }
-.dc-row:last-child { border-bottom: 0; }
-.dc-label { font-size: var(--text-xs); color: var(--ink-1); }
-.dc-track {
-  height: 6px; border-radius: var(--radius-pill);
+.dr-cell { min-width: 0; }
+.dr-top {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--space-2); margin-bottom: var(--space-2);
+}
+.dr-k {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  color: var(--color-text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dr-v {
+  flex: 0 0 auto;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--ink-0); font-variant-numeric: tabular-nums;
+}
+.dr-den { color: var(--color-text-muted); }
+.dr-track {
+  display: block; height: 3px; border-radius: var(--radius-pill);
   background: var(--ink-8); overflow: hidden;
 }
-.dc-fill {
+.dr-fill {
   display: block; height: 100%; border-radius: var(--radius-pill);
   background: var(--gold);
 }
-.dc-val {
-  font-family: var(--font-mono); font-size: var(--text-2xs);
-  text-align: right; font-variant-numeric: tabular-nums;
-  color: var(--ink-0);
-}
-.dc-den { color: var(--color-text-muted); }
-.dc-note { display: none; }
-
-@media (max-width: 1100px) {
-  .dash-recorded-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-  .dr-figures { border-right: 0; padding-right: 0; }
-}
-@media (max-width: 640px) {
-  .dc-row { grid-template-columns: 6.5rem minmax(0, 1fr) 4rem; }
-  .dr-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .dr-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-5);
+  }
 }
 
 /* Monthly activity strip (inside the Recent records card) */

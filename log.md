@@ -56,22 +56,29 @@ need to say so on every read?
    `loadedAt` and the freshness line are deleted. A failed write is reported
    where it matters — in the toast — and nothing else claims the database is
    healthy.
-3. **“As recorded” is a composed panel.** Three figures — annotations,
-   relationships, deadlines, each with the records it spans — sit beside four
-   coverage bars (tags, annotations, relationships, deadlines) stated as
-   `n / 30`. Metadata is described by what it covers, not summarised in prose.
+3. **“As recorded” is a compact band.** Directly under the ledger, four
+   coverage bars — tags, annotations, relationships, deadlines — state `n / 30`
+   of the archive and carry the exact count in their title. Counts the ledger
+   already reports (relationships) are not repeated. Metadata is described by
+   what it covers, not summarised in prose.
 4. **Dead chart machinery follows.** The donut and its status-coloured legend —
    the last status ring in the codebase — are deleted, along with their CSS;
    `charts.js` keeps ranked bars and the 12-month sparkline.
+
+5. **Main is memory; Representation is the instruments.** Main is Dashboard,
+   All Records and Record Summary; Representation is Record Study, Activity
+   Heatmap and Relationship Graph. The heatmap and the graph render the
+   archive, they do not add to it, so they sit with the other representations
+   rather than beside the records.
 
 **Rationale.** A field the server still defaults and the database still stores
 is not removed, only unsaid; the next read would resurrect it. Rewriting the
 documents makes the system of record match the interface, and the seed change
 keeps a fresh database identical to the migrated one. The freshness line was
 the opposite failure: it reported the mechanism instead of the memory, on every
-visit, to explain a behaviour the reader cannot act on. The composed panel
-gives the metadata the same compositional care as the ledger and the charts, so
-it reads as part of the dashboard rather than a footnote.
+visit, to explain a behaviour the reader cannot act on. The coverage band
+gives the metadata the same ruled, measured treatment as the ledger without
+costing a card, so it reads as part of the dashboard rather than a footnote.
 
 **Trade-offs accepted.** The migration is destructive by design: once purged,
 the lifecycle values are not recoverable from CouchDB (the committed seed no
@@ -82,9 +89,9 @@ they are descriptive — nothing is flagged for being low.
 
 **Implements.** `app/module/mad/bin/purge_operational_fields.py`,
 `app/module/mad/server.py`, `app/module/mad/data/records.json`,
-`app/module/mad/static/js/{store,dashboard,charts}.js`,
-`app/module/mad/static/css/views.css`, `spec/mad/spec.md`,
-`spec/mad/README.md`, `design.md` §5.
+`app/module/mad/static/js/{store,dashboard,charts,command-palette}.js`,
+`app/module/mad/static/index.html`, `app/module/mad/static/css/views.css`,
+`spec/mad/spec.md`, `spec/mad/README.md`, `design.md` §5.
 
 ### 2026 — MAD: describe the archive, don't invent its obligations
 
