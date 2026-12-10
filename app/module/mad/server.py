@@ -82,18 +82,6 @@ def create_record():
     return jsonify(saved), 201
 
 
-@app.route("/api/records/<record_id>", methods=["PUT"])
-def update_record(record_id):
-    record = store.get(record_id)
-    if record is None:
-        return jsonify({"error": "Record not found"}), 404
-    data = request.get_json()
-    record.update(data)
-    record["updated_at"] = now_iso()
-    saved = store.put(record)
-    return jsonify(saved)
-
-
 @app.route("/api/records/<record_id>", methods=["DELETE"])
 def delete_record(record_id):
     if not store.delete(record_id):
@@ -107,11 +95,34 @@ def add_annotation(record_id):
     if record is None:
         return jsonify({"error": "Record not found"}), 404
     data = request.get_json()
-    annotation = {"id": f"ann-{uuid.uuid4().hex[:6]}", "created_at": now_iso(), "author": data.get("author", "Self"), "kind": data.get("kind", "comment"), "text": data.get("text", ""), "state": "active"}
+    annotation = {"id": f"ann-{uuid.uuid4().hex[:6]}", "created_at": now_iso(), "author": data.get("author", "Self"), "kind": data.get("kind", "note"), "text": data.get("text", ""), "state": "active"}
     record.setdefault("annotations", []).append(annotation)
     record["updated_at"] = now_iso()
     store.put(record)
     return jsonify(annotation), 201
+
+
+@app.route("/api/records/<record_id>/links", methods=["POST"])
+def add_link(record_id):
+    """Append a relation. Records are captures: relations are added, never
+    rewritten, so there is no remove verb."""
+    record = store.get(record_id)
+    if record is None:
+        return jsonify({"error": "Record not found"}), 404
+    data = request.get_json() or {}
+    target = data.get("target")
+    if not target or target == record_id:
+        return jsonify({"error": "A target record other than this one is required"}), 400
+    if store.get(target) is None:
+        return jsonify({"error": "Target record not found"}), 404
+    kind = data.get("type") or "relates-to"
+    if any(l.get("target") == target and l.get("type") == kind for l in record.get("links", [])):
+        return jsonify({"error": "That relation already exists"}), 409
+    link = {"target": target, "type": kind, "created_at": now_iso()}
+    record.setdefault("links", []).append(link)
+    record["updated_at"] = now_iso()
+    store.put(record)
+    return jsonify(link), 201
 
 
 from collections import Counter

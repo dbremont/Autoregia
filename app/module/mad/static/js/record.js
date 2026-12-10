@@ -10,7 +10,6 @@ MAD.record = {
   rangeLabel: '',
   sortKey: 'created_at',
   sortDir: 'desc',
-  _editingId: null,
   _queryTimer: null
 };
 
@@ -257,22 +256,19 @@ MAD.record.browse = function(sortKey) {
   MAD.navigate('records');
 };
 
-// ── Record Editor Modal ────────────────────────────────
-MAD.record.openEditor = function(id) {
-  const rec = id ? MAD.Store.getById(id) : null;
-  this._editingId = rec ? rec.id : null;
-  document.getElementById('modalTitle').textContent = rec ? 'Edit Record' : 'New Record';
-  document.getElementById('modalBody').innerHTML = this.editorForm(rec);
+// ── Record Editor Modal (creation only) ────────────────
+MAD.record.openEditor = function() {
+  document.getElementById('modalTitle').textContent = 'New Record';
+  document.getElementById('modalBody').innerHTML = this.editorForm(null);
   const ov = document.getElementById('recordModal');
   ov.classList.remove('hidden');
-  this._modal = AUTOREGIA.dialog(ov, { label: rec ? 'Edit record' : 'New record' });
+  this._modal = AUTOREGIA.dialog(ov, { label: 'New record' });
   document.getElementById('edContent')?.focus();
 };
 
 MAD.record.closeModal = function() {
   document.getElementById('recordModal').classList.add('hidden');
   if (this._modal) { this._modal.close(); this._modal = null; }
-  this._editingId = null;
 };
 
 MAD.record.editorForm = function(rec) {
@@ -343,13 +339,12 @@ MAD.record.saveCurrent = async function() {
     return;
   }
   if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
-  const editing = this._editingId;
-  const rec = editing ? await MAD.Store.update(editing, data) : await MAD.Store.add(data);
+  const rec = await MAD.Store.add(data);
   this.closeModal();
   MAD.navigate(MAD.currentView);
   MAD.toast(rec && rec._persisted === false
     ? 'Saved locally — CouchDB unreachable'
-    : (editing ? 'Record updated' : 'Record saved'));
+    : 'Record saved');
 };
 
 function getStateClass(type) {
@@ -366,6 +361,7 @@ function getStateClass(type) {
 MAD.record.showDetail = function(id) {
   const rec = MAD.Store.getById(id);
   if (!rec) return;
+  if (this._detailModal) { this._detailModal.close(); this._detailModal = null; }
   document.getElementById('detailTitle').textContent = rec.record_type;
   document.getElementById('detailBody').innerHTML = this.detailHTML(rec);
   const ov = document.getElementById('detailModal');
@@ -383,6 +379,13 @@ MAD.record.closeDetail = function() {
 };
 
 MAD.record.detailHTML = function(r) {
+  const notes = r.annotations || [];
+  const links = r.links || [];
+  const targets = MAD.Store.getAll()
+    .filter(x => x.id !== r.id)
+    .sort((a, b) => (a.content || '').localeCompare(b.content || ''))
+    .map(x => `<option value="${x.id}">${this.esc(x.record_type)} · ${this.esc((x.content || '').slice(0, 72))}</option>`)
+    .join('');
   return `<div class="record-detail">
     <div class="detail-header">
       <div>
@@ -390,17 +393,53 @@ MAD.record.detailHTML = function(r) {
         <h1 class="detail-title">${this.esc(r.content)}</h1>
         <div class="detail-id">${r.id}</div>
       </div>
-      <button class="btn btn-secondary btn-sm" onclick="MAD.record.closeDetail();MAD.record.openEditor('${r.id}')">Edit</button>
     </div>
     <div class="detail-meta-bar">
       ${r.domain?`<span class="rc-domain"><mad-icon name="folder" size="14"></mad-icon> ${this.esc(r.domain)}</span>`:''}
       ${r.created_at?`<span class="detail-when">recorded ${this.date(r.created_at)}</span>`:''}
-      ${r.updated_at?`<span class="detail-when">updated ${this.date(r.updated_at)}</span>`:''}
+      ${r.updated_at?`<span class="detail-when">last entry ${this.date(r.updated_at)}</span>`:''}
     </div>
-    ${r.detail?`<div class="detail-section"><h4>Detail</h4><div class="detail-content"><p>${this.esc(r.detail)}</p></div></div>`:''}
+    ${r.detail?`<div class="detail-section"><h4>Details</h4><div class="detail-content"><p>${this.esc(r.detail)}</p></div></div>`:''}
     ${r.tags?.length?`<div class="detail-section"><h4>Tags</h4>${r.tags.map(t=>`<span class="tag-chip" style="cursor:default">#${t}</span>`).join(' ')}</div>`:''}
-    ${r.links?.length?`<div class="detail-section"><h4>Relationships (${r.links.length})</h4><ul class="link-list">${r.links.map(l=>`<li class="link-item" onclick="MAD.record.showDetail('${l.target}')"><span class="link-type">${l.type}</span> <mad-icon name="arrow-right" size="13"></mad-icon> ${l.target}</li>`).join('')}</ul></div>`:''}
-    ${r.annotations?.length?`<div class="detail-section"><h4>Annotations (${r.annotations.length})</h4><ul class="annotation-list">${r.annotations.map(a=>`<li class="annotation-item"><div class="annotation-kind">${a.kind}</div><div class="annotation-text">${this.esc(a.text)}</div><div class="annotation-meta">${a.author} · ${new Date(a.created_at).toLocaleDateString()}</div></li>`).join('')}</ul></div>`:''}
+
+    <div class="detail-section">
+      <h4>Notes${notes.length ? ` (${notes.length})` : ''}</h4>
+      ${notes.length ? `<ul class="annotation-list">${notes.map(a=>`<li class="annotation-item">
+        <div class="annotation-kind">${this.esc(a.kind || 'note')}</div>
+        <div class="annotation-text">${this.esc(a.text)}</div>
+        <div class="annotation-meta">${this.esc(a.author || 'Self')} · ${new Date(a.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
+      </li>`).join('')}</ul>` : `<p class="text-xs text-muted">No notes yet.</p>`}
+      <div class="note-composer">
+        <label class="sr-only" for="noteText">Add a note</label>
+        <textarea id="noteText" rows="2" placeholder="Add a note — appended, never an edit of the record…"></textarea>
+        <div class="note-composer-row">
+          <select id="noteKind" aria-label="Note kind">
+            <option value="note">Note</option>
+            <option value="reflection">Reflection</option>
+            <option value="review">Review</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.addNote('${r.id}')">Add note</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h4>Relations${links.length ? ` (${links.length})` : ''}</h4>
+      ${links.length ? `<ul class="link-list">${links.map(l=>{
+        const target = MAD.Store.getById(l.target);
+        const title = target ? target.content : l.target;
+        const when = l.created_at ? ` · ${new Date(l.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}` : '';
+        return `<li class="link-item" onclick="MAD.record.showDetail('${l.target}')">
+          <span class="link-type">${this.esc(l.type)}</span> <mad-icon name="arrow-right" size="13"></mad-icon> ${this.esc(title)}${when}
+        </li>`;
+      }).join('')}</ul>` : `<p class="text-xs text-muted">No relations yet.</p>`}
+      <div class="rel-composer">
+        <select id="relTarget" aria-label="Target record">${targets || '<option value="">No other records</option>'}</select>
+        <select id="relType" aria-label="Relation type">${this.LINK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.addRelation('${r.id}')">Add relation</button>
+      </div>
+    </div>
+
     <div class="meta-section">
       <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
         <span class="chevron"><mad-icon name="chevron-right" size="14"></mad-icon></span> All Metadata
@@ -412,9 +451,36 @@ MAD.record.detailHTML = function(r) {
           <div><strong>Relevance:</strong> ${r.relevance||'—'}</div>
           <div><strong>Recurrence:</strong> ${r.recurrence||'—'}</div><div><strong>Validity:</strong> ${r.validity||'—'}</div>
           <div><strong>Verification:</strong> ${r.verification_status||'—'}</div><div><strong>Owner:</strong> ${r.owner||'—'}</div>
-          <div><strong>Updated:</strong> ${r.updated_at?new Date(r.updated_at).toLocaleString():'—'}</div>
+          <div><strong>Last entry:</strong> ${r.updated_at?new Date(r.updated_at).toLocaleString():'—'}</div>
         </div>
       </div>
     </div>
   </div>`;
+};
+
+MAD.record.LINK_TYPES = ['relates-to', 'based-on', 'part-of', 'contains', 'depends-on',
+  'supersedes', 'superseded-by', 'implements', 'advances', 'requires',
+  'constrains', 'motivates', 'aligned-with'];
+
+MAD.record.addNote = async function(id) {
+  const input = document.getElementById('noteText');
+  const text = (input?.value || '').trim();
+  if (!text) { input?.focus(); return; }
+  const kind = document.getElementById('noteKind')?.value || 'note';
+  const saved = await MAD.Store.addAnnotation(id, { text, kind, author: 'Self' });
+  if (!saved) { MAD.toast('Note not saved — CouchDB unreachable'); return; }
+  this.showDetail(id);
+  if (document.getElementById('recordsBody')) this.refreshList();
+  MAD.toast('Note added');
+};
+
+MAD.record.addRelation = async function(id) {
+  const target = document.getElementById('relTarget')?.value;
+  const type = document.getElementById('relType')?.value || 'relates-to';
+  if (!target) return;
+  const saved = await MAD.Store.addRelation(id, target, type);
+  if (!saved) { MAD.toast('Relation not added — it may already exist'); return; }
+  this.showDetail(id);
+  if (document.getElementById('recordsBody')) this.refreshList();
+  MAD.toast('Relation added');
 };

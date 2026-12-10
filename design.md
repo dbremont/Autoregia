@@ -259,7 +259,10 @@ table. An empty period states one sentence and offers the nearest populated
 month. Representation is a 2×2 of cards — Time Reference, Time Line, Activity
 Heat Map, Confidence × Evidence — each carrying a scaled preview (shape only,
 no axes or legends); a card opens the complete view in a modal, addressed as
-`#representation=<card>`, and no view owns a separate destination.
+`#representation=<card>`, and no view owns a separate destination. Records are
+captures: content is fixed at creation, while notes (append-only annotations)
+and relations (append-only typed links) are added from the detail and never
+edited or removed.
 `MAD.afterRender` remains the single post-render hook; `focus-visible` rings
 and 24px chip targets keep the controls inside §8.3 / §10.4–10.5.
 

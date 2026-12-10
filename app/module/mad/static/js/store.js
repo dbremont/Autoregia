@@ -89,16 +89,6 @@ MAD.Store = (() => {
     return { ...stored, _persisted: !!saved };
   }
 
-  async function update(id, updates) {
-    const idx = records.findIndex(r => r.id === id);
-    if (idx === -1) return null;
-    const saved = await pushToAPI('PUT', '/mad/api/records/' + encodeURIComponent(id), updates);
-    records[idx] = saved || { ...records[idx], ...updates, updated_at: new Date().toISOString() };
-    saveLocal();
-    notify();
-    return { ...records[idx], _persisted: !!saved };
-  }
-
   async function remove(id) {
     const ok = await pushToAPI('DELETE', '/mad/api/records/' + encodeURIComponent(id));
     records = records.filter(r => r.id !== id);
@@ -110,13 +100,25 @@ MAD.Store = (() => {
   async function addAnnotation(id, annotation) {
     const rec = getById(id);
     if (!rec) return null;
-    const ann = { ...annotation, id: 'ann-' + Math.random().toString(36).substr(2,6), created_at: new Date().toISOString() };
-    const saved = await pushToAPI('POST', '/mad/api/records/' + encodeURIComponent(id) + '/annotations', ann);
-    rec.annotations = [...(rec.annotations || []), saved || ann];
+    const saved = await pushToAPI('POST', '/mad/api/records/' + encodeURIComponent(id) + '/annotations', annotation);
+    if (!saved) return null;
+    rec.annotations = [...(rec.annotations || []), saved];
     rec.updated_at = new Date().toISOString();
     saveLocal();
     notify();
-    return saved || ann;
+    return saved;
+  }
+
+  async function addRelation(id, target, type) {
+    const rec = getById(id);
+    if (!rec) return null;
+    const saved = await pushToAPI('POST', '/mad/api/records/' + encodeURIComponent(id) + '/links', { target, type });
+    if (!saved) return null;
+    rec.links = [...(rec.links || []), saved];
+    rec.updated_at = new Date().toISOString();
+    saveLocal();
+    notify();
+    return saved;
   }
 
   function subscribe(fn) { listeners.push(fn); return () => { listeners = listeners.filter(f => f !== fn); }; }
@@ -158,7 +160,7 @@ MAD.Store = (() => {
 
   return {
     load, refresh: load, getAll, getById, getByType, filter,
-    add, update, remove, addAnnotation, subscribe, getStats,
+    add, remove, addAnnotation, addRelation, subscribe, getStats,
     search, generateId
   };
 })();

@@ -280,7 +280,7 @@ A state is generally worth preserving if it is:
 
 ### Functionality Set
 
-- Record: Insert, Annotation, Search, Remeinder,  Share Link (To Visualization View), Quick Capture (Scratchpad)
+- Record: Insert, Notes, Relations, Search, Share Link (to a visualization view), Quick Capture (Scratchpad)
 - Dashbord: Statistics, Sub Views, etc.
 - Derivative Functionality
   - Record Study (Analysis):  Record Time Reference Evolution, Record Time Line, Activity Heat Map, Topic Landscape Evolution, Record Embedding Graph, Recurrence Map

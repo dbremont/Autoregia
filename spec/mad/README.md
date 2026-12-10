@@ -280,7 +280,7 @@ A state is generally worth preserving if it is:
 
 ### Functionality Set
 
-- Record: Insert, Annotation, Search, Remeinder,  Share Link (To Visualization View), Quick Capture (Scratchpad)
+- Record: Insert, Notes, Relations, Search, Share Link (to a visualization view), Quick Capture (Scratchpad)
 - Dashbord: Statistics, Sub Views, etc.
 - Derivative Functionality
   - Record Study (Analysis):  Record Time Reference Evolution, Record Time Line, Activity Heat Map, Topic Landscape Evolution, Record Embedding Graph, Recurrence Map
@@ -373,7 +373,8 @@ mad/
 
 #### Core Record Management
 - **Insert** — Short editor: Content, Details, Type, Domain, Confidence, Tags
-- **Annotation** — Append-only commentary log per record
+- **Notes** — Append-only commentary per record (text + kind), never edited or deleted
+- **Relations** — Append-only typed links to another record (`relates-to`, `based-on`, `part-of`, …); a relation is added, never removed
 - **Search** — Full-text search weighted across content, tags, subject, domain, type, ID
 - **Share Link** — Each record has a stable ID for referencing
 - **Quick Capture** — Scratchpad with auto-type detection (Ctrl+Shift+N)
@@ -424,7 +425,7 @@ Each record implements the full spec schema (11 metadata categories):
 
 **Epistemic:** `confidence`, `evidence_level`, `source_type`, `verification_status`
 
-**Relational:** `links` `[{target, type}]`, `annotations` `[{id, kind, text, author, created_at}]`
+**Relational:** `links` `[{target, type, created_at}]`, `annotations` `[{id, kind, text, author, created_at}]`. Records are captures: content is fixed at creation, notes and relations are appended.
 
 ### Design System — Editorial / Scholarly
 

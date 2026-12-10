@@ -29,6 +29,48 @@ TODO:
 
 ## Index
 
+### 2026 — MAD: captures are fixed, notes and relations append
+
+**Question.** The detail still offered Edit (`PUT`), so a capture could be
+rewritten, while notes existed only in the data and relations could only be
+read — there was no way to add either. If a record is a capture, how does it
+change?
+
+**Decision.**
+
+1. **Records are captures.** The Edit button and `PUT /api/records/<id>` are
+   removed, along with `Store.update`. A correction is answered by a note, not
+   by rewriting the capture.
+2. **Notes are append-only annotations.** The detail lists them and adds a
+   composer (text + kind: Note / Reflection / Review). It uses the existing
+   `POST /annotations`; a failed write is not appended locally, so an offline
+   note never exists only in the browser.
+3. **Relations are append-only links.** The detail lists `type → target title`
+   (not the raw ID) and adds a composer: a target select of every other record
+   and a fixed type vocabulary (`relates-to` default, `based-on`, `part-of`,
+   `contains`, `depends-on`, `supersedes`, `superseded-by`, `implements`,
+   `advances`, `requires`, `constrains`, `motivates`, `aligned-with`).
+   `POST /links` appends `{target, type, created_at}`, rejects self-links,
+   unknown targets and duplicates. No unlink.
+4. **“updated” becomes “last entry”.** It now moves only when a note or a
+   relation is appended, so the label matches what changed.
+
+**Rationale.** A memory aid records what happened; it does not rewrite it. The
+capture keeps its identity, while everything that comes later — a reflection,
+a review, a relation discovered afterwards — is a separate, dated entry. The
+model already had the two lists; this pass gives them their verbs.
+
+**Trade-offs accepted.** No typo repair and no note or relation retraction; a
+wrong domain or a mistaken link is answered by a note (retraction would be a
+separate append-only event). The target picker is a select, which stays usable
+for tens of records but will need search later. Relation inverses are not
+created automatically.
+
+**Implements.** `app/module/mad/server.py`,
+`app/module/mad/static/js/{record,store}.js`,
+`app/module/mad/static/css/views.css`, `spec/mad/README.md`,
+`design.md` §5.
+
 ### 2026 — MAD: records do not carry deadlines
 
 **Question.** The record model still carried `deadline` (9 of 30 documents),
