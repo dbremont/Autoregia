@@ -1,0 +1,355 @@
+/* ════════════════════════════════════════════════════════════
+   WOS Settings — the writable configuration surface.
+
+   Two layers, one rule: the seed file (config/seed.json) is a
+   fixture, the CouchDB override docs are the runtime truth.
+   Precedence reads seed < env < db, and nothing here ever writes
+   the seed file (a container rebuild must not resurrect a source
+   someone removed, nor drop one they added).
+
+     · adapter settings  → PATCH /api/settings   (Nitter instances)
+     · poll specs        → POST/PATCH/DELETE /api/sources[/<id>]
+     · on-demand poll    → POST /api/sources/<id>/poll
+
+   The instance list matters because it is the only way to point
+   the nitter adapter at the private instance in ops/nitter/
+   (http://127.0.0.1:8095) without editing .env and restarting.
+   ════════════════════════════════════════════════════════════ */
+window.WOS = window.WOS || {};
+WOS.Settings = (() => {
+  const v = WOS.view;
+  const ORIGIN = { seed: 'seed file', env: 'env', db: 'settings' };
+  const A = AUTOREGIA;
+
+  let specs = [], settings = null, editing = null, types = [];
+  const PAGE = 12;
+  const view = { q: '', page: 0 };
+
+  const esc = (s) => WOS.esc(s);
+  const originLabel = (o) => `<span class="set-origin set-origin-${esc(o)}">${esc(ORIGIN[o] || o || 'seed')}</span>`;
+
+  const fmtDur = (s) => {
+    if (!s) return '—';
+    if (s < 60) return s + 's';
+    if (s < 3600) return Math.round(s / 60) + ' min';
+    return Math.round(s / 360) / 10 + ' h';
+  };
+
+  function render() {
+    return `<div class="set-view">
+      ${v.header('Settings')}
+      <p class="text-sm text-muted measure">Configuration for collection. The seed file is a fixture; changes here are stored in CouchDB and survive restarts. Resolution order: seed file → environment → settings.</p>
+
+      <div class="duo-grid animate-in">
+        <div class="chart-card">
+          <div class="chart-head">
+            <div><span class="eyebrow">adapters</span><h3>Nitter instances</h3></div>
+            <span id="setInstOrigin"></span>
+          </div>
+          <div class="chart-sub">Tried in order for every <code>nitter</code> spec; a failing instance is skipped. A private instance on loopback needs its scheme: <code>http://127.0.0.1:8095</code>.</div>
+          <div id="setInstances" class="set-list"><div class="sm-loading">loading…</div></div>
+          <div class="set-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="setInstAdd">${WOS.icon('plus', 14)} Add instance</button>
+            <button type="button" class="btn btn-primary btn-sm" id="setInstSave">Save instances</button>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head"><div><span class="eyebrow">precedence</span><h3>Where a value comes from</h3></div></div>
+          <ol class="set-steps">
+            <li><b>seed file</b><span>config/seed.json — the shipped default; read-only here.</span></li>
+            <li><b>environment</b><span>WOS_NITTER_INSTANCES, WOS_SOURCES_FILE — set by the operator.</span></li>
+            <li><b>settings</b><span>this page — the CouchDB override doc, highest precedence.</span></li>
+          </ol>
+          <p class="chart-sub">Removing a spec shipped in the seed file writes a tombstone, so it stays removed across restarts. Deleting a spec added here removes it outright.</p>
+        </div>
+      </div>
+
+      <div class="chart-card animate-in">
+        <div class="chart-head">
+          <div><span class="eyebrow">collection</span><h3>Poll specs</h3></div>
+          <div class="set-head-tools">
+            <span class="set-count" id="setSpecCount"></span>
+            <input class="set-input set-filter" id="setFilter" type="search"
+                   placeholder="filter by source, id or query" aria-label="Filter poll specs">
+          </div>
+        </div>
+        <div id="setSpecs"><div class="sm-loading">loading…</div></div>
+
+        <form class="set-form" id="setForm" novalidate>
+          <div class="set-form-head">
+            <span class="eyebrow" id="setFormTitle">add a source</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="setFormCancel" hidden>Cancel</button>
+          </div>
+          <div class="set-form-row">
+            <label class="set-field">Type
+              <select class="src-select" id="setType" name="source"></select>
+            </label>
+            <label class="set-field set-field-grow">Query
+              <input class="set-input" id="setQuery" name="query" placeholder="handle, feed URL, or search terms" required>
+            </label>
+            <label class="set-field">Interval (s)
+              <input class="set-input set-input-num" id="setInterval" name="interval_s" inputmode="numeric" placeholder="0 = default">
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm" id="setSubmit">Add source</button>
+          </div>
+          <p class="set-form-msg" id="setFormMsg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>`;
+  }
+
+  /* ── adapters ─────────────────────────────────────────────── */
+  function drawInstances() {
+    const host = document.getElementById('setInstances');
+    const list = (settings && settings.nitter_instances) || [];
+    host.innerHTML = list.length ? list.map((inst, i) => `<div class="set-inst">
+        <input class="set-input set-inst-input" value="${esc(inst)}" spellcheck="false"
+               aria-label="Nitter instance ${i + 1}" data-inst>
+        <button type="button" class="btn-icon set-remove" data-del aria-label="Remove ${esc(inst)}">${WOS.icon('x', 14)}</button>
+      </div>`).join('') : '<p class="set-empty">no instances configured</p>';
+    host.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+      btn.closest('.set-inst').remove();
+      if (!host.querySelector('.set-inst')) drawInstances();
+    }));
+    const origin = document.getElementById('setInstOrigin');
+    if (origin) origin.innerHTML = originLabel((settings && settings.origin || {}).nitter_instances);
+  }
+
+  function addInstance(value = '') {
+    const host = document.getElementById('setInstances');
+    host.querySelector('.set-empty')?.remove();
+    const row = document.createElement('div');
+    row.className = 'set-inst';
+    row.innerHTML = `<input class="set-input set-inst-input" value="${esc(value)}" spellcheck="false" data-inst>
+      <button type="button" class="btn-icon set-remove" data-del aria-label="Remove">${WOS.icon('x', 14)}</button>`;
+    row.querySelector('[data-del]').addEventListener('click', () => {
+      row.remove();
+      if (!host.querySelector('.set-inst')) drawInstances();
+    });
+    host.appendChild(row);
+    row.querySelector('input').focus();
+  }
+
+  async function saveInstances() {
+    const values = [...document.querySelectorAll('#setInstances [data-inst]')]
+      .map(i => i.value.trim()).filter(Boolean);
+    if (!values.length) { WOS.toast('At least one instance is required'); return; }
+    const btn = document.getElementById('setInstSave');
+    btn.disabled = true;
+    try {
+      const res = await A.api('./api/settings', { method: 'PATCH', body: { nitter_instances: values } });
+      settings = { ...settings, ...res };
+      drawInstances();
+      WOS.toast('Instances saved');
+    } catch (e) {
+      WOS.toast('Could not save: ' + e.message);
+    } finally { btn.disabled = false; }
+  }
+
+  /* ── poll specs ───────────────────────────────────────────── */
+  function typeDefaults() {
+    const map = {};
+    (types || []).forEach(t => { map[t.name] = t.default_interval_s; });
+    return map;
+  }
+
+  function visibleSpecs() {
+    const q = view.q.trim().toLowerCase();
+    if (!q) return specs;
+    return specs.filter(s => [s.source, s.id, s.query]
+      .some(f => String(f || '').toLowerCase().includes(q)));
+  }
+
+  function drawSpecs() {
+    const host = document.getElementById('setSpecs');
+    const count = document.getElementById('setSpecCount');
+    const rows0 = visibleSpecs();
+    const pages = Math.max(1, Math.ceil(rows0.length / PAGE));
+    view.page = Math.min(view.page, pages - 1);
+    const start = view.page * PAGE;
+    const rows = rows0.slice(start, start + PAGE);
+
+    if (count) count.textContent = view.q
+      ? `${rows0.length} of ${specs.length}`
+      : `${specs.length} specs`;
+
+    if (!rows0.length) {
+      host.innerHTML = `<div class="empty-state">${view.q
+        ? 'no spec matches that filter' : 'no sources configured'}</div>`;
+      return;
+    }
+    const defaults = typeDefaults();
+    host.innerHTML = `<div class="src-table-wrap"><table class="src-table set-table">
+      <thead><tr>
+        <th scope="col">Source</th><th scope="col">Query</th><th scope="col">Interval</th>
+        <th scope="col">On</th><th scope="col">Origin</th><th scope="col"><span class="sr-only">Actions</span></th>
+      </tr></thead>
+      <tbody>${rows.map(s => `<tr data-id="${esc(s.id)}">
+        <td><div class="src-src-names"><div class="src-name">${esc(s.source)}</div>
+          <div class="src-id">${esc(s.id)}</div></div></td>
+        <td class="set-query" title="${esc(s.query)}">${esc(s.query)}</td>
+        <td class="src-ago">${s.interval_s ? fmtDur(s.interval_s) : `default · ${fmtDur(defaults[s.source] || 0)}`}</td>
+        <td><label class="set-switch"><input type="checkbox" data-toggle ${s.enabled === false ? '' : 'checked'}
+          aria-label="Poll ${esc(s.id)}"><span></span></label></td>
+        <td>${originLabel(s.origin)}</td>
+        <td class="set-row-actions">
+          <button type="button" class="btn-icon" data-poll title="Poll now" aria-label="Poll ${esc(s.id)} now">${WOS.icon('refresh', 14)}</button>
+          <button type="button" class="btn-icon" data-edit title="Edit" aria-label="Edit ${esc(s.id)}">${WOS.icon('edit', 14)}</button>
+          <button type="button" class="btn-icon set-remove" data-del title="Remove" aria-label="Remove ${esc(s.id)}">${WOS.icon('trash-2', 14)}</button>
+        </td>
+      </tr>`).join('')}</tbody></table></div>
+      ${pages > 1 ? `<div class="set-pager">
+        <span>${start + 1}–${Math.min(start + PAGE, rows0.length)} of ${rows0.length}</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-prev ${view.page ? '' : 'disabled'}>Previous</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-next ${view.page < pages - 1 ? '' : 'disabled'}>Next</button>
+      </div>` : ''}`;
+
+    host.querySelector('[data-prev]')?.addEventListener('click', () => { view.page--; drawSpecs(); });
+    host.querySelector('[data-next]')?.addEventListener('click', () => { view.page++; drawSpecs(); });
+
+    host.querySelectorAll('tr[data-id]').forEach(tr => {
+      const id = tr.dataset.id;
+      const spec = specs.find(s => s.id === id);
+      tr.querySelector('[data-toggle]').addEventListener('change', async (e) => {
+        try {
+          await A.api('./api/sources/' + encodeURIComponent(id), {
+            method: 'PATCH', body: { enabled: e.target.checked },
+          });
+          spec.enabled = e.target.checked;
+          WOS.toast((e.target.checked ? 'Enabled ' : 'Paused ') + id);
+          drawSpecs();
+        } catch (err) {
+          e.target.checked = !e.target.checked;
+          WOS.toast('Could not update: ' + err.message);
+        }
+      });
+      tr.querySelector('[data-poll]').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try {
+          const r = await A.api('./api/sources/' + encodeURIComponent(id) + '/poll', { method: 'POST' });
+          WOS.toast(r.error ? id + ': ' + r.error
+            : r.skipped ? id + ': ' + r.skipped
+            : `${id}: ${r.written ?? 0} new, ${r.merged ?? 0} merged`);
+        } catch (err) {
+          WOS.toast('Poll failed: ' + err.message);
+        } finally { btn.disabled = false; }
+      });
+      tr.querySelector('[data-edit]').addEventListener('click', () => startEdit(spec));
+      tr.querySelector('[data-del]').addEventListener('click', () => removeSpec(spec));
+    });
+  }
+
+  function startEdit(spec) {
+    editing = spec.id;
+    document.getElementById('setType').value = spec.source;
+    document.getElementById('setQuery').value = spec.query;
+    document.getElementById('setInterval').value = spec.interval_s ?? '';
+    document.getElementById('setFormTitle').textContent = 'editing ' + spec.id;
+    document.getElementById('setSubmit').textContent = 'Save changes';
+    document.getElementById('setFormCancel').hidden = false;
+    document.getElementById('setType').disabled = true;   // a type swap is delete + add
+    document.getElementById('setForm').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    document.getElementById('setQuery').focus();
+  }
+
+  function resetForm() {
+    editing = null;
+    document.getElementById('setForm').reset();
+    document.getElementById('setFormTitle').textContent = 'add a source';
+    document.getElementById('setSubmit').textContent = 'Add source';
+    document.getElementById('setFormCancel').hidden = true;
+    document.getElementById('setType').disabled = false;
+    document.getElementById('setFormMsg').textContent = '';
+  }
+
+  async function submitForm(e) {
+    e.preventDefault();
+    const msg = document.getElementById('setFormMsg');
+    msg.textContent = '';
+    const source = document.getElementById('setType').value;
+    const query = document.getElementById('setQuery').value.trim();
+    const rawInterval = document.getElementById('setInterval').value.trim();
+    if (!query) { msg.textContent = 'A query is required.'; return; }
+    const body = { query };
+    if (rawInterval !== '') {
+      if (!/^\d+$/.test(rawInterval)) { msg.textContent = 'Interval must be a whole number of seconds.'; return; }
+      body.interval_s = Number(rawInterval);
+    } else {
+      // blank means "adapter default" (0), on add and on edit alike
+      body.interval_s = 0;
+    }
+    const btn = document.getElementById('setSubmit');
+    btn.disabled = true;
+    try {
+      if (editing) {
+        await A.api('./api/sources/' + encodeURIComponent(editing), { method: 'PATCH', body });
+        WOS.toast('Saved ' + editing);
+      } else {
+        body.source = source;
+        const created = await A.api('./api/sources', { method: 'POST', body });
+        WOS.toast('Added ' + created.id);
+      }
+      resetForm();
+      await load();
+    } catch (err) {
+      msg.textContent = err.message;
+    } finally { btn.disabled = false; }
+  }
+
+  async function removeSpec(spec) {
+    const ok = await A.confirmDialog({
+      title: 'Remove source',
+      message: spec.origin === 'seed'
+        ? `${spec.id} ships in the seed file. Removing it writes a tombstone so it does not come back.`
+        : `${spec.id} was added here and will be deleted.`,
+      confirmText: 'Remove',
+    });
+    if (!ok) return;
+    try {
+      await A.api('./api/sources/' + encodeURIComponent(spec.id), { method: 'DELETE' });
+      WOS.toast('Removed ' + spec.id);
+      await load();
+    } catch (err) {
+      WOS.toast('Could not remove: ' + err.message);
+    }
+  }
+
+  /* ── load / wire ──────────────────────────────────────────── */
+  async function load() {
+    try {
+      const [s, st] = await Promise.all([
+        A.api('./api/sources'),
+        A.api('./api/settings'),
+      ]);
+      specs = s;
+      settings = st;
+      types = st.source_types || [];
+      const sel = document.getElementById('setType');
+      if (sel && !sel.options.length) {
+        sel.innerHTML = types.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');
+      }
+      drawInstances();
+      drawSpecs();
+    } catch (e) {
+      document.getElementById('setSpecs').innerHTML =
+        `<div class="empty-state"><p>Could not load settings.</p>
+         <button type="button" class="btn-primary" id="setRetry">Retry</button></div>`;
+      document.getElementById('setRetry')?.addEventListener('click', load);
+    }
+  }
+
+  function afterRender() {
+    document.getElementById('setInstAdd').addEventListener('click', () => addInstance());
+    document.getElementById('setInstSave').addEventListener('click', saveInstances);
+    document.getElementById('setForm').addEventListener('submit', submitForm);
+    document.getElementById('setFormCancel').addEventListener('click', resetForm);
+    document.getElementById('setFilter').addEventListener('input', (e) => {
+      view.q = e.target.value; view.page = 0; drawSpecs();
+    });
+    load();
+  }
+
+  return { render, afterRender };
+})();

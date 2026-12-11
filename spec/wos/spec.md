@@ -252,7 +252,7 @@ label}}` map joined to observations at read time — no per-observation mutation
 | **Sense-Making Legibility** | The corpus is reducible to an orienting picture, not a wall of items | Volume, spikes, trending, tone, clusters all computable from the store |
 | **Provenance Preservation** | Every observation carries its origin and the raw source payload | `source`, `native_id`, `native_url`, `raw` always present |
 | **Polling Efficiency** | The collector respects per-source intervals and only fetches when due | Due-gating via `last_fetched_ms` + `interval_s` |
-| **Cost of Attention** | Adding / removing / disabling a watched source is a data edit, not a code change | Edit `config/seed.json`; the server re-reads it per request |
+| **Cost of Attention** | Adding / removing / disabling a watched source is a data edit, not a code change | Edit `config/seed.json` or use *Settings* (`POST/PATCH/DELETE /api/sources`); the server re-reads configuration per request |
 | **Store Isolation** | Only the server process touches CouchDB; clients drive it via HTTP | Collector and UI are pure HTTP clients |
 
 ## Implementation
@@ -265,8 +265,9 @@ label}}` map joined to observations at read time — no per-observation mutation
 
 WOS exposes four functional layers over its store:
 
-- **Catalogue** — `GET /api/sources` (the configured poll specs, from
-  `config/seed.json`), `GET /api/source-types` (the adapter registry),
+- **Catalogue** — `GET /api/sources` (the configured poll specs: the
+  `config/seed.json` fixture patched by the CouchDB `SPEC-OVERRIDES` layer),
+  `GET /api/source-types` (the adapter registry),
   `GET /api/health`, `GET /api/dashboard/stats`.
 - **Observations (read)** — `GET /api/observations` with filters `source`,
   `cluster`, `since_ms`, `q`, `limit`.
@@ -346,14 +347,16 @@ python3 -m pytest wos/test_wos.py -v
    in [`automation.md`](automation.md)).
 4. **Single store, two doc kinds.** `observation` and `state` share one CouchDB
    database, discriminated by `doc_type`. Only the server writes; the collector
-   is a pure HTTP client. Watched sources are *not* documents — they live in
-   `config/seed.json`.
+   is a pure HTTP client. The watched sources are shipped in `config/seed.json`
+   (a fixture) and patched at runtime by the `SPEC-OVERRIDES` document — a spec
+   is never written back into the file.
 5. **Dedup by construction.** The doc id is `sha1(source:native_id)`; the store
    is the dedup table. Re-fetching the same item merges (keeps the richer
    body) rather than duplicating.
 6. **Polling is data-driven.** Adding, removing, disabling, or re-cadencing a
-   source is a file edit — no daemon restart, no code change; the server
-   re-reads `config/seed.json` on every catalogue request.
+   source is a data edit — no daemon restart, no code change; the server
+   re-reads `config/seed.json` and the override document on every catalogue
+   request. Precedence is seed file < environment < database.
 7. **No topics at collection time.** Observations carry no topic tags; the
    poll set is plain `source` + `query` specs. Assigning topics / themes is
    the downstream processing pipeline's job, so collection stays semantic-free

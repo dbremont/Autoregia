@@ -23,7 +23,8 @@ ifneq (,$(wildcard .env))
 ENV_MOUNT := -v $(CURDIR)/.env:/srv/.env:ro
 endif
 
-.PHONY: help run test build deploy-local deploy-server logs stop prefix-assets audit-ui
+.PHONY: help run test build deploy-local deploy-server logs stop prefix-assets audit-ui \
+	nitter-config nitter-up nitter-down nitter-logs nitter-health
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' Makefile | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -32,7 +33,7 @@ run: ## local dev server, no docker (port DEV_PORT, default 8090)
 	AUTOREGIA_PORT=$(DEV_PORT) python3 app/app.py
 
 test: ## pytest ces + ctes + sopcs + gss + sarl + gcal + wos + gis + acsms + pks suites (needs CouchDB on 127.0.0.1:5984)
-	python3 -m pytest app/module/ate/tool/ces/test_ces.py app/module/ate/tool/ctes/test_ctes.py app/module/ate/tool/sopcs/test_sopcs.py app/module/ate/tool/gss/test_gss.py app/module/ate/tool/sarl/test_sarl.py app/module/ate/tool/gcal/test_gcal.py app/module/wos/test_wos.py app/module/gis/test_gis.py app/module/acsms/test_acsms.py app/module/pks/test_pks.py
+	python3 -m pytest app/module/ate/tool/ces/test_ces.py app/module/ate/tool/ctes/test_ctes.py app/module/ate/tool/sopcs/test_sopcs.py app/module/ate/tool/gss/test_gss.py app/module/ate/tool/sarl/test_sarl.py app/module/ate/tool/gcal/test_gcal.py app/module/wos/test_wos.py app/module/wos/test_wos_content.py app/module/gis/test_gis.py app/module/acsms/test_acsms.py app/module/pks/test_pks.py
 
 build: ## docker build the local image (autoregia:local)
 	docker build -t $(LOCAL_IMAGE) .
@@ -55,6 +56,32 @@ prefix-assets: ## re-bake URL prefixes into static assets (after SUBSYSTEMS chan
 
 audit-ui: ## headless UI audit + contrast/token lint (server must be running)
 	python3 app/support/tools/ui_audit.py --check --lint
+
+# ── private Nitter (ops/nitter) ───────────────────────────────────────────────
+# Independent of the app container: no SUBSYSTEMS entry, no CouchDB access.
+# It only serves RSS over 127.0.0.1 for WOS's nitter source to poll.
+NITTER_DIR := ops/nitter
+NITTER_COMPOSE := docker compose --project-directory $(NITTER_DIR) -f $(NITTER_DIR)/compose.yml
+
+nitter-config: ## generate ops/nitter/nitter.conf from the template (idempotent)
+	@test -f $(NITTER_DIR)/nitter.conf && echo "$(NITTER_DIR)/nitter.conf exists" || \
+		{ sed "s|__HMAC_KEY__|$$(openssl rand -hex 32)|" \
+			$(NITTER_DIR)/nitter.conf.template > $(NITTER_DIR)/nitter.conf; \
+		  echo "wrote $(NITTER_DIR)/nitter.conf"; }
+
+nitter-up: nitter-config ## start the private nitter + redis containers
+	@test -s $(NITTER_DIR)/secrets/sessions.jsonl || \
+		{ echo "no session: create $(NITTER_DIR)/secrets/sessions.jsonl — see $(NITTER_DIR)/README.md" >&2; exit 1; }
+	$(NITTER_COMPOSE) up -d
+
+nitter-down: ## stop and remove the nitter + redis containers
+	$(NITTER_COMPOSE) down
+
+nitter-logs: ## follow nitter logs
+	$(NITTER_COMPOSE) logs -f nitter
+
+nitter-health: ## print nitter's /.health (sessions, request counters)
+	@curl -fsS "http://127.0.0.1:$${NITTER_PORT:-8095}/.health" | python3 -m json.tool
 
 # Shared by both deploy targets: same semantics as the old run.sh — host
 # network, restart policy, AUTOREGIA_PORT passed explicitly, .env mounted

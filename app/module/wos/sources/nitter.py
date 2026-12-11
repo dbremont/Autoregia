@@ -11,7 +11,11 @@ The default instance list is the normalized set of mirrors that serve
 The source is multi-instance by design so a working mirror keeps the sense
 organ operational. The instance order may be seeded from the seed file
 (``config/seed.json``, ``settings.nitter_instances`` — see
-``spec/wos/policy.md``) and is overridden by ``WOS_NITTER_INSTANCES``. The
+``spec/wos/policy.md``) and is overridden by ``WOS_NITTER_INSTANCES``.
+
+An instance may carry an explicit scheme, which matters for a self-hosted
+instance on loopback: ``WOS_NITTER_INSTANCES=http://127.0.0.1:8095`` (see
+``ops/nitter/``). Bare hosts default to https. The
 ``native_url`` is rewritten to ``https://twitter.com/<handle>/status/<id>``
 so click-throughs land on the original tweet regardless of which mirror
 served the feed.
@@ -33,6 +37,20 @@ from .http_util import feed_time_ms, get_feed, strip_html
 
 _DEFAULT_INSTANCES = "nitter.net,nitter.click,xcancel.com"
 _STATUS_RE = re.compile(r"/status/(\d+)", re.IGNORECASE)
+
+
+def instance_url(inst: str, handle: str) -> str:
+    """Per-handle RSS URL for one instance.
+
+    Instances are normally bare hosts (``nitter.net``) and default to https. A
+    self-hosted instance on loopback needs an explicit scheme
+    (``http://127.0.0.1:8095``); prefixing https there would point at the wrong
+    service, so an explicit scheme is honoured as-is.
+    """
+    base = inst.strip().rstrip("/")
+    if "://" not in base:
+        base = f"https://{base}"
+    return f"{base}/{handle}/rss"
 # "RT by @karpathy: ..." → strip the RT-by prefix so the title reads cleanly.
 _RT_PREFIX_RE = re.compile(r"^RT\s+by\s+@[\w]+:\s*", re.IGNORECASE)
 
@@ -41,8 +59,21 @@ class NitterSource:
     name = "nitter"
     default_interval_s = 1800         # 30 minutes (be polite to free mirrors)
 
+    def __init__(self) -> None:
+        self._instances_override: list[str] | None = None
+
+    def set_instances(self, instances: list[str] | None) -> None:
+        """Apply the settings-layer instance list (db > env > seed).
+
+        ``None`` or an empty list restores the env/seed resolution chain.
+        """
+        cleaned = [str(i).strip().rstrip("/") for i in (instances or []) if str(i).strip()]
+        self._instances_override = cleaned or None
+
     @property
     def instances(self) -> list[str]:
+        if self._instances_override:
+            return list(self._instances_override)
         raw = os.environ.get("WOS_NITTER_INSTANCES", _DEFAULT_INSTANCES)
         return [i.strip().strip("/") for i in raw.split(",") if i.strip()]
 
@@ -53,7 +84,7 @@ class NitterSource:
         out: list[Observation] = []
         seen: set[str] = set()          # status_ids already emitted this poll
         for inst in self.instances:
-            url = f"https://{inst}/{handle}/rss"
+            url = instance_url(inst, handle)
             try:
                 feed = get_feed(url)
             except Exception:

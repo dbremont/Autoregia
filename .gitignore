@@ -23,6 +23,11 @@ __pycache__/
 .env
 .env.local
 
+# Private Nitter instance (ops/nitter): generated config + x.com session cookies
+ops/nitter/nitter.conf
+ops/nitter/.env.op
+ops/nitter/secrets/
+
 # Logs
 *.log
 logs/

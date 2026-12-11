@@ -1,0 +1,58 @@
+# Template for ops/nitter/nitter.conf.
+#
+# `make nitter-config` copies this to nitter.conf, replacing __HMAC_KEY__ with a
+# random value. nitter.conf is git-ignored: it carries that key. Re-run the
+# target only after deleting nitter.conf.
+#
+# Values are the archived upstream defaults (zedeus/nitter @ 2026-10-09), with
+# three changes: redisHost points at the compose service, maxConcurrentReqs is
+# kept at 2 so one account's quota is not spent in a burst, and only the RSS
+# features WOS needs are enabled.
+
+[Server]
+hostname = "127.0.0.1:8095"
+title = "nitter"
+address = "0.0.0.0"
+port = 8080
+https = false
+httpMaxConnections = 20
+staticDir = "./public"
+
+[Cache]
+listMinutes = 240
+rssMinutes = 10
+redisHost = "nitter-redis"
+redisPort = 6379
+redisPassword = ""
+redisConnections = 10
+redisMaxConnections = 20
+
+[Config]
+hmacKey = "__HMAC_KEY__"
+base64Media = false
+enableRSS = true
+enableRSSUserTweets = true
+enableRSSUserReplies = true
+enableRSSUserMedia = true
+enableRSSUserArticles = true
+enableRSSSearch = false
+enableRSSList = false
+enableDebug = false
+proxy = ""
+proxyAuth = ""
+apiProxy = ""
+# Set to true if cookie auth fails (403s / empty timelines) — skips
+# x-client-transaction-id generation.
+disableTid = false
+maxConcurrentReqs = 2
+maxRetries = 1
+retryDelayMs = 150
+
+[Preferences]
+theme = "Nitter"
+replaceTwitter = "127.0.0.1:8095"
+replaceYouTube = "piped.video"
+replaceReddit = "teddit.net"
+proxyVideos = false
+hlsPlayback = false
+infiniteScroll = false

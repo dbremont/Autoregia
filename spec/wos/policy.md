@@ -13,8 +13,9 @@ and [`../../app/module/wos/README.md`](../../app/module/wos/README.md).
 
 - One human-editable registry of the sources WOS watches (today: mostly
   Nitter handles plus paper/RSS feeds; anything in `SOURCE_REGISTRY`).
-- The file is the **single source of truth** for the poll set: the server
-  reads it directly — sources are *not* stored as CouchDB documents.
+- The file is the **shipped default** for the poll set. The server reads it
+  directly and then applies the runtime override layer (see *Runtime
+  overrides* below); a spec is never written back into this file.
 - **No topic semantics.** A spec is a plain poll instruction; classifying
   observations into topics belongs to the downstream processing pipeline.
 
@@ -27,6 +28,32 @@ WOS resolves the file in this order (first hit wins):
 
 The server re-reads the file on every `/api/sources` (and once at import for
 `settings`); edits take effect without restarting, no sync step needed.
+
+## Runtime overrides
+
+The file is a *fixture*: a running WOS lets you add, pause, re-cadence or
+remove a source without editing it. Those changes live in the `wos` CouchDB:
+
+| Document | Holds | Written by |
+| --- | --- | --- |
+| `SPEC-OVERRIDES` | `{spec_id: {source?, query?, interval_s?, enabled?}}`, or `{"deleted": true}` for a tombstone | `POST/PATCH/DELETE /api/sources` |
+| `SETTINGS` | adapter settings — currently `nitter_instances` | `PATCH /api/settings` |
+
+**Precedence: seed file → environment → database.** `GET /api/sources`
+reports the winning layer per spec as `origin` (`seed` | `db`), and
+`GET /api/settings` does the same per key (`seed` | `env` | `db`).
+
+Consequences worth knowing:
+
+- Removing a spec that ships here writes a **tombstone**, so a container
+  rebuild cannot resurrect it. Only specs added through the API (never in this
+  file) are deleted outright.
+- The environment still wins over the file for the instance list
+  (`WOS_NITTER_INSTANCES`), because an operator's `.env` is an explicit
+  deployment decision; the database wins over both so the UI can override a
+  deployment without a restart.
+- To reset the runtime layer, delete the two documents (or drop the DB): the
+  next read falls back to this file.
 
 ## Schema
 
