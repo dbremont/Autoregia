@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-09-22T00:00:00Z",
+  "updated_at": "2026-12-11T00:00:00Z",
   "description": "WOS seed — plain poll specs (source + query). Topic assignment happens downstream in the processing pipeline, not at collection time. Resolution: WOS_SOURCES_FILE env > this file.",
   "settings": {
     "nitter_instances": [
@@ -126,13 +126,6 @@
       "id": "nitter-karpathy",
       "source": "nitter",
       "query": "karpathy",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
-      "id": "nitter-policytensor",
-      "source": "nitter",
-      "query": "policytensor",
       "interval_s": 0,
       "enabled": true
     },
@@ -1282,6 +1275,76 @@
       "source": "rss",
       "query": "https://vitalik.eth.limo/feed.xml",
       "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-P_Astudillo",
+      "source": "nitter",
+      "query": "P_Astudillo",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-raulaldaz",
+      "source": "nitter",
+      "query": "raulaldaz",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-BetterCallMedhi",
+      "source": "nitter",
+      "query": "BetterCallMedhi",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-AswathDamodaran",
+      "source": "nitter",
+      "query": "AswathDamodaran",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-QuantaMagazine",
+      "source": "nitter",
+      "query": "QuantaMagazine",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-sciencemagazine",
+      "source": "nitter",
+      "query": "sciencemagazine",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-EricTopol",
+      "source": "nitter",
+      "query": "EricTopol",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-DrSimEvans",
+      "source": "nitter",
+      "query": "DrSimEvans",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-scottaaronson",
+      "source": "nitter",
+      "query": "scottaaronson",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-wtgowers",
+      "source": "nitter",
+      "query": "wtgowers",
+      "interval_s": 3600,
       "enabled": true
     }
   ]

@@ -12,7 +12,6 @@ WOS.Dashboard = (() => {
     'Latin America': [-15, -60], 'Africa': [2, 20], 'Oceania': [-25, 140],
   };
   const FLOW_WINDOWS = [{ h: 24, label: '24h' }, { h: 168, label: '7d' }, { h: 720, label: '30d' }];
-  const PILL = { nitter: 'nitter', rss: 'rss', arxiv: 'arxiv', biorxiv: 'biorxiv', crossref: 'crossref', openalex: 'openalex' };
   const esc = (...a) => WOS.esc(...a);
   const charts = {};
   let flowH = 24, status = null, a = {}, flowObs = [], recent = [], mapReady = null;
@@ -25,7 +24,6 @@ WOS.Dashboard = (() => {
     return charts[id];
   };
   const empty = (msg) => `<div class="empty-inline">${msg || 'nothing yet — wait for the next poll'}</div>`;
-  const hhmm = (ms) => ms ? new Date(ms).toTimeString().slice(0, 5) : '';
   const cut = () => Date.now() - flowH * 3600000;
 
   function spark(values, w, h, color) {
@@ -40,6 +38,17 @@ WOS.Dashboard = (() => {
     return `<div class="ov-phead"><span class="ov-ptitle">${title}</span>${cap ? `<span class="ov-pcap">${cap}</span>` : ''}${extra}</div>`;
   }
 
+  // The figures come from materialised buckets, so they are as of the last
+  // write, not "now". Say so instead of implying a live total.
+  function drawAsOf() {
+    const el = document.getElementById('ovAsOf');
+    if (!el) return;
+    const c = (a && a.coverage) || {};
+    if (!c.last_ms) { el.textContent = ''; return; }
+    const rel = WOS.view.fmtRel(c.last_ms);
+    el.textContent = `${c.docs.toLocaleString()} in window · as of ${rel} · ${c.granularity} buckets`;
+  }
+
   function render() {
     const seg = `<div class="seg" id="ovFlowSeg">${FLOW_WINDOWS.map(w =>
       `<button class="seg-btn${w.h === flowH ? ' active' : ''}" data-h="${w.h}">${w.label}</button>`).join('')}</div>`;
@@ -47,7 +56,7 @@ WOS.Dashboard = (() => {
       <div class="ov-head">
         <div class="ov-head-main">
           <h1>Global Observation Overview</h1>
-          <p class="ov-sub">What the world is signaling, and what it means.</p>
+          <p class="ov-sub">What the world is signaling, and what it means.<span class="ov-asof" id="ovAsOf"></span></p>
         </div>
         <div class="ov-kpis" id="ovKpis">${[0, 1, 2, 3].map(() => `<div class="ov-kpi"><div class="ov-kpi-v">—</div><div class="ov-kpi-l">…</div></div>`).join('')}</div>
       </div>
@@ -80,7 +89,10 @@ WOS.Dashboard = (() => {
               <div id="ovSentiment"><div class="ov-grad"></div></div>
             </div>
           </div></section>
-        <section class="panel ov-panel ov-c-recent">${phead('Recent Observations', '', '<a class="src-viewall" href="#search">View all →</a>')}
+        <section class="panel ov-panel ov-c-recent"><div class="ov-phead ov-phead-stack">
+            <div class="ov-phead-top"><span class="ov-ptitle">Newest arrivals</span><a class="src-viewall" href="#search">all →</a></div>
+            <span class="ov-pcap">most recent, any age</span>
+          </div>
           <div class="ov-pbody"><div id="ovRecent">${empty()}</div></div></section>
       </div>
     </div>`;
@@ -102,11 +114,12 @@ WOS.Dashboard = (() => {
       fetch('./api/sources/status').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { status = j; }).catch(fail),
       fetch('./api/search?limit=1000&since_ms=' + cut()).then(r => { if (!r.ok) throw 0; return r.json(); })
         .then(j => { flowObs = (j && j.items) || []; }).catch(fail),
-      fetch('./api/search?limit=5').then(r => { if (!r.ok) throw 0; return r.json(); })
+      fetch('./api/search?limit=6').then(r => { if (!r.ok) throw 0; return r.json(); })
         .then(j => { recent = (j && j.items) || []; }).catch(fail),
     ]);
     if (failures === 3) { const el = document.getElementById('toast'); if (el) WOS.toast('Dashboard data unavailable — server unreachable'); }
     drawKpis();
+    drawAsOf();
     if (analyticsDown) drawAnalyticsDown();
     else { drawCloud(); drawTopics(); drawInsights(); }
     drawFlow(); drawComposition(); drawGraph(); drawRecent(); drawGeo(); drawSentiment();
@@ -153,7 +166,7 @@ WOS.Dashboard = (() => {
       textStyle: { fontFamily: 'Inter, sans-serif' },
       series: [{ type: 'wordCloud', shape: 'circle', width: '96%', height: '96%',
         sizeRange: [11, 46], rotationRange: [-30, 30], rotationStep: 15,
-        gridSize: 8, drawOutOfBound: false, layoutAnimation: true,
+        gridSize: 8, drawOutOfBound: false, layoutAnimation: false,
         textStyle: { fontFamily: 'Inter, sans-serif', fontWeight: 600,
           color: () => PALETTE[Math.floor(Math.random() * PALETTE.length)] },
         emphasis: { textStyle: { shadowBlur: 6, shadowColor: 'rgba(122,26,42,.3)' } },
@@ -259,16 +272,16 @@ WOS.Dashboard = (() => {
       tooltip: { trigger: 'axis' },
       xAxis: { type: 'category', data: buckets, boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-        axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
+        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
       yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
       series: series.map((s, i) => ({ name: s.name, type: 'line', stack: 'ov', smooth: true, symbol: 'none',
-        areaStyle: { opacity: 0.42, color: PALETTE[i % PALETTE.length] },
-        lineStyle: { width: 1, color: PALETTE[i % PALETTE.length] },
+        areaStyle: { opacity: 0.42, color: WOS.view.sourceColor(s.name) },
+        lineStyle: { width: 1, color: WOS.view.sourceColor(s.name) },
         emphasis: { focus: 'series' }, data: s.data })),
     });
     document.getElementById('ovFlowLegend').innerHTML = series.map((s, i) =>
-      `<span><i class="ov-lg-dot" style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(s.name)}</span>`).join('');
+      `<span><i class="ov-lg-dot" style="background:${WOS.view.sourceColor(s.name)}"></i>${esc(s.name)}</span>`).join('');
   }
 
   // ── source composition (donut) ───────────────────────────────
@@ -284,10 +297,10 @@ WOS.Dashboard = (() => {
         label: { show: false }, labelLine: { show: false }, silent: true,
         itemStyle: { borderRadius: 3, borderColor: '#FFFFFF', borderWidth: 2 },
         data: types.map((t, i) => ({ name: t.type.toUpperCase(), value: t.specs,
-          itemStyle: { color: PALETTE[i % PALETTE.length] } })) }],
+          itemStyle: { color: WOS.view.sourceColor(t.type) } })) }],
     });
     document.getElementById('ovDonutLegend').innerHTML = types.map((t, i) =>
-      `<li><span class="src-lg-dot" style="background:${PALETTE[i % PALETTE.length]}"></span>
+      `<li><span class="src-lg-dot" style="background:${WOS.view.sourceColor(t.type)}"></span>
         <span class="src-lg-name">${esc(t.type.toUpperCase())}</span><b>${t.specs}</b>
         <i>${total ? Math.round(t.specs / total * 100) : 0}%</i></li>`).join('') || empty();
   }
@@ -312,6 +325,7 @@ WOS.Dashboard = (() => {
       tooltip: { formatter: (p) => p.dataType === 'edge'
         ? `${p.data.source} ↔ ${p.data.target}: ${p.data.value}` : p.data.name },
       series: [{ type: 'graph', layout: 'force', roam: false,
+        left: 10, right: 10, top: 14, bottom: 14,   // keep the biggest nodes off the frame
         force: { repulsion: 90, edgeLength: [24, 80], gravity: 0.12 },
         label: { show: true, color: '#44413B', fontSize: 9, position: 'right' },
         lineStyle: { color: '#E2DED4', opacity: 0.7, curveness: 0.15,
@@ -356,6 +370,19 @@ WOS.Dashboard = (() => {
     const regions = Object.entries(a.regions || {}).filter(([k]) => k !== 'Unknown' && k)
       .sort((x, y) => y[1] - x[1]);
     const total = regions.reduce((s, [, n]) => s + n, 0);
+    const legend = document.getElementById('ovGeoLegend');
+    const main = document.querySelector('.ov-geo-main');
+    // Nothing geocoded yet: say so where the map would be. A 150px legend
+    // column would break the sentence into one word per line.
+    if (!total) {
+      if (charts.ovGeo) { try { charts.ovGeo.dispose(); } catch {} delete charts.ovGeo; }
+      const box = document.getElementById('ovGeo');
+      if (box) box.innerHTML = '<div class="ov-geo-none">No region reported yet — most feeds do not carry a place.</div>';
+      if (legend) legend.innerHTML = '';
+      if (main) main.classList.add('is-empty');
+      return;
+    }
+    if (main) main.classList.remove('is-empty');
     const ch = mk('ovGeo');
     if (!ch) return;
     ch.setOption({
@@ -366,24 +393,34 @@ WOS.Dashboard = (() => {
         symbolSize: (_v, p) => 10 + 30 * ((p.data.count || 0) / (total || 1)),
         itemStyle: { color: '#7A1A2A', opacity: 0.75 } }],
     });
-    const legend = document.getElementById('ovGeoLegend');
-    if (!total) { legend.innerHTML = `<li class="ov-geo-none">No regional signals yet — origin regions come from GDELT-collected items.</li>`; return; }
     legend.innerHTML = regions.slice(0, 7).map(([name, n], i) =>
       `<li><span class="src-lg-dot" style="background:${PALETTE[i % PALETTE.length]}"></span>
         <span class="src-lg-name">${esc(name)}</span><i>${Math.round(n / total * 100)}%</i></li>`).join('');
   }
 
-  // ── recent observations ──────────────────────────────────────
+  // ── newest arrivals ──────────────────────────────────────────
+  // A tail, explicitly: the newest items regardless of the page window
+  // (the header says so). One line each, with the author — a 300px column
+  // has no room for a repeated source pill.
   function drawRecent() {
     const host = document.getElementById('ovRecent');
-    if (!recent.length) { host.innerHTML = empty(); return; }
-    const dotColor = (s) => PALETTE[[...s].reduce((h, c) => h + c.charCodeAt(0), 0) % PALETTE.length];
+    if (!recent.length) { host.innerHTML = empty('nothing collected yet'); return; }
     host.innerHTML = recent.map(o => {
-      const pill = PILL[o.source] ? `<span class="src-pill p-${PILL[o.source]}">${esc(o.source.toUpperCase())}</span>`
-        : `<span class="src-pill p-other">${esc((o.source || '?').toUpperCase())}</span>`;
-      return `<div class="ov-feed-item"><span class="src-feed-dot" style="background:${dotColor(o.source || '?')}"></span>
-        <span class="src-feed-t">${hhmm(o.observed_at_ms)}</span>
-        <span class="ov-feed-x">${esc(o.title || (o.body || '').slice(0, 90) || '(no title)')}</span>${pill}</div>`;
+      const title = (o.title || o.body || '').replace(/\s+/g, ' ').trim();
+      const short = esc(title.length > 110 ? title.slice(0, 110) + '…' : title) || 'Untitled';
+      const link = o.native_url ? `<a class="ov-feed-x" href="${esc(o.native_url)}" target="_blank" rel="noopener" title="${esc(title)}">${short}</a>`
+        : `<span class="ov-feed-x" title="${esc(title)}">${short}</span>`;
+      return `<div class="ov-feed-item">
+        <span class="src-feed-dot" style="background:${WOS.view.sourceColor(o.source)}"></span>
+        <div class="ov-feed-main">
+          ${link}
+          <div class="ov-feed-meta">
+            <span class="ov-feed-src">${esc(o.source || '?')}</span>
+            ${o.author ? `<span class="ov-feed-author">${esc(o.author)}</span>` : ''}
+            <span class="ov-feed-t">${WOS.view.fmtRel(o.observed_at_ms)}</span>
+          </div>
+        </div>
+      </div>`;
     }).join('');
   }
 

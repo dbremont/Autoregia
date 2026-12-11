@@ -25,6 +25,7 @@ Run:   python3 app.py                       (unified dispatcher, port 8080)
 Open:  http://localhost:8080/wos/
 """
 import json
+import logging
 import os
 import re
 import sys
@@ -38,10 +39,24 @@ from support.storage import Store, StoreError
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wos import analytics, clustering
+from wos import rollup
 from wos.sources import SOURCE_META, SOURCE_REGISTRY
 from wos.sources.base import now_ms, obs_id
 
 app = Flask(__name__, static_folder="static")
+
+# A scoped logger writing straight to stdout, so the collector's actions are
+# visible in `docker logs autoregia`. It deliberately does not propagate: the
+# root logger is configured by the CES tool with its own ``[CES]`` format
+# (app/module/ate/tool/ces/server.py), and inheriting it would print WOS lines
+# as if they came from CES.
+log = logging.getLogger("wos")
+if not log.handlers:
+    _handler = logging.StreamHandler(sys.stdout)
+    _handler.setFormatter(logging.Formatter("[WOS] %(levelname)s %(message)s"))
+    log.addHandler(_handler)
+    log.setLevel(logging.INFO)
+    log.propagate = False
 
 
 @app.after_request
@@ -56,10 +71,11 @@ def _no_cache_api(resp):
 
 
 _DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
-# Seed file — the desired set of poll specs (spec/wos/policy.md). Resolution:
+# Seed file — the *fixture* set of poll specs (spec/wos/policy.md). Resolution:
 # WOS_SOURCES_FILE env override > the module's ``config/seed.json``. It is
-# read directly at startup (and re-read on /api/sources) — sources are NOT
-# stored as CouchDB documents.
+# re-read on every ``_specs()`` call, then patched by the CouchDB override doc
+# (``SPEC-OVERRIDES``) so the runtime configuration can be edited from the
+# Settings view without touching the file. The file itself is never written.
 SEED_PATH = os.environ.get("WOS_SOURCES_FILE") or os.path.join(
     os.path.dirname(__file__), "config", "seed.json")
 
@@ -79,9 +95,11 @@ def _load_seed() -> dict:
 
 
 SEED = _load_seed()
-_configured = SEED.get("settings", {}).get("nitter_instances")
-if _configured:
-    os.environ.setdefault("WOS_NITTER_INSTANCES", ",".join(_configured))
+# The seed's ``settings.nitter_instances`` is NOT exported into the environment:
+# settings resolution happens in ``_effective_settings()`` (seed < env < db) and
+# the resolved list is pushed into the adapter by ``_apply_settings()``. Copying
+# it into ``WOS_NITTER_INSTANCES`` would make a seed default report itself as an
+# env override.
 
 with open(os.path.join(_DATA_DIR, "vader.json"), "r", encoding="utf-8") as _fh:
     VADER = json.load(_fh)
@@ -103,6 +121,8 @@ _SEARCH_VIEWS = {
     "by_source": ("function(doc){if(doc.doc_type!=='observation'||!doc.source||!doc.observed_at_ms)return;"
                   "emit([doc.source,doc.observed_at_ms],null);}"),
     # token search: normalized words of title+body+author → [token, time]
+    # doc-type reads (poll cursors, settings, rollups) without a corpus scan
+    "by_type": ("function(doc){if(doc.doc_type)emit(doc.doc_type,null);}"),
     "token": ("function(doc){if(doc.doc_type!=='observation')return;"
               "var txt=((doc.title||'')+' '+(doc.body||'')+' '+(doc.author||'')).toLowerCase();"
               "var m=txt.match(/[a-z0-9_]{2,}/g);if(!m)return;"
@@ -136,8 +156,29 @@ def _state_doc_id(source_id: str) -> str:
 
 
 def _specs() -> list[dict]:
-    """The configured poll specs, re-read from the seed file each call."""
-    return [s for s in _load_seed().get("sources", []) if s.get("source")]
+    """The configured poll specs: the seed file, patched by the settings layer.
+
+    Precedence is seed file < CouchDB overrides. Overrides live in a single
+    ``SPEC-OVERRIDES`` doc (``specs``: id → patch, or ``{"deleted": true}``)
+    rather than being written back into ``config/seed.json``: the file stays a
+    fixture, the DB stays the runtime configuration, and a container rebuild
+    does not resurrect a removed source.
+    """
+    seed = [s for s in _load_seed().get("sources", []) if s.get("source")]
+    order = [s.get("id") for s in seed if s.get("id")]
+    merged = {s["id"]: dict(s) for s in seed if s.get("id")}
+    for sid, patch in _overrides().items():
+        if patch.get("deleted"):
+            merged.pop(sid, None)
+            continue
+        spec = merged.get(sid, {})
+        spec.update({k: patch[k] for k in _SPEC_FIELDS if k in patch})
+        spec["id"] = sid
+        if spec.get("source"):
+            merged[sid] = spec
+            if sid not in order:
+                order.append(sid)
+    return [merged[sid] for sid in order if sid in merged]
 
 
 def _spec(source_id: str) -> dict | None:
@@ -147,31 +188,119 @@ def _spec(source_id: str) -> dict | None:
     return None
 
 
-def _write_observations(docs: list[dict]) -> tuple[int, int]:
-    """Persist observation docs, merging duplicate items (keep richer body).
+# ── settings: the writable override layer ────────────────────────────────────
+# Two singleton docs in the ``wos`` DB. ``SPEC-OVERRIDES`` patches poll specs;
+# ``SETTINGS`` holds adapter settings (currently the Nitter instance list).
+# Reads merge seed file < env < DB; writes touch the DB only.
+_SPEC_FIELDS = ("source", "query", "interval_s", "enabled")
+_OVERRIDES_ID = "SPEC-OVERRIDES"
+_SETTINGS_ID = "SETTINGS"
 
-    Returns ``(newly_written, merged_into_existing)``.
+
+def _overrides() -> dict:
+    try:
+        doc = store.get(_OVERRIDES_ID) or {}
+    except StoreError:
+        return {}
+    specs = doc.get("specs")
+    return specs if isinstance(specs, dict) else {}
+
+
+def _save_overrides(specs: dict) -> None:
+    doc = store.get(_OVERRIDES_ID) or {"id": _OVERRIDES_ID}
+    doc["doc_type"] = "settings"
+    doc["specs"] = specs
+    store.put(doc)
+
+
+def _seed_ids() -> set[str]:
+    return {s.get("id") for s in _load_seed().get("sources", []) if s.get("id")}
+
+
+def _effective_settings() -> tuple[dict, dict]:
+    """Resolved adapter settings and the origin of each resolved key."""
+    seed = _load_seed().get("settings") or {}
+    out = {k: v for k, v in seed.items()}
+    origin = {k: "seed" for k in out}
+
+    env = os.environ.get("WOS_NITTER_INSTANCES")
+    if env and env.strip():
+        out["nitter_instances"] = [i.strip() for i in env.split(",") if i.strip()]
+        origin["nitter_instances"] = "env"
+
+    try:
+        doc = store.get(_SETTINGS_ID) or {}
+    except StoreError:
+        doc = {}
+    if isinstance(doc.get("nitter_instances"), list):
+        cleaned = [str(i).strip() for i in doc["nitter_instances"] if str(i).strip()]
+        if cleaned:
+            out["nitter_instances"] = cleaned
+            origin["nitter_instances"] = "db"
+    return out, origin
+
+
+def _apply_settings(settings: dict | None = None) -> dict:
+    """Push the resolved settings into the adapters that cache them."""
+    settings = settings if settings is not None else _effective_settings()[0]
+    nitter = SOURCE_REGISTRY.get("nitter")
+    if nitter is not None and hasattr(nitter, "set_instances"):
+        nitter.set_instances(settings.get("nitter_instances"))
+    return settings
+
+
+_apply_settings()
+
+
+def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int]:
+    """Persist observation docs; an item already stored is rejected, not merged.
+
+    The document id is ``obs_id(source, native_id)`` — a stable hash — so the
+    same tweet, story or feed entry can only ever occupy one document. When the
+    id is already present the incoming copy is **dropped** and the rejection is
+    logged to stdout (one line per item, so ``docker logs`` shows the decision).
+    Nothing is rewritten: the first copy wins, which keeps ingest idempotent
+    and auditable.
+
+    Returns ``(newly_written, rejected_as_duplicate)``.
     """
-    written = merged = 0
+    written = rejected = 0
+    fresh: list[dict] = []
     for d in docs:
         doc_id = d.get("id") or obs_id(d["source"], d["native_id"])
         existing = store.get(doc_id)
         if existing:
-            # keep the richer body / a missing title
-            if d.get("body") and len(d["body"]) > len(existing.get("body") or ""):
-                existing["body"] = d["body"]
-            if d.get("title") and not existing.get("title"):
-                existing["title"] = d["title"]
-            store.put(existing)
-            merged += 1
-        else:
-            d = dict(d)
-            d["id"] = doc_id
-            d["doc_type"] = "observation"
-            d["event_type"] = "observational"
-            store.put(d)
-            written += 1
-    return written, merged
+            log.info(
+                "DUP %s %s native=%s already stored %s — rejected",
+                source_id or d.get("source") or "?",
+                doc_id,
+                d.get("native_id") or "?",
+                _epoch_iso(existing.get("captured_at_ms") or existing.get("observed_at_ms")),
+            )
+            rejected += 1
+            continue
+        d = dict(d)
+        d["id"] = doc_id
+        d["doc_type"] = "observation"
+        d["event_type"] = "observational"
+        store.put(d)
+        fresh.append(d)
+        written += 1
+    if fresh:
+        # The corpus is only aggregated once per document, here, on the way in.
+        try:
+            rollup.apply_docs(fresh, VADER, store)
+        except Exception as exc:      # a rollup miss must not lose the write
+            log.warning("rollup update failed for %d docs: %s", len(fresh), exc)
+    return written, rejected
+
+
+def _epoch_iso(ms) -> str:
+    try:
+        return datetime.fromtimestamp(int(ms) / 1000, timezone.utc) \
+            .isoformat(timespec="seconds").replace("+00:00", "Z")
+    except (TypeError, ValueError, OSError):
+        return "unknown time"
 
 
 # ── health & catalogue ───────────────────────────────────────────────────────
@@ -194,14 +323,252 @@ def source_types():
     return jsonify(SOURCE_META)
 
 
-# ── sources: the configured poll specs (file-managed, read-only here) ────────
+# ── sources: poll specs, patched by the settings layer ───────────────────────
+def _origin_map() -> dict[str, str]:
+    ov = _overrides()
+    return {sid: ("db" if sid in ov else "seed") for sid in ov
+            if not ov[sid].get("deleted")}
+
+
+# ── source audit: what changed in the spec layer, and when ───────────────────
+# Specs are edited from Settings (add / retime / pause / remove) and from the
+# seed file. A change that leaves no trace is indistinguishable from a bug —
+# "why did policytensor stop?" must have an answer — so every mutation appends
+# to an append-only document, logs one line to stdout (visible in
+# ``docker logs autoregia``) and is readable at GET /api/sources/audit, which
+# the Self Monitoring view renders.
+_AUDIT_ID = "SOURCE-AUDIT"
+_AUDIT_MAX = 500
+
+
+def _audit(action: str, spec_id: str, summary: str = "", **fields) -> None:
+    entry = {"at_ms": now_ms(), "at": now_iso(), "action": action, "id": spec_id}
+    if summary:
+        entry["summary"] = summary
+    entry.update({k: v for k, v in fields.items() if v is not None})
+    log.info("SOURCE %s %s%s", action, spec_id,
+             (" — " + summary) if summary else "")
+    try:
+        doc = store.get(_AUDIT_ID) or {"id": _AUDIT_ID, "doc_type": "audit"}
+        entries = doc.get("entries")
+        if not isinstance(entries, list):
+            entries = []
+        entries.append(entry)
+        doc["entries"] = entries[-_AUDIT_MAX:]
+        store.put(doc)
+    except StoreError as exc:          # never fail the request over the trail
+        log.warning("SOURCE audit write failed for %s: %s", spec_id, exc)
+
+
+@app.route("/api/sources/audit", methods=["GET"])
+def get_source_audit():
+    """Every spec mutation, newest first. ``limit`` defaults to 50."""
+    try:
+        doc = store.get(_AUDIT_ID) or {}
+    except StoreError:
+        doc = {}
+    entries = list(doc.get("entries") or [])
+    try:
+        limit = max(1, min(_AUDIT_MAX, int(request.args.get("limit", 50))))
+    except (TypeError, ValueError):
+        limit = 50
+    entries.reverse()
+    return jsonify({"entries": entries[:limit], "total": len(entries)})
+
+
 @app.route("/api/sources", methods=["GET"])
 def get_sources():
+    origins = _origin_map()
     specs = _specs()
+    for s in specs:
+        s["origin"] = origins.get(s.get("id"), "seed")
     if request.args.get("enabled") in ("1", "true", "True"):
         specs = [s for s in specs if s.get("enabled", True)]
     specs.sort(key=lambda s: (s.get("source", ""), s.get("id", "")))
     return jsonify(specs)
+
+
+def _slug(text: str) -> str:
+    text = re.sub(r"^[a-z][a-z0-9+.-]*://", "", text.strip(), flags=re.I)
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:32] or "spec"
+
+
+def _next_id(stem: str, taken: set[str]) -> str:
+    sid, n = stem, 2
+    while sid in taken:
+        sid = f"{stem}-{n}"
+        n += 1
+    return sid
+
+
+def _clean_interval(value):
+    """Validate an interval: ``0`` means "adapter default"."""
+    if value is None:
+        return None, None
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return None, "interval_s must be an integer"
+    if n < 0:
+        return None, "interval_s must be >= 0"
+    return n, None
+
+
+@app.route("/api/sources", methods=["POST"])
+def create_source():
+    body = request.get_json(silent=True) or {}
+    source = str(body.get("source") or "").strip()
+    query = str(body.get("query") or "").strip()
+    if source not in SOURCE_REGISTRY:
+        return jsonify({"error": f"unknown source type '{source}'",
+                        "types": [m["name"] for m in SOURCE_META]}), 400
+    if not query:
+        return jsonify({"error": "query is required"}), 400
+    interval, err = _clean_interval(body.get("interval_s"))
+    if err:
+        return jsonify({"error": err}), 400
+
+    specs = _specs()
+    taken = {s.get("id") for s in specs}
+    for s in specs:
+        if s.get("source") == source and s.get("query") == query:
+            return jsonify({"error": f"'{source}' already polls '{query}'",
+                            "id": s.get("id")}), 409
+    sid = str(body.get("id") or "").strip() or _next_id(f"{source}-{_slug(query)}", taken)
+    if sid in taken:
+        return jsonify({"error": f"source '{sid}' already exists"}), 409
+
+    overrides = _overrides()
+    patch = {"source": source, "query": query, "enabled": bool(body.get("enabled", True))}
+    if interval is not None:
+        patch["interval_s"] = interval
+    overrides[sid] = patch
+    _save_overrides(overrides)
+    _audit("created", sid, f"{source} {query}", source=source, query=query,
+           interval_s=interval, enabled=patch["enabled"])
+    return jsonify((_spec(sid) or {"id": sid}) | {"origin": "db"}), 201
+
+
+@app.route("/api/sources/<source_id>", methods=["PATCH"])
+def patch_source(source_id):
+    spec = _spec(source_id)
+    if not spec:
+        return jsonify({"error": "source not found", "id": source_id}), 404
+    body = request.get_json(silent=True) or {}
+    patch = {}
+    if "source" in body:
+        source = str(body["source"] or "").strip()
+        if source not in SOURCE_REGISTRY:
+            return jsonify({"error": f"unknown source type '{source}'"}), 400
+        patch["source"] = source
+    if "query" in body:
+        query = str(body["query"] or "").strip()
+        if not query:
+            return jsonify({"error": "query must not be empty"}), 400
+        patch["query"] = query
+    if "interval_s" in body:
+        interval, err = _clean_interval(body["interval_s"])
+        if err:
+            return jsonify({"error": err}), 400
+        patch["interval_s"] = interval
+    if "enabled" in body:
+        patch["enabled"] = bool(body["enabled"])
+    if not patch:
+        return jsonify({"error": "nothing to patch"}), 400
+
+    before = {k: spec.get(k) for k in patch}
+    overrides = _overrides()
+    entry = dict(overrides.get(source_id) or {})
+    entry.pop("deleted", None)
+    entry.update(patch)
+    overrides[source_id] = entry
+    _save_overrides(overrides)
+    action = "updated"
+    if "enabled" in patch:
+        action = "enabled" if patch["enabled"] else "disabled"
+    diff = ", ".join(f"{k}: {before[k]!r} → {patch[k]!r}"
+                     for k in patch if before[k] != patch[k]) or "no change"
+    _audit(action, source_id, diff, changes=patch, before=before,
+           source=spec.get("source"), query=spec.get("query"))
+    return jsonify((_spec(source_id) or {"id": source_id}) | {"origin": "db"})
+
+
+@app.route("/api/sources/<source_id>", methods=["DELETE"])
+def delete_source(source_id):
+    if not _spec(source_id):
+        return jsonify({"error": "source not found", "id": source_id}), 404
+    spec = _spec(source_id) or {}
+    overrides = _overrides()
+    tombstoned = source_id in _seed_ids()
+    if tombstoned:
+        # Tombstone: the seed would otherwise come back on the next read.
+        overrides[source_id] = {"deleted": True}
+    else:
+        overrides.pop(source_id, None)
+    _save_overrides(overrides)
+    _audit("removed", source_id,
+           f"{spec.get('source')} {spec.get('query')}"
+           + (" (seed spec tombstoned)" if tombstoned else ""),
+           source=spec.get("source"), query=spec.get("query"),
+           tombstoned=tombstoned)
+    return "", 204
+
+
+@app.route("/api/sources/<source_id>/poll", methods=["POST"])
+def poll_source(source_id):
+    """Poll one spec now, bypassing its interval gate."""
+    spec = _spec(source_id)
+    if not spec:
+        return jsonify({"error": "source not found", "id": source_id}), 404
+    state_id = _state_doc_id(source_id)
+    state = store.get(state_id)
+    if state:
+        state["last_fetched_ms"] = 0
+        store.put(state)
+    return jsonify(poll_one(spec))
+
+
+# ── settings: adapter configuration ──────────────────────────────────────────
+@app.route("/api/settings", methods=["GET"])
+def get_settings():
+    settings, origin = _effective_settings()
+    return jsonify({
+        "nitter_instances": settings.get("nitter_instances", []),
+        "origin": origin,
+        "source_types": SOURCE_META,
+    })
+
+
+@app.route("/api/settings", methods=["PATCH"])
+def patch_settings():
+    """Replace the adapter instance list. Only ``nitter_instances`` is writable.
+
+    Instances may be bare hosts (``nitter.net`` — https assumed) or carry an
+    explicit scheme for a self-hosted instance on loopback.
+    """
+    body = request.get_json(silent=True) or {}
+    raw = body.get("nitter_instances")
+    if not isinstance(raw, list):
+        return jsonify({"error": "nitter_instances must be a list"}), 400
+    cleaned = []
+    for item in raw:
+        inst = str(item).strip().rstrip("/")
+        if not inst:
+            continue
+        if not re.match(r"^(https?://)?[a-z0-9.\-]+(:\d+)?(/\S*)?$", inst, re.I):
+            return jsonify({"error": f"invalid instance: '{inst}'"}), 400
+        cleaned.append(inst)
+    if not cleaned:
+        return jsonify({"error": "nitter_instances must not be empty"}), 400
+
+    doc = store.get(_SETTINGS_ID) or {"id": _SETTINGS_ID}
+    doc["doc_type"] = "settings"
+    doc["nitter_instances"] = cleaned
+    store.put(doc)
+    _apply_settings()
+    settings, origin = _effective_settings()
+    return jsonify({"nitter_instances": settings.get("nitter_instances", []),
+                    "origin": origin})
 
 
 @app.route("/api/sources/status", methods=["GET"])
@@ -219,26 +586,65 @@ def sources_status():
     * ``degraded`` — fetched, but the last fetch is older than 24h
     * ``healthy``  — otherwise
     """
+    # Activity histogram window: 24 h → hourly buckets, otherwise daily.
+    try:
+        act_hours = int(request.args.get("hours") or 24)
+    except ValueError:
+        act_hours = 24
+    act_hours = max(1, min(act_hours, 24 * 90))
+    act_nb = 24 if act_hours <= 24 else min(30, max(1, round(act_hours / 24)))
+    act_step = int(act_hours * 3_600_000 / act_nb)
+    now0 = now_ms()
+    act_start = now0 - act_hours * 3_600_000
+    act_prev_start = act_start - act_hours * 3_600_000
+    act: dict[str, list[int]] = {}
+    act_total = 0
+    act_prev_total = 0
+
     specs = _specs()
-    counts: dict[str, int] = {}
+    rollup.ensure(store, VADER)
+    totals = store.get(rollup.ALL_ID) or {}
+    counts = dict(totals.get("by_source") or {})
+    total_obs = totals.get("n", 0)
+
+    # Two windows of buckets: the one on screen and the one before it, which
+    # is what the "vs previous" figure compares against.
+    win = rollup.load_window(store, act_hours * 2, now0)
     counts_24h: dict[str, int] = {}
-    total_obs = 0
     total_obs_24h = 0
+    for b in win.get("buckets") or []:
+        key = b.get("key") or ""
+        try:
+            ms = int(datetime.strptime(
+                key, "%Y-%m-%dT%H" if len(key) == 13 else "%Y-%m-%d"
+            ).replace(tzinfo=timezone.utc).timestamp() * 1000)
+        except (ValueError, TypeError):
+            continue
+        by_src = b.get("by_source") or {}
+        n = b.get("n", 0)
+        if ms >= act_start:
+            idx = min(act_nb - 1, max(0, int((ms - act_start) // act_step)))
+            for src, c in by_src.items():
+                act.setdefault(src, [0] * act_nb)[idx] += c
+            act_total += n
+            if ms >= now0 - 24 * 3_600_000:
+                for src, c in by_src.items():
+                    counts_24h[src] = counts_24h.get(src, 0) + c
+                total_obs_24h += n
+        elif ms >= act_prev_start:
+            act_prev_total += n
+
+    rows = store.query_view(_SEARCH_DDOC, "by_type", startkey="state",
+                            endkey="state", include_docs=True)
     states: dict[str, dict] = {}
-    cut_24h = now_ms() - 24 * 3_600_000
-    for d in store.all():
-        if d.get("doc_type") == "observation":
-            src = d.get("source", "?")
-            counts[src] = counts.get(src, 0) + 1
-            total_obs += 1
-            if (d.get("observed_at_ms") or 0) >= cut_24h:
-                counts_24h[src] = counts_24h.get(src, 0) + 1
-                total_obs_24h += 1
-        elif d.get("doc_type") == "state" and d.get("source_id"):
-            states[d["source_id"]] = d
+    for r in rows:
+        doc = r.get("doc") or {}
+        if doc.get("source_id"):
+            states[doc["source_id"]] = doc
 
     now = now_ms()
     stale_ms = 24 * 3_600_000
+    default_intervals = {m.get("name"): m.get("default_interval_s") or 0 for m in SOURCE_META}
     tallies = {"healthy": 0, "degraded": 0, "failing": 0, "pending": 0}
     out = []
     for s in specs:
@@ -254,12 +660,15 @@ def sources_status():
         else:
             health = "healthy"
         tallies[health] += 1
+        interval_eff = int(s.get("interval_s") or default_intervals.get(s.get("source"), 0) or 0)
         out.append({
             "id": s.get("id"),
             "source": s.get("source"),
             "query": s.get("query"),
             "enabled": s.get("enabled", True),
             "interval_s": s.get("interval_s", 0),
+            "interval_effective_s": interval_eff,
+            "next_due_ms": (last_fetched + interval_eff * 1000) if (last_fetched and interval_eff) else None,
             "last_fetched_ms": last_fetched or None,
             "last_observed_ms": st.get("last_observed_ms"),
             "last_error": st.get("last_error"),
@@ -282,6 +691,15 @@ def sources_status():
                    "observations_24h": total_obs_24h,
                    **tallies},
         "per_type": per_type,
+        "activity": {
+            "hours": act_hours,
+            "step_ms": act_step,
+            "start_ms": act_start,
+            "buckets": [act_start + i * act_step for i in range(act_nb)],
+            "series": [{"type": t, "data": act[t]} for t in sorted(act)],
+            "total": act_total,
+            "previous_total": act_prev_total,
+        },
         "sources": out,
     })
 
@@ -388,6 +806,28 @@ def _search_q(q, source, since_ms, sort) -> list[dict]:
     return docs
 
 
+def _query_docs(q, source, since, sort, cluster) -> list[dict]:
+    """The bounded window a search runs over, before paging.
+
+    Shared by the page itself and by the facet counts: a chip must be able
+    to say how many observations it *would* show, which means counting the
+    same window with the source filter lifted.
+    """
+    if _tokenize(q):
+        docs = _search_q(q, source, since, sort)
+    else:
+        docs = _search_structured(source, since, sort)
+        if q:  # no usable tokens → legacy substring over the fetched window
+            docs = [d for d in docs
+                    if q in (d.get("title", "") + d.get("body", "")
+                             + d.get("author", "")).lower()]
+    if cluster:
+        cmap = _clusters_doc().get("assignments", {})
+        docs = [d for d in docs
+                if cmap.get(d.get("id"), {}).get("cluster_id") == cluster]
+    return docs
+
+
 @app.route("/api/search", methods=["GET"])
 def api_search():
     """Search observations directly in CouchDB, paginated.
@@ -398,6 +838,10 @@ def api_search():
     "total": int}`` — ``total`` is the size of the bounded query window, not
     a full-corpus count. ``q`` terms shorter than 2 chars (or non-latin)
     fall back to a window-local substring filter, matching legacy behavior.
+
+    ``facets=1`` adds ``facets.source``: observation counts per source over
+    the same window *without* the source filter, so a source chip can carry
+    the number of items clicking it would show.
     """
     source = request.args.get("source")
     cluster = request.args.get("cluster")
@@ -419,28 +863,29 @@ def api_search():
         except ValueError:
             since = None
 
-    if _tokenize(q):
-        docs = _search_q(q, source, since, sort)
-    else:
-        docs = _search_structured(source, since, sort)
-        if q:  # no usable tokens → legacy substring over the fetched window
-            docs = [d for d in docs
-                    if q in (d.get("title", "") + d.get("body", "")
-                             + d.get("author", "")).lower()]
+    docs = _query_docs(q, source, since, sort, cluster)
 
-    if cluster:
-        cmap = _clusters_doc().get("assignments", {})
-        docs = [d for d in docs
-                if cmap.get(d.get("id"), {}).get("cluster_id") == cluster]
+    facets = None
+    if request.args.get("facets"):
+        base = docs if not source else _query_docs(q, None, since, sort, cluster)
+        counts: dict[str, int] = {}
+        for d in base:
+            src = d.get("source")
+            if src:
+                counts[src] = counts.get(src, 0) + 1
+        facets = {"source": counts}
 
     items = docs[offset:offset + limit]
-    return jsonify({
+    payload = {
         "items": items,
         "has_more": (offset + len(items)) < len(docs),
         "offset": offset,
         "page": (offset // limit) + 1 if limit else 1,
         "total": len(docs),
-    })
+    }
+    if facets is not None:
+        payload["facets"] = facets
+    return jsonify(payload)
 
 
 # ── observations: write (collector -> store) ─────────────────────────────────
@@ -450,19 +895,28 @@ def ingest():
     observations = data.get("observations")
     if not isinstance(observations, list):
         return jsonify({"error": "body must contain an observations[] array"}), 400
-    written, merged = _write_observations(observations)
-    return jsonify({"written": written, "merged": merged,
+    written, rejected = _write_observations(observations)
+    return jsonify({"written": written, "rejected": rejected,
                     "total": len(observations)}), 202
 
 
 # ── poll cursors ─────────────────────────────────────────────────────────────
 @app.route("/api/state", methods=["GET"])
 def get_state():
-    states = [d for d in store.all() if d.get("doc_type") == "state"]
+    """Poll cursors. One document, one read — this is the collector's hot path.
+
+    ``/api/state?source_id=X`` used to scan the whole corpus (11.5 s at 6k
+    documents) to return one small doc that has a deterministic id; the
+    collector calls it once per spec per sweep, so that scan was what made a
+    sweep take half an hour.
+    """
     source_id = request.args.get("source_id")
     if source_id:
-        states = [s for s in states if s.get("source_id") == source_id]
-    return jsonify(states)
+        doc = store.get(_state_doc_id(source_id))
+        return jsonify([doc] if doc else [])
+    rows = store.query_view(_SEARCH_DDOC, "by_type", startkey="state",
+                            endkey="state", include_docs=True)
+    return jsonify([r["doc"] for r in rows if r.get("doc")])
 
 
 @app.route("/api/state", methods=["POST"])
@@ -520,7 +974,10 @@ def poll_one(spec: dict) -> dict:
                 "error": str(exc)}
 
     docs = [ob.to_doc() for ob in observations]
-    written, merged = _write_observations(docs)
+    written, rejected = _write_observations(docs, source_id)
+    if rejected:
+        log.info("POLL %s fetched=%d written=%d rejected=%d",
+                 source_id, len(docs), written, rejected)
 
     max_obs = state.get("last_observed_ms") or 0
     for d in docs:
@@ -534,7 +991,7 @@ def poll_one(spec: dict) -> dict:
         state["last_observed_ms"] = max_obs
     store.put(state)
     return {"id": source_id, "source": spec.get("source"),
-            "fetched": len(docs), "written": written, "merged": merged}
+            "fetched": len(docs), "written": written, "rejected": rejected}
 
 
 @app.route("/api/poll", methods=["POST"])
@@ -589,6 +1046,9 @@ def recompute_clusters():
         "assignments": result["assignments"], "meta": result["meta"],
         "centroids": result.get("centroids", {}),
         "projection": result.get("projection", {}),
+        # the four analytics sections are derived here, where the documents
+        # are already in hand, so /api/analytics never reads them
+        "cluster_agg": analytics.cluster_agg(obs, result["assignments"]),
     }
     store.put(doc)
     return jsonify({"ok": True, **result["meta"],
@@ -596,20 +1056,50 @@ def recompute_clusters():
 
 
 # ── analytics: the sense-making blob ─────────────────────────────────────────
+# One blob per (window, rollup revision): the dashboard asks for the same
+# window several times per navigation (filters, resize, chart re-init).
+_ANALYTICS_CACHE: dict = {}
+
+
+_ANALYTICS_TTL_MS = 30_000
+
+
+def _analytics_blob(hours: float) -> dict:
+    """Cached per window for 30 s, or until the rollup revision moves.
+
+    A sweep writes every few seconds, so keying on the revision alone would
+    rebuild the blob on every request during a poll burst; a short TTL keeps
+    the endpoint smooth and the figures at most half a minute old — which the
+    ``coverage`` block states explicitly.
+    """
+    now = now_ms()
+    cached = _ANALYTICS_CACHE.get(hours)
+    if cached and cached.get("rev") == rollup.revision(store) \
+            and now - cached.get("at", 0) < _ANALYTICS_TTL_MS:
+        return cached["blob"]
+    if cached and now - cached.get("at", 0) < _ANALYTICS_TTL_MS:
+        return cached["blob"]
+    win = rollup.load_window(store, hours)
+    blob = analytics.compute_from_rollup(win, _clusters_doc().get("cluster_agg"), now)
+    _ANALYTICS_CACHE[hours] = {"blob": blob, "rev": rollup.revision(store), "at": now}
+    return blob
+
+
 @app.route("/api/analytics", methods=["GET"])
 def get_analytics():
-    obs = [d for d in store.all() if d.get("doc_type") == "observation"]
-    # time window
+    """The analytics blob, assembled from pre-aggregated buckets.
+
+    Documents are folded into ``ROLL-*`` buckets at write time (see
+    ``rollup.py``), so this endpoint reads the buckets in the window — two
+    range reads — instead of scanning and tokenising the corpus. The first
+    call after a schema bump builds the buckets once and logs it.
+    """
     try:
         window_h = float(request.args.get("hours", "0"))
     except ValueError:
         window_h = 0
-    if window_h > 0:
-        cut = now_ms() - int(window_h * 3_600_000)
-        obs = [o for o in obs if (o.get("observed_at_ms") or 0) >= cut]
-    assignments = _clusters_doc().get("assignments", {})
-    blob = analytics.compute(obs, VADER, cluster_assignments=assignments)
-    return jsonify(blob)
+    rollup.ensure(store, VADER)
+    return jsonify(_analytics_blob(window_h))
 
 
 @app.route("/api/lexicon", methods=["GET"])
@@ -621,15 +1111,13 @@ def get_lexicon():
 # ── dashboard ────────────────────────────────────────────────────────────────
 @app.route("/api/dashboard/stats")
 def stats():
-    docs = store.all()
-    obs = [d for d in docs if d.get("doc_type") == "observation"]
+    rollup.ensure(store, VADER)
+    totals = store.get(rollup.ALL_ID) or {}
     specs = _specs()
-    by_source: dict[str, int] = {}
-    for o in obs:
-        by_source[o.get("source", "?")] = by_source.get(o.get("source", "?"), 0) + 1
-    latest = max((o.get("observed_at_ms") or 0) for o in obs) if obs else 0
+    by_source = dict(totals.get("by_source") or {})
+    latest = totals.get("last_ms") or 0
     return jsonify({
-        "observations": len(obs),
+        "observations": totals.get("n", 0),
         "sources": len(specs),
         "sources_enabled": sum(1 for s in specs if s.get("enabled", True)),
         "by_source": by_source,

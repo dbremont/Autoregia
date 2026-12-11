@@ -1,28 +1,16 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Sources — the Sources plate (wos.png replica).
-   The stat strip, the Source Types donut, the table and the
-   Collection Status card are all live over
-   GET /api/sources/status — paginated, searchable, filterable.
-   Recent Observations and the Observation Activity chart keep
-   the mock's figures. Per-spec observation counts are not
-   derivable (docs carry only the adapter name), so
-   Observations/Activity report per type.
+   WOS Sources — the Sources plate.
+   Everything on this page is live: the stat strip, the type
+   donut, the observation histogram, the table and the collection
+   status come from GET /api/sources/status; "Just collected"
+   reads the newest items from /api/search. Per-spec observation
+   counts are not derivable (docs carry only the adapter name), so
+   the table reports counts per type.
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
 WOS.Sources = (() => {
   const PAGE_SIZE = 10;
 
-  // ── plate figures ──
-  // Same palette as the dashboard's Source Composition donut, so
-  // both donuts colour the adapter types identically.
-  const PALETTE = ['#7A1A2A', '#3F6092', '#A8854A', '#3F6E50', '#5C4E78', '#3F6092', '#B4742A', '#A33434'];
-  const FEED = [
-    { t: '12:42', c: '#A8854A', text: 'Large language models show new alignment patterns' },
-    { t: '12:37', c: '#3F6E50', text: 'Agentic systems and tool use in the wild' },
-    { t: '12:31', c: '#A33434', text: 'Economic indicators show increased volatility' },
-    { t: '12:24', c: '#5C4E78', text: 'New research on multimodal learning models' },
-    { t: '12:18', c: '#3F6092', text: 'Policy updates in AI regulation across regions' },
-  ];
   const STYLE = {
     arxiv:    { tile: 'ar', pill: 'arxiv' },
     rss:      { tile: 'rss', pill: 'rss' },
@@ -40,40 +28,24 @@ WOS.Sources = (() => {
 
   // ── live table state ──
   let _status = null;
-  const filter = { q: '', chip: 'all', type: 'all', activity: 'any', last: 'any' };
+  const filter = { q: '', chip: 'all', type: 'all', last: 'any' };
   let page = 0;
+  let actHours = 24;          // activity histogram window
+  let _activityChart = null;
 
-  // deterministic pseudo-random walk for the activity chart (mock-like)
-  function mulberry32(seed) {
-    return () => {
-      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function activitySeries() {
-    const colors = ['#7A1A2A', '#962030', '#B4742A', '#A8854A', '#C7A972'];
-    const hours = [...Array(25).keys()].map(h => String(h).padStart(2, '0') + ':00');
-    return colors.map((color, si) => {
-      const rnd = mulberry32(11 + si * 7);
-      let v = 260 + rnd() * 180;
-      return { name: 's' + si, color,
-        data: hours.map((x) => {
-          v = Math.max(120, Math.min(590, v + (rnd() - 0.48) * 130));
-          return { x, y: Math.round(v) };
-        }) };
-    });
+  const RANGE_LABEL = { 24: '24 hours', 168: '7 days', 720: '30 days' };
+
+  // A chart created while its panel is still being laid out keeps the stale
+  // canvas size forever, and a canvas narrower than its box draws the plot
+  // squeezed against the left edge. Track the element, not just the window.
+  function keepFitted(chart, el) {
+    const fit = () => { try { chart.resize(); } catch (e) {} };
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(el);
+    else window.addEventListener('resize', fit);
+    requestAnimationFrame(fit);
   }
 
-  function fmtRel(ms) {
-    if (!ms) return '—';
-    const s = Math.max(0, (Date.now() - ms) / 1000);
-    if (s < 60) return 'just now';
-    if (s < 3600) return Math.floor(s / 60) + ' min ago';
-    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
-    return Math.floor(s / 86400) + ' d ago';
-  }
+  function fmtRel(ms) { return WOS.view.fmtRel(ms) || '—'; }
 
   function statStrip() {
     const item = (id, label, dot) =>
@@ -100,14 +72,19 @@ WOS.Sources = (() => {
   }
 
   function quickActionsPanel() {
-    const act = (id, icon, label) =>
-      `<button class="src-action" id="${id}">${WOS.icon(icon, 15)} ${label}</button>`;
+    // A label alone leaves the panel as an empty box beside a tall chart; the
+    // second line says what the action does, which is what a reader needs.
+    const act = (id, icon, label, hint) =>
+      `<button class="src-action" id="${id}">
+        <span class="src-action-ic">${WOS.icon(icon, 15)}</span>
+        <span class="src-action-txt"><b>${label}</b><i>${hint}</i></span>
+      </button>`;
     return `<section class="panel src-panel">
       <div class="src-phead"><span class="src-ptitle">Quick Actions</span></div>
       <div class="src-actions src-actions-panel">
-        ${act('srcPollAll', 'refresh', 'Poll all sources')}
-        ${act('srcViewFailed', 'alert-triangle', 'View failed sources')}
-        ${act('srcAddSource', 'plus', 'Add source')}
+        ${act('srcManage', 'settings', 'Manage sources', 'Add, pause, retime or remove a source.')}
+        ${act('srcViewFailed', 'alert-triangle', 'View failing', 'Sources whose last read returned an error.')}
+        ${act('srcAddSource', 'plus', 'Add source', 'Attach a feed, a search query or an account.')}
       </div>
     </section>`;
   }
@@ -115,12 +92,18 @@ WOS.Sources = (() => {
   function activityPanel() {
     return `<section class="panel src-panel src-panel-activity">
       <div class="src-phead"><span class="src-ptitle">Observation Activity</span>
-        <select class="src-select src-select-bare" tabindex="-1"><option>Last 24 hours</option><option>Last 7 days</option><option>Last 30 days</option></select></div>
+        <select class="src-select src-select-bare" id="srcActRange" aria-label="Activity window">
+          <option value="24"${actHours === 24 ? ' selected' : ''}>Last 24 hours</option>
+          <option value="168"${actHours === 168 ? ' selected' : ''}>Last 7 days</option>
+          <option value="720"${actHours === 720 ? ' selected' : ''}>Last 30 days</option>
+        </select></div>
       <div class="src-activity-body">
         <div class="chart-box src-activity-chart" id="srcActivityChart"></div>
         <div class="src-activity-sum">
-          <div class="src-big">3,842</div><div class="src-cap">Total observations</div>
-          <div class="src-delta">+12%</div><div class="src-cap">vs. previous day</div>
+          <div class="src-big" id="srcActTotal">—</div>
+          <div class="src-cap">observations · last ${RANGE_LABEL[actHours]}</div>
+          <div class="src-delta" id="srcActDelta">—</div>
+          <div class="src-cap">vs previous ${RANGE_LABEL[actHours]}</div>
         </div>
       </div>
     </section>`;
@@ -133,13 +116,9 @@ WOS.Sources = (() => {
       <div class="src-chips" id="srcChips"></div>
       <div class="src-toolbar-right">
         <select class="src-select" id="srcTypeSel" aria-label="Filter by type"><option value="all">Type</option></select>
-        <select class="src-select" id="srcActSel" aria-label="Filter by activity">
-          <option value="any">Activity</option><option value="none">No activity (+0)</option>
-          <option value="some">Active (1–9)</option><option value="hot">Hot (10+)</option></select>
         <select class="src-select" id="srcLastSel" aria-label="Filter by last observed">
           <option value="any">Last observed</option><option value="15">Last 15 min</option>
           <option value="60">Last hour</option><option value="1440">Last 24 h</option></select>
-        <button class="btn-icon" title="Density" aria-label="Density" tabindex="-1">${WOS.icon('list', 16)}</button>
       </div>
     </div>`;
   }
@@ -147,20 +126,82 @@ WOS.Sources = (() => {
   function rail() {
     return `<aside class="src-rail">
       <section class="panel src-panel">
-        <div class="src-phead"><span class="src-ptitle">Recent Observations</span><a class="src-viewall" href="#search">View all →</a></div>
-        <div class="src-feed">${FEED.map(f =>
-          `<div class="src-feed-item"><span class="src-feed-dot" style="background:${f.c}"></span><span class="src-feed-t">${f.t}</span><span class="src-feed-x">${f.text}</span></div>`).join('')}
-        </div>
+        <div class="src-phead"><span class="src-ptitle">Just collected</span><a class="src-viewall" href="#search">All observations →</a></div>
+        <div class="src-feed" id="srcFeed"><div class="src-status-loading">Loading…</div></div>
       </section>
       <section class="panel src-panel">
         <div class="src-phead"><span class="src-ptitle">Collection Status</span></div>
         <div id="srcStatusHost"><div class="src-status src-status-loading">…</div></div>
       </section>
       <section class="panel src-panel">
-        <div class="src-phead"><span class="src-ptitle">Next Poll</span><span class="src-next-in">In 5 min</span></div>
-        <div class="src-next-body"><div class="src-next-bar"><i style="width:78%"></i></div></div>
+        <div class="src-phead"><span class="src-ptitle">Next Poll</span><span class="src-next-in" id="srcNextIn">—</span></div>
+        <div class="src-next-body">
+          <div class="src-next-bar"><i id="srcNextBar" style="width:0%"></i></div>
+          <div class="src-next-meta" id="srcNextMeta">—</div>
+        </div>
       </section>
     </aside>`;
+  }
+
+  // Newest arrivals, live: the last few items the collector wrote.
+  function drawFeed(items) {
+    const host = document.getElementById('srcFeed');
+    if (!host) return;
+    if (!items || !items.length) {
+      host.innerHTML = '<div class="empty-inline">nothing collected yet</div>';
+      return;
+    }
+    host.innerHTML = items.map(o => {
+      const title = (o.title || o.body || '').replace(/\s+/g, ' ').trim();
+      const short = WOS.esc(title.length > 90 ? title.slice(0, 90) + '…' : title) || 'Untitled';
+      return `<div class="src-feed-item">
+        <span class="src-feed-dot" style="background:${WOS.view.sourceColor(o.source)}"></span>
+        <span class="src-feed-t">${WOS.view.fmtRel(o.observed_at_ms)}</span>
+        <span class="src-feed-x" title="${WOS.esc(title)}">${short}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function loadFeed() {
+    fetch('./api/search?limit=6')
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => drawFeed((j && j.items) || []))
+      .catch(() => {
+        const host = document.getElementById('srcFeed');
+        if (host) host.innerHTML = '<div class="empty-inline">could not load the newest items</div>';
+      });
+  }
+
+  // Soonest due source, straight from the cursors + effective intervals.
+  const fmtEvery = (ms) => {
+    if (!ms) return 'read when due';
+    const s = Math.round(ms / 1000);
+    if (s < 90) return 'every ' + s + 's';
+    const m = Math.round(s / 60);
+    if (m < 90) return 'every ' + m + 'm';
+    return 'every ' + Math.round(m / 60) + 'h';
+  };
+
+  function drawNextPoll() {
+    const label = document.getElementById('srcNextIn');
+    const bar = document.getElementById('srcNextBar');
+    const meta = document.getElementById('srcNextMeta');
+    if (!label || !bar || !_status) return;
+    const due = _status.sources
+      .filter(s => s.enabled !== false && s.next_due_ms)
+      .sort((a, b) => a.next_due_ms - b.next_due_ms)[0];
+    if (!due) {
+      label.textContent = 'nothing scheduled';
+      bar.style.width = '0%';
+      if (meta) meta.textContent = 'No enabled source is waiting to be read.';
+      return;
+    }
+    const left = due.next_due_ms - Date.now();
+    const windowMs = (due.interval_effective_s || 0) * 1000;
+    const pct = Math.max(0, Math.min(100, Math.round((1 - left / (windowMs || 1)) * 100)));
+    label.textContent = WOS.view.fmtIn(due.next_due_ms);
+    bar.style.width = pct + '%';
+    if (meta) meta.textContent = (due.query || due.id) + ' · ' + fmtEvery(windowMs);
   }
 
   function render() {
@@ -213,8 +254,6 @@ WOS.Sources = (() => {
   function drawTable() {
     const host = document.getElementById('srcTableHost');
     if (!host || !_status) return;
-    const perType = new Map(_status.per_type.map(t => [t.type, t]));
-    const actOf = s => (perType.get(s.source) || {}).observations_24h || 0;
     let rows = _status.sources;
     if (filter.q) {
       const q = filter.q.toLowerCase();
@@ -223,9 +262,6 @@ WOS.Sources = (() => {
     }
     if (filter.chip !== 'all') rows = rows.filter(s => s.health === filter.chip);
     if (filter.type !== 'all') rows = rows.filter(s => s.source === filter.type);
-    if (filter.activity === 'none') rows = rows.filter(s => actOf(s) === 0);
-    else if (filter.activity === 'some') rows = rows.filter(s => actOf(s) >= 1 && actOf(s) < 10);
-    else if (filter.activity === 'hot') rows = rows.filter(s => actOf(s) >= 10);
     if (filter.last !== 'any') {
       const cut = Date.now() - Number(filter.last) * 60000;
       rows = rows.filter(s => s.last_observed_ms && s.last_observed_ms >= cut);
@@ -237,16 +273,12 @@ WOS.Sources = (() => {
 
     const tr = (s) => {
       const st = STYLE[s.source] || STYLE.openalex;
-      const pt = perType.get(s.source) || {};
-      const delta = pt.observations_24h || 0;
       const [label, dot] = HEALTH[s.health] || [s.health, 'idle'];
       return `<tr>
         <td><div class="src-src"><span class="src-tile t-${st.pill}">${st.tile}</span>
           <div class="src-src-names"><div class="src-name">${WOS.esc(s.query || s.id)}</div>
           <div class="src-id">${WOS.esc(s.id)} · ${s.interval_s ? s.interval_s + 's' : 'auto'}${s.enabled === false ? ' · disabled' : ''}</div></div></div></td>
         <td><span class="src-pill p-${st.pill}">${WOS.esc((s.source || '').toUpperCase())}</span></td>
-        <td class="src-num">${pt.observations ?? 0}</td>
-        <td class="src-num ${delta > 0 ? 'src-up' : 'src-flat'}">+${delta}</td>
         <td class="src-ago">${fmtRel(s.last_observed_ms)}</td>
         <td><span class="src-health"><span class="src-dot ${dot}"></span>${label}</span></td>
         <td class="src-actions-cell"><button class="btn-icon" data-row-menu="${WOS.esc(s.id)}" aria-label="Row options">${WOS.icon('ellipsis', 16)}</button></td>
@@ -255,7 +287,7 @@ WOS.Sources = (() => {
 
     host.innerHTML = `
       <table class="src-table">
-        <thead><tr><th>Source</th><th>Type</th><th>Observations</th><th>Activity</th><th>Last observed</th><th>Health</th><th></th></tr></thead>
+        <thead><tr><th>Source</th><th>Type</th><th>Last observed</th><th>Health</th><th></th></tr></thead>
         <tbody>${slice.map(tr).join('')}</tbody>
       </table>
       ${rows.length ? `<div class="src-pager" id="srcPager">
@@ -290,12 +322,12 @@ WOS.Sources = (() => {
     if (nEl) nEl.textContent = total || '—';
     const legend = document.getElementById('srcTypesLegend');
     if (legend) legend.innerHTML = types.map((t, i) =>
-      `<li><span class="src-lg-dot" style="background:${PALETTE[i % PALETTE.length]}"></span><span class="src-lg-name">${WOS.esc(t.type.toUpperCase())}</span><b>${t.specs}</b><i>${total ? Math.round(t.specs / total * 100) : 0}%</i></li>`).join('');
+      `<li><span class="src-lg-dot" style="background:${WOS.view.sourceColor(t.type)}"></span><span class="src-lg-name">${WOS.esc(t.type.toUpperCase())}</span><b>${t.specs}</b><i>${total ? Math.round(t.specs / total * 100) : 0}%</i></li>`).join('');
     const el = document.getElementById('srcTypesChart');
     if (!el || !window.echarts) return;
     if (!_donutChart) {
       _donutChart = echarts.init(el, null, { renderer: 'canvas' });
-      window.addEventListener('resize', () => { try { _donutChart.resize(); } catch {} });
+      keepFitted(_donutChart, el);
     }
     _donutChart.setOption({
       textStyle: { fontFamily: 'Inter, sans-serif' },
@@ -303,7 +335,7 @@ WOS.Sources = (() => {
         label: { show: false }, labelLine: { show: false }, silent: true,
         itemStyle: { borderRadius: 3, borderColor: '#FFFFFF', borderWidth: 2 },
         data: types.map((t, i) => ({ name: t.type.toUpperCase(), value: t.specs,
-          itemStyle: { color: PALETTE[i % PALETTE.length] } })) }],
+          itemStyle: { color: WOS.view.sourceColor(t.type) } })) }],
     });
   }
 
@@ -318,18 +350,66 @@ WOS.Sources = (() => {
       ${row('warn', 'Degraded', t.degraded)}
       ${row('bad', 'Failing', t.failing)}
       ${row('idle', 'Pending', t.pending)}
-      <div class="src-status-total">${t.observations} observations · +${t.observations_24h} today</div>
+      <div class="src-status-total">${t.observations.toLocaleString()} observations · +${t.observations_24h.toLocaleString()} today</div>
     </div>`;
   }
 
+  // ── observation activity (live histogram by source type) ─────
+  function drawActivity() {
+    const el = document.getElementById('srcActivityChart');
+    if (!el || !window.echarts || !_status || !_status.activity) return;
+    const act = _status.activity;
+    const series = act.series || [];
+    const totalEl = document.getElementById('srcActTotal');
+    const deltaEl = document.getElementById('srcActDelta');
+    if (totalEl) totalEl.textContent = (act.total || 0).toLocaleString();
+    if (deltaEl) {
+      const prev = act.previous_total || 0;
+      if (!act.total && !prev) { deltaEl.textContent = '—'; deltaEl.className = 'src-delta'; }
+      else if (!prev) { deltaEl.textContent = 'no prior data'; deltaEl.className = 'src-delta'; }
+      else {
+        const d = Math.round((act.total - prev) / prev * 100);
+        deltaEl.textContent = (d >= 0 ? '+' : '') + d + '%';
+        deltaEl.className = 'src-delta ' + (d > 0 ? 'src-up' : (d < 0 ? 'src-down' : ''));
+      }
+    }
+    if (!series.length) {
+      el.innerHTML = '<div class="empty-inline">no observations in this window</div>';
+      return;
+    }
+    el.innerHTML = '';
+    if (!_activityChart) {
+      _activityChart = echarts.init(el, null, { renderer: 'canvas' });
+      keepFitted(_activityChart, el);
+    }
+    const labels = act.buckets.map(ms => act.hours <= 24 ? WOS.view.clock(ms) : WOS.view.date(ms));
+    _activityChart.setOption({
+      textStyle: { fontFamily: 'Inter, sans-serif', color: '#2C2A26' },
+      color: series.map(s => WOS.view.sourceColor(s.type)),
+      grid: { left: 34, right: 18, top: 12, bottom: 22 },   // the newest bucket sits on the last column; keep it off the edge
+      tooltip: { trigger: 'axis' },
+      xAxis: { type: 'category', data: labels, boundaryGap: false,
+        axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
+        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
+      yAxis: { type: 'value', minInterval: 1,
+        axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
+        splitLine: { lineStyle: { color: '#EEEAE0' } } },
+      series: series.map(s => ({ name: s.type, type: 'line', smooth: true, symbol: 'none',
+        lineStyle: { width: 1.4, color: WOS.view.sourceColor(s.type) },
+        itemStyle: { color: WOS.view.sourceColor(s.type) }, data: s.data })),
+    }, true);
+  }
+
   function loadStatus() {
-    fetch('./api/sources/status')
+    fetch('./api/sources/status?hours=' + actHours)
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(j => {
         // same ordering convention as GET /api/sources: type, then id
         j.sources.sort((a, b) => (a.source || '').localeCompare(b.source || '') ||
           (a.id || '').localeCompare(b.id || ''));
-        _status = j; drawStats(); drawTypes(); drawChips(); drawTable(); drawStatus();
+        _status = j;
+        drawStats(); drawTypes(); drawActivity(); drawChips(); drawTable(); drawStatus(); drawNextPoll();
+        loadFeed();
       })
       .catch(() => {
         const h = document.getElementById('srcTableHost');
@@ -405,44 +485,23 @@ WOS.Sources = (() => {
   }
 
   function afterRender() {
-    // observation activity — thin multi-series lines, 00:00–24:00
-    const el = document.getElementById('srcActivityChart');
-    if (el && window.echarts) {
-      const ch = echarts.init(el, null, { renderer: 'canvas' });
-      const series = activitySeries();
-      ch.setOption({
-        textStyle: { fontFamily: 'Inter, sans-serif', color: '#2C2A26' },
-        color: series.map(s => s.color),
-        grid: { left: 34, right: 10, top: 12, bottom: 22 },
-        tooltip: { trigger: 'axis' },
-        xAxis: { type: 'category', data: series[0].data.map(p => p.x), boundaryGap: false,
-          axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-          axisLabel: { interval: 3, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
-        yAxis: { type: 'value', max: 600, interval: 200,
-          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
-          splitLine: { lineStyle: { color: '#EEEAE0' } } },
-        series: series.map(s => ({ name: s.name, type: 'line', smooth: true, symbol: 'none',
-          lineStyle: { width: 1.2, color: s.color }, itemStyle: { color: s.color },
-          data: s.data.map(p => p.y) })),
-      });
-      window.addEventListener('resize', () => { try { ch.resize(); } catch {} });
-    }
-    // source types donut is drawn live in drawTypes() once status loads
+    // The histogram is drawn by drawActivity() once /api/sources/status lands.
 
     // ── wire the live toolbar + quick actions ──
     const si = document.getElementById('srcSearchInput');
     si?.addEventListener('input', () => { filter.q = si.value.trim(); page = 0; drawTable(); });
     document.getElementById('srcTypeSel')?.addEventListener('change', e => { filter.type = e.target.value; page = 0; drawTable(); });
-    document.getElementById('srcActSel')?.addEventListener('change', e => { filter.activity = e.target.value; page = 0; drawTable(); });
     document.getElementById('srcLastSel')?.addEventListener('change', e => { filter.last = e.target.value; page = 0; drawTable(); });
+    document.getElementById('srcActRange')?.addEventListener('change', e => {
+      actHours = parseInt(e.target.value, 10) || 24;
+      WOS.navigate('sources');            // re-render for the new range, then reload
+    });
 
-    document.getElementById('srcPollAll')?.addEventListener('click',
-      () => WOS.toast('Polls run on the collector schedule — no manual sweep in this build'));
+    document.getElementById('srcManage')?.addEventListener('click', () => { location.hash = '#settings'; });
+    document.getElementById('srcAddSource')?.addEventListener('click', () => { location.hash = '#settings'; });
     document.getElementById('srcViewFailed')?.addEventListener('click', () => {
       filter.chip = 'failing'; page = 0; drawChips(); drawTable();
     });
-    document.getElementById('srcAddSource')?.addEventListener('click',
-      () => WOS.toast('Sources are seed-managed — edit config/seed.json'));
 
     bindRowMenu();
     loadStatus();

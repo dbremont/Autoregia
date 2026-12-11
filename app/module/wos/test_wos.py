@@ -56,6 +56,9 @@ def client():
     # Isolate every test: wipe all WOS docs from the test store first.
     for d in srv.store.all():
         srv.store.delete(d["id"])
+    # …and the in-process analytics blob (a wiped store has no ROLL-META, so
+    # its revision would repeat and the TTL would serve a stale blob).
+    srv._ANALYTICS_CACHE.clear()
     app = srv.app
     app.config["TESTING"] = True
     with app.test_client() as c:
@@ -232,6 +235,44 @@ def test_nitter_normalized_default_instances():
     assert "xcancel.com" in src.instances
 
 
+def test_nitter_instance_url_honours_explicit_scheme():
+    """Bare hosts default to https; a self-hosted loopback instance must not."""
+    assert nitter.instance_url("nitter.net", "karpathy") == \
+        "https://nitter.net/karpathy/rss"
+    assert nitter.instance_url("http://127.0.0.1:8095", "karpathy") == \
+        "http://127.0.0.1:8095/karpathy/rss"
+    assert nitter.instance_url("http://127.0.0.1:8095/", "@karpathy") == \
+        "http://127.0.0.1:8095/@karpathy/rss"
+
+
+def test_nitter_polls_self_hosted_instance_over_http(monkeypatch):
+    """ops/nitter/ is reached at http://127.0.0.1:8095 — scheme preserved."""
+    seen = []
+
+    class _Feed:
+        entries = []
+
+    def fake(url, *a, **k):
+        seen.append(url)
+        return _Feed()
+
+    monkeypatch.setattr(nitter, "get_feed", fake)
+    src = nitter.NitterSource()
+    src.set_instances(["http://127.0.0.1:8095"])
+    src.poll("karpathy", None)
+    src.set_instances(None)
+    assert seen == ["http://127.0.0.1:8095/karpathy/rss"]
+
+
+def test_nitter_settings_override_beats_env(monkeypatch):
+    monkeypatch.setenv("WOS_NITTER_INSTANCES", "nitter.net")
+    src = nitter.NitterSource()
+    src.set_instances(["http://127.0.0.1:8095"])
+    assert src.instances == ["http://127.0.0.1:8095"]
+    src.set_instances(None)                      # empty → back to env
+    assert src.instances == ["nitter.net"]
+
+
 def test_since_ms_filter(monkeypatch):
     monkeypatch.setattr(lobsters, "get_json", lambda *a, **k: [
         {"short_id": "old", "created_at": "2020-01-01T00:00:00.000+00:00", "title": "old"},
@@ -324,26 +365,82 @@ def test_sources_status_shape_and_health(client, monkeypatch):
     assert j["totals"]["failing"] == 1 and j["totals"]["degraded"] == 1
 
 
-def test_ingest_and_merge(client):
+def test_ingest_rejects_duplicates(client):
+    """A stored item is rejected, never rewritten: the first copy is final."""
     ob = {"source": "hackernews", "source_type": "comment", "native_id": "500",
           "native_url": "https://hn/x", "observed_at_ms": 1750000000000,
           "author": "a", "title": "T", "body": "short"}
     r = client.post("/api/ingest", json={"observations": [ob]})
     j = r.get_json()
-    assert j["written"] == 1 and j["merged"] == 0
+    assert j["written"] == 1 and j["rejected"] == 0
 
-    # same item again → merge, not duplicate; richer body wins
+    # same item again, with a richer body that used to win a merge → rejected
     ob2 = dict(ob)
     ob2["body"] = "a longer body than short"
     r2 = client.post("/api/ingest", json={"observations": [ob2]}).get_json()
-    assert r2["written"] == 0 and r2["merged"] == 1
+    assert r2["written"] == 0 and r2["rejected"] == 1
 
     res = client.get("/api/observations").get_json()
-    assert len(res) == 1
+    assert len(res) == 1                                    # never a second doc
     o = res[0]
-    assert o["body"] == "a longer body than short"          # richer body kept
+    assert o["body"] == "short"                             # nothing rewritten
+    assert o["title"] == "T"
     assert "topics" not in o                                # no topic tags stored
     assert o["event_type"] == "observational"
+
+
+def test_duplicate_rejection_is_logged(client):
+    """The collector's decision must be visible in the container log."""
+    import logging
+
+    seen = []
+
+    class Capture(logging.Handler):
+        def emit(self, record):
+            seen.append(record.getMessage())
+
+    handler = Capture()
+    srv.log.addHandler(handler)
+    try:
+        ob = {"source": "hackernews", "source_type": "comment",
+              "native_id": "log-dup", "native_url": "https://hn/y",
+              "observed_at_ms": 1750000000000, "author": "a", "title": "T"}
+        client.post("/api/ingest", json={"observations": [ob]})
+        client.post("/api/ingest", json={"observations": [ob]})
+    finally:
+        srv.log.removeHandler(handler)
+    dupes = [m for m in seen if m.startswith("DUP ")]
+    assert len(dupes) == 1, seen
+    assert "log-dup" in dupes[0] and "rejected" in dupes[0]
+
+
+def test_source_audit_records_the_lifecycle(client, seed):
+    created = client.post("/api/sources",
+                          json={"source": "nitter", "query": "auditprobe"}).get_json()
+    sid = created["id"]
+    client.patch(f"/api/sources/{sid}", json={"enabled": False})
+    client.patch(f"/api/sources/{sid}", json={"interval_s": 120})
+    assert client.delete(f"/api/sources/{sid}").status_code == 204
+
+    entries = client.get("/api/sources/audit?limit=20").get_json()["entries"]
+    actions = [(e["action"], e["id"]) for e in entries]
+    assert ("created", sid) in actions
+    assert ("disabled", sid) in actions
+    assert ("updated", sid) in actions
+    assert ("removed", sid) in actions
+    assert entries[0]["action"] == "removed"                # newest first
+    assert entries[0]["at"] and entries[0]["at_ms"]
+    assert "enabled: True → False" in " ".join(
+        e.get("summary", "") for e in entries if e["action"] == "disabled")
+
+
+def test_removing_a_seed_spec_is_tombstoned_and_audited(client, seed):
+    assert client.delete("/api/sources/rss-a").status_code == 204
+    assert "rss-a" not in {s["id"] for s in client.get("/api/sources").get_json()}
+    entry = client.get("/api/sources/audit").get_json()["entries"][0]
+    assert entry["action"] == "removed" and entry["id"] == "rss-a"
+    assert entry["tombstoned"] is True
+    assert "(seed spec tombstoned)" in entry["summary"]
 
 
 def test_observations_filtering(client):
@@ -646,6 +743,31 @@ def test_search_paging(client):
     assert len(pq["items"]) == 2 and pq["has_more"] is True
 
 
+def test_search_facets_count_without_the_source_filter(client):
+    """A source chip must be worth the number of items clicking it shows.
+
+    Counts are taken over the same window with the source filter lifted, so
+    the chip row stays stable while a source is selected (and "All" keeps
+    meaning the whole window, not the filtered page).
+    """
+    _ingest(client,
+            _obs(1, source="lobsters", observed_at_ms=2000),
+            _obs(2, source="hackernews", observed_at_ms=3000),
+            _obs(3, source="hackernews", observed_at_ms=4000))
+    d = client.get("/api/search?facets=1").get_json()
+    assert d["total"] == 3
+    assert d["facets"]["source"] == {"lobsters": 1, "hackernews": 2}
+
+    d = client.get("/api/search?facets=1&source=lobsters").get_json()
+    assert d["total"] == 1                       # the page narrowed
+    assert d["facets"]["source"] == {"lobsters": 1, "hackernews": 2}
+
+    d = client.get("/api/search?facets=1&since_ms=3500").get_json()
+    assert d["facets"]["source"] == {"hackernews": 1}   # facets follow the window
+
+    assert "facets" not in client.get("/api/search").get_json()   # opt-in only
+
+
 def test_search_matches_legacy_endpoint(client):
     _ingest(client,
             _obs(1, title="Rust release", body="rc info", source="lobsters",
@@ -760,3 +882,194 @@ def test_rss_parse(monkeypatch):
     assert obs[0].native_url.endswith("/x")
     # a non-URL query is a config error, not a fetch: no observations
     assert wos_rss.RssSource().poll("not-a-url", None) == []
+
+# ── settings: the writable override layer ────────────────────────────────────
+# The seed file is a fixture: these tests substitute a two-spec seed so the
+# merge, precedence and tombstones are asserted on known data.
+def _test_seed() -> dict:
+    return {
+        "settings": {"nitter_instances": ["nitter.seed"]},
+        "sources": [
+            {"id": "rss-a", "source": "rss", "query": "https://a.example/feed",
+             "interval_s": 600, "enabled": True},
+            {"id": "hn-b", "source": "hackernews", "query": "front",
+             "interval_s": 0, "enabled": True},
+        ],
+    }
+
+
+@pytest.fixture
+def seed(monkeypatch):
+    monkeypatch.setattr(srv, "_load_seed", _test_seed)
+
+
+@pytest.fixture(autouse=True)
+def _restore_nitter_instances():
+    """The adapter caches the resolved list: never leak it between tests."""
+    yield
+    src_pkg.SOURCE_REGISTRY["nitter"].set_instances(None)
+
+
+def test_specs_merge_overrides(client, seed):
+    srv._save_overrides({
+        "rss-a": {"interval_s": 60},                       # patch a seed spec
+        "nitter-new": {"source": "nitter", "query": "newhandle", "enabled": True},
+        "hn-b": {"deleted": True},                         # tombstone a seed spec
+    })
+    specs = {s["id"]: s for s in srv._specs()}
+    assert set(specs) == {"rss-a", "nitter-new"}
+    assert specs["rss-a"]["interval_s"] == 60
+    assert specs["rss-a"]["query"] == "https://a.example/feed"   # untouched keys survive
+    assert specs["nitter-new"]["source"] == "nitter"
+
+
+def test_settings_precedence_seed_then_env_then_db(client, seed, monkeypatch):
+    monkeypatch.delenv("WOS_NITTER_INSTANCES", raising=False)
+    eff, origin = srv._effective_settings()
+    assert eff["nitter_instances"] == ["nitter.seed"]
+    assert origin["nitter_instances"] == "seed"
+
+    monkeypatch.setenv("WOS_NITTER_INSTANCES", "nitter.env, nitter.env2")
+    eff, origin = srv._effective_settings()
+    assert eff["nitter_instances"] == ["nitter.env", "nitter.env2"]
+    assert origin["nitter_instances"] == "env"
+
+    srv.store.put({"id": srv._SETTINGS_ID, "doc_type": "settings",
+                   "nitter_instances": ["nitter.db"]})
+    eff, origin = srv._effective_settings()
+    assert eff["nitter_instances"] == ["nitter.db"]
+    assert origin["nitter_instances"] == "db"
+
+
+def test_settings_patch_endpoint(client, seed, monkeypatch):
+    monkeypatch.delenv("WOS_NITTER_INSTANCES", raising=False)
+    r = client.patch("/api/settings", json={
+        "nitter_instances": ["http://127.0.0.1:8095", "nitter.net"]})
+    assert r.status_code == 200
+    j = r.get_json()
+    assert j["nitter_instances"] == ["http://127.0.0.1:8095", "nitter.net"]
+    assert j["origin"]["nitter_instances"] == "db"
+    # applied to the live adapter — no restart, no .env edit
+    assert src_pkg.SOURCE_REGISTRY["nitter"].instances == [
+        "http://127.0.0.1:8095", "nitter.net"]
+    # GET agrees
+    assert client.get("/api/settings").get_json()["nitter_instances"] == [
+        "http://127.0.0.1:8095", "nitter.net"]
+    # validation
+    assert client.patch("/api/settings",
+                        json={"nitter_instances": "nope"}).status_code == 400
+    assert client.patch("/api/settings",
+                        json={"nitter_instances": []}).status_code == 400
+    assert client.patch("/api/settings",
+                        json={"nitter_instances": ["bad host!"]}).status_code == 400
+
+
+def test_create_source_endpoint(client, seed):
+    r = client.post("/api/sources", json={
+        "source": "nitter", "query": "@newhandle", "interval_s": 900})
+    assert r.status_code == 201
+    j = r.get_json()
+    assert j["origin"] == "db" and j["source"] == "nitter" and j["interval_s"] == 900
+    assert j["id"].startswith("nitter-")
+
+    listed = {s["id"]: s for s in client.get("/api/sources").get_json()}
+    assert listed[j["id"]]["origin"] == "db"
+    assert listed["rss-a"]["origin"] == "seed"
+
+    # the same adapter+query twice would double-poll: rejected, not suffixed
+    assert client.post("/api/sources", json={
+        "source": "nitter", "query": "@newhandle"}).status_code == 409
+    # validation
+    assert client.post("/api/sources", json={"source": "nope", "query": "x"}).status_code == 400
+    assert client.post("/api/sources", json={"source": "nitter"}).status_code == 400
+    assert client.post("/api/sources", json={
+        "source": "nitter", "query": "y", "interval_s": -1}).status_code == 400
+
+
+def test_patch_and_delete_source_endpoints(client, seed):
+    r = client.patch("/api/sources/rss-a", json={"enabled": False, "interval_s": 120})
+    assert r.status_code == 200
+    j = r.get_json()
+    assert j["enabled"] is False and j["interval_s"] == 120 and j["origin"] == "db"
+    assert j["query"] == "https://a.example/feed"          # untouched
+    assert client.patch("/api/sources/nope", json={"enabled": True}).status_code == 404
+    assert client.patch("/api/sources/rss-a", json={}).status_code == 400
+    assert client.patch("/api/sources/rss-a", json={"query": " "}).status_code == 400
+
+    # a seed spec is tombstoned: deleting it must survive the next read
+    assert client.delete("/api/sources/hn-b").status_code == 204
+    ids = {s["id"] for s in client.get("/api/sources").get_json()}
+    assert "hn-b" not in ids and "rss-a" in ids
+    assert srv._overrides()["hn-b"] == {"deleted": True}
+    assert client.delete("/api/sources/hn-b").status_code == 404
+
+
+def test_delete_added_source_removes_override(client, seed):
+    created = client.post("/api/sources", json={
+        "source": "nitter", "query": "temp"}).get_json()
+    assert client.delete("/api/sources/" + created["id"]).status_code == 204
+    assert created["id"] not in srv._overrides()
+    assert created["id"] not in {s["id"] for s in srv._specs()}
+
+
+# ── incremental analytics (rollups) ──────────────────────────────────────────
+def test_tokenize_folds_plurals_and_drops_function_words():
+    toks = A.tokenize("Models and years of agents; que los per any 2026 @someone")
+    assert toks == ["model", "agent"], toks
+    # the same concept must not appear twice in a word cloud
+    assert "models" not in toks and "agents" not in toks
+    assert A.tokenize("Studies of policies and analyses") == ["study", "policy", "analysis"]
+
+
+def test_rollup_matches_the_reference_computation(client):
+    """Buckets + merge must equal the doc-walking path, not approximate it."""
+    now = srv.now_ms()
+    items = [_obs(i, title="apple iphone model", body="great model",
+                  observed_at_ms=now - 3 * 3_600_000 + i * 60_000) for i in range(6)]
+    client.post("/api/ingest", json={"observations": items})
+    docs = [d for d in srv.store.all() if d.get("doc_type") == "observation"]
+
+    reference = A.compute(docs, srv.VADER)
+    srv.rollup.rebuild(srv.store, srv.VADER)
+    win = srv.rollup.load_window(srv.store, 0)
+    rolled = A.compute_from_rollup(win, None)
+
+    assert rolled["n"] == reference["n"]
+    assert [t["name"] for t in rolled["top_terms"][:5]] == \
+           [t["name"] for t in reference["top_terms"][:5]]
+    assert rolled["sources"] == reference["sources"]
+    assert sum(rolled["volume"]["total"]) == reference["n"]
+
+
+def test_ingest_updates_the_buckets_incrementally(client):
+    """A poll writes new documents and their buckets; no corpus scan involved."""
+    items = [_obs(i, observed_at_ms=1750000000000 + i) for i in range(3)]
+    client.post("/api/ingest", json={"observations": items})
+    meta_one = srv.rollup.revision(srv.store)
+    a = client.get("/api/analytics").get_json()
+    assert a["n"] == 3 and a["coverage"]["docs"] == 3
+
+    client.post("/api/ingest", json={"observations": [_obs(9, observed_at_ms=1750000009999)]})
+    assert srv.rollup.revision(srv.store) > meta_one       # the write moved the revision
+    srv._ANALYTICS_CACHE.clear()                            # TTL: fresh by request
+    a2 = client.get("/api/analytics").get_json()
+    assert a2["n"] == 4
+    assert a2["generated_at_ms"] != a["generated_at_ms"]   # not a stale cache hit
+
+
+def test_state_endpoint_reads_one_document(client):
+    client.post("/api/state", json={"source_id": "nitter-x", "last_fetched_ms": 1234,
+                                    "last_error": None, "error_count": 0})
+    rows = client.get("/api/state?source_id=nitter-x").get_json()
+    assert len(rows) == 1 and rows[0]["last_fetched_ms"] == 1234
+    assert client.get("/api/state?source_id=missing").get_json() == []
+    all_rows = client.get("/api/state").get_json()
+    assert {r["source_id"] for r in all_rows} == {"nitter-x"}
+
+
+def test_analytics_reports_its_coverage(client):
+    client.post("/api/ingest", json={"observations": [_obs(1, observed_at_ms=1750000050000)]})
+    a = client.get("/api/analytics").get_json()
+    c = a["coverage"]
+    assert c["docs"] == 1 and c["last_ms"] == 1750000050000
+    assert c["granularity"] in ("hour", "day")

@@ -12,9 +12,12 @@ WOS.Store = (() => {
   let _stopwords = new Set();
   // filter state — the click→filter bus reads and writes this
   const state = { source:null, cluster:null, term:null, sinceMs:null, q:'', hideRead:false };
-  // server-side paging over /api/search
-  const PAGE_SIZE = 20;
+  // server-side paging over /api/search. The page size is not a constant:
+  // the Observations sheet measures how many rows fit the viewport and sets
+  // it, so one page is one screen (see search.js fit()).
+  let _pageSize = 20;
   let _offset = 0, _paging = { has_more:false, page:1, total:0 };
+  let _facets = null;
   // window presets (hours); 0 = All
   const WINDOWS = [ {h:24,label:'24h'}, {h:168,label:'7d'}, {h:720,label:'30d'}, {h:0,label:'All'} ];
   let _windowH = 168;
@@ -49,17 +52,18 @@ WOS.Store = (() => {
     return _analytics;
   }
   async function loadObservations(){
-    const params = { limit: PAGE_SIZE, offset: _offset };
+    const params = { limit: _pageSize, offset: _offset, facets: 1 };
     if (state.source) params.source = state.source;
     if (state.cluster) params.cluster = state.cluster;
     const since = state.sinceMs != null ? state.sinceMs : (_windowH ? (Date.now()-_windowH*3600000) : null);
     if (since) params.since_ms = since;
     if (state.q) params.q = state.q;
     const res = await _j(`${API}/api/search`, params);
-    if (Array.isArray(res)) { _obs = res; _paging = { has_more:false, page:1, total:res.length }; }
+    if (Array.isArray(res)) { _obs = res; _paging = { has_more:false, page:1, total:res.length, limit:_pageSize }; _facets = null; }
     else {
       _obs = res.items || [];
-      _paging = { has_more:!!res.has_more, page:res.page||1, total:res.total||0 };
+      _paging = { has_more:!!res.has_more, page:res.page||1, total:res.total||0, limit:_pageSize };
+      _facets = res.facets || null;
     }
     return _obs;
   }
@@ -68,8 +72,21 @@ WOS.Store = (() => {
   // ── paging ──
   function getPaging(){ return Object.assign({ offset:_offset }, _paging); }
   function resetOffset(){ _offset = 0; }
-  async function nextPage(){ _offset += PAGE_SIZE; await loadObservations(); }
-  async function prevPage(){ _offset = Math.max(0, _offset - PAGE_SIZE); await loadObservations(); }
+  async function nextPage(){ _offset += _pageSize; await loadObservations(); }
+  async function prevPage(){ _offset = Math.max(0, _offset - _pageSize); await loadObservations(); }
+
+  // The sheet owns the page size. Snapping the offset to the new grid keeps
+  // a resize from skipping or repeating items: you stay on the page you were
+  // reading, not on an arbitrary new slice.
+  function setPageSize(n){
+    n = Math.max(1, Math.min(200, parseInt(n, 10) || 20));
+    if (n === _pageSize) return false;
+    _pageSize = n;
+    _offset = Math.floor(_offset / n) * n;
+    return true;
+  }
+  const getPageSize = () => _pageSize;
+  const facets = () => _facets;
 
   // ── filter bus ──
   function applyFilter(patch){
@@ -85,7 +102,7 @@ WOS.Store = (() => {
     if (state.cluster) parts.push('cluster '+state.cluster);
     if (state.term) parts.push('“'+state.term+'”');
     if (state.q) parts.push('“'+state.q+'”');
-    if (state.sinceMs) parts.push('since '+new Date(state.sinceMs).toISOString().slice(0,10));
+    if (state.sinceMs) parts.push('since ' + (WOS.view ? WOS.view.date(state.sinceMs) : new Date(state.sinceMs).toISOString().slice(0,10)));
     return parts.join(' · ');
   }
 
@@ -97,6 +114,8 @@ WOS.Store = (() => {
   // ── read/unread ──
   const isRead = (id) => _read.has(id);
   function markRead(id){ _read.add(id); _persistRead(); }
+  function unmarkRead(id){ _read.delete(id); _persistRead(); }
+  function toggleRead(id){ const was = _read.has(id); if (was) _read.delete(id); else _read.add(id); _persistRead(); return !was; }
   function markAllRead(ids){ ids.forEach(id=>_read.add(id)); _persistRead(); }
 
   // ── client-side term frequency over a set of items (live with filters) ──
@@ -160,8 +179,9 @@ WOS.Store = (() => {
     load, loadLexicon, loadAnalytics, loadObservations, loadSources,
     applyFilter, resetFilter, getState, filterSummary,
     getPaging, resetOffset, nextPage, prevPage,
+    setPageSize, getPageSize, facets,
     getWindow, setWindow, WINDOWS: WINDOWS_,
-    isRead, markRead, markAllRead,
+    isRead, markRead, unmarkRead, toggleRead, markAllRead,
     termFreq, toneOf, toneClass, esc, highlight, dedupThreads,
     analytics: analytics_, observations, sources, clustersMeta,
     loadClustersMeta, recomputeClusters,

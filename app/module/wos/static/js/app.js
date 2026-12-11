@@ -8,16 +8,21 @@ window.WOS = window.WOS || {};
 const WOS = window.WOS;
 
 WOS.VIEWS = [
-  { id:'dashboard',     label:'Dashboard',     icon:'home',      group:'Observation', desc:'volume, spikes, what is hot now' },
-  { id:'sources',       label:'Sources',       icon:'rss',       group:'Observation', desc:'watched feeds' },
-  { id:'search',        label:'Observations',  icon:'radio',     group:'Observation', desc:'the observation stream' },
+  // Observation holds the stream and the ways it is read: the raw items, then
+  // the eleven representations computed over them. Two groups, not three —
+  // a group of one repeated its own label and read as broken layout.
+  { id:'dashboard',      label:'Dashboard',      icon:'home',    group:'Observation', order:1, desc:'volume, spikes, what is hot now' },
+  { id:'search',         label:'Observations',   icon:'radio',   group:'Observation', order:2, desc:'everything collected, newest first' },
+  { id:'representation', label:'Representation', icon:'compass', group:'Observation', order:3, desc:'the stream read eleven ways, and clustered into topics' },
 
-  { id:'representation',   label:'Representation',  icon:'compass',  group:'Representation', desc:'the stream read eleven ways, and clustered into topics' },
-
-  { id:'documentation', label:'Documentation', icon:'book-open', group:'System',      desc:'about this dashboard' },
-  { id:'about',         label:'About',         icon:'info',      group:'System',      desc:'what WOS is' },
-  { id:'settings',      label:'Settings',      icon:'settings',  group:'System',      desc:'read-only demo', action:'settings' },
-  { id:'self-monitoring', label:'Self Monitoring', icon:'gauge', group:'System',      desc:'the system observing itself' },
+  // System is an operational group, ordered by the workflow, not by label
+  // length: what is watched → how it is configured → the system checking
+  // itself → the two reference pages.
+  { id:'sources',         label:'Sources',         icon:'rss',       group:'System', order:1, desc:'health, cadence, last poll' },
+  { id:'settings',        label:'Settings',        icon:'settings',  group:'System', order:2, desc:'what it watches, and how often' },
+  { id:'self-monitoring', label:'Self Monitoring', icon:'gauge',     group:'System', order:3, desc:'the system observing itself' },
+  { id:'documentation',   label:'Documentation',   icon:'book-open', group:'System', order:4, desc:'how to read the instruments' },
+  { id:'about',           label:'About',           icon:'info',      group:'System', order:5, desc:'what this is, and what it does not do' },
 ];
 
 // Pre-rename hashes, kept as aliases so old bookmarks keep working. Analysis
@@ -50,9 +55,11 @@ WOS.resolveView = (view) => view.indexOf('overview/') === 0
   ? 'representation/' + view.slice('overview/'.length)
   : (WOS._ALIASES[view] || view);
 
-// Sidebar items that trigger chrome instead of navigating to a view.
+// A view may declare `action` to trigger chrome instead of navigating. No
+// view does today (Settings became a real view); the hook stays so a stray
+// entry in VIEWS fails loudly instead of throwing inside the router.
 WOS.runAction = function (name) {
-  if (name === 'settings') WOS.toast('Settings — this build is read-only');
+  WOS.toast('Unknown action: ' + name);
 };
 
 WOS.init = async function () {
@@ -76,8 +83,10 @@ WOS.renderSidebar = function () {
     if (!s || s.name !== (v.section||'')){ s = { name: v.section||'', views: [] }; g.sections.push(s); }
     s.views.push(v);
   });
-  // entries by label length, shortest first (ties alphabetical)
+  // Explicit `order` first (System is a workflow, not an alphabetical list);
+  // otherwise shortest label first, ties alphabetical.
   groups.forEach(g=>g.sections.forEach(s=>s.views.sort((a,b)=>
+    (a.order||0)-(b.order||0) ||
     a.label.length-b.label.length || a.label.localeCompare(b.label))));
   nav.innerHTML = groups.map(g =>
     `<div class="sidebar-label">${g.name}</div>` + g.sections.map(s =>
@@ -111,6 +120,10 @@ WOS.navigate = function (view) {
   const def = WOS.VIEWS.find(v=>v.id===base);
   if (def && def.action){ WOS.runAction(def.action); return; }   // chrome, not a view
   this.current = view; this.currentSub = sub;
+  // The stream is a fixed sheet: while it is mounted the shell is exactly
+  // one viewport tall, so the pager cannot fall below the fold. Every other
+  // view keeps the scrolling document.
+  document.body.classList.toggle('wos-sheet-view', base === 'search');
   if (location.hash !== '#'+view) location.hash = '#'+view;   // no self-triggered re-render
   document.querySelectorAll('.sidebar-nav a').forEach(a=>a.classList.toggle('active', a.dataset.view===base));
   const c = document.getElementById('appContent');
@@ -139,7 +152,12 @@ WOS.setupKeyboard = function () {
     const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
     if ((e.metaKey||e.ctrlKey) && e.key==='k'){ e.preventDefault(); WOS.CommandPalette.open(''); }
     if ((e.metaKey||e.ctrlKey) && e.shiftKey && (e.key==='N'||e.key==='n')){ e.preventDefault(); WOS.scratchpad.open(); }
-    if (e.key==='/' && !typing){ e.preventDefault(); document.getElementById('globalSearch')?.focus(); }
+    if (e.key==='/' && !typing){
+      e.preventDefault();
+      // On the stream, / means this page's query; elsewhere it is the global one.
+      const local = WOS.current === 'search' ? document.getElementById('obsQuery') : null;
+      (local || document.getElementById('globalSearch'))?.focus();
+    }
     if (e.key==='Escape'){ WOS.CommandPalette.close(); WOS.scratchpad.close(); }
   });
 };
@@ -165,88 +183,145 @@ WOS.setupWindow = function () {
 // Documentation — a page (rendered in appContent), not a modal.
 WOS.Documentation = {
   render() {
-    return `<div class="animate-in">${WOS.view.header('Documentation')}<div class="docs-page">${WOS.docsHTML()}</div></div>`;
+    return `<div class="animate-in">${WOS.view.header('Documentation')}${WOS.docsHTML()}</div>`;
   },
-  afterRender() {},
+  afterRender() { WOS.bindDoc(); },
 };
 
-// About — what WOS is (the system, not the dashboard).
+// About — what this is, for a reader (not an architecture note).
 WOS.About = {
   render() {
-    return `<div class="animate-in">${WOS.view.header('About')}<div class="docs-page">${WOS.aboutHTML()}</div></div>`;
+    return `<div class="animate-in">${WOS.view.header('About')}${WOS.aboutHTML()}</div>`;
   },
-  afterRender() {},
+  afterRender() { WOS.bindDoc(); },
 };
 
-WOS.aboutHTML = function () {
-  return `<div class="docs-prose">
-    <h4>What it is</h4>
-    <p><strong>WOS — the World Observation System</strong> — is Autoregia's <em>Perception</em> sub-system (VSM System 4, Intelligence). It watches what <strong>other agents</strong> say and do in the world and turns that raw stream into orientation for the rest of the system. It is the external-world complement of PBS.</p>
-    <h4>Collection</h4>
-    <p>A collector daemon polls the configured poll specs — <code class="text-mono">config/seed.json</code>, managed by file and read-only from the UI — across six live adapter types: Nitter/X, RSS, arXiv, bioRxiv, Crossref and OpenAlex. The registry also ships GDELT, Hacker News, Lobsters, Reddit and Mastodon adapters for future specs. Query semantics are source-specific; poll intervals live in the seed file.</p>
-    <h4>Storage</h4>
-    <p>Every collected item is persisted as an unclassified <em>observational</em> event — "a reading the agent actively takes" — in CouchDB (db <code class="text-mono">wos</code>). Topic assignment never happens at collection; it belongs to the downstream processing pipeline. Per-source poll cursors (state docs) drive the health shown on Sources.</p>
-    <h4>Search</h4>
-    <p>Queries execute inside CouchDB — ddoc views and Mango indexes are created idempotently at startup, so the query layer is the database's own. No full scans.</p>
-    <h4>Place in the whole</h4>
-    <p>With PKTS and PWTS, WOS aggregates under the General World and Self Observation System (GWOB) gateway.</p>
-    <h4>Further reading</h4>
-    <div class="kbd-grid">
-      <div class="kbd-row"><span>Specification</span><span><code class="text-mono text-xs">spec/wos/spec.md</code></span></div>
-      <div class="kbd-row"><span>Poll policy</span><span><code class="text-mono text-xs">spec/wos/policy.md</code></span></div>
-      <div class="kbd-row"><span>Implementation</span><span><code class="text-mono text-xs">app/module/wos/README.md</code></span></div>
-      <div class="kbd-row"><span>Source set</span><span><code class="text-mono text-xs">config/seed.json</code></span></div>
-    </div>
+// One shell for both reference pages: a sticky in-page index and a
+// single reading column. Sections come from the array, so the index
+// and the page can never disagree.
+WOS.docPage = function (sections) {
+  return `<div class="doc-page">
+    <nav class="doc-toc" aria-label="On this page">
+      <span class="doc-toc-label">On this page</span>
+      ${sections.map(s => `<button type="button" class="doc-toc-link" data-goto="${s.id}">${s.title}</button>`).join('')}
+    </nav>
+    <article class="doc-body">
+      ${sections.map(s => `<section class="doc-section" id="${s.id}" aria-labelledby="${s.id}-h">
+        <h2 id="${s.id}-h">${s.title}</h2>
+        ${s.body}
+      </section>`).join('')}
+    </article>
   </div>`;
+};
+
+WOS.bindDoc = function () {
+  const links = [...document.querySelectorAll('.doc-toc-link')];
+  if (!links.length) return;
+  links.forEach(a => a.addEventListener('click', () => {
+    document.getElementById(a.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  if (WOS._docIO) WOS._docIO.disconnect();
+  WOS._docIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(l => l.classList.toggle('active', l.dataset.goto === e.target.id));
+    });
+  }, { rootMargin: '-15% 0px -70% 0px' });
+  links.forEach(l => { const el = document.getElementById(l.dataset.goto); if (el) WOS._docIO.observe(el); });
 };
 
 WOS.docsHTML = function () {
-  const binds = WOS.VIEWS.filter(v=>!v.action).map(v=>`<div class="kbd-row"><span>${v.label} — <em class="text-muted">${v.desc}</em></span><span><a href="#${v.id}" class="text-mono text-xs">#${v.id}</a></span></div>`).join('');
-  // The recurring task types WOS needs an executor (CES/CTES) to run in
-  // order to meet its spec — grouped by purpose, shortest first. Codes match
-  // the `operation` field of /api/self/tasks.
-  const TASK_CATALOG = [
-    ['Collection', [
-      ['poll+persist', 'feed fetch — poll a source spec, normalize, persist observations', 'minutes'],
-    ]],
-    ['Sense-making', [
-      ['zscore', 'spike detection — z-scores over the volume buckets', 'seconds'],
-      ['cooccur', 'co-occurrence graph — the terms that travel together', 'seconds'],
-      ['tokenize+count', 'terms & bigrams — corpus vocabulary counts', 'seconds'],
-      ['vader-score', 'tone scoring — per-item tone and aggregates', 'seconds'],
-      ['kmeans+label', 'semantic clustering — cluster and label the corpus', 'tens of seconds — minutes (model load)'],
-    ]],
-    ['Serving', [
-      ['layout', 'word-cloud layout cache', 'seconds'],
-      ['index', 'search index delta — newly arrived observations', 'seconds'],
-      ['aggregate', 'region pre-aggregates — feeds the Geography Lens', 'sub-minute'],
-    ]],
-    ['Record-keeping', [
-      ['format+post', 'log / audit records — failing mirrors, self-audit summaries', 'seconds'],
-      ['normalize+put', 'execution artifacts folded into MAD records', 'sub-minute'],
-    ]],
-  ];
-  const catalog = TASK_CATALOG.map(([group, rows]) =>
-    `<p class="text-mono text-xs text-muted" style="margin:12px 0 4px;letter-spacing:.12em;text-transform:uppercase">${group}</p><div class="kbd-grid">${rows.map(([code, desc, len])=>
-      `<div class="kbd-row"><span><code class="text-mono text-xs">${code}</code> — <em class="text-muted">${desc}</em></span><span class="text-mono text-xs">${len}</span></div>`).join('')}</div>`).join('');
-  return `<div class="docs-prose">
-    <h4>Task catalog</h4>
-    <p>The recurring task types the system needs an executor (<strong>CES/CTES</strong>) to run in order to meet its spec — every instrument below is fed by at least one of them. Grouped by purpose, shortest first; the live instances are visible under <a href="#self-monitoring">Self Monitoring</a>.</p>
-    ${catalog}
-    <h4>Purpose</h4>
-    <p>A sense-making dashboard over what <strong>other agents</strong> say about the world — comments, posts and news collected from free feeds (Hacker News, Lobsters, Reddit, Mastodon, GDELT). Every item is stored as an <em>observational</em> event in CouchDB; the instruments here turn that stream into orientation.</p>
-    <h4>The instruments</h4>
-    <p><strong>Dashboard</strong> orients — volume over time, spikes, and what is hot now. <strong>Representation</strong> is one tabbed page: <em>Overview</em> is a card index of the whole surface; eleven reading tabs answer one question each — trends, emerging topics, anomalies, spatiotemporal detection, evolution, word cloud, recent arrivals, source treemap, flow, geography, composition; and <em>Clustering</em> gathers the topics the corpus falls into as cards — projection, profiles, trends, composition, similarity — each opening its instrument (Recompute refreshes them; clustering runs on a local embedding model). <strong>Search</strong> is the ground-truth observation stream. <strong>Sources</strong> lists the configured poll specs — plain poll specs managed in <code>config/seed.json</code> (the panel is read-only; edit the file to change the watched set).</p>
-    <h4>The click→filter bus</h4>
-    <p>Click almost any chart element (a source wedge, a cluster card, a word) to filter the Search stream. It is how the charts stop being decoration and start being sense.</p>
-    <h4>Navigation</h4><div class="kbd-grid">${binds}</div>
-    <h4>Shortcuts</h4>
-    <div class="kbd-grid">
-      <div class="kbd-row"><span>Command palette</span><span><span class="kbd">Ctrl</span> <span class="kbd">K</span></span></div>
-      <div class="kbd-row"><span>Quick capture</span><span><span class="kbd">Ctrl</span> <span class="kbd">⇧</span> <span class="kbd">N</span></span></div>
-      <div class="kbd-row"><span>Dismiss overlays</span><span><span class="kbd">Esc</span></span></div>
-    </div>
-  </div>`;
+  const rows = (items) => `<div class="doc-rows">${items.map(([k, v]) =>
+    `<div class="doc-row"><span class="doc-row-k">${k}</span><span class="doc-row-v">${v}</span></div>`).join('')}</div>`;
+  const keys = (items) => `<div class="doc-keys">${items.map(([k, v]) =>
+    `<div class="doc-key-row"><span>${k}</span><span class="doc-key-hint">${v.map(x => `<kbd class="kbd">${x}</kbd>`).join(' ')}</span></div>`).join('')}</div>`;
+
+  return WOS.docPage([
+    {
+      id: 'doc-start', title: 'Start here',
+      body: `<p class="doc-lede">This is a perception instrument: it reads what other people publish — posts, preprints, papers, feeds — and turns that stream into orientation.</p>
+      <p>Three moves cover almost everything you will do here. <strong>See what changed</strong> on the Dashboard. <strong>Understand why</strong> in Representation, where the same corpus is read from different angles. <strong>Narrow to what matters</strong> in Observations, which holds every item behind every chart.</p>`,
+    },
+    {
+      id: 'doc-surfaces', title: 'The five surfaces',
+      body: rows([
+        ['Dashboard', '<b>Is anything happening right now?</b> Volume, spikes, tone, and where in the world the stream is active.'],
+        ['Representation', '<b>What is the stream about?</b> Eleven readings of one corpus — trends, emerging topics, geography, and the topics it falls into.'],
+        ['Observations', '<b>What exactly was collected?</b> Every item, newest first, one screen at a time. The ground truth behind every chart.'],
+        ['Sources', '<b>Is collection healthy?</b> What is watched, when it last arrived, and what is failing.'],
+        ['Settings', '<b>What should it watch, and how often?</b> Add, pause, re-time or remove a source.'],
+      ]),
+    },
+    {
+      id: 'doc-filter', title: 'Filtering by clicking',
+      body: `<p>Almost every chart is also a control. Click a wedge in a composition donut, a word in the cloud, a cluster card or a region on the map, and Observations opens filtered to exactly that.</p>
+      <p>Filters stack. Each one appears as a chip above the stream, with an × to remove it and one control to clear them all — the unfiltered stream is never more than a click away.</p>
+      <p>A page holds as many items as the window can show, so turning the page always moves you one screen. Opening an item shows its full text and the actions that belong to it: the original, its read state, its link.</p>`,
+    },
+    {
+      id: 'doc-sources', title: 'Sources and cadence',
+      body: `<p>Each source declares its own cadence and is read only when it is due. What is watched, and how often, is edited in <a href="#settings">Settings</a>; <a href="#sources">Sources</a> shows whether it is working.</p>
+      ${rows([
+        ['<i class="doc-dot ok"></i>Healthy', 'Read within the last day.'],
+        ['<i class="doc-dot warn"></i>Degraded', 'A day or more since the last successful read.'],
+        ['<i class="doc-dot bad"></i>Failing', 'The last attempt returned an error.'],
+        ['<i class="doc-dot idle"></i>Pending', 'Configured, never read yet.'],
+      ])}
+      <p>Removing a source stops future reads. What it already collected stays in the archive.</p>`,
+    },
+    {
+      id: 'doc-keys', title: 'Finding your way',
+      body: `<p>The command palette reaches every surface without touching the sidebar. The stream search box filters by title, body and author.</p>
+      ${keys([
+        ['Command palette', ['Ctrl', 'K']],
+        ['Quick capture', ['Ctrl', '⇧', 'N']],
+        ['Jump to the stream search', ['/']],
+        ['Move between items', ['J', 'K']],
+        ['Open the focused item', ['↵']],
+        ['Mark read / unread', ['M']],
+        ['Turn the page', ['←', '→']],
+        ['Close overlays', ['Esc']],
+      ])}`,
+    },
+    {
+      id: 'doc-limits', title: 'Limits',
+      body: `<div class="doc-note">
+        <p>Freshness means the last successful read, not the clock. Public feeds go quiet without warning, so a source can be Healthy and still return nothing.</p>
+        <p>Tone is a rough lexicon score over short text — a hint, not a verdict. Self Monitoring is showing generated activity for now, while the executor it reports on is still being connected.</p>
+      </div>`,
+    },
+  ]);
+};
+
+WOS.aboutHTML = function () {
+  const rows = (items) => `<div class="doc-rows">${items.map(([k, v]) =>
+    `<div class="doc-row"><span class="doc-row-k">${k}</span><span class="doc-row-v">${v}</span></div>`).join('')}</div>`;
+
+  return WOS.docPage([
+    {
+      id: 'doc-what', title: 'What this is',
+      body: `<p class="doc-lede">A perception instrument for one reader. It watches a chosen slice of what other people publish, and turns that stream into orientation: what changed, what it is about, and what deserves a closer look.</p>
+      <p>It does not decide anything for you, rank the world for you, or send anything anywhere.</p>`,
+    },
+    {
+      id: 'doc-where-from', title: 'Where the stream comes from',
+      body: `<p>Six families of source: microblogs — a curated list of X accounts, read through private mirrors — RSS feeds, arXiv, bioRxiv, Crossref and OpenAlex. Most of the current set is X accounts, and each source is read on its own cadence.</p>
+      <p>The same item served twice is stored once.</p>`,
+    },
+    {
+      id: 'doc-not', title: 'What it deliberately does not do',
+      body: rows([
+        ['No topics at intake', 'Items are stored exactly as collected. Topics are computed afterwards, so they can be recomputed without touching the original.'],
+        ['No popularity ranking', 'Newest first by default. A platform score is shown where one exists, but nothing is ordered by it unless you ask.'],
+        ['No paywalled text', 'Only what a feed or an API actually returns — abstracts and metadata, not articles.'],
+        ['Nothing leaves', 'No accounts, no telemetry, no public mirror. One machine, one reader.'],
+      ]),
+    },
+    {
+      id: 'doc-runs', title: 'Where it runs, and how fresh it is',
+      body: `<p>One process on a private machine with a local archive. Freshness is the last successful read: <a href="#sources">Sources</a> reports it per source. What it watches is set in <a href="#settings">Settings</a>.</p>`,
+    },
+  ]);
 };
 
 WOS.bindMeta = function () {
@@ -257,7 +332,8 @@ WOS.bindMeta = function () {
 };
 
 WOS.esc = function(s){ if(s==null) return ''; const d=document.createElement('div'); d.textContent=String(s); return d.innerHTML; };
-WOS.fmtTime = (ms) => ms ? new Date(ms).toISOString().slice(0,16).replace('T',' ') : '';
+// Date-aware, never an ISO slice: "14:02" today, "9 Dec" before that.
+WOS.fmtTime = (ms) => ms ? WOS.view.fmtRel(ms) : '';
 
 document.addEventListener('DOMContentLoaded', ()=>{
   const seg = document.getElementById('windowSeg');

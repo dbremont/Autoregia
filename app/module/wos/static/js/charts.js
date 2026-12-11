@@ -160,7 +160,7 @@ WOS.Charts = (() => {
       tooltip:{ formatter:(p)=> `${p.name}: <b>${p.value}</b>` },
       series:[{ type:'wordCloud', shape:'circle', width:'96%', height:'96%',
         sizeRange: opts.sizeRange||[12,52], rotationRange:[-30,30], rotationStep:15,
-        gridSize: 6, drawOutOfBound:false, layoutAnimation:true,
+        gridSize: 6, drawOutOfBound:false, layoutAnimation:false,
         textStyle:{ fontFamily:'Spectral, serif', fontWeight:500,
           color:()=> PALETTE[Math.floor(Math.random()*PALETTE.length)] },
         emphasis:{ focus:'self', textStyle:{ textShadowBlur:6, textShadowColor:'rgba(122,26,42,.3)' } },

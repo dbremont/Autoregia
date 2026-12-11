@@ -29,6 +29,388 @@ TODO:
 
 ## Index
 
+### 2026 — WOS: analytics become incremental, and the corpus gets a vocabulary
+
+**Question.** The corpus passed five thousand observations and the dashboard
+stopped working: ``/api/analytics`` took 13.3 s for a seven-day window and
+22.5 s for all time, ``/api/sources/status`` 13.1 s, and the collector was
+crawling because ``/api/state`` took 11.5 s *per spec* to return one small
+document. Measured causes, in order of cost: ``Store.all()`` fetched each
+document in its own HTTP request (5,926 GETs, 11.6 s), and the analytics blob
+re-tokenised every document on every request (10.9 s for the full corpus).
+Separately, the vocabulary was noise — ``model`` **and** ``models``,
+``year``/``years``, ``que``, ``los``, ``2026``, ``time``, ``people`` — because
+the tokenizer knew one language's stopwords and never folded a plural.
+
+**Decision.**
+
+1. **One bulk read instead of N+1.** ``Store.all()`` uses
+   ``_all_docs?include_docs=true`` (0.86 s), and ``docs_range()`` exposes id
+   ranges for time-ordered documents. Shared layer, so every sub-system that
+   scans its store benefits.
+2. **Poll cursors are read by id.** ``/api/state?source_id=X`` does one
+   ``get()``; the unfiltered list comes from a ``by_type`` view. The collector
+   sweep went from ~25 min to seconds.
+3. **Aggregation happens once per document, at write time.** ``rollup.py``
+   folds each new observation into ``ROLL-H-<hour>`` (48 h retention),
+   ``ROLL-D-<day>`` (90 d) and ``ROLL-ALL``: counts per source and type, tone
+   sum and buckets, regions, term/bigram counts and co-occurrence pairs. Ingest
+   therefore costs 1–3 reads and writes per batch, not a corpus scan.
+4. **Requests merge buckets, never documents.** ``/api/analytics`` reads the
+   buckets in the window (two id-range reads), merges counters and assembles
+   the same blob the browser already knows. Cluster sections are materialised
+   by ``/api/cluster`` (``cluster_agg``) and clipped to the window at read
+   time. The blob is cached for 30 s per window, because a sweep moves the
+   revision every few seconds and a revision-keyed cache would rebuild on every
+   request during a poll burst.
+5. **The blob states its own coverage.** Every response carries
+   ``coverage {docs, first_ms, last_ms, granularity}`` and the dashboard renders
+   "N in window · as of 4m · day buckets" instead of implying a live total. A
+   window is bucket-aligned (±1 hour or day), which is what the granularity
+   field says.
+6. **The vocabulary is normalised and filtered.** Tokens now drop numbers and
+   handles, drop function words in every language the corpus carries
+   (es/ca/fr/de/it), drop web/publisher boilerplate, and fold plurals
+   (``models→model``, ``studies→study``). ``model 633 + models 617`` is now one
+   row at 1,255; ``time``, ``people``, ``que`` and ``2026`` are gone.
+7. **A rebuild path exists and is honest about its cost.**
+   ``python -m wos.rollup_cli`` rebuilds from the corpus (~21 s for 5.7k docs),
+   ``--prune`` drops expired buckets, ``--stats`` reports what is stored,
+   ``ensure()`` rebuilds automatically when the bucket version changes, and a
+   lock keeps ingest from interleaving with a rebuild in the same process.
+
+**Rationale.** A personal instrument that must re-read its whole archive to
+draw a word cloud cannot grow. The corpus is append-mostly, so the cheap place
+to aggregate is the write, which happens once per item; the read then touches
+36 small documents instead of 5,752 large ones. Folding plurals and dropping
+function words is not cosmetics — the top-20 list is the dashboard's main
+reading surface, and half of it was grammar.
+
+**Trade-offs accepted.** (a) Aggregates are bucket-aligned, so a "24 h" figure
+is the last 24 whole hours, and a delete from the store (outside the API) is not
+subtracted from the buckets — ``--rebuild`` is the repair. (b) Day buckets are
+pruned at 90 days; ``ROLL-ALL`` keeps exact lifetime totals, so a very old
+window has totals but no series. (c) Hour buckets are capped hard (1,200 terms,
+no pair graph) so a 7-day request stays cheap; co-occurrence comes from day and
+lifetime buckets. (d) The 30 s cache can serve a figure up to 30 s old, which
+``coverage.last_ms`` exposes. (e) Rebuilding in a separate process while the
+collector writes can drop a few items — documented in the module; the lock only
+covers one process.
+
+**Implements.** [`app/module/wos/rollup.py`](app/module/wos/rollup.py),
+[`app/module/wos/rollup_cli.py`](app/module/wos/rollup_cli.py),
+[`app/module/wos/analytics.py`](app/module/wos/analytics.py) (bucket contract,
+``compute_from_rollup``, tokenizer), [`app/module/wos/server.py`](app/module/wos/server.py)
+(write hook, analytics/status/stats/state endpoints, 30 s cache),
+[`app/support/storage/couchdb_store.py`](app/support/storage/couchdb_store.py)
+(bulk ``all``, ``docs_range``), [`app/module/wos/static/js/dashboard.js`](app/module/wos/static/js/dashboard.js)
+(coverage line), [`app/module/wos/test_wos.py`](app/module/wos/test_wos.py).
+
+### 2026 — WOS: duplicates are rejected and every spec change leaves a trail
+
+**Question.** Two things were invisible in the running system. An observation
+served a second time (the same tweet under two watched handles, a feed
+re-publishing an entry) was silently **rewritten**: `_write_observations` saw
+the existing document id, kept the richer body and `put` it again, so the store
+flipped revisions for a copy that was, in practice, identical — and nothing was
+logged. And a source could be paused, retimed or removed from Settings (or from
+`config/seed.json`) with no record anywhere: the next dashboard was simply
+missing a dot, which is indistinguishable from a bug.
+
+**Decision.**
+
+1. **A duplicate is rejected, not merged.** The document id is
+   `obs_id(source, native_id)` — a stable hash — so an item can only occupy one
+   document. When the id exists the incoming copy is dropped; the first copy
+   wins and the store is never rewritten. `/api/ingest` and `/api/poll` return
+   `rejected` instead of `merged`.
+2. **Every rejection is one log line.** `[WOS] INFO DUP <spec> <doc-id>
+   native=<id> already stored <iso> — rejected`. The collector prints the
+   summary (`fetched/written/rejected`), so `docker logs autoregia` shows both
+   the decision and its count. Measured on the first full sweep: 5,334 written,
+   64 rejected (1.19 %).
+3. **The logger is scoped, not root.** `logging.getLogger("wos")` with its own
+   stdout handler and `propagate = False`. The root logger is configured by the
+   CES tool (`[CES] %(levelname)s %(message)s`) at import time, so relying on it
+   would have printed WOS lines as `[CES]`.
+4. **Spec mutations are audited.** Create / retime / enable / disable / remove
+   append to an append-only `SOURCE-AUDIT` doc (capped at 500 entries), log one
+   `[WOS] SOURCE <action> <id> — <summary>` line, and are readable at
+   `GET /api/sources/audit`. The Self Monitoring view renders them under
+   "Source changes" (when · action · source · detail) — the operations view is
+   where a decision about the system belongs, next to its task journal.
+5. **Disabling is recorded as loudly as removing.** `PATCH {enabled:false}`
+   logs `SOURCE disabled`, and a seed spec that is deleted is logged as
+   `removed … (seed spec tombstoned)` so a fresh database cannot resurrect it
+   silently.
+
+**Rationale.** An archive whose writes are idempotent but silent cannot be
+audited, and a monitoring system whose own configuration changes are invisible
+would be failing at its first job. Rejecting (rather than merging) also makes
+ingest a pure function of the document id: the same batch can be replayed
+without changing any stored byte, which is what makes retries safe.
+
+**Trade-offs accepted.** (a) A later copy with a longer body no longer upgrades
+the stored one — the merge only ever fired within one source, where the text is
+identical, so the loss is theoretical but real. (b) Per-rejection logging is one
+line per item; at ~1 % of traffic that is ~60 lines per full sweep, acceptable
+at INFO. (c) Removing a spec does **not** delete its observations: they are the
+archive, and the audit records why collection stopped.
+
+**Implements.** [`app/module/wos/server.py`](app/module/wos/server.py)
+(`_write_observations`, `_audit`, `/api/sources/audit`, scoped logger),
+[`app/module/wos/static/js/self-monitoring.js`](app/module/wos/static/js/self-monitoring.js)
+(source-change table), [`app/module/wos/static/css/wos.css`](app/module/wos/static/css/wos.css),
+[`app/module/wos/config/seed.json`](app/module/wos/config/seed.json),
+[`app/module/wos/test_wos.py`](app/module/wos/test_wos.py).
+
+### 2026 — WOS: the stream becomes one sheet, one screen
+
+**Question.** The Observations page was a document that happened to be a list:
+20 rows of title + abstract, a filter bar above and a pager three screens below
+the fold. Nothing about it told the reader how much of the window they were
+seeing, and the only way to reach the next twenty items was to scroll past the
+twenty already read. A list whose footer you cannot see cannot tell you where
+you are in it.
+
+**Decision.**
+
+1. **The page size is the viewport.** The sheet is a flex column of fixed
+   height; after render the list is measured and the page size becomes however
+   many one-line rows fit (`clamp` 5–40), which the store then requests from
+   `/api/search`. The shell is pinned to `100dvh` only while `#search` is
+   mounted (`body.wos-sheet-view`), so the pager is part of the sheet and the
+   page never scrolls. A resize re-measures, snaps the offset to the new grid
+   and refetches.
+2. **A row is a triage line, not a document.** Five fixed columns — when it
+   arrived (day label when the day changes, clock otherwise), where it came
+   from, what it says, who said it, its score — all on one line. The body text
+   moved to a detail dialog with the item's actions: open original, mark
+   read/unread, copy link, more from this source.
+3. **The source is named next to its colour.** The old row carried two
+   unlabelled dots (an unread marker and a source colour); a colour without a
+   legend is a test of memory. The dot now sits beside the source name, quiet
+   enough not to compete with the title, and unread state is carried
+   typographically (weight and ink) instead of by a mark.
+4. **Counts come from the server, unfiltered.** `/api/search?facets=1` counts
+   the same window with the source filter lifted, so a chip says how many
+   items clicking it would show and the row stays stable while a source is
+   selected. A second read happens only when a filter is active.
+5. **Client-side filters stay honest.** Unread and thread-collapsing are local,
+   so they may hide rows *within* a page; the footer then says how many were
+   hidden rather than pretending the page is full.
+6. **The brand is a name and a kind.** `World Observation` on the first line,
+   `SYSTEM` beneath it in mono letter-spaced small caps, inside the existing
+   58 px header; the shell's one-line brand stays untouched for other tools.
+7. **A dialog bug found on the way.** `AUTOREGIA.dialog` called a bare
+   `close()` in its Esc and scrim handlers, which resolves to `window.close`
+   and silently does nothing — Esc and scrim-click had never closed a dialog in
+   any tool. Both now call `api.close()`.
+
+**Rationale.** "One page is one screen" is a measurement, not a style: the
+reader always sees a full page, knows the page's range, and turns to the next
+one without scrolling. Putting the abstract in a dialog keeps the list
+scannable at 34 px per item and gives the actions somewhere to live. Naming the
+source costs a column of quiet mono text and removes the only piece of
+decoration on the page that carried information without delivering it.
+
+**Trade-offs accepted.** (a) The first render fetches a skeleton, measures, and
+then fetches the real page — one extra round trip on entry, none afterwards.
+(b) Unread/threads filtering hides rows inside a page instead of repaging, so a
+page can show fewer than its size; the footer says so. (c) The sheet pins the
+document height, so a very short viewport scrolls the list internally rather
+than the page. (d) The one-line row truncates long titles; the full title is in
+the dialog and in the row's `aria-label`.
+
+**Implements.** [`app/module/wos/static/js/search.js`](app/module/wos/static/js/search.js)
+(sheet, fit, dialog, keys), [`app/module/wos/static/js/store.js`](app/module/wos/static/js/store.js)
+(`setPageSize`, `facets`, offset snapping), [`app/module/wos/server.py`](app/module/wos/server.py)
+(`_query_docs`, `facets`), [`app/module/wos/static/css/wos.css`](app/module/wos/static/css/wos.css)
+(row anatomy, `wos-sheet-view`, brand lockup),
+[`app/module/wos/static/index.html`](app/module/wos/static/index.html) (brand markup),
+[`app/support/ui/js/ui.js`](app/support/ui/js/ui.js) (dialog Esc/scrim),
+[`app/module/wos/test_wos.py`](app/module/wos/test_wos.py) (facets),
+[`app/module/wos/test_wos_content.py`](app/module/wos/test_wos_content.py) (sheet guards).
+
+### 2026 — WOS: the reading surfaces stop describing themselves
+
+**Question.** WOS had grown a user manual addressed to its own author: the
+Documentation and About pages explained the repository, the CouchDB documents
+and the adapter classes; the dashboard and Sources panels padded their real
+numbers with invented ones; and the sidebar presented three "groups" that were
+really a list of nine entries with one label above each, so the reading order
+was whatever the array happened to say. A page that explains its own plumbing
+tells the reader nothing about the world, and a panel that shows a number it
+cannot derive is worse than an empty one.
+
+**Decision.**
+
+1. **Documentation and About describe the instrument, not the repository.**
+   Both were rewritten as prose with real `h2` sections and a sticky table of
+   contents; no module paths, database names, acronyms or internal operation
+   codes. The self-monitoring page keeps its codes: it is the operations view,
+   and there the codes are the subject.
+2. **Nothing invented ships.** Any figure the UI cannot compute from the
+   store is not rendered, and any control that does nothing is removed —
+   the Sources "Density" button, the per-row "Observations/Activity" columns
+   (per-*type* totals repeated on all 182 spec rows, which read as per-source),
+   the activity filter built on them, and the GDELT copy on the dashboard.
+3. **Activity is a real histogram, in local time.** `/api/sources/status`
+   returns hourly buckets for 24 h and daily buckets for 7 d / 30 d; the client
+   formats the bucket timestamps in the reader's timezone instead of echoing
+   server labels. The "Next poll" cell reads `interval_effective_s` and
+   `next_due_ms` from the same response rather than guessing from `interval_s`.
+4. **Two groups, drawn as rules.** Observation (Dashboard, Observations,
+   Representation) and System (Sources, Settings, Self Monitoring,
+   Documentation, About). Representation is a way of reading the stream, so it
+   belongs with the stream, not in a group of one that repeated its own label.
+   A group label is a labelled rule: 24 px above the group, a hairline filling
+   the row, 8 px below. The change is scoped to `wos.css`; the shared
+   `sidebar-label` is used by eleven tools and the collapse breakpoint stays
+   untouched.
+5. **One page, one identity.** `#search` lost its facet chips and its second
+   control row: a single control bar (query, window, source, sort, threads,
+   hide-read), ruled rows, one pager and a status line that states what is
+   shown and what is filtered. A row toggles read state on click.
+6. **A chart that animates looks empty.** The word cloud laid every word out
+   only after ~4 s of staggered `layoutAnimation`; it now paints in one frame.
+   Chart canvases are tracked by `ResizeObserver` where a panel can change size
+   after init.
+
+**Rationale.** The system is a personal instrument for watching the world; a
+reader opening Documentation wants to know what the page does for them, not
+which class fetches the feed. The same test applies to numbers: a KPI the store
+can answer is a measurement, a KPI reconstructed from a neighbouring panel is
+decoration. Grouping follows the reading order the operator actually uses;
+rules make the two groups legible without adding a third kind of heading to the
+shell.
+
+**Trade-offs accepted.** (a) Docs no longer serve as a module map — that job
+stays with `README.md` and this log, where it is versioned and searchable.
+(b) The `#search` rewrite drops the facet chips, so narrowing by cluster or
+tone now happens on the Representation pages instead of beside the results.
+(c) The sources table no longer shows type-level totals per row; those live in
+the Source Types donut and the status KPI strip. (d) The guard tests in
+`test_wos_content.py` assert on copy, so rewording the docs means updating the
+guard in the same commit.
+
+**Implements.** [`app/module/wos/static/js/app.js`](app/module/wos/static/js/app.js)
+(views, docs, about), [`app/module/wos/static/js/search.js`](app/module/wos/static/js/search.js),
+[`app/module/wos/static/js/sources.js`](app/module/wos/static/js/sources.js),
+[`app/module/wos/static/js/dashboard.js`](app/module/wos/static/js/dashboard.js),
+[`app/module/wos/static/js/views.js`](app/module/wos/static/js/views.js)
+(`sourceColor`, relative/absolute time), [`app/module/wos/server.py`](app/module/wos/server.py)
+(`activity`, `next_due_ms`), [`app/module/wos/static/css/wos.css`](app/module/wos/static/css/wos.css),
+[`app/support/ui/css/views.css`](app/support/ui/css/views.css) (shared `.doc-*`),
+[`app/module/wos/test_wos_content.py`](app/module/wos/test_wos_content.py).
+
+### 2026 — WOS: a writable settings layer, and per-view design audits
+
+**Question.** WOS configured itself through `config/seed.json` and environment
+variables only: adding a feed, pausing a noisy source, or pointing `nitter` at
+the new private instance meant editing a shipped file or `.env` and restarting.
+The Settings entry in the sidebar was a toast that said the build was
+read-only. Meanwhile the UI audit could only measure server-rendered plates, so
+hash views — including `#self-monitoring` — were never audited at all.
+
+**Decision.**
+
+1. **Two override documents, one precedence rule.** `SPEC-OVERRIDES` (per-spec
+   patches, plus tombstones) and `SETTINGS` (adapter settings) live in the
+   `wos` CouchDB. Reads resolve **seed file → environment → DB**, and the API
+   reports which layer won (`origin`). The seed file is never written.
+2. **Removal is a tombstone, not a rewrite.** Deleting a spec that ships in the
+   seed stores `{"deleted": true}`; only specs added through the API are
+   removed outright. A container rebuild therefore cannot resurrect a source
+   someone removed, nor drop one they added.
+3. **The instance list is applied, not re-read.** `NitterSource.set_instances()`
+   carries the resolved list; `PATCH /api/settings` pushes it into the live
+   adapter. The seed's `settings.nitter_instances` is no longer copied into
+   `WOS_NITTER_INSTANCES` at import — that made a seed default report itself as
+   an environment override.
+4. **Settings is a view, not a chrome action.** `#settings` renders like every
+   other view; the `action:` escape hatch in `VIEWS` keeps a defensive stub but
+   has no entries. It edits instances, and lists/adds/edits/pauses/removes/polls
+   specs.
+5. **The audit harness understands hash views.** `ui_audit.py --views`
+   navigates the fragment directly and waits for a render selector, then applies
+   the same overflow/console/`wide` probes. The first run found real defects in
+   `#self-monitoring` that the viewport probe cannot see: a table clipped inside
+   its card (missing `.src-table-wrap`, six columns in 630px), detail labels
+   collapsed to a 10px grid column, timestamps colliding in a 30px column, and
+   an orphaned KPI cell on mobile.
+
+**Rationale.** The seed file is a fixture and should stay reviewable in git;
+runtime configuration belongs where a running system can be changed without a
+rebuild. Keeping overrides in one document per concern makes precedence
+auditable in one place instead of scattered across a file, the environment and
+a database. Extending the audit to hash views was the prerequisite for any of
+this: the Settings screen reuses the table, KPI and state patterns that
+`#self-monitoring` had wrong.
+
+**Trade-offs accepted.** (a) Two sources of truth for configuration — answered
+by surfacing `origin` in the API and the UI badge rather than hiding it.
+(b) Single-document overrides have last-write-wins semantics; with one operator
+that is a feature, not a gap. (c) `_specs()` now performs one extra document
+read per call, including per poll. (d) The audit harness still judges layout
+mechanically (overflow, clipping by the viewport, console errors); deciding that
+a clipped table *inside* a card is wrong still required reading the screenshot.
+
+**Implements.** [`app/module/wos/server.py`](app/module/wos/server.py)
+(`SPEC-OVERRIDES`/`SETTINGS`, `_specs`, `/api/settings`, `/api/sources` CRUD),
+[`app/module/wos/sources/nitter.py`](app/module/wos/sources/nitter.py),
+[`app/module/wos/static/js/settings.js`](app/module/wos/static/js/settings.js),
+[`app/module/wos/static/js/self-monitoring.js`](app/module/wos/static/js/self-monitoring.js),
+[`app/module/wos/static/css/wos.css`](app/module/wos/static/css/wos.css),
+[`app/support/tools/ui_audit.py`](app/support/tools/ui_audit.py) (`--views`),
+[`app/module/wos/test_wos.py`](app/module/wos/test_wos.py).
+
+### 2026 — X acquisition moves to a private Nitter instance
+
+**Question.** WOS reaches Twitter/X through public Nitter mirrors, and that
+premise has collapsed: `zedeus/nitter` was archived on 2026-10-09 after a
+cease-and-desist from X Corp., the surviving public instances serve
+`/<handle>/rss` unreliably, and the official API has no realistic free tier. A
+cookie-driven acquisition path also contradicts the source policy's *free and
+no-auth* rule. How does the sense organ for X stay operational?
+
+**Decision.**
+
+1. **A private, single-user Nitter runs as its own container**
+   (`ops/nitter/`): `zedeus/nitter` pinned by digest, Redis alongside, bound to
+   `127.0.0.1:8095`. It is not a sub-system — no `SUBSYSTEMS` entry, no
+   CouchDB, no URL prefix, and `make deploy-local` does not touch it.
+2. **The x.com session is a file, not configuration.**
+   `ops/nitter/secrets/sessions.jsonl` (mode 0600, git-ignored, mounted
+   read-only) carries `auth_token` + `ct0`. Nothing in `.env` authenticates.
+3. **`NitterSource` honours an explicit instance scheme.** `instance_url()`
+   treats a bare host as https and an explicit `http://` as-is, so
+   `WOS_NITTER_INSTANCES=http://127.0.0.1:8095` works with no other change; the
+   dedup key `("nitter", <status_id>)` and the `native_url` rewrite are
+   untouched, so the existing tweet corpus stays continuous.
+4. **Public mirrors remain as fallback**, listed after the local instance.
+
+**Rationale.** Keeping acquisition in a separate container leaves the
+repository the source of truth for how it is built and run, while isolating the
+one credential the system holds from the application image. The private
+instance speaks exactly the `<handle>/rss` contract WOS already implements, so
+neither the adapter's semantics nor the dedup namespace had to change.
+
+**Trade-offs accepted.** (a) A documented exception to the no-auth source
+policy: an account-driven session can be rate-limited or banned. (b) The image
+is frozen at the archive date — when X changes an endpoint the feed goes silent
+and the migration is swapping to the maintained fork `xiaoY233/nitter`, which
+shares the RSS routes and the session format. (c) The session file is
+irreproducible from the repository by design; it is a credential, not
+configuration.
+
+**Implements.** [`ops/nitter/compose.yml`](ops/nitter/compose.yml),
+[`ops/nitter/nitter.conf.template`](ops/nitter/nitter.conf.template),
+[`ops/nitter/README.md`](ops/nitter/README.md),
+[`Makefile`](Makefile) (`nitter-config|up|down|logs|health`),
+[`app/module/wos/sources/nitter.py`](app/module/wos/sources/nitter.py),
+[`.env.example`](.env.example).
+
 ### 2026 — MAD: demo data removed, the archive begins at zero
 
 **Question.** MAD shipped with 30 seed records that demonstrated every record
