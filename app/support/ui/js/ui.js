@@ -36,7 +36,9 @@ AUTOREGIA.dialog = function (overlay, opts) {
 
   const onKey = function (e) {
     if (AUTOREGIA._dialogStack[AUTOREGIA._dialogStack.length - 1] !== api) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    // api.close(), not close(): a bare `close()` resolves to window.close and
+    // silently does nothing, which made Esc a dead key in every dialog.
+    if (e.key === 'Escape') { e.preventDefault(); api.close(); return; }
     if (e.key !== 'Tab') return;
     const f = focusables();
     if (!f.length) return;
@@ -45,7 +47,7 @@ AUTOREGIA.dialog = function (overlay, opts) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   };
   const onScrim = function (e) {
-    if (e.target === overlay && o.scrimClose !== false) close();
+    if (e.target === overlay && o.scrimClose !== false) api.close();
   };
 
   const api = {

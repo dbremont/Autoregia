@@ -17,7 +17,8 @@ Plus a static lint pass over the shared UI layer and module css:
 
 Usage:
     python3 app/support/tools/ui_audit.py --check --lint
-    python3 app/support/tools/ui_audit.py --check --capture build/ui-audit
+    python3 app/support/tools/ui_audit.py --check --views --capture build/ui-audit
+    python3 app/support/tools/ui_audit.py --check --views --only wos#self-monitoring
     python3 app/support/tools/ui_audit.py --lint
 
 Requires the server (default http://127.0.0.1:8081) and Chromium. Missing
@@ -66,6 +67,21 @@ SURFACES = [
     ("gcal", "/ate/tool/gcal/"),
     ("sarl", "/ate/tool/sarl/"),
     ("sopcs", "/ate/tool/sopcs/"),
+]
+
+# Hash views inside a SPA surface. SURFACES only measures the page the server
+# sends; the tool never touched location.hash, so per-view audits (e.g.
+# #self-monitoring) were impossible. `--views` drives these instead: the
+# fragment is navigated to directly and the render is awaited by selector.
+# (id, path-with-fragment, wait-for selector)
+VIEWS = [
+    ("wos#self-monitoring", "/wos/#self-monitoring", "#smStats"),
+    ("wos#sources", "/wos/#sources", ".src-table, #sourcesTable"),
+    ("wos#settings", "/wos/#settings", "#setInstances .set-inst"),
+    ("wos#dashboard", "/wos/#dashboard", "#ovKpis .ov-kpi"),
+    ("wos#search", "/wos/#search", ".obs-list, .search-empty"),
+    ("wos#documentation", "/wos/#documentation", ".doc-section h2"),
+    ("wos#about", "/wos/#about", ".doc-section h2"),
 ]
 
 # ── static lint ────────────────────────────────────────────────────────────
@@ -261,7 +277,42 @@ def _http_json(url, method="GET"):
         return json.loads(r.read().decode("utf-8"))
 
 
-def browser_check(base_url, widths, capture_dir, only=None):
+def _evaluate(cdp, expression):
+    probe = cdp.send("Runtime.evaluate", {
+        "expression": expression, "returnByValue": True})
+    return probe.get("result", {}).get("value")
+
+
+def _wait_for(cdp, selector, timeout_s=8.0):
+    """Wait until ``selector`` exists (views render asynchronously)."""
+    if not selector:
+        time.sleep(1.2)
+        return
+    expr = f"!!document.querySelector({json.dumps(selector)})"
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        try:
+            if _evaluate(cdp, expr):
+                time.sleep(0.35)          # let the render settle
+                return
+        except Exception:
+            pass
+        time.sleep(0.15)
+    print(f"       (selector {selector} never appeared)")
+
+
+PROBE = (
+    "JSON.stringify({sw:document.documentElement.scrollWidth,"
+    "bw:document.body.scrollWidth,iw:window.innerWidth,"
+    "errs:window.__auditErrors||[],"
+    "wide:[...document.querySelectorAll('body *')]"
+    ".filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.right>window.innerWidth+1||r.left<-1)&&!(el.closest('svg')&&el.tagName!=='svg');})"
+    ".sort((a,b)=>a.getBoundingClientRect().width-b.getBoundingClientRect().width)"
+    ".slice(0,4).map(el=>el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'?'.'+el.className.trim().split(/\\s+/).slice(0,2).join('.'):'')+' right='+Math.round(el.getBoundingClientRect().right)+' w='+Math.round(el.getBoundingClientRect().width))})"
+)
+
+
+def browser_check(base_url, widths, capture_dir, only=None, views=False):
     exe = _chromium()
     if not exe:
         print("\n!! Chromium not found — browser pass skipped (lint only).")
@@ -297,9 +348,15 @@ def browser_check(base_url, widths, capture_dir, only=None):
             "deviceScaleFactor": 1, "mobile": False,
         })
 
-        print("\n── browser check ──────────────────────────────────────────")
-        print(f"  {'surface':10s} {'width':>5s} {'scroll':>7s} {'view':>6s}  status")
-        for sid, path in SURFACES:
+        # SURFACES are server-rendered pages; VIEWS are hash routes inside one.
+        items = ([(vid, path, wait) for vid, path, wait in VIEWS] if views
+                 else [(sid, path, None) for sid, path in SURFACES])
+
+        print("\n── browser check" +
+              (" (views)" if views else "") + " ────────────────────────────")
+        print(f"  {'view' if views else 'surface':16s} {'width':>5s} "
+              f"{'scroll':>7s} {'view':>6s}  status")
+        for sid, path, wait in items:
             if only and sid not in only:
                 continue
             url = base_url.rstrip("/") + path
@@ -309,26 +366,14 @@ def browser_check(base_url, widths, capture_dir, only=None):
                     "deviceScaleFactor": 1, "mobile": False,
                 })
                 cdp.send("Page.navigate", {"url": url})
-                time.sleep(1.6)
-                probe = cdp.send("Runtime.evaluate", {
-                    "expression": (
-                        "JSON.stringify({sw:document.documentElement.scrollWidth,"
-                        "bw:document.body.scrollWidth,iw:window.innerWidth,"
-                        "errs:window.__auditErrors||[],"
-                        "wide:[...document.querySelectorAll('body *')]"
-                        ".filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.right>window.innerWidth+1||r.left<-1)&&!(el.closest('svg')&&el.tagName!=='svg');})"
-                        ".sort((a,b)=>a.getBoundingClientRect().width-b.getBoundingClientRect().width)"
-                        ".slice(0,4).map(el=>el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'?'.'+el.className.trim().split(/\\s+/).slice(0,2).join('.'):'')+' right='+Math.round(el.getBoundingClientRect().right)+' w='+Math.round(el.getBoundingClientRect().width))})"
-                    ),
-                    "returnByValue": True,
-                })
-                data = json.loads(probe["result"]["value"])
+                _wait_for(cdp, wait)
+                data = json.loads(_evaluate(cdp, PROBE))
                 overflow = data["sw"] > data["iw"] + 1
                 errs = [e for e in data["errs"] if "favicon" not in e.lower()]
                 ok = not overflow and not errs
                 status = "ok" if ok else ("OVERFLOW" if overflow else "") + \
                          (("  " + "; ".join(errs[:2])) if errs else "")
-                print(f"  {sid:10s} {width:5d} {data['sw']:7d} {data['iw']:6d}  {status}")
+                print(f"  {sid:16s} {width:5d} {data['sw']:7d} {data['iw']:6d}  {status}")
                 if overflow:
                     problems.append(f"{sid}@{width}: overflow {data['sw']} > {data['iw']}")
                     for w in data.get("wide", []):
@@ -338,7 +383,7 @@ def browser_check(base_url, widths, capture_dir, only=None):
                     problems.append(f"{sid}@{width}: {errs[0]}")
 
                 if capture_dir is not None:
-                    out = capture_dir / f"{sid}-{width}.png"
+                    out = capture_dir / f"{sid.replace('#', '-')}-{width}.png"
                     shot = cdp.send("Page.captureScreenshot", {"format": "png"})
                     out.write_bytes(base64.b64decode(shot["data"]))
 
@@ -365,6 +410,8 @@ def main():
     ap.add_argument("--lint", action="store_true", help="static token/contrast lint")
     ap.add_argument("--capture", metavar="DIR", help="also write screenshots here")
     ap.add_argument("--only", metavar="IDS", help="comma-separated surface ids (browser pass)")
+    ap.add_argument("--views", action="store_true",
+                    help="audit SPA hash views (VIEWS) instead of surfaces")
     args = ap.parse_args()
     if not args.check and not args.lint:
         args.check = True
@@ -381,7 +428,8 @@ def main():
             capture.mkdir(parents=True, exist_ok=True)
             print(f"\nscreenshots → {capture}")
         problems += browser_check(args.url, widths, capture,
-                                  {s.strip() for s in args.only.split(",") if s.strip()} if args.only else None)
+                                  {s.strip() for s in args.only.split(",") if s.strip()} if args.only else None,
+                                  views=args.views)
 
     print("\n" + ("PASS — no problems" if not problems else f"FAIL — {len(problems)} problem(s)"))
     for p in problems[:40]:

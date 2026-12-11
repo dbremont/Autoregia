@@ -236,6 +236,61 @@
 .docs-prose p { font-size: var(--text-sm); line-height: var(--leading-relaxed); color: var(--color-text-secondary); }
 .kbd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2) var(--space-4); }
 .kbd-grid .kbd-row { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-sm); padding: var(--space-1) 0; border-bottom: var(--hairline) solid var(--color-border-light); }
+/* Four tools share this component; two cramped columns at phone width is
+   not a layout. */
+@media (max-width: 640px) { .kbd-grid { grid-template-columns: 1fr; } }
+
+/* ── Documentation / About pages ─────────────────────────────
+   A reference page: sticky in-page index, one reading column, and
+   sections separated by hairlines. Real heading levels (h2), normal
+   case, no code spans. Tools compose .doc-* instead of forking
+   .docs-prose. */
+.doc-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.doc-body { max-width: var(--measure); }
+.doc-toc { display: none; }
+.doc-toc-label { display: block; font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--ink-5); margin-bottom: var(--space-2); }
+.doc-toc-link { display: block; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid var(--color-border); padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--ink-4); cursor: pointer; }
+.doc-toc-link:hover { color: var(--ink-1); border-left-color: var(--ink-6); }
+.doc-toc-link.active { color: var(--oxford); border-left-color: var(--oxford); }
+.doc-toc-link:focus-visible { outline: 2px solid var(--oxford); outline-offset: -2px; }
+
+.doc-section { border-top: var(--hairline) solid var(--color-border-light); padding-top: var(--space-5); margin-top: var(--space-5); scroll-margin-top: var(--space-8); }
+.doc-section:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.doc-section h2 { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; letter-spacing: var(--tracking-tight); color: var(--ink-0); }
+.doc-body p { margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: var(--leading-relaxed); color: var(--color-text-secondary); }
+.doc-body p:last-child { margin-bottom: 0; }
+.doc-body p.doc-lede { font-family: var(--font-display); font-size: var(--text-md); color: var(--ink-2); }
+.doc-body strong { color: var(--ink-1); font-weight: 600; }
+.doc-body a { color: var(--oxford); text-decoration: underline; text-underline-offset: 2px; }
+
+.doc-rows { border-top: var(--hairline) solid var(--color-border-light); margin: 0 0 var(--space-3); }
+.doc-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--hairline) solid var(--color-border-light); }
+.doc-row-k { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--ink-4); padding-top: 2px; }
+.doc-row-v { font-size: var(--text-sm); line-height: var(--leading-relaxed); color: var(--color-text-secondary); }
+.doc-row-v b { display: block; font-weight: 600; color: var(--ink-1); }
+.doc-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--ink-6); }
+.doc-dot.ok { background: var(--color-success); }
+.doc-dot.warn { background: var(--gold); }
+.doc-dot.bad { background: var(--color-danger); }
+.doc-dot.idle { background: var(--ink-6); }
+
+.doc-keys { margin: 0 0 var(--space-3); }
+.doc-key-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: var(--hairline) solid var(--color-border-light); font-size: var(--text-sm); color: var(--color-text-secondary); }
+.doc-key-row:first-child { border-top: var(--hairline) solid var(--color-border-light); }
+.doc-key-hint { display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0; }
+
+.doc-note { border-left: 2px solid var(--rule-gold); background: var(--gold-tint); padding: var(--space-3) var(--space-4); }
+.doc-note p { margin: 0 0 var(--space-2); font-size: var(--text-sm); color: var(--ink-2); }
+.doc-note p:last-child { margin-bottom: 0; }
+
+@media (min-width: 1100px) {
+  .doc-page { grid-template-columns: 168px minmax(0, 1fr); gap: var(--space-8); }
+  .doc-toc { display: block; position: sticky; top: var(--space-6); }
+}
+@media (max-width: 560px) {
+  .doc-row { grid-template-columns: 1fr; gap: 2px; }
+  .doc-row-k { padding-top: 0; }
+}
 
 /* ── Toast ───────────────────────────────────────────── */
 .wm-toast {
