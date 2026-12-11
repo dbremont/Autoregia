@@ -7,16 +7,15 @@ PKTS.Overview = {
     const o = PKTS.Store.overview();
     const v = PKTS.view;
     const elapsedMin = (o.totalActiveMs/60000).toFixed(1);
+    const hasData = o.sessionCount > 0;
+    const dash = (x) => hasData ? x : '—';
     return `
     ${v.header('At a Glance', 'Overview', `<span class="text-sm text-muted">${o.sessionCount} sessions · ${elapsedMin} min active</span>`)}
     <div class="stat-row animate-in">
       ${v.statCard(o.totalKeystrokes.toLocaleString(), 'Total Keystroke Volume')}
-      ${v.statCard(o.avgWpm + ' wpm', 'Average Speed (WPM)')}
-      ${v.statCard(o.consistencyPct + '%', 'Consistency Score', 'var(--oxford)')}
-      ${v.statCard(o.consistencyIndex.toFixed(2), 'Global Consistency Index', 'var(--gold)')}
-      ${v.statCard(o.fatigueEventCount, 'Fatigue Event Frequency', 'var(--color-warning)')}
+      ${v.statCard(dash(o.avgWpm + ' wpm'), 'Average Speed (WPM)')}
+      ${v.statCard(dash(o.consistencyPct + '%'), 'Consistency Score', hasData ? 'var(--oxford)' : '')}
       ${v.statCard(o.sessionCount, 'Total Session Count')}
-      ${v.statCard(o.throughputKeysPerMin, 'Aggregate Throughput (k/m)')}
     </div>
     <div class="chart-grid-2">
       ${v.chartCard('chartTS','Time-Series Visualization','Keystrokes Time Series + Derivative','Throughput (keys) with first-order derivative (velocity). Exposes bursts, pauses, transitions.')}
@@ -34,6 +33,11 @@ PKTS.Overview = {
           ${v.statCard(o.flight.mean + ' ms', 'Mean Flight Time')}
           ${v.statCard(o.dwell.stddev.toFixed(1) + ' ms', 'Dwell Std Dev')}
         </div>
+        <p class="pkts-derived">
+          Global consistency index <b>${dash(o.consistencyIndex.toFixed(2))}</b>
+          <span>·</span> Fatigue events <b>${o.fatigueEventCount}</b>
+          <span>·</span> Throughput <b>${o.throughputKeysPerMin} k/m</b>
+        </p>
         <p class="text-sm text-muted" style="margin-top:var(--space-4);max-width:var(--measure);">
           The <strong>Session Rhythm Profile</strong> segments keystroke density into warm-up, flow, and degradation phases. The
           <strong>Productivity Telemetry Artifact</strong> aggregates throughput, interruption density, revision burden, and cadence into a composite vector for organizational analytics.
@@ -42,6 +46,11 @@ PKTS.Overview = {
     </div>`;
   },
   afterRender() {
+    const o = PKTS.Store.overview();
+    const empty = (id, msg) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = `<div class="empty-inline">${msg}</div>`;
+    };
     const ts = PKTS.Store.timeSeries();
     if (ts.length) {
       const s = ts[0];
@@ -49,14 +58,25 @@ PKTS.Overview = {
         { name:'Throughput', data:s.series, area:true },
         { name:'Derivative (velocity)', data:s.deriv, right:true, color:'#A8854A' },
       ], { dual:true, yName1:'keys', yName2:'Δ' });
+    } else {
+      empty('chartTS', 'no telemetry yet — capture a session');
     }
     const states = PKTS.Store.behavioralStates();
-    PKTS.Charts.donut('chartStates', states);
+    if (o.sessionCount && states.some(s => s.value > 0)) {
+      PKTS.Charts.donut('chartStates', states);
+    } else {
+      empty('chartStates', 'the state ring appears with the first session');
+    }
     const trend = PKTS.Store.crossSessionTrend();
-    PKTS.Charts.line('chartTrend', [
-      { name:'Δ WPM', data:trend.map(r=>({x:r.sid.slice(-3),y:r.dWpm})), color:'#3F6E50' },
-      { name:'Δ Dwell (ms)', data:trend.map(r=>({x:r.sid.slice(-3),y:r.dDwell})), color:'#B4742A' },
-    ]);
-    PKTS.Charts.bar('chartProd', trend.map(r=>r.sid.slice(-3)), trend.map(r=>+r.wpm), {color:'#7A1A2A'});
+    if (trend.length) {
+      PKTS.Charts.line('chartTrend', [
+        { name:'Δ WPM', data:trend.map(r=>({x:r.sid.slice(-3),y:r.dWpm})), color:'#3F6E50' },
+        { name:'Δ Dwell (ms)', data:trend.map(r=>({x:r.sid.slice(-3),y:r.dDwell})), color:'#B4742A' },
+      ]);
+      PKTS.Charts.bar('chartProd', trend.map(r=>r.sid.slice(-3)), trend.map(r=>+r.wpm), {color:'#7A1A2A'});
+    } else {
+      empty('chartTrend', 'two sessions are needed for a difference vector');
+      empty('chartProd', 'no per-session throughput yet');
+    }
   }
 };

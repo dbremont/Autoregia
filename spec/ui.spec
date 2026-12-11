@@ -281,6 +281,15 @@ The canonical **application shell** is a two-column CSS grid: a sticky header sp
 └──────────────┴───────────────────────────────┘
 ```
 
+**Brand lockup.** `.brand-wordmark` carries the instrument name in one line.
+When that name is wider than the left column — the wordmark has
+`--sidebar-width` minus the header's `--space-6` padding and the monogram
+(202px at 1440) — the classifying word moves to a second line as
+`.brand-kind` (9px mono, uppercase, `--ink-4`), so the lockup stays inside the
+aside's edge instead of running across the sidebar rule. The markup opts in:
+a wordmark containing `.brand-kind` stacks (`.brand-name` on top, `.brand-kind`
+beneath); a wordmark without one renders unchanged.
+
 **Shared shell (standard v2).** The shell is **one implementation**, served
 from `/ui/css/layout.css` + `/ui/css/components.css` + `/ui/css/views.css`.
 A tool's own css carries only its deltas and views — never a second copy of

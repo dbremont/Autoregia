@@ -23,11 +23,154 @@
 
 .sidebar-nav a.active .nav-icon { color: var(--oxford); }
 
+/* ── Shell geometry — one set of rails for every tool ───────────────
+   Gutter = 24px everywhere. The brand occupies the sidebar column, the
+   search begins on the main column's left rail, the actions end on its
+   right rail. Nothing crosses the sidebar's right border; header, main,
+   footer and aside all share the same vertical lines. */
+.app-shell::before {
+  content: "";
+  grid-area: 2 / 1 / -1 / 2;
+  background: var(--color-surface-warm);
+  border-right: var(--hairline) solid var(--color-border);
+  pointer-events: none;
+}
+
+.app-header {
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+}
+.app-header:has(> .header-row) { padding: 0; }
+.app-header .header-row {
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
+}
+.app-header .header-brand {
+  flex: 0 0 calc(var(--sidebar-width) - var(--space-6));
+  min-width: 0;
+}
+/* a shell without an aside has no 292px rail: the search follows the brand
+   instead of hanging on a line that does not exist lower on the page */
+.app-shell:not(:has(.app-sidebar)) .app-header .header-brand {
+  flex: 0 1 auto;
+}
+
+/* a long single-line name (no .brand-kind) wraps rather than crossing the
+   sidebar rail */
+.app-header .brand-wordmark:not(:has(.brand-kind)) {
+  white-space: normal;
+  line-height: 1.2;
+  max-width: calc(var(--sidebar-width) - 66px);
+  text-wrap: balance;
+}
+.app-header .header-actions {
+  margin-left: auto;
+  margin-right: 0;
+  gap: var(--space-2);
+}
+.app-header .header-actions .btn { height: 34px; border-radius: var(--radius-md); }
+
+/* one search pill: icon cell + borderless input, 34px tall like a btn */
+.app-header .header-search {
+  position: relative;
+  flex: 0 1 480px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 480px;
+  margin: 0;
+  height: 34px;
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.app-header .header-search .search-icon {
+  position: static;
+  transform: none;
+  margin: 0 0 0 11px;
+  flex-shrink: 0;
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+.app-header .header-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+.app-header .header-search input::placeholder { color: var(--color-text-faint); }
+.app-header .header-search input:focus { outline: none; box-shadow: none; }
+.app-header .header-search:focus-within {
+  border-color: var(--oxford);
+  box-shadow: var(--ring-focus);
+}
+
+/* main, footer and rail share the same gutter */
+.app-main {
+  padding: var(--space-8) var(--space-6) var(--space-16);
+  max-width: none;
+  margin: 0;
+}
+.app-footer { padding: var(--space-5) var(--space-6); }
+.app-sidebar .sidebar-nav { padding-left: var(--space-6); padding-right: var(--space-6); }
+.app-sidebar .sidebar-section > .sidebar-label,
+.app-sidebar .sidebar-section > .doc-list,
+.app-sidebar .sidebar-section > .doc-new {
+  margin-left: var(--space-6);
+  margin-right: var(--space-6);
+}
+.app-sidebar .sidebar-section > .doc-new {
+  width: calc(100% - 2 * var(--space-6));
+  margin-right: 0;
+}
+.app-sidebar .sidebar-colophon { padding-left: var(--space-6); padding-right: var(--space-6); }
+
+@media (max-width: 900px) {
+  .app-shell::before { display: none; }
+  .app-header {
+    padding: var(--space-2) var(--space-4);
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .app-header .header-row { padding: 0 var(--space-4); }
+  .app-header .header-brand { flex: 0 1 auto; }
+  .app-header .header-actions { flex-wrap: wrap; }
+  .app-main { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .app-footer { padding-left: var(--space-4); padding-right: var(--space-4); }
+}
+
+@media (max-width: 900px) and (min-width: 701px) {
+  .app-header .header-brand { flex: 0 0 auto; max-width: 200px; }
+  .app-header .brand-wordmark:not(:has(.brand-kind)) { max-width: 148px; }
+}
+
+@media (max-width: 700px) {
+  .app-header .brand-wordmark:not(:has(.brand-kind)) {
+    max-width: none;
+    white-space: nowrap;
+    text-wrap: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 650px) {
+  .app-header .header-search { display: none; }
+}
+
 /* ── KPI ledger — a ruled row, not a wall of cards ────────── */
 .ov-kpis,
 .dashboard-stats,
 .stat-row,
 .dash-stat-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
@@ -36,7 +179,8 @@
 .ov-kpi,
 .dashboard-stats > .stat-card,
 .stat-row > .stat-card,
-.dash-stat-row > .stat-card {
+.dash-stat-row > .stat-card,
+.dash-stat-row > .dash-card {
   background: transparent;
   border: 0;
   border-right: 1px solid var(--color-border);
@@ -47,16 +191,59 @@
 .ov-kpi { padding: var(--space-4); }
 .dashboard-stats > .stat-card,
 .stat-row > .stat-card,
-.dash-stat-row > .stat-card { padding: var(--space-5) var(--space-4); }
+.dash-stat-row > .stat-card,
+.dash-stat-row > .dash-card { padding: var(--space-5) var(--space-4); }
+
+/* ACSMS draws the same ledger with .dash-card */
+.dash-stat-row > .dash-card { align-items: flex-start; }
+.dash-stat-row .dash-card-icon { display: none; }
+.dash-stat-row .dash-card-body { width: 100%; }
+.dash-stat-row .dash-card-value { font-size: var(--text-3xl); letter-spacing: var(--tracking-tight); }
+.dash-stat-row .dash-card-label {
+  font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--color-text-muted); margin-top: var(--space-1);
+}
 
 .ov-kpi:last-child,
+.ov-kpi:nth-child(4n),
 .dashboard-stats > .stat-card:last-child,
+.dashboard-stats > .stat-card:nth-child(4n),
 .stat-row > .stat-card:last-child,
-.dash-stat-row > .stat-card:last-child { border-right: 0; }
+.stat-row > .stat-card:nth-child(4n),
+.dash-stat-row > .stat-card:last-child,
+.dash-stat-row > .stat-card:nth-child(4n),
+.dash-stat-row > .dash-card:last-child,
+.dash-stat-row > .dash-card:nth-child(4n) { border-right: 0; }
+
+.ov-kpi:nth-child(n + 5),
+.dashboard-stats > .stat-card:nth-child(n + 5),
+.stat-row > .stat-card:nth-child(n + 5),
+.dash-stat-row > .stat-card:nth-child(n + 5),
+.dash-stat-row > .dash-card:nth-child(n + 5) { border-top: 1px solid var(--color-border); }
 
 .dashboard-stats > .stat-card::after,
 .stat-row > .stat-card::after,
 .dash-stat-row > .stat-card::after { display: none; }
+
+/* Five-KPI ledgers stay on one row of five — no lone cell on a
+   second row with three empty columns. */
+.stat-row:has(> .stat-card:nth-child(5):last-child),
+.dashboard-stats:has(> .stat-card:nth-child(5):last-child),
+.dash-stat-row:has(> .stat-card:nth-child(5):last-child) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.stat-row:has(> .stat-card:nth-child(5):last-child) > .stat-card,
+.dashboard-stats:has(> .stat-card:nth-child(5):last-child) > .stat-card,
+.dash-stat-row:has(> .stat-card:nth-child(5):last-child) > .stat-card {
+  border-top: 0;
+  border-right: 1px solid var(--color-border);
+}
+.stat-row:has(> .stat-card:nth-child(5):last-child) > .stat-card:last-child,
+.dashboard-stats:has(> .stat-card:nth-child(5):last-child) > .stat-card:last-child,
+.dash-stat-row:has(> .stat-card:nth-child(5):last-child) > .stat-card:last-child {
+  border-right: 0;
+}
 
 .ov-kpi-v,
 .dashboard-stats .stat-value,
@@ -66,21 +253,45 @@
   letter-spacing: var(--tracking-tight);
 }
 
+/* GIS's stat row is the same ledger (its markup predates the shared one). */
+.home-stats {
+  gap: 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-6);
+}
+.home-stats > .ix-stat {
+  background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-5) var(--space-4);
+}
+.home-stats > .ix-stat:last-child { border-right: 0; }
+.home-stats .ix-stat-value { font-size: var(--text-3xl); letter-spacing: var(--tracking-tight); }
+.home-stats .ix-stat-label { font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: 0.1em; }
+
+/* Icon tiles above a ledger number are dashboard ornament, not data. */
+.ov-kic, .ix-stat-icon { display: none; }
+
 @media (max-width: 900px) {
   .ov-kpis,
   .dashboard-stats,
   .stat-row,
-  .dash-stat-row { grid-template-columns: repeat(2, 1fr); }
+  .dash-stat-row,
+  .home-stats { grid-template-columns: repeat(2, 1fr); }
 
   .ov-kpi:nth-child(2n),
   .dashboard-stats > .stat-card:nth-child(2n),
   .stat-row > .stat-card:nth-child(2n),
-  .dash-stat-row > .stat-card:nth-child(2n) { border-right: 0; }
+  .dash-stat-row > .stat-card:nth-child(2n),
+  .dash-stat-row > .dash-card:nth-child(2n),
+  .home-stats > .ix-stat:nth-child(2n) { border-right: 0; }
 
   .ov-kpi:nth-child(n + 3),
   .dashboard-stats > .stat-card:nth-child(n + 3),
   .stat-row > .stat-card:nth-child(n + 3),
-  .dash-stat-row > .stat-card:nth-child(n + 3) {
+  .dash-stat-row > .stat-card:nth-child(n + 3),
+  .dash-stat-row > .dash-card:nth-child(n + 3),
+  .home-stats > .ix-stat:nth-child(n + 3) {
     border-top: 1px solid var(--color-border);
   }
 }
@@ -114,13 +325,15 @@
 
 .empty-state h3 {
   font-family: var(--font-display);
+  font-style: italic;
   font-size: var(--text-lg);
-  font-weight: 500;
-  color: var(--color-text-muted);
+  font-weight: 400;
+  color: var(--color-text-secondary);
 }
 
 .empty-state p {
-  font-family: var(--font-body);
+  font-family: var(--font-display);
+  font-style: italic;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
   max-width: var(--measure-narrow);
@@ -134,7 +347,9 @@
 
 /* An empty panel should not reserve a chart's height. */
 .card-body:has(> .empty-state),
-.card-body:has(> .empty-inline) { min-height: 0; }
+.card-body:has(> .empty-inline),
+.chart-box:has(> .empty-inline),
+.ov-chart:has(> .empty-inline) { min-height: 0; height: auto; }
 
 /* ── Chart ergonomics at the component level ──────────────── */
 .chart-box,

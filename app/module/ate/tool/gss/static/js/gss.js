@@ -33,7 +33,6 @@ GSS.init = async function () {
   GSS.el('navNew').onclick = GSS.newPad;
   GSS.el('btnShare').onclick = GSS.toggleShare;
   GSS.el('btnDelete').onclick = GSS.deletePad;
-  GSS.el('btnFocus').onclick = GSS.toggleFocus;
 
   GSS.el('editor').addEventListener('input', GSS.onBodyInput);
   GSS.el('docTitle').addEventListener('input', function () {
@@ -367,12 +366,6 @@ GSS.setMode = function (mode) {
   });
   if (showPreview) GSS.renderPreview();
 };
-
-GSS.toggleFocus = function () {
-  const on = document.body.classList.toggle('focus');
-  GSS.el('btnFocus').setAttribute('aria-pressed', on ? 'true' : 'false');
-};
-
 
 /* ── Vim mode (basic modal editing) ─────────────────────────────────── */
 GSS.vim = {

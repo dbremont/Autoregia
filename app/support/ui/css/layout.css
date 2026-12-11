@@ -47,21 +47,53 @@
   box-shadow: inset 0 0 0 1px var(--oxford-deep), 0 1px 2px rgba(30,28,25,0.12);
 }
 .header-monogram svg { width: 19px; height: 19px; color: var(--paper-on-accent); }
+a.header-brand { text-decoration: none; color: inherit; }
+a.header-brand:hover .brand-wordmark,
+a.header-brand:hover .brand-name { color: var(--oxford-deep); }
+/* Brand lockup — one imprint: the instrument name, uppercase, on the
+   rail; a long name splits its classifying words onto a mono second line
+   (.brand-kind). No font-variant: small-caps — Spectral/Inter have no
+   `smcp`, so the old treatment was synthesized (ui.spec §4.3). */
 .header-brand .brand-wordmark {
-  font-variant: small-caps; letter-spacing: var(--tracking-wide);
-  font-size: var(--text-md);
+  font-family: var(--font-display);
+  font-size: var(--text-2sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  color: var(--ink-0);
 }
 .header-brand .brand-wordmark em { color: var(--oxford); font-style: normal; }
+.header-brand .brand-wordmark:has(.brand-kind) {
+  display: flex; flex-direction: column; line-height: 1.1; gap: 3px;
+}
+.header-brand .brand-name {
+  font-family: var(--font-display);
+  font-size: var(--text-2sm); font-weight: 600; white-space: nowrap;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-0);
+}
+.header-brand .brand-name em { color: var(--oxford); font-style: normal; }
+.header-brand .brand-kind {
+  font-family: var(--font-mono); font-size: 10px; line-height: 1;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--color-text-secondary); padding-left: 1px;
+}
+@media (max-width: 980px) {
+  .header-brand .brand-name,
+  .header-brand .brand-wordmark { font-size: var(--text-xs); }
+  .header-brand .brand-kind { font-size: 9px; letter-spacing: 0.14em; }
+  .header-search { flex: 1 1 200px; min-width: 160px; }
+}
 
 /* ── Header search & actions (one geometry for every tool) ── */
 .header-search { flex: 1; max-width: 480px; position: relative; }
 .header-search .search-icon {
-  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
   color: var(--color-text-muted); pointer-events: none; display: inline-flex;
 }
 .header-search input {
   width: 100%;
-  padding: var(--space-2) var(--space-4); padding-left: var(--space-8);
+  padding: var(--space-2) var(--space-4); padding-left: 40px;
   border: var(--hairline) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
@@ -89,7 +121,7 @@
 .sidebar-label {
   font-size: var(--text-2xs); font-weight: 600;
   text-transform: uppercase; letter-spacing: var(--tracking-widest);
-  font-variant: small-caps; color: var(--color-text-muted);
+color: var(--color-text-muted);
   padding: var(--space-3) var(--space-3) var(--space-2);
 }
 .sidebar-sublabel {
@@ -102,7 +134,7 @@
   padding-left: 0; padding-right: 0;
 }
 .duo-grid {
-  display: grid; grid-template-columns: 3fr 2fr;
+  display: grid; grid-template-columns: 1fr 1fr;
   gap: var(--space-4); align-items: start;
   margin-bottom: var(--space-4);
 }
@@ -184,7 +216,7 @@
 .filter-bar .seg button.active { background: var(--oxford); color: var(--paper-on-accent); }
 .filter-bar .filter-label {
   font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider);
-  font-variant: small-caps; color: var(--color-text-muted);
+color: var(--color-text-muted);
 }
 
 /* ── Footer (editorial colophon) ─────────────────────── */

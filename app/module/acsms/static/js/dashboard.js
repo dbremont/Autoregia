@@ -13,19 +13,19 @@ ACSMS.Dashboard = {
     return `<div class="dash-layout">
       <div class="dash-main">
         <div class="dash-greeting animate-in">
-          <div><h1 id="dashGreeting"></h1>
-            <p class="catalog-lede">Here's your capability system at a glance.</p></div>
+          <div><span class="eyebrow">Capability · Daily practice</span><h1>Today</h1></div>
           <span class="dash-date num" id="dashDate"></span>
         </div>
         <div class="dash-stat-row animate-in delay-1" id="dashStats"></div>
         <div id="dashHero" class="animate-in delay-2"></div>
         <div class="animate-in delay-2" id="trajectoryCard"></div>
-        <div class="chart-grid-2 animate-in delay-3">
+        <div class="animate-in delay-3">
           <div>${ACSMS.view.card('Feed', 'Recent activity',
             `<div class="act-list" id="dashActivity"></div>
              <div style="text-align:right;padding-top:var(--space-2)">
                <button class="btn btn-ghost btn-sm" id="activityToggle">View all</button>
              </div>`)}
+          </div>
         </div>
         <div>${ACSMS.view.card('Gaps', 'Capability gaps',
           `<div id="dashGaps"></div>`,
@@ -53,12 +53,8 @@ ACSMS.Dashboard = {
     this.renderRail(stats);
   },
 
-  // ── greeting ──
+  // ── masthead date ──
   renderGreeting() {
-    const h = new Date().getHours();
-    const part = h < 12 ? 'Good morning.' : h < 18 ? 'Good afternoon.' : 'Good evening.';
-    const g = document.getElementById('dashGreeting');
-    if (g) g.textContent = part;
     const d = document.getElementById('dashDate');
     if (d) d.textContent = new Date().toLocaleDateString('en-US',
       { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });

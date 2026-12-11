@@ -66,7 +66,7 @@
 .cmd-group-label {
   font-size: var(--text-2xs); font-weight: 600;
   text-transform: uppercase; letter-spacing: var(--tracking-widest);
-  font-variant: small-caps;
+
   color: var(--color-text-muted); padding: var(--space-3) var(--space-5) var(--space-1);
   background: var(--color-surface-warm);
   border-top: var(--hairline) solid var(--color-border-light);

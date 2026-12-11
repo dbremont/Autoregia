@@ -93,7 +93,7 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .obs-row.is-read .obs-title { color: var(--ink-3); font-weight: 400; }
 .obs-by { font-family: var(--font-sans); font-size: var(--text-2sm); color: var(--ink-3);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
-.obs-more { margin-left: 6px; color: var(--gold); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 500; }
+.obs-more { margin-left: 6px; color: var(--gold-ink); font-family: var(--font-mono); font-size: var(--text-2xs); font-weight: 500; }
 .obs-score { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-4);
   text-align: right; font-variant-numeric: tabular-nums; }
 .obs-row mark { background: var(--gold-tint); color: var(--ink-0); padding: 0 1px; border-radius: 2px; }
@@ -101,9 +101,9 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .obs-foot { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-3);
   min-height: 44px; padding-top: var(--space-2); border-top: var(--hairline) solid var(--color-border); }
 .obs-range { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.obs-pagen { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-5); }
+.obs-pagen { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-faint); }
 .obs-keys { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-4); letter-spacing: var(--tracking-wide); }
-.obs-hidden { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--gold); }
+.obs-hidden { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--gold-ink); }
 .obs-empty { padding: var(--space-8) 0; }
 
 /* detail dialog — the body text lives here, not in the row */
@@ -282,6 +282,7 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .ov-head h1{margin: 0}
 .ov-sub{font-size:var(--text-sm);color:var(--color-text-secondary);margin:var(--space-1) 0 0}
 .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:var(--space-3)}
+.ov-head > .ov-kpis{flex:1 1 480px;min-width:0}
 .ov-kpi{background:var(--color-surface);border:var(--hairline) solid var(--color-border);border-radius:var(--radius-lg);padding: var(--space-3) var(--space-3);display:flex;flex-direction:column;gap: 2px;min-width:140px}
 .ov-kic{width:28px;height:28px;border-radius:var(--radius-md);display:inline-flex;align-items:center;justify-content:center;margin-bottom:var(--space-1)}
 .t-ink{background:var(--color-surface-2);color:var(--ink-2)}
@@ -306,7 +307,7 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .ov-c-recent{grid-column:3;grid-row:3}
 
 .ov-panel{display:flex;flex-direction:column;min-width:0}
-.ov-phead{display:flex;align-items:center;gap:var(--space-2);padding: var(--space-3) var(--space-3);border-bottom:var(--hairline) solid var(--color-border-light)}
+.ov-phead{display:flex;align-items:center;flex-wrap:wrap;row-gap:2px;gap:var(--space-2);padding: var(--space-3) var(--space-3);border-bottom:var(--hairline) solid var(--color-border-light)}
 .ov-ptitle{font-size:var(--text-sm);font-weight:600;color:var(--ink-1)}
 .ov-pcap{font-size:var(--text-2xs);color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ov-phead .seg{margin-left: auto}
@@ -345,7 +346,7 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .ov-donut-wrap{position:relative;width:150px}
 .ov-donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
 .ov-donut-n{font-family:var(--font-display);font-size:var(--text-xl);font-weight:600;color:var(--ink-0);line-height:1}
-.ov-donut-cap{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted);margin-top: 2px}
+.ov-donut-cap{font-family:var(--font-mono);font-size:9px;line-height:1.15;letter-spacing:.02em;color:var(--color-text-muted);margin-top:3px;max-width:74px;text-align:center}
 .ov-comp-body .src-legend{gap: var(--space-2)}
 
 .ov-flow-legend{display:flex;gap: var(--space-3);flex-wrap:wrap;margin-top:var(--space-2)}
@@ -442,7 +443,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .src-panels{display:grid;grid-template-columns:1fr 2.2fr 1fr;gap:var(--space-4);margin-bottom:var(--space-4)}
 .src-panel{display:flex;flex-direction:column}
 .src-phead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding: var(--space-2) var(--space-3);border-bottom:var(--hairline) solid var(--color-border-light)}
-.src-ptitle{font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:var(--tracking-wider);font-variant:small-caps;color:var(--color-text-secondary)}
+.src-ptitle{font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:var(--tracking-wider);color:var(--color-text-secondary)}
 .src-activity-body{display:grid;grid-template-columns:1fr 118px;gap:var(--space-3);padding: var(--space-2) var(--space-3) var(--space-3);align-items:center;flex:1}
 .src-activity-chart{height:170px;min-height:0}
 .src-activity-sum{display:flex;flex-direction:column;gap: 2px;text-align:left}
@@ -481,7 +482,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 /* ── table ──────────────────────────────────────────────────── */
 .src-table-wrap{overflow-x:auto}
 .src-table{width:100%;border-collapse:collapse}
-.src-table th{font-size:var(--text-2xs);font-weight:600;text-transform:uppercase;letter-spacing:var(--tracking-wider);font-variant:small-caps;color:var(--color-text-muted);text-align:left;padding: var(--space-2) var(--space-3);border-bottom:var(--hairline) solid var(--color-border-light);background:var(--color-surface-warm)}
+.src-table th{font-size:var(--text-2xs);font-weight:600;text-transform:uppercase;letter-spacing:var(--tracking-wider);color:var(--color-text-muted);text-align:left;padding: var(--space-2) var(--space-3);border-bottom:var(--hairline) solid var(--color-border-light);background:var(--color-surface-warm)}
 .src-table td{padding: var(--space-2) var(--space-3);border-bottom:var(--hairline) solid var(--color-border-light);vertical-align:middle}
 .src-table tbody tr:last-child td{border-bottom:none}
 .src-table tbody tr{transition:background var(--transition-fast)}
@@ -581,17 +582,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
   .src-panel-activity{order:-1}
 }
 
-/* ── header lockup: the name, then the instrument type beneath ─────
-   "System" is a descriptor, not a third word of the name; stacking it
-   keeps the term out of the title line. Two lines fit the 58px header,
-   and the shell's one-line brand stays untouched for the other tools. */
-.header-brand .brand-wordmark{display:flex;flex-direction:column;line-height:1.05;gap:2px}
-.brand-name{font-variant:small-caps;letter-spacing:var(--tracking-wide);font-size:var(--text-md);font-weight:600;white-space:nowrap}
-.brand-name em{color:var(--oxford);font-style:normal}
-.brand-kind{font-family:var(--font-mono);font-size:9px;line-height:1;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-4);padding-left:1px}
-@media (max-width:980px){
-  .brand-kind{font-size:8px;letter-spacing:.18em}
-}
+/* ── header lockup: the two-line brand lives in /ui/css/layout.css ── */
 
 /* ── header search: flex pill (icon cell + borderless input —
    overlap is structurally impossible; loads after components.css) ── */

@@ -12,7 +12,7 @@
 .help-section h3 {
   margin: 0 0 var(--space-2); font-size: var(--text-2xs); font-weight: 600;
   text-transform: uppercase; letter-spacing: var(--tracking-widest);
-  font-variant: small-caps; color: var(--color-text-muted);
+color: var(--color-text-muted);
 }
 .shortcut-grid { display: flex; flex-direction: column; gap: 2px; }
 .shortcut-row {

@@ -32,7 +32,7 @@
 .src-commitment   { color: var(--color-accent); }
 .src-request      { color: var(--color-info); }
 .src-identity     { color: #5C4E78; }
-.src-habit        { color: var(--color-gold); }
+.src-habit        { color: var(--gold-ink); }
 .src-curiosity    { color: var(--color-success); }
 
 /* ── Kbd ────────────────────────────────────────────────── */

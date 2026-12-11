@@ -31,7 +31,7 @@
 .search-bar .btn{white-space:nowrap}
 .search-controls{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin:0 0 var(--space-4)}
 .results-meta{margin-left:auto;font-family:var(--font-mono);font-size:var(--text-2xs);
-  text-transform:uppercase;letter-spacing:var(--tracking-wider);font-variant:small-caps;color: var(--ink-4)}
+  text-transform:uppercase;letter-spacing:var(--tracking-wider);color: var(--ink-4)}
 
 /* ── segmented controls ────────────────────────────────────── */
 .seg{display:inline-flex;gap:2px;padding:2px;background:var(--color-surface-2);
@@ -65,7 +65,7 @@
 /* ── journal table ─────────────────────────────────────────── */
 .src-table{width:100%;border-collapse:collapse}
 .src-table th{font-size:var(--text-2xs);font-weight:600;text-transform:uppercase;
-  letter-spacing:var(--tracking-wider);font-variant:small-caps;color:var(--color-text-muted);
+  letter-spacing:var(--tracking-wider);color:var(--color-text-muted);
   text-align:left;padding:var(--space-2) var(--space-3);
   border-bottom:var(--hairline) solid var(--color-border-light);background:var(--color-surface-warm)}
 .src-table td{padding:var(--space-2) var(--space-3);
@@ -158,7 +158,7 @@ pre.code-view{font-family:var(--font-mono);font-size:var(--text-2sm);line-height
   color:var(--color-text-muted);font-variant-numeric:tabular-nums}
 .pl-criteria{margin-top:var(--space-4);border-top:var(--hairline) solid var(--color-border-light);padding-top:var(--space-3)}
 .pl-crit-head{font-size:var(--text-2xs);font-weight:600;letter-spacing:var(--tracking-widest);
-  text-transform:uppercase;font-variant:small-caps;color:var(--gold-ink);margin-bottom:var(--space-2)}
+  text-transform:uppercase;color:var(--gold-ink);margin-bottom:var(--space-2)}
 .crit-row{display:flex;gap:var(--space-2);align-items:flex-start;padding:var(--space-1) 0;
   font-size:var(--text-sm);color:var(--ink-2);cursor:default}
 .crit-row input{margin-top:2px}
@@ -304,14 +304,14 @@ mark.finding-hl.hl-ignored .hl-num{background:var(--ink-5)}
 /* state + severity chips */
 .state-pill{display:inline-flex;align-items:center;gap:var(--space-1);padding:2px var(--space-2);
   border-radius:var(--radius-pill);font-size:var(--text-2xs);font-weight:600;
-  text-transform:uppercase;letter-spacing:var(--tracking-wide);font-variant:small-caps}
+  text-transform:uppercase;letter-spacing:var(--tracking-wide);}
 .state-created{background:var(--gold-tint);color:var(--gold-ink)}
 .state-reviewed{background:var(--color-info-light);color:var(--color-info)}
 .state-applied{background:var(--color-success-light);color:var(--color-success)}
 .state-discarded{background:var(--color-surface-2);color:var(--ink-4)}
 .sev-chip{display:inline-flex;align-items:center;padding:1px var(--space-2);
   border-radius:var(--radius-pill);font-size:var(--text-2xs);font-weight:600;
-  text-transform:uppercase;letter-spacing:var(--tracking-wide);font-variant:small-caps}
+  text-transform:uppercase;letter-spacing:var(--tracking-wide);}
 .sev-error{background:var(--color-danger-light);color:var(--color-danger)}
 .sev-warning{background:var(--color-warning-light);color:var(--color-warning)}
 .sev-suggestion{background:var(--color-info-light);color:var(--color-info)}
@@ -323,7 +323,7 @@ mark.finding-hl.hl-ignored .hl-num{background:var(--ink-5)}
 .finding-group-head{display:flex;align-items:baseline;gap:var(--space-3);
   border-bottom:2px solid var(--rule-gold);padding-bottom:var(--space-2);margin-bottom:var(--space-3)}
 .finding-group-head h3{margin:0;font-size:var(--text-sm);text-transform:uppercase;
-  letter-spacing:var(--tracking-widest);font-variant:small-caps;color:var(--gold-ink)}
+  letter-spacing:var(--tracking-widest);color:var(--gold-ink)}
 .finding-card{background:var(--color-surface);border:var(--hairline) solid var(--color-border);
   border-left:3px solid var(--ink-7);border-radius:var(--radius-md);
   padding:var(--space-3) var(--space-4);margin-bottom:var(--space-2);
@@ -344,7 +344,7 @@ mark.finding-hl.hl-ignored .hl-num{background:var(--ink-5)}
 .finding-suggestion .text-mono{background:var(--gold-tint);color:var(--gold-ink);
   padding:1px 5px;border-radius:3px}
 .finding-actions{display:flex;gap:var(--space-2);align-items:center;margin-top:var(--space-2)}
-.disp-mark{font-size:var(--text-2xs);font-variant:small-caps;letter-spacing:var(--tracking-wide);
+.disp-mark{font-size:var(--text-2xs);letter-spacing:var(--tracking-wide);
   text-transform:uppercase;color:var(--oxford);font-weight:600}
 
 /* the text preview with finding spans marked */
@@ -395,7 +395,7 @@ mark.finding-hl.hl-ignored .hl-num{background:var(--ink-5)}
   border-bottom:var(--hairline) solid var(--color-border-light)}
 .entry-row:last-child{border-bottom:none}
 .entry-row .e-head{font-size:var(--text-2xs);font-weight:600;text-transform:uppercase;
-  letter-spacing:var(--tracking-wider);font-variant:small-caps;color:var(--color-text-muted)}
+  letter-spacing:var(--tracking-wider);color:var(--color-text-muted)}
 .entry-preferred{font-family:var(--font-display);font-size:var(--text-sm);font-weight:600;color:var(--ink-0)}
 .entry-terms{font-family:var(--font-mono);font-size:var(--text-2sm);color:var(--ink-3)}
 .entry-forbidden .entry-terms{color:var(--color-danger)}

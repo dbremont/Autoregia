@@ -52,7 +52,7 @@ input[type="number"]:focus, input[type="url"]:focus {
 .rating-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .rating-field > label {
   font-size: var(--text-xs); font-weight: 600; color: var(--ink-3);
-  text-transform: uppercase; letter-spacing: var(--tracking-wide); font-variant: small-caps;
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
 }
 .rating-field .rating-hint { font-size: var(--text-2xs); color: var(--color-text-muted); }
 
@@ -137,7 +137,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .hero-eyebrow {
   display: inline-flex; align-items: center; gap: var(--space-2);
   font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-widest);
-  text-transform: uppercase; font-variant: small-caps; color: var(--oxford-deep);
+  text-transform: uppercase;color: var(--oxford-deep);
   margin-bottom: var(--space-4);
 }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
@@ -149,10 +149,10 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .hero-name a:hover { color: var(--oxford); }
 .hero-desc { font-size: var(--text-xs); color: var(--color-text-secondary); margin-top: 2px; }
 .hero-state { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
-.hero-state-label { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); font-variant: small-caps; color: var(--color-text-muted); }
+.hero-state-label { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wide);color: var(--color-text-muted); }
 .hero-lvl { flex: 1; max-width: 180px; }
 .hero-meta { display: flex; gap: var(--space-6); flex-wrap: wrap; margin: var(--space-4) 0 var(--space-5); }
-.hero-meta label { display: block; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); font-variant: small-caps; color: var(--color-text-muted); }
+.hero-meta label { display: block; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wide);color: var(--color-text-muted); }
 .hero-meta b { font-size: var(--text-sm); font-weight: 600; color: var(--ink-1); }
 .hero-why {
   background: var(--color-surface); border: var(--hairline) solid var(--color-border);
@@ -161,7 +161,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .hero-why h4 { margin: 0 0 var(--space-3); font-size: var(--text-sm); color: var(--ink-1); }
 .hero-why ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .hero-why li { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); }
-.hero-details { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); font-variant: small-caps; letter-spacing: var(--tracking-wide); color: var(--oxford); text-decoration: none; margin-top: var(--space-3); }
+.hero-details { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs);letter-spacing: var(--tracking-wide); color: var(--oxford); text-decoration: none; margin-top: var(--space-3); }
 .hero-details:hover { color: var(--oxford-deep); }
 
 /* trajectory chart */
@@ -305,7 +305,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .rail-note { font-size: var(--text-2xs); color: var(--color-text-muted); display: block; margin-top: var(--space-2); }
 
 /* ═══ Skill detail ════════════════════════════════════════ */
-.back-link { display: inline-block; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); font-variant: small-caps; color: var(--color-text-muted); text-decoration: none; margin-bottom: var(--space-4); }
+.back-link { display: inline-block; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide);color: var(--color-text-muted); text-decoration: none; margin-bottom: var(--space-4); }
 .back-link:hover { color: var(--oxford); }
 .detail-hero {
   display: flex; gap: var(--space-4); align-items: flex-start;
@@ -338,7 +338,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .change-row { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: var(--hairline) solid var(--color-border-light); }
 .change-row:last-child { border-bottom: none; }
 .change-diff { display: inline-block; margin-right: var(--space-3); }
-.change-diff b { font-variant: small-caps; letter-spacing: var(--tracking-wide); color: var(--color-text-secondary); font-weight: 600; }
+.change-diff b {letter-spacing: var(--tracking-wide); color: var(--color-text-secondary); font-weight: 600; }
 
 /* ═══ Skill paths ═════════════════════════════════════════ */
 .path-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -373,11 +373,11 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .step-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .step-name { font-size: var(--text-sm); font-weight: 500; color: var(--ink-1); }
 .step-sub { font-size: var(--text-2xs); color: var(--color-text-muted); font-family: var(--font-mono); }
-.step-act { font-size: var(--text-2xs); font-variant: small-caps; letter-spacing: var(--tracking-wide); color: var(--oxford); display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.step-act { font-size: var(--text-2xs);letter-spacing: var(--tracking-wide); color: var(--oxford); display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
 /* path picker modal */
 .picker-cols { margin-top: var(--space-2); }
-.picker-cols > label, .picker-col label { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--ink-3); margin-bottom: var(--space-1); text-transform: uppercase; letter-spacing: var(--tracking-wide); font-variant: small-caps; }
+.picker-cols > label, .picker-col label { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--ink-3); margin-bottom: var(--space-1); text-transform: uppercase; letter-spacing: var(--tracking-wide);}
 .pick-list { border: var(--hairline) solid var(--color-border); border-radius: var(--radius-md); min-height: 120px; max-height: 260px; overflow-y: auto; padding: var(--space-1); background: var(--color-surface-1); }
 .pick-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-bottom: var(--hairline) solid var(--color-border-light); background: var(--color-surface); border-radius: var(--radius-sm); margin-bottom: 2px; }
 .pick-item:last-child { margin-bottom: 0; }

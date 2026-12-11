@@ -22,7 +22,7 @@
 .data-table th {
   text-align: left; padding: var(--space-2) var(--space-3);
   font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider);
-  color: var(--color-text-muted); font-weight: 600; font-variant: small-caps;
+  color: var(--color-text-muted); font-weight: 600;
   border-bottom: 2px solid var(--color-border-strong); white-space: nowrap;
   position: sticky; top: 0; background: var(--color-surface);
 }
@@ -41,7 +41,7 @@
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: 2px var(--space-2); border-radius: var(--radius-pill);
   font-size: var(--text-2xs); font-weight: 600; text-transform: uppercase;
-  letter-spacing: var(--tracking-wide); font-variant: small-caps;
+  letter-spacing: var(--tracking-wide);
   background: var(--color-surface-2); color: var(--color-text-secondary);
   border: var(--hairline) solid var(--color-border-light);
 }
@@ -63,7 +63,7 @@
   font-size: var(--text-2xs); text-transform: uppercase;
   letter-spacing: var(--tracking-widest); color: var(--gold-ink);
   margin-bottom: var(--space-3); font-family: var(--font-body);
-  font-weight: 600; font-variant: small-caps;
+  font-weight: 600;
 }
 
 /* ── Collapsible metadata ────────────────────────────── */
@@ -91,7 +91,7 @@
 
 /* ── Docs modal body ─────────────────────────────────── */
 .docs-prose { max-width: var(--measure); }
-.docs-prose h4 { color: var(--gold-ink); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-widest); margin: var(--space-4) 0 var(--space-2); font-variant: small-caps; }
+.docs-prose h4 { color: var(--gold-ink); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-widest); margin: var(--space-4) 0 var(--space-2);}
 .docs-prose p { font-size: var(--text-sm); line-height: var(--leading-relaxed); color: var(--color-text-secondary); }
 .kbd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2) var(--space-4); }
 .kbd-grid .kbd-row { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-sm); padding: var(--space-1) 0; border-bottom: var(--hairline) solid var(--color-border-light); }

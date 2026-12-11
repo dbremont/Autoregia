@@ -4,17 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PKTS — Personal Keyword Tracking System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20260917">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20260917">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20260917">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=20261209">
-  <link rel="stylesheet" href="/pkts/css/layout.css?v=20261209">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261208">
-  <link rel="stylesheet" href="/ui/css/views.css?v=20261208">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
+  <link rel="stylesheet" href="/pkts/css/layout.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
   <link rel="stylesheet" href="/pkts/css/views.css">
   <link rel="stylesheet" href="/pkts/css/command-palette.css">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=20261208">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=20261212j">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -26,13 +26,17 @@
   <header class="app-header">
     <div class="header-brand">
       <span class="header-monogram" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2"/><path d="M20 12h2"/><circle cx="12" cy="12" r="6"/><path d="m12 8 4 4-4 4"/></svg></span>
-      <span class="brand-wordmark">Personal <em>Keyword Tracking</em> System</span>
+      <span class="brand-wordmark">
+        <span class="brand-name">Personal <em>Keyword</em></span>
+        <span class="brand-kind">Tracking System</span>
+      </span>
     </div>
     <div class="header-search">
       <span class="search-icon"><pkts-icon name="search" size="16"></pkts-icon></span>
       <input type="search" id="globalSearch" placeholder="Search events, sessions, IDs…  ( / )" aria-label="Search events and sessions" autocomplete="off">
     </div>
     <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" id="btnBindings" title="Keyword Bindings"><pkts-icon name="keyboard" size="15"></pkts-icon> Bindings</button>
       <button class="btn btn-ghost btn-sm" id="btnDocs" title="Documentation"><pkts-icon name="clipboard-list" size="15"></pkts-icon> Docs</button>
       <button class="btn btn-ghost btn-sm" id="btnScratchpad" title="Quick Capture (Ctrl+Shift+N)"><pkts-icon name="pencil-line" size="15"></pkts-icon> Capture</button>
       <button class="btn btn-primary btn-sm" id="btnExport" title="Export Dataset"><pkts-icon name="download" size="15"></pkts-icon> Export</button>
@@ -53,11 +57,6 @@
     <div class="footer-meta">v0.1.0 · schema 2020-12</div>
   </footer>
 
-</div>
-
-<!-- ═══ Floating Toolbox ═══ -->
-<div class="toolbox">
-  <button class="btn btn-secondary btn-sm" id="btnBindings" title="Keyword Bindings"><pkts-icon name="keyboard" size="15"></pkts-icon> Bindings</button>
 </div>
 
 <!-- ═══ Command Palette ═══ -->

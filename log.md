@@ -29,6 +29,165 @@ TODO:
 
 ## Index
 
+### 2026 — The rails reach the plates: one edge for every header and footer
+
+**Question.** After the shell geometry landed, a measured pass over every surface
+(1440px, rail = clientWidth − 24) still found the right line broken in four
+places and the left line in five: the GSS `● SAVED` ended at 1400 instead of
+1408 (`.save-state { margin-right: 8px }`); AIAS's sidebar sat 16px deep
+(`.sidebar-section` re-applied padding around a nav that already had 24);
+PRAS, the AGS policy pages and CES re-padded a `.topnav-in` that was already
+inside the page wrap (24/28/32px inset); the Lebrija nav centred on the window
+while its content centred on the column left of the lesson sidebar (134px
+shift); MAD, GIS, AIAS and AOOS had no footer at all. Hub plates also carried
+five different content widths (824–936), and CTES/GCAL/SARL two-card rows were
+3:2 with the emptier card on the wide side.
+
+**Decision.**
+
+1. **One rail wins over local padding.** A `.topnav-in` inside a page wrap is
+   `max-width: none; padding: 0`; the Lebrija nav moved inside `.principal`;
+   the GSS guide nav moved inside its wrap. AIAS's sidebar section drops its
+   horizontal padding. The GSS status loses its trailing margin.
+2. **Hub plates share one 1056px content column**: index, docs, ATE, CES, PKS,
+   PRAS, AGS and GWOB. About keeps its 888 reading column + margin TOC; the AGS
+   policy documents (664), the GSS guide (764) and Lebrija (816) keep their
+   measures and now align their navs to them.
+3. **Footers are part of the shell**: MAD, GIS, AIAS and AOOS get the same
+   `.app-footer` as the other tools (rule + title + pill + meta), so every shell
+   page ends on the same 292/1408 rails.
+4. **`.duo-grid` is 1:1**, not 3:2 — the wide side was regularly the emptier
+   card (a donut inside 660px).
+5. **No phantom rails**: a shell without an aside (PKTS) lets the search follow
+   the brand instead of hanging on the aside-derived 292 line.
+6. **No centred inner max-width in the shell.** GSS still carried
+   `.gss-cols { max-width: 1340px; margin: 0 auto }`, so on a 1920 or 2560
+   viewport its editor and metrics rail stopped 128px short of the header's
+   right edge. The max-width is gone: the columns fill the main content box at
+   every width. This was the 1440px blind spot — at 1440 the 1340px cap never
+   engaged, so the rail measured aligned while wide screens broke it.
+
+**Rationale.** A rail is only a rail if the eye can follow it from the header to
+the footer. A page that pads its nav "one more time" and a status that stops 8px
+short are the same defect: local spacing beating the shared line. The fix is
+one rule at a time in the shared layer or the plate's own copy, and a measured
+check after.
+
+**Trade-offs accepted.** (a) Hub plates are 200px wider; the editorial landing
+pages read more like an index than a broadsheet. (b) The header's right half
+stays empty where a tool has no actions — no fake affordances were added.
+(c) Lebrija's nav border now spans the content column only, not the window.
+
+**Implements.** [`app/support/ui/css/shell.css`](app/support/ui/css/shell.css),
+[`app/support/ui/css/layout.css`](app/support/ui/css/layout.css),
+[`app/module/aias/static/css/layout.css`](app/module/aias/static/css/layout.css),
+[`app/module/ate/tool/gss/static/css/gss.css`](app/module/ate/tool/gss/static/css/gss.css),
+`app/module/ate/tool/gss/static/docs.html`,
+`app/module/{pras,ags,ate,pks,gwob}/…` (nav + container rules),
+`app/module/pks/learn/lebrija/index.html`,
+`app/module/{mad,gis,aias,aoos}/static/index.html` (footers).
+
+### 2026 — One geometry for the shell: header, aside, main and footer share rails
+
+**Question.** Every tool had normalised its header on its own. The brand sat at
+one padding, the search pill began on or past the sidebar's border (x=290–955
+depending on the tool), the action buttons ended at a different right edge from
+the content, the search and the buttons were 36 and 34px tall, and the aside's
+warm rail stopped at the colophon instead of running to the page foot. The
+five-KPI ledgers (CTES, GCAL, SARL) dropped a lone card onto a second row; the
+ACSMS rail rendered under the main column because its template never closed
+`.chart-grid-2`; AOOS goal bars were inline spans, so they painted nothing.
+
+**Decision.**
+
+1. **A single gutter — 24px — for header, aside, main, footer and colophon.**
+   The header brand occupies `--sidebar-width - gutter` (244px), so the search
+   begins exactly on the main column's left rail (292px) and the actions end on
+   its right rail (`viewport - 24`). Nothing crosses the sidebar's border.
+2. **The search is one pill in `/ui/css/shell.css`**: a static icon cell and a
+   borderless input, both 34px tall like a header button, so icon, input and
+   buttons share a centreline.
+3. **The aside is painted full page height** by `.app-shell::before` (column 1,
+   rows 2..-1), so its warm wash and right border continue past the colophon.
+4. **The KPI ledgers own their edge cases**: a five-cell ledger stays one row
+   of five; a lone trailing cell spans the row; the AOOS `#dashGrid` folds to
+   five columns before two.
+5. **The brand is the only thing allowed to wrap.** A name without a
+   `.brand-kind` wraps (balanced) inside the 244px cell at >700px and becomes
+   an ellipsis below; a name with a kind stacks.
+6. **Basic breakage fixed in the same pass**: the ACSMS template closes
+   `.chart-grid-2` (rail restored beside `dash-main`); the AOOS goal fill is a
+   block; the GSS "Focus" button and its dead mode are gone, leaving the save
+   status; GSS sidebar items, About/Docs/ATE navs and the Docs jump grid sit on
+   their plate's rail.
+
+**Rationale.** The shell is the product: a different left rail on every tool
+reads as six products, and a search that starts on the sidebar's line makes the
+grid invisible. Fixing the geometry once in the last-loaded stylesheet
+(`shell.css`) beats per-tool patches, and it is where the header, aside and
+ledger already meet.
+
+**Trade-offs accepted.** (a) The brand column is opaque: a long single-line
+name wraps instead of widening the cell, so AIAS reads as two lines at 1440.
+(b) On phones the header becomes two rows (brand, then actions) and the search
+is hidden below 650px. (c) The AOOS five-column ledger wraps two labels
+("Scheduled blocks", "Blocked actions"). (d) The plate widths still differ:
+index/docs are 1056, About is 888 plus its margin TOC — each is internally
+symmetric, not identical.
+
+**Implements.** [`app/support/ui/css/shell.css`](app/support/ui/css/shell.css),
+[`app/support/ui/css/layout.css`](app/support/ui/css/layout.css),
+[`app/module/aoos/static/css/views.css`](app/module/aoos/static/css/views.css),
+[`app/module/acsms/static/js/dashboard.js`](app/module/acsms/static/js/dashboard.js),
+[`app/module/ate/tool/gss/static/js/gss.js`](app/module/ate/tool/gss/static/js/gss.js),
+`app/module/ate/tool/gss/static/{index.html,css/gss.css}`,
+[`app/about.html`](app/about.html), [`app/docs.html`](app/docs.html).
+
+### 2026 — The brand lockup stacks instead of overrunning the aside
+
+**Question.** Six plates rendered a one-line brand wide enough to run past the
+sidebar's right edge (x=268 at 1440): AOOS 362, gcal 364, acsms 345, sopcs 313,
+loop 295, ctes 290. WOS had already solved it locally by stacking the
+classifying word ("System") beneath the name, and GSS copied that — two
+near-identical css blocks in two tools, and no rule for anyone else.
+
+**Decision.**
+
+1. **The lockup is a shell component.** `.brand-name` / `.brand-kind` and the
+   stacked `.brand-wordmark` geometry now live once in
+   `/ui/css/layout.css`; the copies in `wos.css` and `gss.css` are gone.
+2. **Opt-in by markup.** `.header-brand .brand-wordmark:has(.brand-kind)`
+   switches the column layout, so a one-line wordmark renders exactly as
+   before; a tool joins the lockup by adding a `.brand-kind` child.
+3. **Only the overflowing plates were changed**, splitting at the classifying
+   word so the full name survives across the two lines: AOOS (Agent Operation /
+   Organization System), gcal (General Connector / Abstraction Layer), acsms
+   (Capability / Self-Management System, its tagline kept), sopcs (Standard
+   Operating / Procedures), loop (Autoregia Agency / Dashboard), ctes
+   (Computation Task / Execution). MAD, GIS, AIAS and SARL already fit and were
+   left alone; PKTS/PWTS have no sidebar (single-column tab-bar shell).
+
+**Rationale.** The header spans both columns, so a long brand crossing x=268 is
+not a collision — it is a misalignment: the name ends above the main column
+while the aside below it stops earlier. Moving the classifying word down keeps
+the core name at one line, keeps the 58px header intact (28px lockup), and
+turns six local hacks into one shell rule.
+
+**Trade-offs accepted.** (a) The stacked kind line is smaller and quieter than
+the name, so a two-word kind ("Abstraction Layer") reads as a descriptor, not a
+title — deliberate. (b) The accent (`<em>`) stays on the name line, which moved
+it from "Execution"/"Procedures" to "Task"/"Operating" in ctes and sopcs.
+(c) ACSMS loses its oxford accent word, since "Self-Management" moved to the
+mono kind line. (d) `:has()` is required (Baseline 2023+) — fine for the
+target browser set.
+
+**Implements.** [`app/support/ui/css/layout.css`](app/support/ui/css/layout.css),
+[`app/module/wos/static/css/wos.css`](app/module/wos/static/css/wos.css),
+[`app/module/ate/tool/gss/static/css/gss.css`](app/module/ate/tool/gss/static/css/gss.css),
+`app/module/{aoos,loop,acsms}/static/index.html`,
+`app/module/ate/tool/{ctes,gcal,sopcs}/static/index.html`,
+[`spec/ui.spec`](spec/ui.spec) §5.2.
+
 ### 2026 — WOS: analytics become incremental, and the corpus gets a vocabulary
 
 **Question.** The corpus passed five thousand observations and the dashboard

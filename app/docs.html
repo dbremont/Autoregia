@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>User Guide — Autoregia</title>
-    <link rel="stylesheet" href="/ui/css/tokens.css?v=20260917">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20260917">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20260917">
+    <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
 <style>
     
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:var(--serif);background:var(--parchment);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
-    .wrap{max-width:880px;margin:0 auto;padding:0 28px}
+    .wrap{max-width:1120px;margin:0 auto;padding:0 32px}
     a.back{display:inline-block;font-family:var(--sans);font-size:var(--text-2sm);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;margin-top:40px;transition:color .18s}
     a.back:hover{color:var(--accent)}
     a.back::before{content:"\2190 "}
     .ln-accent{color:var(--accent)}
     nav.topnav{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--rule)}
-    nav.topnav .topnav-in{max-width:880px;margin:0 auto;padding:0 28px;display:flex;align-items:center;height:60px;gap:18px}
+    nav.topnav .topnav-in{max-width:none;margin:0 auto;padding:0;display:flex;align-items:center;height:60px;gap:18px}
     nav.topnav .lockup{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
     nav.topnav .links{margin-left:auto;display:flex;gap:26px}
     nav.topnav .links a{font-family:var(--sans);font-size:var(--text-sm);color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
@@ -71,12 +71,14 @@
     .tool-tag{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px}
 
     /* jump cards */
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:4px}
+    .grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:4px}
+a.jump{flex:0 0 calc((100% - 36px) / 4);min-width:0}
+@media (max-width:900px){a.jump{flex-basis:calc((100% - 12px) / 2)}}
     a.jump{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;transition:transform .16s,box-shadow .16s,border-color .16s}
     a.jump:hover{transform:translateY(-2px);box-shadow:0 12px 24px -18px rgba(28,25,22,.35);border-color:var(--gold-soft)}
     a.jump .k{font-family:var(--mono);font-size:var(--text-xs);color:var(--accent);display:block;margin-bottom:4px}
-    a.jump .n{font-size:var(--text-base);font-weight:500;color:var(--ink)}
-    a.jump .d{font-size:var(--text-2sm);color:var(--muted);margin-top:3px;line-height:1.4}
+    a.jump .n{display:block;font-size:var(--text-base);font-weight:500;color:var(--ink)}
+    a.jump .d{display:block;font-size:var(--text-2sm);color:var(--muted);margin-top:3px;line-height:1.4}
 
     footer{border-top:1px solid var(--rule);padding:32px 0 56px;text-align:center}
     footer .footer-links{margin-bottom:14px}
@@ -85,7 +87,7 @@
     footer .mono{font-family:var(--mono);font-size:var(--text-2sm);color:var(--muted)}
     @media (max-width:560px){header.masthead{padding:16px 0 28px}.tool-head{flex-wrap:wrap}.lede{font-size:var(--text-md)}}
   </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261208">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -106,7 +108,7 @@
   <header class="masthead">
     <div class="eyebrow">User Guide</div>
     <h1 class="title">Docs</h1>
-    <p class="lede">How to use Autoregia's six tools — the Memory Aid System, Keyword Tracking System, General Index, Policy System, Agent Operation Organization System, and Reflection &amp; Adaptation System.</p>
+    <p class="lede">How to use the Autoregia systems — what each one records, how to query it, and how they fit together.</p>
     <div class="gold-rule"></div>
   </header>
 
