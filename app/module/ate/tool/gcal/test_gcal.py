@@ -9,7 +9,7 @@ transports (``transport=`` for HTTP, ``smtp_factory=`` for SMTP, ``tmp_path``
 for files), and server-level tests patch ``srv.base.default_transport`` so
 the full gateway path runs hermetic.
 
-Covers wave 1: the registry, base helpers, all six connectors (goldens per
+Covers wave 1: the registry, base helpers, all seven connectors (goldens per
 action), the connection lifecycle (connect → test → execute → disconnect →
 reconnect-hint → delete), use-driven health, masking, audit, settings, self
 monitoring, export, and the API index.
@@ -50,6 +50,7 @@ _spec.loader.exec_module(srv)
 
 import base as gbase  # noqa: E402  (tool root is on sys.path via server.py)
 from connectors import github as gh  # noqa: E402
+from connectors import gtranslate as gt  # noqa: E402
 from connectors import rss as rssmod  # noqa: E402
 
 
@@ -151,10 +152,10 @@ def _smtp_factory_for(box):
 # ── registry + base ──────────────────────────────────────────────────────────
 
 class TestRegistry:
-    def test_six_live_connectors(self):
+    def test_seven_live_connectors(self):
         reg = {r["id"]: r for r in srv.connectors.registry()}
         assert set(reg) == {"http", "rss", "github", "couchdb", "files",
-                            "smtp"}
+                            "smtp", "gtranslate"}
         for r in reg.values():
             assert r["status"] == "live"
             assert r["auth_scheme"] in ("none", "bearer", "basic", "api_key")
@@ -347,6 +348,70 @@ class TestSmtp:
             assert exc.kind == "auth_failure"
 
 
+class TestGtranslate:
+    def _conn(self, **settings):
+        s = {"endpoint": "https://translation.test/v2", "timeout_s": 10,
+             "max_chars": 100}
+        s.update(settings)
+        return {"id": "c", "settings": s, "credentials": {"api_key": "sekret"}}
+
+    def test_translate_sends_key_header_and_parses(self):
+        h = srv.connectors.get("gtranslate")
+        fake = _fake({("POST", "https://translation.test/v2"): (200, {}, json.dumps(
+            {"data": {"translations": [{"translatedText": "hola",
+                                        "detectedSourceLanguage": "en"}]}}))})
+        res = h.execute(self._conn(), "translate",
+                        {"text": "hello", "target": "es"}, transport=fake)
+        assert res["translated_text"] == "hola"
+        assert res["detected_source"] == "en" and res["chars"] == 5
+        call = fake.calls[0]
+        assert call["method"] == "POST"
+        assert call["headers"]["X-goog-api-key"] == "sekret"
+        sent = json.loads(call["body"])
+        assert sent["q"] == "hello" and sent["target"] == "es"
+
+    def test_detect_parses_language(self):
+        h = srv.connectors.get("gtranslate")
+        fake = _fake({("POST", "https://translation.test/v2/detect"): (200, {}, json.dumps(
+            {"data": {"detections": [[{"language": "es", "confidence": 0.98}]]}}))})
+        res = h.execute(self._conn(), "detect", {"text": "hola"}, transport=fake)
+        assert res["language"] == "es" and res["confidence"] == 0.98
+
+    def test_languages_lists(self):
+        h = srv.connectors.get("gtranslate")
+        fake = _fake({("GET", "https://translation.test/v2/languages"): (200, {}, json.dumps(
+            {"data": {"languages": [{"language": "en"}, {"language": "es"}]}}))})
+        res = h.execute(self._conn(), "languages", {"target": "en"}, transport=fake)
+        assert [l["language"] for l in res["languages"]] == ["en", "es"]
+
+    def test_max_chars_guard_is_bad_params(self):
+        h = srv.connectors.get("gtranslate")
+        try:
+            h.execute(self._conn(max_chars=3), "translate",
+                      {"text": "too long", "target": "es"})
+            assert False, "should raise"
+        except gbase.AdapterError as exc:
+            assert exc.kind == "bad_params"
+
+    def test_auth_failure_classifies(self):
+        h = srv.connectors.get("gtranslate")
+        fake = _fake({("POST", "https://translation.test/v2"): (403, {}, json.dumps(
+            {"error": {"message": "API key not valid"}}))})
+        try:
+            h.execute(self._conn(), "translate",
+                      {"text": "hello", "target": "es"}, transport=fake)
+            assert False, "should raise"
+        except gbase.AdapterError as exc:
+            assert exc.kind == "auth_failure" and "API key" in str(exc)
+
+    def test_test_uses_languages(self):
+        h = srv.connectors.get("gtranslate")
+        fake = _fake({("GET", "https://translation.test/v2/languages"): (200, {}, json.dumps(
+            {"data": {"languages": [{"language": "en"}]}}))})
+        res = h.test(self._conn(), transport=fake)
+        assert res["languages"] == 1
+
+
 # ── connections: the lifecycle (server level, hermetic gateway) ─────────────
 
 def _patch_transport(monkeypatch, routes):
@@ -505,7 +570,7 @@ class TestSystem:
     def test_settings_defaults_and_validation(self, client):
         body = client.get("/api/settings").get_json()
         assert body["settings"]["max_consecutive_failures"] == 3
-        assert len(body["environment"]["connectors"]) == 6
+        assert len(body["environment"]["connectors"]) == 7
         assert client.put("/api/settings",
                           json={"default_timeout_s": "soon"}).status_code == 400
         res = client.put("/api/settings", json={"execution_retention": 999999})
@@ -521,7 +586,7 @@ class TestSystem:
         blob = client.get("/api/self").get_json()
         assert blob["store"]["db"].endswith("gcal")
         assert blob["connections"]["total"] >= 1
-        assert len(blob["engine"]["connectors"]) == 6
+        assert len(blob["engine"]["connectors"]) == 7
         assert "uptime_s" in blob
 
     def test_overview_payload(self, client):

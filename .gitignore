@@ -37,3 +37,7 @@ Thumbs.db
 
 .opencode
 
+ops/redlib/.env
+
+# IVS static embedding model (fetched at image build/host setup)
+app/module/wos/data/ivs-model/

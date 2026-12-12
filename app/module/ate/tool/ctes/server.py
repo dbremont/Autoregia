@@ -16,20 +16,27 @@ CouchDB database (``ctes``, typed documents):
   originating task spec. Settings (persisted, editable) govern defaults;
   audit documents record every mutation.
 
-Execution is synchronous through the uniform ``runner.py`` shim in a
-self-contained environment: a disposable network-less docker container, or
-a subprocess fallback. Queues, schedulers, and workers remain future work.
+Execution runs through the uniform ``runner.py`` shim in a self-contained
+environment: a disposable network-less docker container, or a subprocess
+fallback. ``POST /api/queue`` is the durable async path: a worker claims a task
+with a lease, executes it, and records both the task and its run. Retries and
+dead-letter policy remain future work.
 
 Run (standalone):  python3 ctes/server.py
 Mounted (unified): /ate/tool/ctes/  (via ../../server.py TOOLS)
 """
 import hashlib
+import hmac
 import json
 import os
 import re
 import shutil
 import sys
+import threading
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -40,7 +47,7 @@ sys.path.insert(0, os.path.dirname(  # app/ — for support.storage
     os.path.dirname(os.path.dirname(os.path.dirname(_HERE)))))
 sys.path.insert(0, _HERE)  # for `import backends` under any loader
 
-from support.storage import Store  # noqa: E402
+from support.storage import Store, StoreError  # noqa: E402
 import backends  # noqa: E402
 
 app = Flask(__name__, static_folder=os.path.join(_HERE, "static"))
@@ -64,6 +71,10 @@ _ENTRY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$")
 MANIFEST = "manifest.json"
 HANDLE_STATUSES = ("active", "inactive")
 PRIORITIES = ("low", "normal", "high")
+QUEUE_STATES = ("pending", "running", "completed", "failed", "cancelled")
+QUEUE_ACTIVE = ("pending", "running")
+QUEUE_WORKER_POLL_S = 2.0
+QUEUE_LEASE_EXTRA_S = 60
 
 SKELETON_MAIN = '''"""{hid} — CTES handle.
 
@@ -187,6 +198,10 @@ def _manifest_doc(manifest):
         "entry_point": entry,
         "image": manifest.get("image"),
         "network": bool(manifest.get("network", False)),
+        "backend": manifest.get("backend") if manifest.get("backend") in
+                    ("auto", "docker", "subprocess") else None,
+        "dependencies": ([str(x) for x in manifest.get("dependencies") or []]
+                         if isinstance(manifest.get("dependencies"), list) else []),
         "timeout_s": max(1, min(timeout_s, TIMEOUT_MAX_S)),
         "status": manifest.get("status") or "active",
         "code_path": f"packages/{hid}",
@@ -199,7 +214,7 @@ def _write_manifest(doc):
     os.makedirs(pkg, exist_ok=True)
     manifest = {k: doc.get(k) for k in
                 ("id", "name", "description", "entry_point",
-                 "image", "network", "timeout_s")}
+                 "image", "network", "backend", "dependencies", "timeout_s")}
     with open(os.path.join(pkg, MANIFEST), "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
         fh.write("\n")
@@ -287,7 +302,7 @@ def _handle_stats(handle_id):
 
 # ── runs helpers ─────────────────────────────────────────────────────────────
 
-def _run_doc(handle, payload, outcome, timeout_s, started_at, spec=None):
+def _run_doc(handle, payload, outcome, timeout_s, started_at, spec=None, meta=None):
     code_sha, code_files = _code_snapshot(handle["id"])
     doc = {
         "id": _new_id("RUN"),
@@ -317,6 +332,10 @@ def _run_doc(handle, payload, outcome, timeout_s, started_at, spec=None):
         doc["spec"] = {"objective": spec.get("objective"),
                        "expected_output": spec.get("expected_output"),
                        "priority": spec.get("priority")}
+    if meta:
+        for key in ("task_id", "emitter", "labels"):
+            if meta.get(key) is not None:
+                doc[key] = meta[key]
     return doc
 
 
@@ -330,8 +349,14 @@ def _prune_runs():
         return 0
     runs.sort(key=lambda r: r.get("started_at", ""))
     excess = runs[:len(runs) - retention]
+    pruned_ids = {r["id"] for r in excess}
     for r in excess:
         store.delete(r["id"])
+    # The task is the primary execution object; pruning its run must not leave
+    # a dangling task journal behind. Remove terminal tasks owned by pruned runs.
+    for task in store.find({"type": "task"}):
+        if task.get("run_id") in pruned_ids:
+            store.delete(task["id"])
     return len(excess)
 
 
@@ -367,7 +392,7 @@ def api_index():
     return jsonify({
         "name": "CTES — Computation Task Execution System",
         "version": "0.2.0",
-        "phase": "app shell — register, task specs, runs, audit, settings",
+        "phase": "phase 3 — execution queue, task journal, register, settings",
         "endpoints": {
             "handles": "/api/handles",
             "handle_status": "POST /api/handles/<id>/status",
@@ -376,6 +401,8 @@ def api_index():
             "scan": "POST /api/handles/scan",
             "tasks": "/api/tasks",
             "task_emit": "POST /api/tasks/<id>/emit",
+            "queue": "/api/queue",
+            "queue_task": "GET /api/queue/<id>",
             "runs": "/api/runs",
             "audit": "/api/audit",
             "settings": "/api/settings",
@@ -451,6 +478,15 @@ def update_handle(handle_id):
     for field in ("name", "description", "image"):
         if field in body and body[field] != handle.get(field):
             changes[field] = body[field]
+    if "dependencies" in body:
+        deps = body.get("dependencies")
+        if isinstance(deps, str):
+            deps = [x.strip() for x in deps.split(",") if x.strip()]
+        if not isinstance(deps, list):
+            return jsonify({"error": "dependencies must be a list"}), 400
+        deps = [str(x) for x in deps if str(x).strip()]
+        if deps != (handle.get("dependencies") or []):
+            changes["dependencies"] = deps
     if "entry_point" in body and body["entry_point"] != handle["entry_point"]:
         if not _ENTRY_RE.match(body["entry_point"] or ""):
             return jsonify({"error": "invalid entry_point"}), 400
@@ -672,15 +708,28 @@ def emit_task(spec_id):
     spec = store.get(spec_id)
     if not spec or spec.get("type") != "task_spec":
         return jsonify({"error": "task spec not found"}), 404
-    if spec.get("temporal_mode") == "async":
-        return jsonify({"error": "async dispatch is not implemented yet — "
-                                 "queues are a future phase"}), 501
     body = request.get_json(force=True, silent=True) or {}
     payload = dict(spec.get("payload") or {})
     override = body.get("payload") or {}
     if not isinstance(override, dict):
         return jsonify({"error": "payload override must be a JSON object"}), 400
     payload.update(override)
+    if spec.get("temporal_mode") == "async":
+        task, err, code = _task_doc({
+            "handle_id": spec["handler_id"], "payload": payload,
+            "objective": spec.get("objective"), "emitter": body.get("emitter") or "operator",
+            "labels": {"task_spec": spec["id"]}, "priority": spec.get("priority"),
+            "timeout_s": (spec.get("constraints") or {}).get("timeout_s"),
+        })
+        if err:
+            return jsonify({"error": err}), code
+        task["task_spec_id"] = spec["id"]
+        store.put(task)
+        _audit("spec.emit", "task_spec", spec_id,
+               f"queued spec '{spec_id}' as {task['id']}",
+               details={"task_id": task["id"], "state": task["state"]})
+        _ensure_worker()
+        return jsonify(task), 202
     resp = _execute_run(spec=spec, payload=payload)
     if resp[1] == 201:
         run = resp[0].get_json()
@@ -690,44 +739,615 @@ def emit_task(spec_id):
     return resp
 
 
+# ── async queue ──────────────────────────────────────────────────────────────
+# A queued task is the durable unit between an emitter (WOS, another tool) and
+# a run. The API server and the worker share the same CouchDB documents; the
+# worker executes through the same backends as a synchronous run.
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+_CALLBACK_ALLOWED_HOSTS = {
+    h.strip().lower() for h in os.environ.get(
+        "CTES_CALLBACK_ALLOWED_HOSTS", "127.0.0.1,localhost,::1"
+    ).split(",") if h.strip()
+}
+_CALLBACK_SECRET = os.environ.get("CTES_CALLBACK_SECRET", "")
+_CALLBACK_THREADS = {}
+
+
+def _callback_doc(raw):
+    if raw is None:
+        return None, None
+    if not isinstance(raw, dict):
+        return None, "callback must be an object"
+    url = str(raw.get("url") or "").strip()
+    if not url:
+        return None, "callback.url is required"
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None, "callback.url must be an http(s) URL"
+    if parts.hostname.lower() not in _CALLBACK_ALLOWED_HOSTS:
+        return None, f"callback host '{parts.hostname}' is not allowed"
+    events = raw.get("events") or ["completed", "failed"]
+    if not isinstance(events, list) or not events:
+        return None, "callback.events must be a non-empty list"
+    events = [str(x).lower() for x in events]
+    if any(x not in QUEUE_STATES for x in events):
+        return None, "callback.events must contain queue states"
+    try:
+        timeout_s = max(1, min(int(raw.get("timeout_s") or 10), 60))
+    except (TypeError, ValueError):
+        return None, "callback.timeout_s must be an integer"
+    return {"url": url, "events": events, "timeout_s": timeout_s}, None
+
+
+def _task_links(task_id):
+    return {
+        "task": f"/api/queue/{task_id}",
+        "events": f"/api/queue/{task_id}/events",
+        "result": f"/api/queue/{task_id}/result",
+    }
+
+
+def _callback_payload(task):
+    return {
+        "task_id": task.get("id"),
+        "handle_id": task.get("handle_id"),
+        "emitter": task.get("emitter"),
+        "state": task.get("state"),
+        "event": task.get("state"),
+        "run_id": task.get("run_id"),
+        "duration_ms": task.get("duration_ms"),
+        "labels": task.get("labels") or {},
+        "result": task.get("result"),
+        "error": task.get("error"),
+        "links": _task_links(task.get("id", "")),
+    }
+
+
+def _deliver_callback(task_id):
+    for attempt in range(1, 4):
+        task = store.get(task_id)
+        if not task or task.get("type") != "task":
+            return
+        cb = task.get("callback") or {}
+        if task.get("callback_status") == "sent":
+            return
+        try:
+            submitted = task.get("state")
+            if submitted not in (cb.get("events") or []):
+                return
+        except Exception:
+            return
+        payload = _callback_payload(task)
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "CTES-callback/1",
+            "X-CTES-Event": "task." + str(task.get("state")),
+            "X-CTES-Task": str(task.get("id")),
+            "X-CTES-Timestamp": str(int(time.time())),
+        }
+        if _CALLBACK_SECRET:
+            headers["X-CTES-Signature"] = "sha256=" + hmac.new(
+                _CALLBACK_SECRET.encode("utf-8"), body, hashlib.sha256
+            ).hexdigest()
+        status, error = None, None
+        try:
+            req = urllib.request.Request(cb["url"], data=body, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=int(cb.get("timeout_s") or 10)) as res:
+                status = res.status
+                if not 200 <= status < 300:
+                    error = f"HTTP {status}"
+        except urllib.error.HTTPError as exc:
+            status, error = exc.code, f"HTTP {exc.code}"
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+        task = store.get(task_id) or task
+        attempts = list(task.get("callback_attempts") or [])
+        attempts.append({"ts": _now(), "attempt": attempt, "status": status, "error": error})
+        task["callback_attempts"] = attempts[-20:]
+        if error:
+            task["callback_status"] = "failed"
+            task["callback_error"] = error
+            store.put(task)
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+            continue
+        task["callback_status"] = "sent"
+        task.pop("callback_error", None)
+        task["callback_sent_at"] = _now()
+        store.put(task)
+        return
+    _audit("callback.failed", "task", task_id,
+           f"callback failed for {task_id}", details={"error": task.get("callback_error")})
+
+
+def _dispatch_callback(task_id):
+    if not task_id:
+        return
+    thread = _CALLBACK_THREADS.get(task_id)
+    if thread and thread.is_alive():
+        return
+    thread = threading.Thread(target=_deliver_callback, args=(task_id,),
+                              name=f"ctes-callback-{task_id[-8:]}", daemon=True)
+    _CALLBACK_THREADS[task_id] = thread
+    thread.start()
+
+
+def _task_event(task, state, note=""):
+    events = task.setdefault("events", [])
+    events.append({
+        "ts": _now(), "ts_ms": _now_ms(), "seq": len(events),
+        "state": state, "note": note,
+    })
+
+
+def _task_doc(body: dict):
+    handle_id = str(body.get("handle_id") or "").strip()
+    handle = _handle_or_none(handle_id)
+    if not handle:
+        return None, "handle not found", 404
+    if handle.get("status", "active") != "active":
+        return None, f"handle '{handle_id}' is inactive", 409
+    payload = body.get("payload") if body.get("payload") is not None else {}
+    if not isinstance(payload, (dict, list)):
+        return None, "payload must be a JSON object or array", 400
+    priority = body.get("priority") or "normal"
+    if priority not in PRIORITIES:
+        return None, f"priority must be one of {PRIORITIES}", 400
+    try:
+        timeout_s = int(body.get("timeout_s") or handle.get("timeout_s")
+                        or get_settings()["default_timeout_s"])
+    except (TypeError, ValueError):
+        return None, "timeout_s must be an integer", 400
+    timeout_s = max(1, min(timeout_s, TIMEOUT_MAX_S))
+    labels = body.get("labels") if isinstance(body.get("labels"), dict) else {}
+    callback, cb_err = _callback_doc(body.get("callback"))
+    if cb_err:
+        return None, cb_err, 400
+    now = _now()
+    doc = {
+        "id": _new_id("QTASK"),
+        "type": "task",
+        "state": "pending",
+        "handle_id": handle_id,
+        "objective": str(body.get("objective") or handle.get("name") or handle_id),
+        "payload": payload,
+        "emitter": str(body.get("emitter") or "operator"),
+        "labels": labels,
+        "priority": priority,
+        "idempotency_key": body.get("idempotency_key"),
+        "callback": callback,
+        "callback_status": "pending" if callback else None,
+        "timeout_s": timeout_s,
+        "attempts": 0,
+        "created_at": now,
+        "submitted_at": now,
+        "updated_at": now,
+        "events": [{"ts": now, "ts_ms": _now_ms(), "seq": 0, "state": "Pending",
+                    "note": f"submitted by {body.get('emitter') or 'operator'}"}],
+    }
+    return doc, None, None
+
+
+def _active_task_for_key(key):
+    if not key:
+        return None
+    for task in store.find({"type": "task"}):
+        if task.get("idempotency_key") == key and task.get("state") in QUEUE_ACTIVE:
+            return task
+    return None
+
+
+@app.route("/api/queue", methods=["POST"])
+def submit_queue_task():
+    body = request.get_json(force=True, silent=True) or {}
+    existing = _active_task_for_key(body.get("idempotency_key"))
+    if existing:
+        return jsonify(existing), 200
+    doc, err, code = _task_doc(body)
+    if err:
+        return jsonify({"error": err}), code
+    store.put(doc)
+    _audit("queue.submit", "task", doc["id"],
+           f"queued {doc['handle_id']} for {doc['emitter']}",
+           details={"handle_id": doc["handle_id"], "emitter": doc["emitter"],
+                    "labels": doc["labels"]})
+    _ensure_worker()
+    return jsonify({**doc, "links": _task_links(doc["id"])}), 202
+
+
+@app.route("/api/queue", methods=["GET"])
+def list_queue_tasks():
+    state = request.args.get("state")
+    emitter = request.args.get("emitter")
+    handle_id = request.args.get("handle_id")
+    run_id = request.args.get("run_id")
+    tasks = store.find({"type": "task"})
+    if run_id:
+        tasks = [t for t in tasks if t.get("run_id") == run_id]
+    if state:
+        tasks = [t for t in tasks if t.get("state") == state]
+    if emitter:
+        tasks = [t for t in tasks if t.get("emitter") == emitter]
+    if handle_id:
+        tasks = [t for t in tasks if t.get("handle_id") == handle_id]
+    priority = {"high": 0, "normal": 1, "low": 2}
+    state_rank = {"running": 0, "pending": 1, "completed": 2,
+                  "failed": 3, "cancelled": 4}
+    # Stable sorts: newest first within a state, then priority, then state.
+    tasks.sort(key=lambda t: t.get("created_at", ""), reverse=True)
+    tasks.sort(key=lambda t: priority.get(t.get("priority"), 1))
+    tasks.sort(key=lambda t: state_rank.get(t.get("state"), 9))
+    try:
+        limit = max(1, min(int(request.args.get("limit", 100)), 500))
+    except ValueError:
+        limit = 100
+    return jsonify(tasks[:limit])
+
+
+@app.route("/api/queue/<task_id>", methods=["GET"])
+def get_queue_task(task_id):
+    task = store.get(task_id)
+    if not task or task.get("type") != "task":
+        return jsonify({"error": "task not found"}), 404
+    run = store.get(task.get("run_id")) if task.get("run_id") else None
+    ids = {task_id}
+    if task.get("run_id"):
+        ids.add(task["run_id"])
+    audit = []
+    for e in store.find({"type": "audit"}):
+        details = e.get("details") or {}
+        if (e.get("entity_id") in ids or details.get("task_id") in ids
+                or details.get("run_id") in ids):
+            audit.append(e)
+    audit.sort(key=lambda e: e.get("ts", ""), reverse=True)
+    return jsonify({**task, "run": run, "audit": audit[:40],
+                    "links": _task_links(task_id),
+                    "terminal": task.get("state") in ("completed", "failed", "cancelled")})
+
+
+@app.route("/api/queue/<task_id>/events", methods=["GET"])
+def get_queue_events(task_id):
+    task = store.get(task_id)
+    if not task or task.get("type") != "task":
+        return jsonify({"error": "task not found"}), 404
+    try:
+        after = max(0, int(request.args.get("after_seq", 0)))
+    except ValueError:
+        after = 0
+    events = []
+    for index, e in enumerate(task.get("events") or []):
+        seq = e.get("seq", index)
+        if seq >= after:
+            events.append({**e, "seq": seq})
+    next_seq = (max((e.get("seq", i) for i, e in enumerate(task.get("events") or [])),
+                    default=-1) + 1)
+    return jsonify({
+        "task_id": task_id, "state": task.get("state"),
+        "events": events, "next_seq": next_seq,
+        "terminal": task.get("state") in ("completed", "failed", "cancelled"),
+    })
+
+
+@app.route("/api/queue/<task_id>/result", methods=["GET"])
+def get_queue_result(task_id):
+    task = store.get(task_id)
+    if not task or task.get("type") != "task":
+        return jsonify({"error": "task not found"}), 404
+    run = store.get(task.get("run_id")) if task.get("run_id") else None
+    include_logs = request.args.get("include_logs", "").lower() in ("1", "true", "yes")
+    payload = {
+        "task_id": task_id,
+        "state": task.get("state"),
+        "handle_id": task.get("handle_id"),
+        "emitter": task.get("emitter"),
+        "labels": task.get("labels") or {},
+        "run_id": task.get("run_id"),
+        "result": task.get("result"),
+        "error": task.get("error"),
+        "duration_ms": task.get("duration_ms"),
+        "finished_at": task.get("finished_at"),
+        "links": _task_links(task_id),
+    }
+    if include_logs and run:
+        payload["stdout"] = run.get("stdout")
+        payload["stderr"] = run.get("stderr")
+        payload["run"] = run
+    return jsonify(payload)
+
+
+def _reap_expired_tasks():
+    now = _now_ms()
+    reaped = 0
+    for task in store.find({"type": "task", "state": "running"}):
+        if not task.get("lease_until_ms") or task["lease_until_ms"] >= now:
+            continue
+        task = store.get(task["id"])
+        if not task or task.get("state") != "running":
+            continue
+        task["state"] = "pending"
+        task["updated_at"] = _now()
+        task["last_error"] = "lease expired — worker may have stopped"
+        _task_event(task, "Pending", "lease expired; returned to queue")
+        try:
+            store.put(task)
+            reaped += 1
+        except StoreError:
+            continue
+    return reaped
+
+
+def _is_poll_task(task):
+    return ((task.get("labels") or {}).get("job") == "poll"
+            or task.get("handle_id") == "wos-poll")
+
+
+def _is_ivs_task(task):
+    return ((task.get("labels") or {}).get("job") == "ivs"
+            or task.get("handle_id") == "wos-ivs")
+
+
+def _claim_next_task(lane=None):
+    _reap_expired_tasks()
+    priority = {"high": 0, "normal": 1, "low": 2}
+    pending = [t for t in store.find({"type": "task"})
+               if t.get("state") == "pending"]
+    if lane == "poll":
+        pending = [t for t in pending if _is_poll_task(t)]
+    elif lane == "ivs":
+        pending = [t for t in pending if _is_ivs_task(t)]
+    elif lane == "heavy":
+        pending = [t for t in pending
+                   if not _is_poll_task(t) and not _is_ivs_task(t)]
+    pending.sort(key=lambda t: (priority.get(t.get("priority"), 1),
+                                t.get("created_at", "")))
+    for candidate in pending:
+        task = store.get(candidate["id"])
+        if not task or task.get("state") != "pending":
+            continue
+        now = _now_ms()
+        task["state"] = "running"
+        task["worker_id"] = "ctes-worker"
+        task["started_at"] = _now()
+        task["updated_at"] = task["started_at"]
+        task["attempts"] = int(task.get("attempts") or 0) + 1
+        task["lease_until_ms"] = now + (int(task.get("timeout_s") or 60) + QUEUE_LEASE_EXTRA_S) * 1000
+        _task_event(task, "Running", "claimed by ctes-worker")
+        try:
+            store.put(task)
+            return task
+        except StoreError:
+            continue
+    return None
+
+
+def _finish_task(task, run=None, error=None):
+    task = store.get(task["id"]) or task
+    task["finished_at"] = _now()
+    task["updated_at"] = task["finished_at"]
+    task["lease_until_ms"] = 0
+    if run:
+        task["run_id"] = run.get("id")
+        task["result"] = run.get("result")
+        task["error"] = run.get("error")
+        task["duration_ms"] = run.get("duration_ms")
+        task["state"] = "completed" if run.get("status") == "completed" else "failed"
+        note = (f"completed — run {run.get('id')}" if task["state"] == "completed"
+                else f"failed — {run.get('error') or run.get('status')}")
+        _task_event(task, task["state"].capitalize(), note)
+    else:
+        task["state"] = "failed"
+        task["error"] = error or "execution failed"
+        _task_event(task, "Failed", task["error"])
+    store.put(task)
+    _audit("queue." + task["state"], "task", task["id"],
+           f"{task['state']} {task.get('handle_id')}",
+           details={"run_id": task.get("run_id"), "error": task.get("error")})
+    if task.get("callback"):
+        _dispatch_callback(task["id"])
+    return task
+
+
+def _backfill_legacy_tasks():
+    """Give pre-task run docs one deterministic task parent.
+
+    Runs created before the unified model have no task. The Execution Queue is
+    the only execution surface now, so every legacy run is wrapped in a task
+    envelope once. The operation is idempotent: a run that already has a task
+    is skipped.
+    """
+    linked = {t.get("run_id") for t in store.find({"type": "task"}) if t.get("run_id")}
+    created = 0
+    for run in store.find({"type": "run"}):
+        run_id = run.get("id")
+        if not run_id or run_id in linked:
+            continue
+        task_id = run.get("task_id") or f"QTASK-LEGACY-{run_id}"
+        existing = store.get(task_id)
+        if existing and existing.get("type") == "task":
+            linked.add(run_id)
+            continue
+        started = run.get("started_at") or run.get("ended_at") or _now()
+        ended = run.get("ended_at") or started
+        state = "completed" if run.get("status") == "completed" else "failed"
+        note = (f"backfilled from run {run_id}" if state == "completed"
+                else f"backfilled from run {run_id} — {run.get('error') or run.get('status')}")
+        events = [
+            {"ts": started, "ts_ms": 0, "state": "Pending", "note": "legacy run backfill"},
+            {"ts": started, "ts_ms": 0, "state": "Running", "note": "legacy run backfill"},
+            {"ts": ended, "ts_ms": 0, "state": state.capitalize(), "note": note},
+        ]
+        doc = {
+            "id": task_id, "type": "task", "state": state,
+            "handle_id": run.get("handle_id"),
+            "objective": run.get("handle_name") or f"Legacy run {run_id}",
+            "payload": run.get("input"),
+            "emitter": run.get("emitter") or "operator",
+            "labels": {**(run.get("labels") or {}), "legacy": True},
+            "priority": "normal", "idempotency_key": None,
+            "timeout_s": run.get("timeout_s") or 60, "attempts": 1,
+            "created_at": started, "submitted_at": started,
+            "started_at": started, "finished_at": ended,
+            "updated_at": ended, "events": events,
+            "run_id": run_id, "result": run.get("result"),
+            "error": run.get("error"), "duration_ms": run.get("duration_ms"),
+        }
+        if run.get("task_spec_id"):
+            doc["task_spec_id"] = run["task_spec_id"]
+        store.put(doc)
+        created += 1
+    if created:
+        print(f"[ctes] backfilled {created} legacy run(s) into tasks",
+              file=sys.stderr, flush=True)
+    return created
+
+
+def _backfill_task_durations():
+    """Attach duration to task docs created before duration was recorded."""
+    changed = 0
+    for task in store.find({"type": "task"}):
+        if task.get("run_id") and task.get("duration_ms") is None:
+            run = store.get(task["run_id"])
+            if run and run.get("duration_ms") is not None:
+                task["duration_ms"] = run.get("duration_ms")
+                task["updated_at"] = task.get("updated_at") or _now()
+                store.put(task)
+                changed += 1
+    return changed
+
+
+def _run_queued_task(task):
+    run, err, code = _perform_run(
+        direct=task["handle_id"], payload=task.get("payload") or {},
+        timeout_s=task.get("timeout_s"),
+        meta={"task_id": task["id"], "emitter": task.get("emitter"),
+              "labels": task.get("labels") or {}})
+    return _finish_task(task, run=run, error=err)
+
+
+def _drain_once(lane=None):
+    """Claim and execute one queued task. Returns True if something ran."""
+    task = _claim_next_task(lane=lane)
+    if not task:
+        return False
+    try:
+        _run_queued_task(task)
+    except BaseException as exc:  # never leave a task silently running
+        _finish_task(task, error=f"{type(exc).__name__}: {exc}")
+    return True
+
+
+_QUEUE_THREADS = {}
+_QUEUE_LOCK = threading.Lock()
+
+
+def _ensure_worker():
+    if os.environ.get("CTES_QUEUE_WORKER", "1").strip() == "0":
+        return
+    with _QUEUE_LOCK:
+        for lane, name in (("heavy", "ctes-worker"),
+                           ("poll", "ctes-poll-worker"),
+                           ("ivs", "ctes-ivs-worker")):
+            thread = _QUEUE_THREADS.get(lane)
+            if thread and thread.is_alive():
+                continue
+            thread = threading.Thread(target=_worker_loop, args=(lane,), name=name,
+                                      daemon=True)
+            _QUEUE_THREADS[lane] = thread
+            thread.start()
+
+
+def _worker_loop(lane=None):
+    while True:
+        try:
+            if not _drain_once(lane=lane):
+                time.sleep(QUEUE_WORKER_POLL_S)
+        except Exception as exc:  # keep the worker alive; log to stderr
+            print(f"[ctes] {lane or 'queue'} worker: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            time.sleep(QUEUE_WORKER_POLL_S)
+
+
 # ── runs ─────────────────────────────────────────────────────────────────────
 
-def _execute_run(spec=None, payload=None, direct=None, backend=None,
-                 timeout_s=None):
-    """Shared dispatch. ``spec`` (task spec) or ``direct`` (handle id)."""
+def _perform_run(spec=None, payload=None, direct=None, backend=None,
+                 timeout_s=None, meta=None):
+    """Execute a handle and persist the run; returns (run, error, status)."""
     if spec:
         handle_id = spec["handler_id"]
     else:
         handle_id = direct
     handle = _handle_or_none(handle_id)
     if not handle:
-        return jsonify({"error": "handle not found"}), 404
+        return None, "handle not found", 404
     if handle.get("status", "active") != "active":
-        return jsonify({"error": f"handle '{handle_id}' is inactive — "
-                                 "activate it before running"}), 409
+        return None, f"handle '{handle_id}' is inactive — activate it before running", 409
     pkg = _pkg_dir(handle_id)
     if not os.path.isdir(pkg):
-        return jsonify({"error": f"handle code missing on disk ({handle['code_path']})"}), 409
+        return None, f"handle code missing on disk ({handle['code_path']})", 409
 
     settings = get_settings()
     try:
         timeout_s = int(timeout_s or (spec or {}).get("constraints", {}).get("timeout_s")
                         or handle.get("timeout_s") or settings["default_timeout_s"])
     except (TypeError, ValueError):
-        return jsonify({"error": "timeout_s must be an integer"}), 400
+        return None, "timeout_s must be an integer", 400
     timeout_s = max(1, min(timeout_s, TIMEOUT_MAX_S))
 
     if payload is not None and not isinstance(payload, (dict, list)):
-        return jsonify({"error": "input must be a JSON object or array"}), 400
+        return None, "input must be a JSON object or array", 400
 
     started_at = _now()
     outcome = backends.execute(
         pkg, handle["entry_point"], payload, timeout_s,
         image=handle.get("image"), network=handle.get("network", False),
-        backend=backend or settings["default_backend"], run_id=handle_id)
-    run = _run_doc(handle, payload, outcome, timeout_s, started_at, spec=spec)
+        backend=(backend or handle.get("backend") or settings["default_backend"]),
+        run_id=handle_id)
+    run = _run_doc(handle, payload, outcome, timeout_s, started_at, spec=spec,
+                   meta=meta)
     store.put(run)
     _prune_runs()
+    return run, None, 201
+
+
+def _execute_run(spec=None, payload=None, direct=None, backend=None,
+                 timeout_s=None):
+    """Synchronous dispatch — still a task, so the journal has one parent."""
+    handle_id = spec["handler_id"] if spec else direct
+    objective = (spec.get("objective") if spec else "")
+    labels = {"mode": "sync"}
+    if spec:
+        labels["task_spec"] = spec.get("id")
+    task, err, code = _task_doc({
+        "handle_id": handle_id, "payload": payload,
+        "objective": objective or f"Run {handle_id}",
+        "emitter": "operator", "labels": labels,
+        "priority": (spec or {}).get("priority") or "normal",
+        "timeout_s": timeout_s or ((spec or {}).get("constraints") or {}).get("timeout_s"),
+    })
+    if err:
+        return jsonify({"error": err}), code
+    if spec:
+        task["task_spec_id"] = spec["id"]
+    task["state"] = "running"
+    task["started_at"] = _now()
+    task["updated_at"] = task["started_at"]
+    task["attempts"] = 1
+    _task_event(task, "Running", "synchronous dispatch")
+    store.put(task)
+    run, err, code = _perform_run(
+        spec=spec, payload=payload, direct=direct, backend=backend,
+        timeout_s=timeout_s,
+        meta={"task_id": task["id"], "emitter": "operator", "labels": labels})
+    if err:
+        _finish_task(task, error=err)
+        return jsonify({"error": err}), code
+    _finish_task(task, run=run)
     return jsonify(run), 201
 
 
@@ -767,11 +1387,19 @@ def get_run(run_id):
 @app.route("/api/runs", methods=["DELETE"])
 def clear_runs():
     deleted = 0
+    deleted_ids = set()
     for run in store.find({"type": "run"}):
         if store.delete(run["id"]):
             deleted += 1
-    _audit("runs.clear", "run", "*", f"cleared run history ({deleted} docs)")
-    return jsonify({"ok": True, "deleted": deleted})
+            deleted_ids.add(run["id"])
+    deleted_tasks = 0
+    for task in store.find({"type": "task"}):
+        if task.get("run_id") in deleted_ids:
+            if store.delete(task["id"]):
+                deleted_tasks += 1
+    _audit("runs.clear", "run", "*",
+           f"cleared execution history ({deleted} runs, {deleted_tasks} tasks)")
+    return jsonify({"ok": True, "deleted": deleted, "tasks_deleted": deleted_tasks})
 
 
 # ── audit ────────────────────────────────────────────────────────────────────
@@ -840,6 +1468,10 @@ def self_monitor():
     active = [d for d in docs if d.get("status") == "active"]
     code_missing = [d for d in docs if not os.path.isdir(_pkg_dir(d["id"]))]
     runs = store.find({"type": "run"})
+    tasks = store.find({"type": "task"})
+    queue = {}
+    for t in tasks:
+        queue[t.get("state", "?")] = queue.get(t.get("state", "?"), 0) + 1
     by_status = {}
     for r in runs:
         by_status[r.get("status", "?")] = by_status.get(r.get("status", "?"), 0) + 1
@@ -857,7 +1489,7 @@ def self_monitor():
             except OSError:
                 pass
     type_counts = {}
-    for t in ("handle", "task_spec", "run", "audit", "settings"):
+    for t in ("handle", "task_spec", "task", "run", "audit", "settings"):
         type_counts[t] = len(store.find({"type": t}))
     return jsonify({
         "generated_at": _now(),
@@ -868,6 +1500,7 @@ def self_monitor():
                      "code_missing": len(code_missing),
                      "code_missing_ids": [d["id"] for d in code_missing]},
         "task_specs": type_counts.get("task_spec", 0),
+        "queue": {"total": len(tasks), **queue},
         "runs": {"total": len(runs), "by_status": by_status,
                  "last_24h": len(recent),
                  "success_rate_24h": round(len(recent_ok) / len(recent), 3)
@@ -891,6 +1524,7 @@ def export_data():
         "exported_at": _now(),
         "handles": store.find({"type": "handle"}),
         "task_specs": store.find({"type": "task_spec"}),
+        "queue": store.find({"type": "task"})[:500],
         "settings": get_settings(),
         "runs": store.find({"type": "run"})[:500],
         "audit": store.find({"type": "audit"})[:500],
@@ -907,6 +1541,12 @@ def index():
 @app.route("/<path:path>")
 def static_files(path):
     return send_from_directory(app.static_folder, path)
+
+
+if "pytest" not in sys.modules:
+    _backfill_legacy_tasks()
+    _backfill_task_durations()
+    _ensure_worker()
 
 
 if __name__ == "__main__":

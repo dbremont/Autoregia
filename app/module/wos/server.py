@@ -38,8 +38,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from support.storage import Store, StoreError
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wos import analytics, clustering
-from wos import rollup
+from wos import analytics, clustering, embedding
+from wos import ctes_client, enrich_projection, ivs_projection, rollup
+from wos.ivs_const import BAND_BY_SLUG
+from wos.links import open_url
 from wos.sources import SOURCE_META, SOURCE_REGISTRY
 from wos.sources.base import now_ms, obs_id
 
@@ -116,29 +118,38 @@ CLUSTERS_DOC_ID = "CLUSTERS-current"
 _SEARCH_DDOC = "wos-search"
 _SEARCH_VIEWS = {
     # newest-first reads: startkey=[<upper>], endkey=[<lower>], descending
-    "by_time": ("function(doc){if(doc.doc_type!=='observation'||!doc.observed_at_ms)return;"
-                "emit([doc.observed_at_ms],null);}"),
-    "by_source": ("function(doc){if(doc.doc_type!=='observation'||!doc.source||!doc.observed_at_ms)return;"
-                  "emit([doc.source,doc.observed_at_ms],null);}"),
+    "by_time": ("function(doc){if(doc.doc_type!=='observation')return;"
+                "var pub=doc.observed_at_ms||0,cap=doc.captured_at_ms||0,ms=(pub&&cap)?Math.min(pub,cap):(cap||pub||0);if(!ms)return;"
+                "emit([ms],null);}"),
+    "by_source": ("function(doc){if(doc.doc_type!=='observation'||!doc.source)return;"
+                  "var pub=doc.observed_at_ms||0,cap=doc.captured_at_ms||0,ms=(pub&&cap)?Math.min(pub,cap):(cap||pub||0);if(!ms)return;"
+                  "emit([doc.source,ms],null);}"),
     # token search: normalized words of title+body+author → [token, time]
     # doc-type reads (poll cursors, settings, rollups) without a corpus scan
     "by_type": ("function(doc){if(doc.doc_type)emit(doc.doc_type,null);}"),
+    # user flags: only observation docs the reader marked as highlighted
+    "highlighted": ("function(doc){if(doc.doc_type!=='observation'||!doc.highlighted)return;"
+                    "var pub=doc.observed_at_ms||0,cap=doc.captured_at_ms||0,ms=(pub&&cap)?Math.min(pub,cap):(cap||pub||0);if(!ms)return;"
+                    "emit([ms],null);}"),
     "token": ("function(doc){if(doc.doc_type!=='observation')return;"
               "var txt=((doc.title||'')+' '+(doc.body||'')+' '+(doc.author||'')).toLowerCase();"
               "var m=txt.match(/[a-z0-9_]{2,}/g);if(!m)return;"
-              "for(var i=0;i<m.length;i++)emit([m[i],doc.observed_at_ms||0],null);}"),
+              "var pub=doc.observed_at_ms||0,cap=doc.captured_at_ms||0,ms=(pub&&cap)?Math.min(pub,cap):(cap||pub||0);"
+              "for(var i=0;i<m.length;i++)emit([m[i],ms],null);}"),
 }
 _SEARCH_INDEXES = [
-    {"name": "obs-time", "fields": ["doc_type", "observed_at_ms"]},
-    {"name": "obs-source", "fields": ["doc_type", "source", "observed_at_ms"]},
+    {"name": "obs-time-captured", "fields": ["doc_type", "captured_at_ms"]},
+    {"name": "obs-source-captured", "fields": ["doc_type", "source", "captured_at_ms"]},
 ]
+_SEARCH_REDUCERS = {"by_time": "_count", "by_source": "_count"}
 
 
 def _ensure_search_layer() -> None:
     """Idempotently create the search ddoc + Mango indexes (the initializers)."""
     try:
         for name, map_fun in _SEARCH_VIEWS.items():
-            store.ensure_view(_SEARCH_DDOC, name, map_fun)
+            store.ensure_view(_SEARCH_DDOC, name, map_fun,
+                              _SEARCH_REDUCERS.get(name))
         store.ensure_indexes(_SEARCH_INDEXES)
     except Exception as exc:  # pragma: no cover - CouchDB version quirks
         print(f"[wos] warning: could not ensure search layer: {exc}")
@@ -149,6 +160,16 @@ _ensure_search_layer()
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+def _effective_ms(doc: dict) -> int:
+    """Publication time, capped at the poll time (never a future bucket)."""
+    pub = doc.get("observed_at_ms") or 0
+    cap = doc.get("captured_at_ms") or 0
+    if pub and cap:
+        return min(pub, cap)
+    return cap or pub or 0
+
+
 
 
 def _state_doc_id(source_id: str) -> str:
@@ -252,7 +273,7 @@ def _apply_settings(settings: dict | None = None) -> dict:
 _apply_settings()
 
 
-def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int]:
+def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int, list[str]]:
     """Persist observation docs; an item already stored is rejected, not merged.
 
     The document id is ``obs_id(source, native_id)`` — a stable hash — so the
@@ -262,10 +283,13 @@ def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int
     Nothing is rewritten: the first copy wins, which keeps ingest idempotent
     and auditable.
 
-    Returns ``(newly_written, rejected_as_duplicate)``.
+    Returns ``(newly_written, rejected_as_duplicate, fresh_ids)``. The IDs are
+    the exact observations that need downstream projection; the IVS task is
+    sent those IDs rather than scanning the archive.
     """
     written = rejected = 0
     fresh: list[dict] = []
+    fresh_ids: list[str] = []
     for d in docs:
         doc_id = d.get("id") or obs_id(d["source"], d["native_id"])
         existing = store.get(doc_id)
@@ -285,6 +309,7 @@ def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int
         d["event_type"] = "observational"
         store.put(d)
         fresh.append(d)
+        fresh_ids.append(doc_id)
         written += 1
     if fresh:
         # The corpus is only aggregated once per document, here, on the way in.
@@ -292,7 +317,7 @@ def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int
             rollup.apply_docs(fresh, VADER, store)
         except Exception as exc:      # a rollup miss must not lose the write
             log.warning("rollup update failed for %d docs: %s", len(fresh), exc)
-    return written, rejected
+    return written, rejected, fresh_ids
 
 
 def _epoch_iso(ms) -> str:
@@ -339,6 +364,7 @@ def _origin_map() -> dict[str, str]:
 # the Self Monitoring view renders.
 _AUDIT_ID = "SOURCE-AUDIT"
 _AUDIT_MAX = 500
+_POLL_HISTORY_MAX = 50
 
 
 def _audit(action: str, spec_id: str, summary: str = "", **fields) -> None:
@@ -368,6 +394,9 @@ def get_source_audit():
     except StoreError:
         doc = {}
     entries = list(doc.get("entries") or [])
+    wanted = (request.args.get("id") or "").strip()
+    if wanted:
+        entries = [e for e in entries if e.get("id") == wanted]
     try:
         limit = max(1, min(_AUDIT_MAX, int(request.args.get("limit", 50))))
     except (TypeError, ValueError):
@@ -412,6 +441,31 @@ def _clean_interval(value):
     if n < 0:
         return None, "interval_s must be >= 0"
     return n, None
+
+
+@app.route("/api/sources/<source_id>", methods=["GET"])
+def get_source(source_id):
+    """One source's spec, current cursor, poll history and config audit."""
+    spec = _spec(source_id)
+    if not spec:
+        return jsonify({"error": "source not found", "id": source_id}), 404
+    state = store.get(_state_doc_id(source_id)) or {}
+    row = _source_status_row(spec, state, now_ms())
+    history = list(state.get("history") or [])
+    history.reverse()
+    audit_doc = store.get(_AUDIT_ID) or {}
+    audit = [e for e in (audit_doc.get("entries") or []) if e.get("id") == source_id]
+    audit.reverse()
+    public_state = {k: state.get(k) for k in (
+        "last_fetched_ms", "last_observed_ms", "last_error",
+        "error_count", "fetched_count")}
+    return jsonify({
+        "spec": spec,
+        "status": row,
+        "state": public_state,
+        "history": history[:_POLL_HISTORY_MAX],
+        "audit": audit[:50],
+    })
 
 
 @app.route("/api/sources", methods=["POST"])
@@ -514,18 +568,43 @@ def delete_source(source_id):
     return "", 204
 
 
+def _enqueue_poll(spec: dict, *, force: bool = False) -> dict:
+    """Submit one source read to CTES; WOS never fetches inline."""
+    source_id = spec["id"]
+    state = store.get(_state_doc_id(source_id)) or {}
+    since_ms = None if force else state.get("last_observed_ms")
+    last = state.get("last_fetched_ms") or 0
+    key = (f"wos:poll:{source_id}:manual:{now_ms() // 60000}" if force
+           else f"wos:poll:{source_id}:{last}")
+    self_url = os.environ.get(
+        "WOS_SELF_URL",
+        f"http://127.0.0.1:{os.environ.get('AUTOREGIA_PORT', '8088')}/wos",
+    ).rstrip("/")
+    return ctes_client.submit(
+        "wos-poll",
+        {"source_id": source_id, "source": spec.get("source"),
+         "query": spec.get("query"), "since_ms": since_ms, "force": force},
+        objective=f"Poll {source_id}",
+        emitter="wos",
+        labels={"job": "poll", "source_id": source_id, "source": spec.get("source")},
+        idempotency_key=key,
+        timeout_s=300,
+        callback={"url": f"{self_url}/api/poll/result",
+                  "events": ["completed", "failed"], "timeout_s": 10},
+    )
+
+
 @app.route("/api/sources/<source_id>/poll", methods=["POST"])
 def poll_source(source_id):
-    """Poll one spec now, bypassing its interval gate."""
+    """Enqueue a source poll in CTES."""
     spec = _spec(source_id)
     if not spec:
         return jsonify({"error": "source not found", "id": source_id}), 404
-    state_id = _state_doc_id(source_id)
-    state = store.get(state_id)
-    if state:
-        state["last_fetched_ms"] = 0
-        store.put(state)
-    return jsonify(poll_one(spec))
+    try:
+        task = _enqueue_poll(spec, force=True)
+    except ctes_client.CtesError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify({"ok": True, "queued": True, "task": task}), 202
 
 
 # ── settings: adapter configuration ──────────────────────────────────────────
@@ -571,6 +650,38 @@ def patch_settings():
                     "origin": origin})
 
 
+def _source_status_row(spec: dict, state: dict, now: int, default_intervals: dict | None = None) -> dict:
+    """The per-spec status row shared by the table and the source detail view."""
+    defaults = default_intervals if default_intervals is not None else {
+        m.get("name"): m.get("default_interval_s") or 0 for m in SOURCE_META
+    }
+    errored = bool(state.get("last_error")) or (state.get("error_count") or 0) > 0
+    last_fetched = state.get("last_fetched_ms") or 0
+    if errored:
+        health = "failing"
+    elif not last_fetched:
+        health = "pending"
+    elif now - last_fetched > 24 * 3_600_000:
+        health = "degraded"
+    else:
+        health = "healthy"
+    interval_eff = int(spec.get("interval_s") or defaults.get(spec.get("source"), 0) or 0)
+    return {
+        "id": spec.get("id"),
+        "source": spec.get("source"),
+        "query": spec.get("query"),
+        "enabled": spec.get("enabled", True),
+        "interval_s": spec.get("interval_s", 0),
+        "interval_effective_s": interval_eff,
+        "next_due_ms": (last_fetched + interval_eff * 1000) if (last_fetched and interval_eff) else None,
+        "last_fetched_ms": last_fetched or None,
+        "last_observed_ms": state.get("last_observed_ms"),
+        "last_error": state.get("last_error"),
+        "error_count": state.get("error_count", 0),
+        "health": health,
+    }
+
+
 @app.route("/api/sources/status", methods=["GET"])
 def sources_status():
     """Per-spec status: poll cursors + health, and observation counts per
@@ -602,7 +713,7 @@ def sources_status():
     act_prev_total = 0
 
     specs = _specs()
-    rollup.ensure(store, VADER)
+    _ensure_rollups()
     totals = store.get(rollup.ALL_ID) or {}
     counts = dict(totals.get("by_source") or {})
     total_obs = totals.get("n", 0)
@@ -643,38 +754,13 @@ def sources_status():
             states[doc["source_id"]] = doc
 
     now = now_ms()
-    stale_ms = 24 * 3_600_000
     default_intervals = {m.get("name"): m.get("default_interval_s") or 0 for m in SOURCE_META}
     tallies = {"healthy": 0, "degraded": 0, "failing": 0, "pending": 0}
     out = []
     for s in specs:
-        st = states.get(s.get("id", "")) or {}
-        errored = bool(st.get("last_error")) or (st.get("error_count") or 0) > 0
-        last_fetched = st.get("last_fetched_ms") or 0
-        if errored:
-            health = "failing"
-        elif not last_fetched:
-            health = "pending"
-        elif now - last_fetched > stale_ms:
-            health = "degraded"
-        else:
-            health = "healthy"
-        tallies[health] += 1
-        interval_eff = int(s.get("interval_s") or default_intervals.get(s.get("source"), 0) or 0)
-        out.append({
-            "id": s.get("id"),
-            "source": s.get("source"),
-            "query": s.get("query"),
-            "enabled": s.get("enabled", True),
-            "interval_s": s.get("interval_s", 0),
-            "interval_effective_s": interval_eff,
-            "next_due_ms": (last_fetched + interval_eff * 1000) if (last_fetched and interval_eff) else None,
-            "last_fetched_ms": last_fetched or None,
-            "last_observed_ms": st.get("last_observed_ms"),
-            "last_error": st.get("last_error"),
-            "error_count": st.get("error_count", 0),
-            "health": health,
-        })
+        row = _source_status_row(s, states.get(s.get("id", "")) or {}, now, default_intervals)
+        tallies[row["health"]] += 1
+        out.append(row)
 
     per_type = [
         {"type": t,
@@ -704,6 +790,18 @@ def sources_status():
     })
 
 
+def _reader_items(docs: list[dict]) -> list[dict]:
+    """Copies with the reader-facing URL and derived projection fields."""
+    items = ivs_projection.entries(store)
+    out = []
+    for d in docs:
+        item = dict(d)
+        item["open_url"] = open_url(item)
+        out.append(item)
+    out = ivs_projection.attach(out, items)
+    return enrich_projection.attach(store, out)
+
+
 # ── observations: read ───────────────────────────────────────────────────────
 @app.route("/api/observations", methods=["GET"])
 def get_observations():
@@ -711,10 +809,18 @@ def get_observations():
     cluster = request.args.get("cluster")
     since_ms = request.args.get("since_ms")
     q = request.args.get("q", "").lower().strip()
+    sort = request.args.get("sort", "recent")
     try:
         limit = min(int(request.args.get("limit") or 200), 1000)
     except ValueError:
         limit = 200
+    try:
+        min_ivs = int(request.args.get("min_ivs")) if request.args.get("min_ivs") else None
+    except ValueError:
+        min_ivs = None
+    ivs_band = request.args.get("ivs_band") or None
+    if ivs_band and ivs_band not in BAND_BY_SLUG:
+        return jsonify({"error": "unknown IVS band"}), 400
 
     docs = [d for d in store.all() if d.get("doc_type") == "observation"]
     if source:
@@ -726,15 +832,27 @@ def get_observations():
     if since_ms:
         try:
             cut = int(since_ms)
-            docs = [d for d in docs if (d.get("observed_at_ms") or 0) >= cut]
+            docs = [d for d in docs if (_effective_ms(d)) >= cut]
         except ValueError:
             pass
     if q:
         docs = [d for d in docs
                 if q in (d.get("title", "") + d.get("body", "")
                          + d.get("author", "")).lower()]
-    docs.sort(key=lambda d: d.get("observed_at_ms") or 0, reverse=True)
-    return jsonify(docs[:limit])
+    items = ivs_projection.entries(store)
+    if min_ivs is not None:
+        docs = [d for d in docs
+                if int((items.get(d.get("id") or "") or {}).get("ivs", -1)) >= min_ivs]
+    if ivs_band:
+        label = BAND_BY_SLUG[ivs_band]["label"]
+        docs = [d for d in docs
+                if (items.get(d.get("id") or "") or {}).get("band") == label]
+    if sort == "ivs":
+        docs.sort(key=lambda d: (int((items.get(d.get("id") or "") or {}).get("ivs", -1)),
+                                 _effective_ms(d)), reverse=True)
+    else:
+        docs.sort(key=lambda d: _effective_ms(d), reverse=True)
+    return jsonify(_reader_items(docs[:limit]))
 
 
 # ── search: queries execute inside CouchDB (views + Mango) ───────────────────
@@ -761,7 +879,7 @@ def _search_structured(source, since_ms, sort) -> list[dict]:
     docs = [r["doc"] for r in rows if r.get("doc")]
     if sort == "score":
         docs.sort(key=lambda d: (d.get("score") or 0,
-                                 d.get("observed_at_ms") or 0), reverse=True)
+                                 _effective_ms(d)), reverse=True)
     return docs
 
 
@@ -792,21 +910,19 @@ def _search_q(q, source, since_ms, sort) -> list[dict]:
     selector: dict = {"_id": {"$in": cand[:1000]}}
     if source:
         selector["source"] = source
-    if since_ms:
-        selector["observed_at_ms"] = {"$gte": since_ms}
     docs = store.find(selector, limit=1000)
     if sort == "score":
         docs.sort(key=lambda d: (d.get("score") or 0,
-                                 d.get("observed_at_ms") or 0), reverse=True)
+                                 _effective_ms(d)), reverse=True)
     else:
         docs = sorted(docs,
                       key=lambda d: (scores.get(d["id"], 0),
-                                     d.get("observed_at_ms") or 0),
+                                     _effective_ms(d)),
                       reverse=True)
     return docs
 
 
-def _query_docs(q, source, since, sort, cluster) -> list[dict]:
+def _query_docs(q, source, since, sort, cluster, min_ivs=None, ivs_band=None) -> list[dict]:
     """The bounded window a search runs over, before paging.
 
     Shared by the page itself and by the facet counts: a chip must be able
@@ -825,7 +941,52 @@ def _query_docs(q, source, since, sort, cluster) -> list[dict]:
         cmap = _clusters_doc().get("assignments", {})
         docs = [d for d in docs
                 if cmap.get(d.get("id"), {}).get("cluster_id") == cluster]
+    if min_ivs is not None or ivs_band or sort == "ivs":
+        items = ivs_projection.entries(store)
+        if min_ivs is not None:
+            docs = [d for d in docs
+                    if int((items.get(d.get("id") or "") or {}).get("ivs", -1)) >= min_ivs]
+        if ivs_band:
+            label = BAND_BY_SLUG[ivs_band]["label"]
+            docs = [d for d in docs
+                    if (items.get(d.get("id") or "") or {}).get("band") == label]
+        if sort == "ivs":
+            docs.sort(key=lambda d: (int((items.get(d.get("id") or "") or {}).get("ivs", -1)),
+                                     _effective_ms(d)), reverse=True)
     return docs
+
+
+def _view_range(source: str | None, since):
+    if source:
+        return ([source, {}], [source, since or 0])
+    return ([{}], [since or 0])
+
+
+def _count_structured(source, since) -> int:
+    startkey, endkey = _view_range(source, since)
+    rows = store.query_view(_SEARCH_DDOC, "by_source" if source else "by_time",
+                            startkey=startkey, endkey=endkey, descending=True,
+                            reduce=True)
+    return int((rows[0].get("value") if rows else 0) or 0)
+
+
+def _page_structured(source, since, offset: int, limit: int) -> list[dict]:
+    startkey, endkey = _view_range(source, since)
+    rows = store.query_view(_SEARCH_DDOC, "by_source" if source else "by_time",
+                            startkey=startkey, endkey=endkey, descending=True,
+                            include_docs=True, skip=offset, limit=limit)
+    return [r["doc"] for r in rows if r.get("doc")]
+
+
+def _facets_exact(since) -> dict:
+    names = {m.get("name") for m in SOURCE_META if m.get("name")}
+    names |= {s.get("source") for s in _specs() if s.get("source")}
+    counts = {}
+    for name in sorted(names):
+        n = _count_structured(name, since)
+        if n:
+            counts[name] = n
+    return counts
 
 
 @app.route("/api/search", methods=["GET"])
@@ -849,6 +1010,13 @@ def api_search():
     sort = request.args.get("sort", "recent")
     q = request.args.get("q", "").lower().strip()
     try:
+        min_ivs = int(request.args.get("min_ivs")) if request.args.get("min_ivs") else None
+    except ValueError:
+        min_ivs = None
+    ivs_band = request.args.get("ivs_band") or None
+    if ivs_band and ivs_band not in BAND_BY_SLUG:
+        return jsonify({"error": "unknown IVS band"}), 400
+    try:
         limit = min(int(request.args.get("limit") or 200), 1000)
     except ValueError:
         limit = 200
@@ -863,29 +1031,102 @@ def api_search():
         except ValueError:
             since = None
 
-    docs = _query_docs(q, source, since, sort, cluster)
+    # The common case (recent, no q/cluster) is exact and server-paged: the
+    # count comes from a reduced view and the page from the same view with
+    # skip/limit. No arbitrary 1,000-item window, no false total.
+    structured = (not _tokenize(q) and not cluster and sort not in ("score", "ivs")
+                  and min_ivs is None and ivs_band is None)
+    capped = False
+    if structured:
+        total = _count_structured(source, since)
+        items = _reader_items(_page_structured(source, since, offset, limit))
+        facets = None
+        if request.args.get("facets"):
+            facets = {"source": _facets_exact(since)}
+    else:
+        docs = _query_docs(q, source, since, sort, cluster, min_ivs=min_ivs, ivs_band=ivs_band)
+        total = len(docs)
+        capped = total >= 1000
+        items = _reader_items(docs[offset:offset + limit])
+        facets = None
+        if request.args.get("facets"):
+            base = docs if not source else _query_docs(q, None, since, sort, cluster, min_ivs=min_ivs, ivs_band=ivs_band)
+            counts: dict[str, int] = {}
+            for d in base:
+                src = d.get("source")
+                if src:
+                    counts[src] = counts.get(src, 0) + 1
+            facets = {"source": counts}
 
-    facets = None
-    if request.args.get("facets"):
-        base = docs if not source else _query_docs(q, None, since, sort, cluster)
-        counts: dict[str, int] = {}
-        for d in base:
-            src = d.get("source")
-            if src:
-                counts[src] = counts.get(src, 0) + 1
-        facets = {"source": counts}
-
-    items = docs[offset:offset + limit]
     payload = {
         "items": items,
-        "has_more": (offset + len(items)) < len(docs),
+        "has_more": (offset + len(items)) < total,
         "offset": offset,
         "page": (offset // limit) + 1 if limit else 1,
-        "total": len(docs),
+        "total": total,
+        "capped": capped,
     }
     if facets is not None:
         payload["facets"] = facets
     return jsonify(payload)
+
+
+# ── highlights: a reader's flag on an observation ────────────────────────────
+# The flag is a field on the observation document (not a separate doc): the
+# record is immutable at intake — duplicates are rejected, never rewritten —
+# so a later poll cannot clear the reader's mark. Absent/false = unhighlighted.
+@app.route("/api/observations/<obs_id>/highlight", methods=["POST"])
+def set_highlight(obs_id):
+    """Set or clear the highlight flag on one observation.
+
+    Body: ``{"highlighted": true|false}`` (defaults to true).
+    """
+    data = request.get_json(silent=True) or {}
+    doc = store.get(obs_id)
+    if not doc or doc.get("doc_type") != "observation":
+        return jsonify({"error": "observation not found", "id": obs_id}), 404
+    if bool(data.get("highlighted", True)):
+        doc["highlighted"] = True
+        doc["highlighted_at_ms"] = now_ms()
+    else:
+        doc.pop("highlighted", None)
+        doc.pop("highlighted_at_ms", None)
+    store.put(doc)
+    return jsonify(store.get(obs_id))
+
+
+@app.route("/api/enrich", methods=["GET"])
+def api_enrich():
+    return jsonify(enrich_projection.coverage(store))
+
+
+@app.route("/api/ivs", methods=["GET"])
+def api_ivs():
+    """Coverage of the information-value projection (never computed here)."""
+    return jsonify({**ivs_projection.coverage(store),
+                    "bands": [{"slug": slug, **meta}
+                              for slug, meta in BAND_BY_SLUG.items()]})
+
+
+@app.route("/api/ivs/recompute", methods=["POST"])
+def api_ivs_recompute():
+    """Queue a full IVS rebuild in CTES; WOS does no scoring."""
+    result = ivs_projection.enqueue(mode="rebuild", reason="manual")
+    return jsonify(result), 202 if result.get("ok") else 503
+
+
+@app.route("/api/highlights", methods=["GET"])
+def get_highlights():
+    """The reader's flagged observations, newest arrival first."""
+    try:
+        limit = min(int(request.args.get("limit") or 8), 200)
+    except ValueError:
+        limit = 8
+    rows = store.query_view(_SEARCH_DDOC, "highlighted", include_docs=True,
+                            startkey=[{}], endkey=[0], descending=True,
+                            limit=limit)
+    items = _reader_items([r["doc"] for r in rows if r.get("doc")])
+    return jsonify({"items": items, "total": len(items)})
 
 
 # ── observations: write (collector -> store) ─────────────────────────────────
@@ -895,9 +1136,11 @@ def ingest():
     observations = data.get("observations")
     if not isinstance(observations, list):
         return jsonify({"error": "body must contain an observations[] array"}), 400
-    written, rejected = _write_observations(observations)
+    written, rejected, fresh_ids = _write_observations(observations)
+    if fresh_ids:
+        ivs_projection.enqueue_async(ids=fresh_ids, reason="ingest")
     return jsonify({"written": written, "rejected": rejected,
-                    "total": len(observations)}), 202
+                    "ids": fresh_ids, "total": len(observations)}), 202
 
 
 # ── poll cursors ─────────────────────────────────────────────────────────────
@@ -938,6 +1181,14 @@ def upsert_state():
 
 
 # ── on-demand / daemon-driven poll ───────────────────────────────────────────
+def _append_poll_history(state: dict, event: dict) -> None:
+    history = state.get("history")
+    if not isinstance(history, list):
+        history = []
+    history.append(event)
+    state["history"] = history[-_POLL_HISTORY_MAX:]
+
+
 def poll_one(spec: dict) -> dict:
     """Poll a single configured source spec now; write observations + update
     its state cursor.
@@ -963,18 +1214,27 @@ def poll_one(spec: dict) -> dict:
                 "next_in_s": max(0, interval - (cur_ms - last_fetched) // 1000)}
 
     since_ms = state.get("last_observed_ms") or None
+    started = now_ms()
     try:
         observations = src.poll(spec.get("query") or "", since_ms)
     except Exception as exc:  # transport / parse error → record + back off
+        message = str(exc)
         state["last_fetched_ms"] = cur_ms
-        state["last_error"] = str(exc)
+        state["last_error"] = message
         state["error_count"] = (state.get("error_count") or 0) + 1
+        _append_poll_history(state, {
+            "at_ms": cur_ms, "status": "error", "fetched": 0,
+            "written": 0, "rejected": 0,
+            "duration_ms": max(0, now_ms() - started), "error": message,
+        })
         store.put(state)
         return {"id": source_id, "source": spec.get("source"),
-                "error": str(exc)}
+                "error": message}
 
     docs = [ob.to_doc() for ob in observations]
-    written, rejected = _write_observations(docs, source_id)
+    written, rejected, fresh_ids = _write_observations(docs, source_id)
+    if fresh_ids:
+        ivs_projection.enqueue_async(ids=fresh_ids, reason=f"poll:{source_id}")
     if rejected:
         log.info("POLL %s fetched=%d written=%d rejected=%d",
                  source_id, len(docs), written, rejected)
@@ -989,6 +1249,11 @@ def poll_one(spec: dict) -> dict:
     state["fetched_count"] = (state.get("fetched_count") or 0) + 1
     if max_obs:
         state["last_observed_ms"] = max_obs
+    _append_poll_history(state, {
+        "at_ms": cur_ms, "status": "ok", "fetched": len(docs),
+        "written": written, "rejected": rejected,
+        "duration_ms": max(0, now_ms() - started), "error": None,
+    })
     store.put(state)
     return {"id": source_id, "source": spec.get("source"),
             "fetched": len(docs), "written": written, "rejected": rejected}
@@ -996,24 +1261,17 @@ def poll_one(spec: dict) -> dict:
 
 @app.route("/api/poll", methods=["POST"])
 def poll():
-    """Poll a single configured source spec. Body: ``{"id": "...", "force":
-    false}``.
-
-    ``force`` bypasses the interval gate by zeroing the cursor's
-    ``last_fetched_ms`` for this one call.
-    """
+    """Enqueue one source poll in CTES. Body: ``{"id": "...", "force": false}``."""
     data = request.get_json(silent=True) or {}
     source_id = data.get("id")
     spec = _spec(source_id) if source_id else None
     if not spec:
         return jsonify({"error": "source not found", "id": source_id}), 404
-    if data.get("force"):
-        state_id = _state_doc_id(source_id)
-        state = store.get(state_id)
-        if state:
-            state["last_fetched_ms"] = 0
-            store.put(state)
-    return jsonify(poll_one(spec))
+    try:
+        task = _enqueue_poll(spec, force=bool(data.get("force")))
+    except ctes_client.CtesError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify({"ok": True, "queued": True, "task": task}), 202
 
 
 # ── clusters: batch semantic clustering ───────────────────────────────────────
@@ -1036,29 +1294,175 @@ def get_clusters():
 
 @app.route("/api/cluster", methods=["POST"])
 def recompute_clusters():
-    """Recompute semantic clusters over the whole corpus (batch; may take a few
-    seconds the first time while the embedding model downloads)."""
-    k = request.get_json(silent=True) or {}
-    obs = [d for d in store.all() if d.get("doc_type") == "observation"]
-    result = clustering.compute_clusters(obs, k=k.get("k"))
-    doc = {
-        "id": CLUSTERS_DOC_ID, "doc_type": "clusters",
-        "assignments": result["assignments"], "meta": result["meta"],
-        "centroids": result.get("centroids", {}),
-        "projection": result.get("projection", {}),
-        # the four analytics sections are derived here, where the documents
-        # are already in hand, so /api/analytics never reads them
-        "cluster_agg": analytics.cluster_agg(obs, result["assignments"]),
+    """Queue a cluster rebuild in CTES; WOS no longer computes it in-process."""
+    body = request.get_json(silent=True) or {}
+    try:
+        task = ctes_client.submit(
+            "wos-cluster", {"k": body.get("k")},
+            objective="Recompute WOS topic clusters",
+            labels={"job": "cluster-recompute"},
+            idempotency_key=f"wos:cluster:{body.get('k') or 'auto'}:{now_ms() // 60000}",
+            timeout_s=1200)
+    except ctes_client.CtesError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 503
+    return jsonify({"ok": True, "queued": True, "task": task}), 202
+
+
+# ── semantic embedding: the whole-corpus atlas ───────────────────────────────
+# A separate batch from clustering: the atlas stores the 2-D projection and
+# per-region hulls the Semantic Embedding view needs. Assignments are mirrored
+# into CLUSTERS-current so clicking a region can filter Observations through
+# the existing /api/search?cluster= path.
+def _topic_labels() -> dict:
+    """Optional human names for auto-labelled regions (``config/topic-labels.json``)."""
+    path = os.path.join(os.path.dirname(__file__), "config", "topic-labels.json")
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+@app.route("/api/semantic", methods=["GET"])
+def get_semantic():
+    try:
+        hours = float(request.args.get("hours") or 0)
+    except ValueError:
+        hours = 0
+    doc = store.get(embedding.SEMANTIC_DOC_ID) or {}
+    return jsonify(embedding.semantic_window(doc, hours))
+
+
+@app.route("/api/semantic/recompute", methods=["POST"])
+def recompute_semantic():
+    """Queue an atlas rebuild in CTES; the WOS web process stays thin."""
+    try:
+        task = ctes_client.submit(
+            "wos-semantic", {},
+            objective="Recompute the WOS semantic atlas",
+            labels={"job": "semantic-recompute"},
+            idempotency_key=f"wos:semantic:{now_ms() // 60000}",
+            timeout_s=1800)
+    except ctes_client.CtesError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 503
+    return jsonify({"ok": True, "queued": True, "task": task}), 202
+
+
+@app.route("/api/poll/result", methods=["POST"])
+def poll_result():
+    """Receive a CTES poll-task callback and update the source cursor/history."""
+    raw = request.get_data() or b""
+    body = request.get_json(silent=True) or {}
+    secret = os.environ.get("CTES_CALLBACK_SECRET", "")
+    if secret:
+        supplied = request.headers.get("X-CTES-Signature", "")
+        expected = "sha256=" + hmac.new(secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(supplied, expected):
+            return jsonify({"error": "invalid callback signature"}), 401
+    labels = body.get("labels") or {}
+    source_id = str(body.get("source_id") or labels.get("source_id") or "").strip()
+    task_id = str(body.get("task_id") or "").strip()
+    if not source_id:
+        return jsonify({"error": "source_id is required"}), 400
+    if not _spec(source_id):
+        return jsonify({"error": f"source '{source_id}' not found"}), 404
+    doc_id = _state_doc_id(source_id)
+    state = store.get(doc_id) or {
+        "id": doc_id, "doc_type": "state", "source_id": source_id,
     }
+    if task_id and state.get("last_poll_task_id") == task_id:
+        return jsonify({"ok": True, "duplicate": True}), 202
+    result = body.get("result") or {}
+    error = body.get("error")
+    ok = (body.get("state") == "completed") and not error
+    now = now_ms()
+    doc = state
+    doc["last_fetched_ms"] = now
+    if ok:
+        last_observed = result.get("last_observed_ms")
+        if last_observed:
+            doc["last_observed_ms"] = max(int(doc.get("last_observed_ms") or 0),
+                                           int(last_observed))
+        doc["last_error"] = None
+        doc["error_count"] = 0
+        doc["fetched_count"] = (doc.get("fetched_count") or 0) + 1
+    else:
+        doc["last_error"] = error or f"task {body.get('state')}"
+        doc["error_count"] = (doc.get("error_count") or 0) + 1
+    if task_id:
+        doc["last_poll_task_id"] = task_id
+    _append_poll_history(doc, {
+        "at_ms": now,
+        "status": "ok" if ok else "error",
+        "fetched": int(result.get("fetched") or 0),
+        "written": int(result.get("written") or 0),
+        "rejected": int(result.get("rejected") or 0),
+        "duration_ms": body.get("duration_ms"),
+        "error": None if ok else doc["last_error"],
+        "task_id": task_id or None,
+    })
     store.put(doc)
-    return jsonify({"ok": True, **result["meta"],
-                    "assigned": len(result["assignments"])}), 202
+    return jsonify({"ok": True, "source_id": source_id}), 202
+
+
+@app.route("/api/jobs/<task_id>", methods=["GET"])
+def get_job(task_id):
+    """Read one WOS-emitted CTES task (the UI polls this while a job runs)."""
+    try:
+        task = ctes_client.task(task_id)
+    except ctes_client.CtesError as exc:
+        return jsonify({"error": str(exc)}), 503
+    if (task or {}).get("emitter") != "wos":
+        return jsonify({"error": "task is not a WOS task"}), 404
+    return jsonify(task)
 
 
 # ── analytics: the sense-making blob ─────────────────────────────────────────
 # One blob per (window, rollup revision): the dashboard asks for the same
 # window several times per navigation (filters, resize, chart re-init).
 _ANALYTICS_CACHE: dict = {}
+_ROLLUP_QUEUE_AT = 0
+
+
+def _rollups_ready() -> bool:
+    doc = store.get(rollup.ALL_ID)
+    return bool(doc and doc.get("v") == rollup.ROLL_VERSION)
+
+
+def _queue_rollup_rebuild(force: bool = False) -> dict:
+    """Submit the corpus-wide rollup rebuild to CTES; keep WOS request-thin."""
+    return ctes_client.submit(
+        "wos-rollup", {},
+        objective="Rebuild WOS rollups",
+        labels={"job": "rollup-rebuild"},
+        idempotency_key="wos:rollup:rebuild",
+        timeout_s=1800,
+    )
+
+
+def _ensure_rollups() -> bool:
+    """Return readiness; queue a rebuild instead of scanning inside a request.
+
+    If CTES is unavailable we keep a last-resort inline rebuild so a fresh
+    single-process install still works. In normal operation the request path
+    never scans the corpus.
+    """
+    global _ROLLUP_QUEUE_AT
+    if _rollups_ready():
+        return True
+    now = now_ms()
+    if now - _ROLLUP_QUEUE_AT > 60_000:
+        _ROLLUP_QUEUE_AT = now
+        try:
+            _queue_rollup_rebuild()
+        except ctes_client.CtesError:
+            try:
+                rollup.rebuild(store, VADER)
+            except Exception:
+                pass
+    return _rollups_ready()
+
 
 
 _ANALYTICS_TTL_MS = 30_000
@@ -1098,8 +1502,28 @@ def get_analytics():
         window_h = float(request.args.get("hours", "0"))
     except ValueError:
         window_h = 0
-    rollup.ensure(store, VADER)
+    _ensure_rollups()
     return jsonify(_analytics_blob(window_h))
+
+
+@app.route("/api/rollups", methods=["GET"])
+def get_rollups():
+    doc = store.get(rollup.ALL_ID) or {}
+    return jsonify({
+        "ready": _rollups_ready(),
+        "version": doc.get("v"),
+        "observations": doc.get("n", 0),
+        "updated_ms": (store.get(rollup.META_ID) or {}).get("updated_ms"),
+    })
+
+
+@app.route("/api/rollups/recompute", methods=["POST"])
+def recompute_rollups():
+    try:
+        task = _queue_rollup_rebuild(force=True)
+    except ctes_client.CtesError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 503
+    return jsonify({"ok": True, "queued": True, "task": task}), 202
 
 
 @app.route("/api/lexicon", methods=["GET"])
@@ -1111,7 +1535,7 @@ def get_lexicon():
 # ── dashboard ────────────────────────────────────────────────────────────────
 @app.route("/api/dashboard/stats")
 def stats():
-    rollup.ensure(store, VADER)
+    _ensure_rollups()
     totals = store.get(rollup.ALL_ID) or {}
     specs = _specs()
     by_source = dict(totals.get("by_source") or {})
@@ -1125,152 +1549,70 @@ def stats():
     })
 
 
-# ── self monitoring: observability of ongoing computations ──────────────────
-# The integration model with CTES (/ate/tool/ctes/) is not yet defined, so
-# this endpoint serves generated fixture data shaped like the CTES task model
-# (spec/ctes/). When the real contract exists, the generator below is swapped
-# for an adapter; the Self Monitoring surface does not change.
-_SELF_TASK_FIXTURES = [
-    # objective, operation, input, expected_output, state, priority,
-    # deadline_s, deps, submitted_ago_s, start_after_s, run_s, retries,
-    # result, error
-    ("Cluster the week's observations and refresh the semantic landscape",
-     "kmeans+label", "wos://observations?hours=168", "clusters doc",
-     "completed", "normal", 3600, [], 96 * 60, 30, 41, 0,
-     "3 clusters, 25 items assigned", None),
-    ("Score tone for the last 100 items", "vader-score",
-     "wos://observations?limit=100", "tone aggregates",
-     "completed", "low", 1800, [], 80 * 60, 25, 12, 0,
-     "mean +0.08 across 100 items", None),
-    ("Extract top terms and bigrams for the Landscape view", "tokenize+count",
-     "wos://observations?hours=168", "top_terms / top_bigrams",
-     "completed", "low", 1800, [], 70 * 60, 18, 9, 0,
-     "100 terms, 32 bigrams", None),
-    ("Compute spikes for the Anomaly view", "zscore",
-     "wos://analytics/volume", "spike list",
-     "completed", "low", 900, [], 50 * 60, 6, 3, 0,
-     "2 spikes above 2.0σ", None),
-    ("Build the co-occurrence graph for the Landscape view", "cooccur",
-     "wos://observations?hours=168", "nodes + links",
-     "completed", "low", 1800, ["k-4103"], 40 * 60, 15, 8, 0,
-     "48 nodes, 61 links", None),
-    ("Re-ingest the WOLFRAM feed after mirror outage", "poll+persist",
-     "rss://blog.wolfram.com/feed/", "new observations",
-     "running", "high", 1800, [], 22 * 60, 240, None, 0, None, None),
-    ("Recompute semantic clusters after new arrivals", "kmeans+label",
-     "wos://observations?all", "clusters doc",
-     "running", "high", 7200, ["k-4101"], 15 * 60, 90, None, 0, None, None),
-    ("Render the Geography Lens pre-aggregates", "aggregate",
-     "wos://analytics/regions", "region counts",
-     "running", "normal", 3600, [], 9 * 60, 45, None, 0, None, None),
-    ("Fold today's execution artifacts into PBS records", "normalize+put",
-     "ces://artifacts/today", "pbs records",
-     "running", "normal", 3600, ["k-4106"], 4 * 60, 20, None, 0, None, None),
-    ("Re-poll the SIAM etoc feeds (two journals)", "poll+persist",
-     "rss://epubs.siam.org/…siread · …smjmap.1", "new observations",
-     "dispatched", "normal", 1800, [], 3 * 60, 25, None, 0, None, None),
-    ("Refresh the word-cloud layout cache", "layout",
-     "wos://analytics/top_terms", "cached layout",
-     "pending", "low", 3600, [], 90, None, None, 0, None, None),
-    ("Index new observations for the Search view", "index",
-     "wos://observations?since=1h", "search index delta",
-     "pending", "normal", 1800, ["k-4105"], 60, None, None, 0, None, None),
-    ("Summarize the failing SIAM mirror into the log", "format+post",
-     "wos://sources/status", "pbs record",
-     "failed", "normal", 900, [], 30 * 60, 12, 8, 1, None,
-     "feed unreachable after 1 retry — dead-lettered"),
-    ("Draft the weekly self-audit summary", "compose",
-     "wos://self/tasks", "audit note",
-     "cancelled", "low", 86400, [], 45 * 60, None, None, 0, None, None),
-]
-
-_SELF_STATE_PATH = {
-    "created":   ["Created"],
-    "submitted": ["Created", "Submitted"],
-    "pending":   ["Created", "Submitted", "Pending"],
-    "dispatched": ["Created", "Submitted", "Pending", "Dispatched"],
-    "running":   ["Created", "Submitted", "Pending", "Dispatched", "Running"],
-    "completed": ["Created", "Submitted", "Pending", "Dispatched", "Running",
-                  "Completed"],
-    "failed":    ["Created", "Submitted", "Pending", "Dispatched", "Running",
-                  "Failed"],
-    "cancelled": ["Created", "Submitted", "Pending", "Cancelled"],
-}
+# ── self monitoring: the CTES projection ────────────────────────────────────
+# WOS does not run heavy jobs and does not keep a second scheduler. This view
+# projects the CTES queue for tasks emitted by WOS; CTES owns the lifecycle.
+def _iso_ms(value: str | None) -> int | None:
+    if not value:
+        return None
+    try:
+        return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() * 1000)
+    except (ValueError, TypeError):
+        return None
 
 
-def _self_task_note(state: str, result, error) -> str:
-    return {
-        "Created": "drafted by wos",
-        "Submitted": "emitted to ctes",
-        "Pending": "queued — awaiting a free worker",
-        "Dispatched": "dispatched to worker w-2",
-        "Running": "execution started",
-        "Completed": f"completed — {result}" if result else "completed",
-        "Failed": f"failed — {error}" if error else "failed",
-        "Cancelled": "cancelled by operator",
-    }.get(state, state)
+def _self_state(task: dict) -> str:
+    state = (task.get("state") or "pending").lower()
+    return {"pending": "Pending", "running": "Running", "completed": "Completed",
+            "failed": "Failed", "cancelled": "Cancelled"}.get(state, state.capitalize())
 
 
 def _self_tasks_blob() -> dict:
-    import random
-    now = now_ms()
-    rng = random.Random(7)
+    rows = ctes_client.tasks(emitter="wos", limit=100)
     tasks = []
-    for i, row in enumerate(_SELF_TASK_FIXTURES, start=1):
-        (objective, operation, inp, output, state, priority, deadline, deps,
-         ago_s, start_after_s, run_s, retries, result, error) = row
-        tid = f"k-{4100 + i:04d}"
-        t0 = now - int(ago_s * 1000) - rng.randint(0, 900)
-        path = _SELF_STATE_PATH[state.lower()]
-        started = state in ("running", "completed", "failed")
-        submitted_at = t0 if len(path) > 1 else None
-        started_at = t0 + int((start_after_s or 0) * 1000) if started else None
-        finished_at = started_at + int(run_s * 1000) if (
-            started and run_s is not None) else None
-        events = []
-        for j, st in enumerate(path):
-            if st == "Created":
-                ts = t0
-            elif st == "Submitted":
-                ts = t0 + 2_000
-            elif st == "Pending":
-                ts = t0 + 4_000
-            elif st == "Dispatched":
-                ts = t0 + int((start_after_s or 10) * 1000) - 1_000
-            elif st == "Running":
-                ts = started_at
-            else:
-                ts = finished_at
-            if st == "Failed" and retries:
-                ts = finished_at
-            events.append({"ts_ms": ts, "state": st,
-                           "note": _self_task_note(st, result, error)})
-        duration_ms = (finished_at - started_at) if (
-            started_at and finished_at) else (
-            (now - started_at) if started_at else None)
-        tasks.append({
-            "id": tid, "objective": objective, "operation": operation,
-            "input": inp, "expected_output": output,
-            "state": state.capitalize(),
-            "priority": priority,
-            "constraints": {"deadline_s": deadline},
-            "dependencies": deps, "target": "ctes",
-            "submitted_at_ms": submitted_at, "started_at_ms": started_at,
-            "finished_at_ms": finished_at, "duration_ms": duration_ms,
-            "retries": retries, "result": result, "error": error,
-            "events": events,
-        })
     counts: dict[str, int] = {}
-    for t in tasks:
-        counts[t["state"]] = counts.get(t["state"], 0) + 1
+    for t in rows:
+        state = _self_state(t)
+        counts[state] = counts.get(state, 0) + 1
+        events = []
+        for e in t.get("events") or []:
+            es = str(e.get("state") or "").capitalize()
+            events.append({"ts_ms": e.get("ts_ms") or _iso_ms(e.get("ts")),
+                           "state": es, "note": e.get("note") or es})
+        payload = t.get("payload")
+        result = t.get("result")
+        if isinstance(result, (dict, list)):
+            result = json.dumps(result, ensure_ascii=False)[:400]
+        tasks.append({
+            "id": t.get("id"),
+            "objective": t.get("objective") or t.get("handle_id"),
+            "operation": t.get("handle_id"),
+            "input": json.dumps(payload, ensure_ascii=False)[:240] if payload is not None else "",
+            "expected_output": (t.get("labels") or {}).get("expected_output") or "",
+            "state": state,
+            "priority": t.get("priority") or "normal",
+            "constraints": {"deadline_s": None},
+            "dependencies": [],
+            "target": "ctes",
+            "submitted_at_ms": _iso_ms(t.get("submitted_at")),
+            "started_at_ms": _iso_ms(t.get("started_at")),
+            "finished_at_ms": _iso_ms(t.get("finished_at")),
+            "duration_ms": ((_iso_ms(t.get("finished_at")) or 0) - (_iso_ms(t.get("started_at")) or 0))
+                           if t.get("finished_at") and t.get("started_at") else None,
+            "retries": max(0, int(t.get("attempts") or 1) - 1),
+            "result": result,
+            "error": t.get("error"),
+            "events": events,
+            "run_id": t.get("run_id"),
+        })
+    tasks.sort(key=lambda x: x.get("submitted_at_ms") or 0, reverse=True)
     return {
         "generated_at": now_iso(),
-        "source": "fixture",
+        "source": "ctes",
         "summary": {
             "total": len(tasks),
-            "pending": counts.get("Pending", 0) + counts.get("Submitted", 0)
-                       + counts.get("Created", 0),
-            "dispatched": counts.get("Dispatched", 0),
+            "pending": counts.get("Pending", 0),
+            "dispatched": 0,
             "running": counts.get("Running", 0),
             "completed": counts.get("Completed", 0),
             "failed": counts.get("Failed", 0),
@@ -1280,11 +1622,118 @@ def _self_tasks_blob() -> dict:
     }
 
 
+WOS_HANDLES = [
+    ("wos-poll", "WosPoll"), ("wos-ivs", "WosIvs"),
+    ("wos-enrich", "WosEnrich"), ("wos-cluster", "WosCluster"),
+    ("wos-semantic", "WosSemantic"), ("wos-rollup", "WosRollup"),
+]
+
+
+def _readiness_state(ms, now: int, max_age_ms: int = 86_400_000) -> str:
+    if not ms:
+        return "pending"
+    return "ok" if now - int(ms) <= max_age_ms else "warn"
+
+
+def _self_execution_blob() -> dict:
+    """WOS-facing projection of the CTES handles that do its work."""
+    tasks_blob = _self_tasks_blob()
+    ctes_handles = {h.get("id"): h for h in ctes_client.handles()}
+    live: dict[str, dict] = {}
+    for t in tasks_blob["tasks"]:
+        hid = t.get("operation") or ""
+        bucket = live.setdefault(hid, {"pending": 0, "running": 0,
+                                       "completed": 0, "failed": 0, "cancelled": 0})
+        state = str(t.get("state") or "").lower()
+        if state in bucket:
+            bucket[state] += 1
+
+    now = now_ms()
+    handles = []
+    for hid, label in WOS_HANDLES:
+        h = ctes_handles.get(hid) or {}
+        stats = h.get("stats") or {}
+        by_status = stats.get("by_status") or {}
+        last = stats.get("last_run") or {}
+        counts = live.get(hid) or {}
+        done = int(by_status.get("completed") or 0)
+        failed = int(by_status.get("failed") or 0)
+        handles.append({
+            "id": hid,
+            "name": h.get("name") or label,
+            "status": h.get("status") or "missing",
+            "pending": counts.get("pending", 0),
+            "running": counts.get("running", 0),
+            "failed": failed,
+            "completed": done,
+            "total": int(stats.get("total") or 0),
+            "success": round(done / (done + failed) * 100) if done + failed else None,
+            "last_run_ms": _iso_ms(last.get("started_at")),
+            "last_status": last.get("status"),
+        })
+
+    ivs = ivs_projection.coverage(store)
+    enrich = enrich_projection.coverage(store)
+    cd = _clusters_doc().get("meta") or {}
+    sd = (store.get(embedding.SEMANTIC_DOC_ID) or {}).get("meta") or {}
+    rd = store.get(rollup.META_ID) or {}
+    specs = _specs()
+    enabled = sum(1 for x in specs if x.get("enabled", True))
+    disabled = len(specs) - enabled
+
+    def age_note(ms):
+        if not ms:
+            return "never"
+        mins = max(0, (now - int(ms)) // 60000)
+        return f"{mins}m ago" if mins < 60 else f"{mins // 60}h ago"
+
+    readiness = [
+        {"label": "IVS coverage", "value": f"{ivs['scored']:,} / {ivs['observations']:,}",
+         "note": f"{ivs['pending']:,} pending", "state": "ok" if not ivs["pending"] else "warn"},
+        {"label": "Enrichment coverage", "value": f"{enrich['enriched']:,} / {enrich['observations']:,}",
+         "note": f"{enrich['pending']:,} pending", "state": "ok" if not enrich["pending"] else "warn"},
+        {"label": "Clusters", "value": f"{int(cd.get('n') or 0):,} obs",
+         "note": age_note(cd.get("updated_at_ms")), "state": _readiness_state(cd.get("updated_at_ms"), now)},
+        {"label": "Semantic atlas", "value": f"{int(sd.get('n') or 0):,} obs",
+         "note": age_note(sd.get("updated_at_ms")), "state": _readiness_state(sd.get("updated_at_ms"), now)},
+        {"label": "Rollups", "value": "current",
+         "note": age_note(rd.get("updated_ms")), "state": _readiness_state(rd.get("updated_ms"), now)},
+        {"label": "Sources", "value": f"{enabled:,} enabled",
+         "note": f"{disabled:,} disabled", "state": "ok" if not disabled else "warn"},
+    ]
+
+    return {
+        "generated_at": now_iso(),
+        "source": "ctes",
+        "summary": {
+            "handles": len(handles),
+            "running": tasks_blob["summary"].get("running", 0),
+            "pending": tasks_blob["summary"].get("pending", 0),
+            "failed": sum(h["failed"] for h in handles),
+            "ivs_pending": ivs["pending"],
+            "enrich_pending": enrich["pending"],
+        },
+        "handles": handles,
+        "readiness": readiness,
+    }
+
+
 @app.route("/api/self/tasks", methods=["GET"])
 def get_self_tasks():
-    """Observability of ongoing computations — the tasks WOS delegates to
-    CTES. Serves generated fixture data (see ``_SELF_TASK_FIXTURES``)."""
-    return jsonify(_self_tasks_blob())
+    """WOS's view of its own CTES queue — no generated fixtures."""
+    try:
+        return jsonify(_self_tasks_blob())
+    except ctes_client.CtesError as exc:
+        return jsonify({"error": str(exc), "source": "ctes"}), 503
+
+
+@app.route("/api/self/execution", methods=["GET"])
+def get_self_execution():
+    """Handler projection + derived-data readiness for WOS's delegated work."""
+    try:
+        return jsonify(_self_execution_blob())
+    except ctes_client.CtesError as exc:
+        return jsonify({"error": str(exc), "source": "ctes"}), 503
 
 
 # ── UI ───────────────────────────────────────────────────────────────────────

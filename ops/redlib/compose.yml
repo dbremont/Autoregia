@@ -1,0 +1,39 @@
+name: redlib
+
+# Private, single-user Redlib instance. It proxies Reddit over the local
+# network and exposes RSS for WOS. Bound to 127.0.0.1 on purpose.
+services:
+  redlib:
+    build:
+      context: .
+      args:
+        REDLIB_VERSION: ${REDLIB_VERSION:-v0.40.0}
+        REDLIB_TARGET: ${REDLIB_TARGET:-x86_64-unknown-linux-musl}
+    image: redlib:local
+    container_name: redlib
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDLIB_PORT:-8096}:8080"
+    environment:
+      REDLIB_ENABLE_RSS: "on"
+      REDLIB_FULL_URL: "http://127.0.0.1:${REDLIB_PORT:-8096}"
+      REDLIB_ROBOTS_DISABLE_INDEXING: "on"
+      REDLIB_SFW_ONLY: "on"
+      REDLIB_DEFAULT_POST_SORT: "new"
+      # Optional outbound proxy for networks where Reddit blocks the host IP.
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      ALL_PROXY: ${ALL_PROXY:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/settings"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

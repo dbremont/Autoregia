@@ -139,6 +139,16 @@ class Store:
         return [self._clean(r.doc) for r in rows
                 if r.doc and not r.id.startswith("_")]
 
+    def ids_range(self, start_id, end_id):
+        """Document ids in a key range, without fetching the documents.
+
+        Useful for existence/coverage checks over a large corpus: the view
+        carries ids only, so 8k observation bodies are never pulled into the
+        process just to ask which ids are missing a projection.
+        """
+        rows = self.db.view("_all_docs", startkey=start_id, endkey=end_id)
+        return [r.id for r in rows if r.id and not r.id.startswith("_")]
+
     def docs_range(self, start_id, end_id):
         """Documents whose id sorts between ``start_id`` and ``end_id``.
 
@@ -267,7 +277,8 @@ class Store:
             self.db.resource.post("_index", body=body)
 
     def query_view(self, ddoc, name, *, startkey=None, endkey=None, keys=None,
-                   descending=False, limit=None, include_docs=False):
+                   descending=False, limit=None, include_docs=False,
+                   reduce=False, skip=None, group=None, group_level=None):
         """Query ``ddoc/name``; returns rows as dicts (id/key/value/doc).
 
         ``doc`` is populated only with ``include_docs=True``. All options map
@@ -286,6 +297,13 @@ class Store:
             opts["limit"] = limit
         if include_docs:
             opts["include_docs"] = True
+        opts["reduce"] = bool(reduce)
+        if skip is not None:
+            opts["skip"] = skip
+        if group is not None:
+            opts["group"] = bool(group)
+        if group_level is not None:
+            opts["group_level"] = group_level
         rows = self.db.view(f"{ddoc}/{name}", **opts)
         return [{"id": r.id, "key": r.key, "value": r.value,
                  "doc": self._clean(r.doc) if include_docs and r.doc else None}
@@ -298,8 +316,10 @@ class Store:
             query["fields"] = fields
         if sort:
             query["sort"] = sort
-        if limit is not None:
-            query["limit"] = limit
+        # CouchDB's _find defaults to 25 rows. Callers that do not ask for a
+        # limit expect the full selector result (the scheduler, the queue and
+        # the audit trail all depend on it), so make the default explicit.
+        query["limit"] = 10000 if limit is None else limit
         if skip:
             query["skip"] = skip
         return [self._clean(d) for d in self.db.find(query)]

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "wos-sweep",
+    "type": "schedule",
+    "name": "WosSweep",
+    "description": "Submit every due WOS source as a wos-poll task in CTES.",
+    "target": "WosSweep",
+    "enabled": true,
+    "schedule": {
+      "kind": "interval",
+      "every_s": 60
+    },
+    "priority": "high",
+    "labels": {
+      "system": "wos",
+      "kind": "poll"
+    },
+    "next_run_ms": 0,
+    "created_at": "2026-12-12T00:00:00Z",
+    "updated_at": "2026-12-12T00:00:00Z"
+  },
+  {
+    "id": "wos-ivs",
+    "type": "schedule",
+    "name": "WosIvs",
+    "description": "Feed unscored WOS observation IDs to CTES in bounded chunks.",
+    "target": "WosIvs",
+    "enabled": true,
+    "schedule": {
+      "kind": "interval",
+      "every_s": 30
+    },
+    "labels": {
+      "system": "wos",
+      "kind": "ivs"
+    },
+    "next_run_ms": 0,
+    "created_at": "2026-12-12T00:00:00Z",
+    "updated_at": "2026-12-12T00:00:00Z"
+  },
+  {
+    "id": "wos-enrich",
+    "type": "schedule",
+    "name": "WosEnrich",
+    "description": "Massage pending observations and extract links in bounded batches.",
+    "target": "WosEnrich",
+    "enabled": true,
+    "schedule": {
+      "kind": "interval",
+      "every_s": 60
+    },
+    "labels": {
+      "system": "wos",
+      "kind": "enrich"
+    },
+    "next_run_ms": 0,
+    "created_at": "2026-12-12T00:00:00Z",
+    "updated_at": "2026-12-12T00:00:00Z"
+  }
+]

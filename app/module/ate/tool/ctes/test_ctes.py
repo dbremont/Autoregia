@@ -4,16 +4,18 @@ Requires a running CouchDB on localhost:5984 (the project default). Uses an
 isolated ``ctes_test_`` DB prefix — dropped at import for a clean slate — and
 forces the ``subprocess`` execution backend so no docker image is needed.
 
-Covers the phase 2 app shell: handle lifecycle (register, update, activate/
-inactivate, delete), task specs and emit, audit, settings, self monitoring,
-export, and the run journal.
+Covers the app shell and the phase 3 queue: handle lifecycle, task specs and
+emit, queued submit/claim/drain, audit, settings, self monitoring, export, and
+the task journal.
 """
 import json
 import os
 import shutil
+import tempfile
 
 os.environ["COUCHDB_DB_PREFIX"] = "ctes_test_"
 os.environ["CTES_EXEC_BACKEND"] = "subprocess"
+os.environ["CTES_QUEUE_WORKER"] = "0"
 os.environ.setdefault("COUCHDB_URL", "http://localhost:5984")
 os.environ.setdefault("COUCHDB_USER", "admin")
 os.environ.setdefault("COUCHDB_PASSWORD", "admin")
@@ -45,18 +47,64 @@ sys.modules["ctes_server"] = srv
 _spec.loader.exec_module(srv)
 
 
+_TEST_PACKAGES = {
+    "hello": (
+        {"id": "hello", "name": "Hello Test", "entry_point": "main:run",
+         "timeout_s": 30},
+        "def run(payload):\n"
+        "    name = (payload or {}).get('name') or 'world'\n"
+        "    return {'message': f'hello, {name}'}\n",
+    ),
+    "sleepy": (
+        {"id": "sleepy", "name": "Sleepy Test", "entry_point": "main:run",
+         "timeout_s": 30},
+        "import time\n\n"
+        "def run(payload):\n"
+        "    seconds = min(float((payload or {}).get('seconds', 3)), 30)\n"
+        "    time.sleep(seconds)\n"
+        "    return {'slept': seconds}\n",
+    ),
+}
+
+
+def _install_test_packages():
+    import json
+    for hid, (manifest, main) in _TEST_PACKAGES.items():
+        pkg = os.path.join(srv.PACKAGES_DIR, hid)
+        os.makedirs(pkg, exist_ok=True)
+        with open(os.path.join(pkg, "manifest.json"), "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh)
+        with open(os.path.join(pkg, "main.py"), "w", encoding="utf-8") as fh:
+            fh.write(main)
+
+
+def _remove_test_packages():
+    for hid in _TEST_PACKAGES:
+        pkg = os.path.join(srv.PACKAGES_DIR, hid)
+        if os.path.isdir(pkg):
+            shutil.rmtree(pkg)
+
+
 @pytest.fixture
 def client():
-    # Fresh register + empty history per test; handles restored from the
-    # packages/ manifests (which also re-establishes the seeded pair).
+    # Fresh register + empty history per test. Test handles live in an
+    # isolated temporary packages dir; never touch the product packages/.
+    original_packages = srv.PACKAGES_DIR
+    srv.PACKAGES_DIR = tempfile.mkdtemp(prefix="ctes-test-packages-")
+    _install_test_packages()
     for d in srv.store.all():
         srv.store.delete(d["id"])
     srv.scan_packages()
     srv._ensure_settings_doc()
     app = srv.app
     app.config["TESTING"] = True
-    with app.test_client() as c:
-        yield c
+    try:
+        with app.test_client() as c:
+            yield c
+    finally:
+        temp_packages = srv.PACKAGES_DIR
+        srv.PACKAGES_DIR = original_packages
+        shutil.rmtree(temp_packages, ignore_errors=True)
 
 
 def _register(client, **over):
@@ -147,6 +195,100 @@ class TestRegister:
             _cleanup_pkg("echo-test")
 
 
+# ── async queue ───────────────────────────────────────────────────────────────
+class TestQueue:
+    def test_submit_idempotency_and_drain(self, client):
+        first = client.post("/api/queue", json={
+            "handle_id": "hello", "payload": {"name": "queued"},
+            "objective": "Greet queued", "emitter": "wos",
+            "labels": {"job": "test"}, "idempotency_key": "wos:test:1",
+        })
+        assert first.status_code == 202
+        task = first.get_json()
+        assert task["state"] == "pending" and task["emitter"] == "wos"
+        again = client.post("/api/queue", json={
+            "handle_id": "hello", "payload": {"name": "queued"},
+            "idempotency_key": "wos:test:1"})
+        assert again.status_code == 200 and again.get_json()["id"] == task["id"]
+
+        assert srv._drain_once() is True
+        done = client.get(f"/api/queue/{task['id']}").get_json()
+        assert done["state"] == "completed"
+        assert done["run_id"] and done["result"]["message"] == "hello, queued"
+        run = client.get(f"/api/runs/{done['run_id']}").get_json()
+        assert run["task_id"] == task["id"] and run["emitter"] == "wos"
+
+    def test_queue_rejects_missing_or_inactive_handle(self, client):
+        assert client.post("/api/queue", json={"handle_id": "nope"}).status_code == 404
+        client.post("/api/handles/hello/status", json={"status": "inactive"})
+        assert client.post("/api/queue", json={"handle_id": "hello"}).status_code == 409
+
+    def test_queue_counts_appear_in_self_monitoring(self, client):
+        client.post("/api/queue", json={"handle_id": "hello", "emitter": "wos"})
+        blob = client.get("/api/self").get_json()
+        assert blob["queue"]["pending"] == 1
+        assert blob["store"]["docs"]["task"] == 1
+
+    def test_sync_run_creates_task_journal_with_run_and_audit(self, client):
+        res = client.post("/api/runs", json={
+            "handle_id": "hello", "input": {"name": "sync"}})
+        assert res.status_code == 201
+        run = res.get_json()
+        tasks = client.get(f"/api/queue?run_id={run['id']}").get_json()
+        assert len(tasks) == 1
+        task = tasks[0]
+        assert task["state"] == "completed" and task["run_id"] == run["id"]
+        assert task["duration_ms"] == run["duration_ms"]
+        assert run["task_id"] == task["id"]
+        detail = client.get(f"/api/queue/{task['id']}").get_json()
+        assert detail["run"]["id"] == run["id"]
+        assert any(e["state"] == "Running" for e in detail["events"])
+        assert any(a["action"] == "queue.completed" for a in detail["audit"])
+
+    def test_legacy_run_backfills_into_a_task(self, client):
+        run = client.post("/api/runs", json={
+            "handle_id": "hello", "input": {}}).get_json()
+        task = client.get(f"/api/queue?run_id={run['id']}").get_json()[0]
+        srv.store.delete(task["id"])
+        assert client.get(f"/api/queue?run_id={run['id']}").get_json() == []
+        assert srv._backfill_legacy_tasks() == 1
+        rebuilt = client.get(f"/api/queue?run_id={run['id']}").get_json()[0]
+        assert rebuilt["state"] == "completed"
+        assert rebuilt["labels"]["legacy"] is True
+        assert rebuilt["run_id"] == run["id"]
+
+
+    def test_task_links_events_result_and_callback(self, client, monkeypatch):
+        task = client.post("/api/queue", json={
+            "handle_id": "hello", "payload": {},
+            "callback": {"url": "http://127.0.0.1:1/callback",
+                         "events": ["completed", "failed"]},
+        }).get_json()
+        assert task["links"]["events"].endswith("/events")
+        events = client.get(f"/api/queue/{task['id']}/events?after_seq=0").get_json()
+        assert events["next_seq"] >= 1 and events["events"]
+        result = client.get(f"/api/queue/{task['id']}/result").get_json()
+        assert result["task_id"] == task["id"]
+        doc = srv.store.get(task["id"])
+        doc["state"] = "completed"
+        srv.store.put(doc)
+        calls = []
+
+        class _Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+
+        def fake_urlopen(req, timeout=10):
+            calls.append(req)
+            return _Response()
+
+        monkeypatch.setattr(srv.urllib.request, "urlopen", fake_urlopen)
+        srv._deliver_callback(task["id"])
+        assert calls
+        assert srv.store.get(task["id"])["callback_status"] == "sent"
+
+
 # ── runs ─────────────────────────────────────────────────────────────────────
 class TestRuns:
     def test_run_hello_completed(self, client):
@@ -223,6 +365,7 @@ class TestRuns:
         assert res.status_code == 200
         assert res.get_json()["deleted"] >= 1
         assert client.get("/api/runs").get_json() == []
+        assert client.get("/api/queue").get_json() == []
 
 
 # ── api index ────────────────────────────────────────────────────────────────
@@ -401,11 +544,17 @@ class TestTaskSpecs:
         audit = client.get("/api/audit?action=spec.emit").get_json()
         assert len(audit) == 1
 
-    def test_emit_async_not_implemented(self, client):
+    def test_emit_async_enqueues(self, client):
         spec = self._mk(client).get_json()
         client.put(f"/api/tasks/{spec['id']}", json={"temporal_mode": "async"})
-        res = client.post(f"/api/tasks/{spec['id']}/emit")
-        assert res.status_code == 501
+        res = client.post(f"/api/tasks/{spec['id']}/emit", json={"payload": {"name": "async"}})
+        assert res.status_code == 202
+        task = res.get_json()
+        assert task["state"] == "pending" and task["task_spec_id"] == spec["id"]
+        assert srv._drain_once() is True
+        done = client.get(f"/api/queue/{task['id']}").get_json()
+        assert done["state"] == "completed"
+        assert done["result"]["message"] == "hello, async"
 
     def test_emit_with_inactive_handler_blocked(self, client):
         spec = self._mk(client).get_json()
@@ -449,6 +598,7 @@ class TestSettings:
         assert len(runs) == 3
         inputs = sorted(r["input"]["n"] for r in runs)
         assert inputs == [2, 3, 4]  # newest kept
+        assert len(client.get("/api/queue").get_json()) == 3
 
 
 # ── phase 2: self monitoring + export ────────────────────────────────────────

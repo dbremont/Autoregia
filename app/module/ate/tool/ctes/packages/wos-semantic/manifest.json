@@ -1,0 +1,13 @@
+{
+  "id": "wos-semantic",
+  "name": "WosSemantic",
+  "description": "Recompute the WOS semantic projection and mirror cluster assignments. Heavy embedding work; runs in a CTES subprocess with the WOS dependencies.",
+  "entry_point": "main:run",
+  "backend": "subprocess",
+  "network": false,
+  "timeout_s": 1800,
+  "dependencies": [
+    "numpy",
+    "model2vec (optional; lexical fallback)"
+  ]
+}

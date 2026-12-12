@@ -9,24 +9,24 @@ WOS.Evolution = (() => {
   const PALETTE = ['#7A1A2A','#A8854A','#3F6E50','#3F6092','#B4742A','#5C4E78','#2D6A4F','#A33434'];
 
   function render(){
-    return `
-      ${v.header('Topic Evolution')}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)"><strong>How is the vocabulary shifting?</strong> The stream's top terms, day by day — rising lines are words entering the conversation, falling lines are topics fading.</p>
-      <div class="stat-row animate-in" id="evoStats"></div>
-      <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">top terms · daily</span><h3>Term frequency over time</h3></div></div>
-        <div class="chart-box" id="chartEvolution" style="height:360px"></div>
-      </div>
+    return `<div class="rep-tab">
+      ${v.quote('<strong>How is the vocabulary shifting?</strong> The stream\'s top terms, day by day — rising lines are words entering the conversation, falling lines are topics fading.')}
+      <div class="ov-stats is-ledger animate-in" id="evoStats"></div>
+      ${v.panel({
+        title:'Term frequency over time', cap:'top terms · daily',
+        body:'<div id="chartEvolution" class="ov-chart ov-chart--lg"></div>',
+      })}
       <div class="duo-grid animate-in">
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">window delta ↑</span><h3>Risers</h3></div></div>
-          <div id="evoRisers" style="min-height:80px"></div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">window delta ↓</span><h3>Fallers</h3></div></div>
-          <div id="evoFallers" style="min-height:80px"></div>
-        </div>
-      </div>`;
+        ${v.panel({
+          title:'Risers', cap:'window delta ↑',
+          body:'<div id="evoRisers" style="min-height:80px"></div>',
+        })}
+        ${v.panel({
+          title:'Fallers', cap:'window delta ↓',
+          body:'<div id="evoFallers" style="min-height:80px"></div>',
+        })}
+      </div>
+    </div>`;
   }
 
   function afterRender(){
@@ -45,10 +45,10 @@ WOS.Evolution = (() => {
     const risers = [...delta].sort((x,y)=>y.d-x.d).slice(0,5);
     const fallers = [...delta].sort((x,y)=>x.d-y.d).slice(0,5);
     document.getElementById('evoStats').innerHTML =
-      v.statCard(delta.length, 'terms tracked') +
-      v.statCard(risers[0] ? risers[0].name : '—', 'fastest riser', 'var(--color-accent)') +
-      v.statCard(fallers[0] ? fallers[0].name : '—', 'sharpest faller') +
-      v.statCard(tv.buckets.length, 'days in view');
+      v.stat('activity', 'ink', delta.length, 'terms tracked') +
+      v.stat('trending-up', 'ink', risers[0] ? risers[0].name : '—', 'fastest riser') +
+      v.stat('trending-down', 'ink', fallers[0] ? fallers[0].name : '—', 'sharpest faller') +
+      v.stat('calendar', 'ink', tv.buckets.length, 'days in view');
 
     WOS.Charts.line('chartEvolution',
       tv.series.map(s=>({ name:s.name, data: tv.buckets.map((b,i)=>({x:b, y:s.data[i]})) })),

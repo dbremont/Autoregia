@@ -23,8 +23,9 @@ ifneq (,$(wildcard .env))
 ENV_MOUNT := -v $(CURDIR)/.env:/srv/.env:ro
 endif
 
-.PHONY: help run test build deploy-local deploy-server logs stop prefix-assets audit-ui \
-	nitter-config nitter-up nitter-down nitter-logs nitter-health
+.PHONY: help run test semantic ivs-eval build deploy-local deploy-server logs stop prefix-assets audit-ui \
+	nitter-config nitter-up nitter-down nitter-logs nitter-health \
+	redlib-build redlib-up redlib-down redlib-logs redlib-health redlib-feed
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' Makefile | awk 'BEGIN {FS = ":.*## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -33,7 +34,13 @@ run: ## local dev server, no docker (port DEV_PORT, default 8090)
 	AUTOREGIA_PORT=$(DEV_PORT) python3 app/app.py
 
 test: ## pytest ces + ctes + sopcs + gss + sarl + gcal + wos + gis + acsms + pks suites (needs CouchDB on 127.0.0.1:5984)
-	python3 -m pytest app/module/ate/tool/ces/test_ces.py app/module/ate/tool/ctes/test_ctes.py app/module/ate/tool/sopcs/test_sopcs.py app/module/ate/tool/gss/test_gss.py app/module/ate/tool/sarl/test_sarl.py app/module/ate/tool/gcal/test_gcal.py app/module/wos/test_wos.py app/module/wos/test_wos_content.py app/module/gis/test_gis.py app/module/acsms/test_acsms.py app/module/pks/test_pks.py
+	python3 -m pytest app/module/ate/tool/ces/test_ces.py app/module/ate/tool/ctes/test_ctes.py app/module/ate/tool/sopcs/test_sopcs.py app/module/ate/tool/gss/test_gss.py app/module/ate/tool/sarl/test_sarl.py app/module/ate/tool/gcal/test_gcal.py app/module/ate/tool/css/test_css.py app/module/wos/test_wos.py app/module/wos/test_wos_content.py app/module/wos/test_ivs.py app/module/wos/test_enrich.py app/module/gis/test_gis.py app/module/acsms/test_acsms.py app/module/pks/test_pks.py
+
+semantic: ## recompute the WOS semantic atlas on the host (heavy ML deps live in env/)
+	env/bin/python app/module/wos/semantic_cli.py
+
+ivs-eval: ## score the IVS benchmark and enforce the quality gates
+	env/bin/python app/module/wos/ivs_cli.py --eval --strict
 
 build: ## docker build the local image (autoregia:local)
 	docker build -t $(LOCAL_IMAGE) .
@@ -82,6 +89,31 @@ nitter-logs: ## follow nitter logs
 
 nitter-health: ## print nitter's /.health (sessions, request counters)
 	@curl -fsS "http://127.0.0.1:$${NITTER_PORT:-8095}/.health" | python3 -m json.tool
+
+# ── private Redlib (ops/redlib) ───────────────────────────────────────────────
+# Independent of the app container: no SUBSYSTEMS entry, no CouchDB access.
+# It proxies Reddit and serves RSS on loopback for WOS's redlib source.
+REDLIB_DIR := ops/redlib
+REDLIB_COMPOSE := docker compose --project-directory $(REDLIB_DIR) -f $(REDLIB_DIR)/compose.yml
+
+redlib-build: ## build the local Redlib image
+	$(REDLIB_COMPOSE) build
+
+redlib-up: redlib-build ## build and start Redlib (127.0.0.1:8096)
+	$(REDLIB_COMPOSE) up -d
+
+redlib-down: ## stop and remove the Redlib container
+	$(REDLIB_COMPOSE) down
+
+redlib-logs: ## follow Redlib logs
+	$(REDLIB_COMPOSE) logs -f redlib
+
+redlib-health: ## print Redlib health
+	@curl -fsS "http://127.0.0.1:$${REDLIB_PORT:-8096}/settings" >/dev/null && echo "redlib ok"
+	@curl -fsS "http://127.0.0.1:$${REDLIB_PORT:-8096}/r/$${REDLIB_SUB:-selfhosted}.rss?sort=new" | head -c 200; echo
+
+redlib-feed: ## print a Redlib RSS feed (REDLIB_SUB=selfhosted)
+	@curl -fsS "http://127.0.0.1:$${REDLIB_PORT:-8096}/r/$${REDLIB_SUB:-selfhosted}.rss?sort=new" | head -40
 
 # Shared by both deploy targets: same semantics as the old run.sh — host
 # network, restart policy, AUTOREGIA_PORT passed explicitly, .env mounted

@@ -80,7 +80,7 @@ Consequences worth knowing:
 ```
 
 Query semantics per source kind: free-text search (hackernews, lobsters,
-gdelt, crossref, openalex), subreddit (reddit), hashtag (mastodon), X handle
+gdelt, crossref, openalex), subreddit (reddit/redlib), hashtag (mastodon), X handle
 (nitter), full feed URL (rss), arXiv API syntax (arxiv), `all` or substring
 filter (biorxiv).
 

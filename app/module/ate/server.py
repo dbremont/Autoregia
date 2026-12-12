@@ -23,7 +23,7 @@ import importlib.util
 import os
 import sys
 
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, jsonify, redirect, request, send_from_directory
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -65,6 +65,15 @@ TOOLS = [
                     "Queues and scheduling pending."),
         "vsm": "Toolbox — Task Execution",
         "href": "/ate/tool/ctes/",
+    },
+    {
+        "id": "css",
+        "name": "Computation Scheduling System",
+        "summary": ("CSS — the scheduler and run ledger: recurring and manual "
+                    "schedules, leases and backoff, durable run history, and an "
+                    "audit trail. WOS source sweeps and IVS reconciliation run here."),
+        "vsm": "Toolbox — Scheduling",
+        "href": "/ate/tool/css/",
     },
     {
         "id": "sopcs",
@@ -181,6 +190,13 @@ app.wsgi_app = _ToolMount(app.wsgi_app, _mounted_tools())
 def api_tools():
     """The machine-readable toolbox registry."""
     return jsonify({"system": "ATE", "tools": TOOLS})
+
+
+@app.route("/tool/jobs")
+@app.route("/tool/jobs/")
+@app.route("/tool/jobs/<path:path>")
+def legacy_jobs(path=""):
+    return redirect(request.script_root + "/tool/css/" + path, code=302)
 
 
 @app.route("/")

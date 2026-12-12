@@ -1,20 +1,32 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Dashboard — "Global Observation Overview" (wos.png replica,
-   live data). KPIs from /api/sources/status; word cloud, topics,
-   insights, graph, sentiment from /api/analytics; flow + recent
-   from /api/search; geography from analytics regions (GDELT).
+   WOS Dashboard — "Global Observation Overview", live data.
+
+   Three readings, in order: what is happening now (a statement,
+   the term field, the activity trace), the arrivals the reader
+   can act on (newest, highlighted), and the slower instruments
+   (topic flow, semantic space, insights, composition, volume).
+   The card order is the reading order; the hierarchy is carried
+   by type and treatment, not by another grid.
+
+   Data: /api/sources/status, /api/analytics, /api/search,
+   /api/highlights, /api/semantic. Refreshes every 60s while the
+   view is mounted; every figure is as of the last materialised
+   bucket, so the masthead says so instead of implying "now".
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
 WOS.Dashboard = (() => {
-  const PALETTE = ['#7A1A2A', '#3F6092', '#A8854A', '#3F6E50', '#5C4E78', '#3F6092', '#B4742A', '#A33434'];
-  const REGION_COORDS = {
-    'North America': [40, -100], 'Europe': [52, 12], 'Asia': [35, 90],
-    'Latin America': [-15, -60], 'Africa': [2, 20], 'Oceania': [-25, 140],
-  };
+  const v = WOS.view;
   const FLOW_WINDOWS = [{ h: 24, label: '24h' }, { h: 168, label: '7d' }, { h: 720, label: '30d' }];
+  const TERM_COLORS = ['#7A1A2A', '#8A6A2F', '#3F6092', '#5B574E'];
   const esc = (...a) => WOS.esc(...a);
   const charts = {};
-  let flowH = 24, status = null, a = {}, flowObs = [], recent = [], mapReady = null;
+  let flowH = 24, status = null, a = {}, flowObs = [], recent = [], highlights = [], semantic = null;
+  let loading = false, lastLoadAt = 0, lastAnalyticsAt = 0, refreshTimer = null, freshnessTimer = null;
+
+  const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cap = (s) => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
+  const num = (n) => (Number.isFinite(+n) ? (+n).toLocaleString() : '—');
+  const cut = () => Date.now() - flowH * 3600000;
 
   const mk = (id) => {
     const el = document.getElementById(id);
@@ -24,18 +36,202 @@ WOS.Dashboard = (() => {
     return charts[id];
   };
   const empty = (msg) => `<div class="empty-inline">${msg || 'nothing yet — wait for the next poll'}</div>`;
-  const cut = () => Date.now() - flowH * 3600000;
+  const skeletonRows = (n) => Array.from({ length: n }).map(() =>
+    `<div class="ov-skel-row" aria-hidden="true"></div>`).join('');
+  const termColor = (i) => i < 5 ? TERM_COLORS[0] : i < 18 ? TERM_COLORS[1] : i < 34 ? TERM_COLORS[2] : TERM_COLORS[3];
 
+  // ── tiny SVG traces ─────────────────────────────────────────
   function spark(values, w, h, color) {
     if (!values || values.length < 2) values = [0, 0];
     const max = Math.max(...values, 1), step = w / (values.length - 1);
     const pts = values.map((y, i) => `${(i * step).toFixed(1)},${(h - 2 - (y / max) * (h - 4)).toFixed(1)}`).join(' ');
-    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6"/></svg>`;
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6"/></svg>`;
   }
 
-  // ── shell ────────────────────────────────────────────────────
-  function phead(title, cap, extra = '') {
-    return `<div class="ov-phead"><span class="ov-ptitle">${title}</span>${cap ? `<span class="ov-pcap">${cap}</span>` : ''}${extra}</div>`;
+  function sparkArea(values, w, h, color) {
+    if (!values || values.length < 2) values = [0, 0];
+    const max = Math.max(...values, 1), step = w / (values.length - 1);
+    const pts = values.map((v, i) => [i * step, h - 3 - (v / max) * (h - 8)]);
+    const line = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+    const area = `M${pts[0][0]},${h - 3} L${line.replace(/ /g, ' L')} L${pts[pts.length - 1][0]},${h - 3} Z`;
+    const last = pts[pts.length - 1];
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="ov-spark-svg" aria-hidden="true">
+      <path d="${area}" fill="${color}" fill-opacity="0.10"/>
+      <polyline points="${line}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.4" fill="${color}" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+  }
+
+  // ── shell ───────────────────────────────────────────────────
+  function phead(title, caption, extra = '') {
+    return `<div class="ov-phead">
+      <div class="ov-phead-top"><span class="ov-ptitle">${title}</span>${extra ? `<div class="ov-pactions">${extra}</div>` : ''}</div>
+      ${caption ? `<span class="ov-pcap">${caption}</span>` : ''}
+    </div>`;
+  }
+
+  function render() {
+    const seg = `<div class="seg" id="ovFlowSeg">${FLOW_WINDOWS.map(w =>
+      `<button class="seg-btn${w.h === flowH ? ' active' : ''}" data-h="${w.h}">${w.label}</button>`).join('')}</div>`;
+    return `<div class="ov-page animate-in">
+      ${v.masthead({
+        eyebrow:'Observation · Global stream',
+        title:'Global Observation Overview',
+        sub:'What the world is signaling, and what it means.<span class="ov-asof" id="ovAsOf"></span>',
+        side:`<span class="ov-live" title="auto-refreshes every 60 seconds"><i class="ov-pulse"></i> live · <span id="ovUpdated">reading</span></span>
+          <span class="ov-date" id="ovDate"></span>`,
+      })}
+
+      <div class="ov-stats animate-in delay-1" id="ovKpis">${Array.from({ length: 6 }).map(() =>
+        '<div class="ov-stat ov-skel-stat" aria-hidden="true"></div>').join('')}</div>
+
+      <div class="ov-grid">
+        <section class="panel ov-panel ov-c-hero animate-in delay-2">
+          <div class="ov-hero-head">
+            <span class="ov-hero-eyebrow">${WOS.icon('sparkles', 13)} What's happening now?</span>
+            <span class="ov-hero-live"><i class="ov-pulse"></i><span id="ovHeroLive">reading the stream</span></span>
+          </div>
+          <div class="ov-hero-grid">
+            <div class="ov-hero-main">
+              <h2 class="ov-hero-line" id="ovHeroLine">Reading the stream…</h2>
+              <p class="ov-hero-sub" id="ovHeroSub">The first poll will start the record.</p>
+              <div class="ov-terms" id="ovTerms"></div>
+              <div class="ov-hero-activity" id="ovHeroActivity"></div>
+            </div>
+            <aside class="ov-why" id="ovWhy"></aside>
+          </div>
+          <div class="ov-hero-cloud-wrap">
+            <span class="ov-cloud-cap">Term field · sized by frequency</span>
+            <div id="ovCloud" class="ov-chart ov-chart-cloud">${empty('no terms yet')}</div>
+          </div>
+        </section>
+
+        <section class="panel ov-panel ov-c-recent animate-in delay-3"><div class="ov-phead ov-phead-stack">
+            <div class="ov-phead-top"><span class="ov-ptitle">Newest arrivals</span><a class="src-viewall" href="#observation">all →</a></div>
+            <span class="ov-pcap">most recent, any age</span>
+          </div>
+          <div class="ov-pbody" id="ovRecent">${skeletonRows(4)}</div></section>
+
+        <section class="panel ov-panel ov-c-highlight animate-in delay-3"><div class="ov-phead ov-phead-stack">
+            <div class="ov-phead-top"><span class="ov-ptitle">Highlighted observations</span><a class="src-viewall" href="#observation">flag more →</a></div>
+            <span class="ov-pcap" id="ovHighlightCap">flagged by you · newest first</span>
+          </div>
+          <div class="ov-pbody" id="ovHighlight">${skeletonRows(4)}</div></section>
+
+        <section class="panel ov-panel ov-c-topicflow animate-in delay-3">${phead('Topic Flow', 'How topics evolve over time')}
+          <div class="ov-pbody"><div id="ovTopicFlow" class="ov-chart ov-chart-flow">${empty()}</div><div class="ov-flow-legend" id="ovTopicLegend"></div></div></section>
+
+        <section class="panel ov-panel ov-c-semantic animate-in delay-3"><div class="ov-phead">
+            <div class="ov-phead-top"><span class="ov-ptitle">Semantic Space</span><a class="src-viewall" href="#representation/semantic">open atlas →</a></div>
+            <span class="ov-pcap" id="ovSemCap">representative sample</span>
+          </div>
+          <div class="ov-pbody"><div id="ovSemantic" class="ov-chart ov-chart-semantic">${empty()}</div><div class="ov-flow-legend" id="ovSemLegend"></div></div></section>
+
+        <section class="panel ov-panel ov-c-insights animate-in delay-4">${phead('Key Insights')}
+          <div class="ov-pbody" id="ovInsights">${skeletonRows(3)}</div></section>
+
+        <section class="panel ov-panel ov-c-comp animate-in delay-4">${phead('Source Composition')}
+          <div class="ov-pbody">
+            <div class="ov-comp-total" id="ovCompTotal">—</div>
+            <div class="ov-comp-list" id="ovCompList">${skeletonRows(3)}</div>
+          </div></section>
+
+        <section class="panel ov-panel ov-c-flow animate-in delay-4">${phead('Observation Flow', 'How volume moves over time', seg)}
+          <div class="ov-pbody"><div id="ovFlow" class="ov-chart ov-chart-flow">${empty()}</div><div class="ov-flow-legend" id="ovFlowLegend"></div></div></section>
+
+        <section class="panel ov-panel ov-c-attention animate-in delay-4"><div class="ov-phead">
+            <div class="ov-phead-top"><span class="ov-ptitle">Needs attention</span><a class="src-viewall" href="#sources">Sources →</a></div>
+            <span class="ov-pcap" id="ovAttentionCap">checking sources…</span>
+          </div>
+          <div class="ov-pbody" id="ovAttention">${skeletonRows(2)}</div></section>
+      </div>
+    </div>`;
+  }
+
+  // ── data ────────────────────────────────────────────────────
+  async function load(opts = {}) {
+    if (loading) return;
+    loading = true;
+    const quiet = !!opts.quiet;
+    try {
+      let analyticsDown = false;
+      const hadAnalytics = !!WOS.Store.analytics();
+      if (!hadAnalytics || Date.now() - lastAnalyticsAt > 300000) {
+        try { await WOS.Store.loadAnalytics(); lastAnalyticsAt = Date.now(); }
+        catch (e) { if (!hadAnalytics) analyticsDown = true; }
+      }
+      a = WOS.Store.analytics() || {};
+      let failures = 0;
+      const fail = () => { failures++; return null; };
+      const [st, fo, rc, hi, se] = await Promise.all([
+        fetch('./api/sources/status').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
+        fetch('./api/search?limit=1000&since_ms=' + cut()).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
+        fetch('./api/search?limit=8').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
+        fetch('./api/highlights?limit=8').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
+        fetch('./api/semantic?hours=720').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
+      ]);
+      if (st) status = st;
+      if (fo) flowObs = (fo && fo.items) || [];
+      if (rc) recent = (rc && rc.items) || [];
+      if (hi) highlights = (hi && hi.items) || [];
+      if (se) semantic = se;
+      lastLoadAt = Date.now();
+      if (failures === 5 && !quiet) WOS.toast('Dashboard data unavailable — server unreachable');
+
+      drawMasthead();
+      drawAsOf();
+      drawKpis();
+      drawHero();
+      if (analyticsDown) {
+        drawAnalyticsDown();
+      } else {
+        drawCloud();
+        drawInsights();
+        drawTopicFlow();
+      }
+      drawFlow();
+      drawComposition();
+      drawRecent();
+      drawHighlights();
+      drawSemantic();
+      drawAttention();
+      updateFreshness();
+    } finally {
+      loading = false;
+    }
+  }
+
+  // explicit failure state for the analytics panels, with a retry link —
+  // never mistake "could not load" for "no data yet"
+  function drawAnalyticsDown() {
+    const msg = `<div class="empty-inline">analytics unavailable — <a href="#" class="ov-retry">retry</a></div>`;
+    ['ovCloud', 'ovInsights', 'ovTopicFlow'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = msg;
+    });
+    document.querySelectorAll('.ov-retry').forEach(x =>
+      x.addEventListener('click', (e) => { e.preventDefault(); load(); }));
+  }
+
+  // ── masthead ────────────────────────────────────────────────
+  function drawMasthead() {
+    const el = document.getElementById('ovDate');
+    if (el) el.textContent = new Date().toLocaleDateString('en-US',
+      { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function relFresh() {
+    if (!lastLoadAt) return 'reading';
+    const s = Math.max(0, Math.round((Date.now() - lastLoadAt) / 1000));
+    return s < 10 ? 'just now' : s < 60 ? `${s}s ago` : `${Math.floor(s / 60)}m ago`;
+  }
+
+  function updateFreshness() {
+    const el = document.getElementById('ovUpdated');
+    if (!el) { clearInterval(freshnessTimer); return; }
+    el.textContent = relFresh();
+    const hero = document.getElementById('ovHeroLive');
+    if (hero) hero.textContent = lastLoadAt ? `updated ${relFresh()}` : 'reading the stream';
   }
 
   // The figures come from materialised buckets, so they are as of the last
@@ -44,188 +240,314 @@ WOS.Dashboard = (() => {
     const el = document.getElementById('ovAsOf');
     if (!el) return;
     const c = (a && a.coverage) || {};
-    if (!c.last_ms) { el.textContent = ''; return; }
-    const rel = WOS.view.fmtRel(c.last_ms);
-    el.textContent = `${c.docs.toLocaleString()} in window · as of ${rel} · ${c.granularity} buckets`;
+    if (!c.last_ms) { el.textContent = 'No materialised coverage yet.'; el.classList.remove('is-stale'); return; }
+    const quiet = Date.now() - c.last_ms;
+    el.textContent = `${num(c.docs)} observations over ${WOS.view.windowLabel()} · newest ${WOS.view.fmtRel(c.last_ms)}`;
+    el.classList.toggle('is-stale', quiet > 24 * 3600000);
   }
 
-  function render() {
-    const seg = `<div class="seg" id="ovFlowSeg">${FLOW_WINDOWS.map(w =>
-      `<button class="seg-btn${w.h === flowH ? ' active' : ''}" data-h="${w.h}">${w.label}</button>`).join('')}</div>`;
-    return `<div class="ov-page animate-in">
-      <div class="ov-head">
-        <div class="ov-head-main">
-          <h1>Global Observation Overview</h1>
-          <p class="ov-sub">What the world is signaling, and what it means.<span class="ov-asof" id="ovAsOf"></span></p>
-        </div>
-        <div class="ov-kpis" id="ovKpis">${[0, 1, 2, 3].map(() => `<div class="ov-kpi"><div class="ov-kpi-v">—</div><div class="ov-kpi-l">…</div></div>`).join('')}</div>
-      </div>
-      <div class="ov-grid">
-        <section class="panel ov-panel ov-c-cloud">${phead("What's happening now?")}
-          <div class="ov-pbody"><div id="ovCloud" class="ov-chart ov-chart-cloud">${empty()}</div></div></section>
-        <section class="panel ov-panel ov-c-topics">${phead('Top Topics', '(by observation volume)')}
-          <div class="ov-pbody"><div id="ovTopics" class="ov-topics">${empty()}</div></div></section>
-        <section class="panel ov-panel ov-c-insights">${phead('Key Insights')}
-          <div class="ov-pbody"><div id="ovInsights">${empty()}</div></div></section>
-        <section class="panel ov-panel ov-c-flow">${phead('Observation Flow', 'How topics evolve over time', seg)}
-          <div class="ov-pbody"><div id="ovFlow" class="ov-chart ov-chart-flow">${empty()}</div><div class="ov-flow-legend" id="ovFlowLegend"></div></div></section>
-        <section class="panel ov-panel ov-c-comp">${phead('Source Composition')}
-          <div class="ov-pbody ov-comp-body">
-            <div class="ov-donut-wrap"><div id="ovDonut" class="ov-chart ov-chart-donut"></div>
-              <div class="ov-donut-center"><div class="ov-donut-n" id="ovDonutN">—</div><div class="ov-donut-cap">total sources</div></div></div>
-            <ul class="src-legend" id="ovDonutLegend"></ul>
-          </div></section>
-        <section class="panel ov-panel ov-c-ent">${phead('Top Entity Connections', '(stronger = thicker link)')}
-          <div class="ov-pbody ov-ent-body">
-            <div id="ovGraph" class="ov-chart ov-chart-graph">${empty()}</div>
-            <div class="ov-links" id="ovLinks"></div>
-          </div></section>
-        <section class="panel ov-panel ov-c-geo">${phead('Geographic Lens', 'Observations by region')}
-          <div class="ov-pbody ov-geo-body">
-            <div class="ov-geo-main"><div id="ovGeo" class="ov-chart ov-chart-geo"></div>
-              <ul class="src-legend" id="ovGeoLegend"></ul></div>
-            <div class="ov-sent">
-              <div class="ov-sent-head">Sentiment / Signaling</div>
-              <div id="ovSentiment"><div class="ov-grad"></div></div>
-            </div>
-          </div></section>
-        <section class="panel ov-panel ov-c-recent"><div class="ov-phead ov-phead-stack">
-            <div class="ov-phead-top"><span class="ov-ptitle">Newest arrivals</span><a class="src-viewall" href="#search">all →</a></div>
-            <span class="ov-pcap">most recent, any age</span>
-          </div>
-          <div class="ov-pbody"><div id="ovRecent">${empty()}</div></div></section>
-      </div>
-    </div>`;
+  // ── KPI strip ───────────────────────────────────────────────
+  function deltaPill(cur, prev) {
+    if (!prev) return cur ? { dir: 'up', text: 'new' } : null;
+    if (cur === prev) return null;
+    const d = Math.round((cur - prev) / prev * 100);
+    if (!d) return null;
+    return { dir: d > 0 ? 'up' : 'down', text: `${d > 0 ? '↗' : '↘'} ${Math.abs(d)}%` };
   }
 
-  // ── data ─────────────────────────────────────────────────────
-  async function load() {
-    // self-heal: if the store's boot-time analytics fetch failed, retry here —
-    // analytics-derived panels (cloud/topics/insights/graph/sentiment/geo)
-    // otherwise stay empty for the whole session with no way back
-    let analyticsDown = false;
-    if (!WOS.Store.analytics()) {
-      try { await WOS.Store.loadAnalytics(); } catch (e) { analyticsDown = true; }
-    }
-    a = WOS.Store.analytics() || {};
-    let failures = 0;
-    const fail = () => { failures++; return null; };
-    await Promise.all([
-      fetch('./api/sources/status').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { status = j; }).catch(fail),
-      fetch('./api/search?limit=1000&since_ms=' + cut()).then(r => { if (!r.ok) throw 0; return r.json(); })
-        .then(j => { flowObs = (j && j.items) || []; }).catch(fail),
-      fetch('./api/search?limit=6').then(r => { if (!r.ok) throw 0; return r.json(); })
-        .then(j => { recent = (j && j.items) || []; }).catch(fail),
-    ]);
-    if (failures === 3) { const el = document.getElementById('toast'); if (el) WOS.toast('Dashboard data unavailable — server unreachable'); }
-    drawKpis();
-    drawAsOf();
-    if (analyticsDown) drawAnalyticsDown();
-    else { drawCloud(); drawTopics(); drawInsights(); }
-    drawFlow(); drawComposition(); drawGraph(); drawRecent(); drawGeo(); drawSentiment();
+  function countUp(el) {
+    const target = parseInt(el.dataset.count, 10);
+    if (!Number.isFinite(target)) return;
+    if (reduced() || target === 0) { el.textContent = num(target); return; }
+    const start = performance.now(), dur = 650;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      el.textContent = num(Math.round(target * e));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
-  // explicit failure state for the analytics panels, with a retry link —
-  // never mistake "could not load" for "no data yet"
-  function drawAnalyticsDown() {
-    const msg = `<div class="empty-inline">analytics unavailable — <a href="#" class="ov-retry">retry</a></div>`;
-    ['ovCloud', 'ovTopics', 'ovInsights', 'ovGraph', 'ovLinks', 'ovSentiment'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = msg;
-    });
-    document.querySelectorAll('.ov-retry').forEach(x =>
-      x.addEventListener('click', (e) => { e.preventDefault(); load(); }));
+  function kpiCard(icon, tint, value, label, sub, opts = {}) {
+    return v.stat(icon, tint, value, label, sub, opts);
   }
 
-  // ── KPI strip ────────────────────────────────────────────────
   function drawKpis() {
     const host = document.getElementById('ovKpis');
-    const t = (status && status.totals) || { specs: 0, healthy: 0, degraded: 0, failing: 0, observations_24h: 0 };
-    const pct = (n) => t.specs ? Math.round(n / t.specs * 100) + '%' : '—';
-    const card = (icon, tint, v, label, sub, cls = '') =>
-      `<div class="ov-kpi"><span class="ov-kic t-${tint}">${WOS.icon(icon, 16)}</span>
-        <div class="ov-kpi-v">${v}</div><div class="ov-kpi-l">${label}</div>
-        <div class="ov-kpi-s ${cls}">${sub}</div></div>`;
+    if (!host) return;
+    const ready = !!status;
+    const t = (ready && status.totals) || { specs: 0, enabled: 0, healthy: 0, degraded: 0, failing: 0, observations_24h: 0 };
+    const pct = (n) => t.specs ? Math.round(n / t.specs * 100) : 0;
+    const act = (ready && status.activity) || {};
+    const dp = ready ? deltaPill(act.total || 0, act.previous_total || 0) : null;
+    const bs = toneTotals();
+    const tn = bs.pos + bs.neu + bs.neg;
+    const p = (n) => tn ? Math.round(n / tn * 100) : 0;
+    const lean = !tn ? '—' : (bs.pos > bs.neg ? 'Positive' : bs.neg > bs.pos ? 'Negative' : 'Neutral');
+    const toneTone = !tn ? 'ink' : (bs.pos > bs.neg ? 'ok' : bs.neg > bs.pos ? 'bad' : 'ink');
+
     host.innerHTML =
-      card('database', 'ink', t.specs, 'Total sources',
-        t.observations_24h ? `↑ ${t.observations_24h} obs (24h)` : '— quiet (24h)', t.observations_24h ? 'up' : '') +
-      card('heart', 'ok', t.healthy, 'Healthy', pct(t.healthy), 'ok') +
-      card('alert-triangle', 'warn', t.degraded, 'Degraded', pct(t.degraded), 'warn') +
-      card('circle-x', 'bad', t.failing, 'Failing', pct(t.failing), 'bad');
+      kpiCard('database', 'ink', ready ? t.specs : '—', 'Sources',
+        ready ? `${num(t.enabled)} enabled` : 'status unavailable') +
+      kpiCard('radio', 'ink', ready ? (t.observations_24h || 0) : '—', 'Observed (24h)',
+        ready ? 'vs previous 24h' : 'status unavailable', { delta: dp }) +
+      kpiCard('heart', 'ok', ready ? t.healthy : '—', 'Healthy',
+        ready ? `${pct(t.healthy)}% of ${t.specs}` : 'status unavailable',
+        ready ? { bar: { pct: pct(t.healthy), color: 'var(--color-success)' } } : {}) +
+      kpiCard('clock', 'warn', ready ? t.degraded : '—', 'Degraded',
+        ready ? 'stale beyond 24h' : 'status unavailable',
+        ready ? { bar: { pct: pct(t.degraded), color: 'var(--color-warning)' } } : {}) +
+      kpiCard('circle-x', 'bad', ready ? t.failing : '—', 'Failing',
+        ready ? (t.failing ? 'needs attention' : 'all clear') : 'status unavailable',
+        ready ? { bar: { pct: pct(t.failing), color: 'var(--color-danger)' } } : {}) +
+      kpiCard('gauge', toneTone, lean, 'Sentiment',
+        tn ? `${p(bs.pos)}% pos · ${p(bs.neg)}% neg` : 'no tone signal',
+        { tone: { neg: p(bs.neg), neu: p(bs.neu), pos: p(bs.pos),
+          title: `${p(bs.neg)}% negative · ${p(bs.neu)}% neutral · ${p(bs.pos)}% positive` } });
+    host.querySelectorAll('[data-count]').forEach(countUp);
   }
 
-  // ── word cloud + top topics ──────────────────────────────────
+  // ── hero: the sentence, the field, the trace, the reasons ───
+  function heroData() {
+    const t = (status && status.totals) || {};
+    const tr = (a.trending || [])[0];
+    const top = (a.top_terms || [])[0];
+    const hot = (a.hot_now || [])[0];
+    const bs = toneTotals();
+    const tn = bs.pos + bs.neu + bs.neg;
+    const p = (n) => tn ? Math.round(n / tn * 100) : 0;
+    const lean = !tn ? 'neutral' : (bs.pos > bs.neg ? 'positive' : bs.neg > bs.pos ? 'negative' : 'neutral');
+    return { t, tr, top, hot, bs, tn, p, lean };
+  }
+
+  function drawHero() {
+    const { t, tr, top, hot, bs, tn, p, lean } = heroData();
+    const obs24 = t.observations_24h || 0;
+    const line = document.getElementById('ovHeroLine');
+    const sub = document.getElementById('ovHeroSub');
+    if (!line || !sub) return;
+
+    if (!status && !tr && !top) {
+      line.textContent = 'The stream is out of reach.';
+      sub.textContent = 'The status call did not answer — the next refresh will try again.';
+    } else {
+      if (tr) line.innerHTML = `<span class="ov-hero-accent">${esc(cap(tr.name))}</span> is the rising thread.`;
+      else if (top) line.innerHTML = `<span class="ov-hero-accent">${esc(cap(top.name))}</span> leads the term field.`;
+      else if (obs24) line.innerHTML = `<span class="ov-hero-accent">${num(obs24)}</span> observations in the last day.`;
+      else line.textContent = 'The stream is quiet.';
+
+      const bits = [];
+      if (tr) bits.push(`${num(tr.recent)} mentions in 24h against a baseline of ${num(tr.baseline)} in the prior week`);
+      else if (top) bits.push(`${num(top.value)} mentions in the current window`);
+      if (obs24) bits.push(`${num(obs24)} observations in the last day`);
+      if (t.failing) bits.push(`${t.failing} source${t.failing === 1 ? '' : 's'} failing`);
+      else if (t.specs) bits.push(`all ${t.specs} sources healthy`);
+      if (tn) bits.push(`tone leans ${lean}`);
+      sub.textContent = bits.slice(0, 3).join(' · ') + (bits.length ? '.' : '');
+      if (!bits.length) sub.textContent = 'No observations have arrived yet — the next poll starts the record.';
+    }
+
+    // chips: the terms the field is made of
+    const termsHost = document.getElementById('ovTerms');
+    if (termsHost) {
+      const terms = (a.top_terms || []).slice(0, 6);
+      termsHost.innerHTML = terms.length ? terms.map(x =>
+        `<button type="button" class="ov-term" data-q="${esc(x.name)}" title="read in context"><span>${esc(x.name)}</span><b>${num(x.value)}</b></button>`).join('') : '';
+    }
+
+    // activity trace
+    const act = (status && status.activity) || {};
+    const vals = sumSeries(act.series);
+    const dp = deltaPill(act.total || 0, act.previous_total || 0);
+    const activity = document.getElementById('ovHeroActivity');
+    if (activity) {
+      activity.innerHTML = `<div class="ov-spark">${sparkArea(vals, 320, 48, '#7A1A2A')}</div>
+        <div class="ov-spark-meta"><span class="ov-spark-label">Activity · last 24 hours</span>
+          ${dp ? `<span class="ov-delta ${dp.dir}">${dp.text}</span>` : ''}
+          <span class="ov-spark-n">${num(act.total || 0)} items</span></div>`;
+    }
+
+    // why this?
+    const why = document.getElementById('ovWhy');
+    if (!why) return;
+    const reasons = [];
+    if (t.failing) reasons.push({ icon: 'alert-triangle', tone: 'bad', text: `${t.failing} of ${t.specs} sources failing — open Sources.`, href: '#sources' });
+    if (tr) reasons.push({ icon: 'trending-up', tone: 'ink', text: `${cap(tr.name)} is rising — ${num(tr.recent)} in 24h vs ${num(tr.baseline)} in the prior week.`, q: tr.name });
+    if (hot && (!tr || hot.name !== tr.name)) reasons.push({ icon: 'zap', tone: 'ink', text: `${hot.name} is running hot — ${num(hot.value)} items, heat ×${hot.heat}.`, href: '#sources' });
+    if (tn) reasons.push({ icon: 'gauge', tone: bs.pos > bs.neg ? 'ok' : bs.neg > bs.pos ? 'bad' : 'ink', text: `Tone leans ${lean} — ${p(bs.pos)}% positive, ${p(bs.neg)}% negative.`, href: '#search' });
+    if (!t.failing && t.specs) reasons.push({ icon: 'circle-check', tone: 'ok', text: `All ${t.specs} configured sources healthy.`, href: '#sources' });
+
+    const list = reasons.length
+      ? reasons.slice(0, 3).map(r => {
+        const body = `<span class="ov-why-ic t-${r.tone}">${WOS.icon(r.icon, 12)}</span><span>${esc(r.text)}</span>`;
+        if (r.q) return `<li><a href="#observation" data-q="${esc(r.q)}">${body}</a></li>`;
+        if (r.href) return `<li><a href="${r.href}">${body}</a></li>`;
+        return `<li><span class="ov-why-plain">${body}</span></li>`;
+      }).join('')
+      : `<li><span class="ov-why-plain"><span class="ov-why-ic t-ink">${WOS.icon('circle-dot', 12)}</span><span>No surge, failure or tone shift in the current window.</span></span></li>`;
+    why.innerHTML = `<div class="ov-why-head">Why this?</div>
+      <ul class="ov-why-list">${list}</ul>
+      <a class="ov-why-link" href="#observation">Open observations ${WOS.icon('arrow-right', 12)}</a>`;
+  }
+
+  function sumSeries(series) {
+    const out = [];
+    (series || []).forEach(s => (s.data || []).forEach((v, i) => { out[i] = (out[i] || 0) + v; }));
+    return out.length ? out : [0, 0];
+  }
+
+  // ── word cloud: the field as texture, ranked not random ─────
   function drawCloud() {
-    const terms = (a.top_terms || []).slice(0, 40);
+    const terms = (a.top_terms || []).slice(0, 50);
     const el = document.getElementById('ovCloud');
-    if (!terms.length) { el.innerHTML = empty(); return; }
+    if (!el) return;
+    if (!terms.length) { el.innerHTML = empty('no terms yet — the next window will fill this'); return; }
     el.innerHTML = '';
     const ch = mk('ovCloud');
     if (!ch) return;
     ch.setOption({
+      animation: false,
       textStyle: { fontFamily: 'Inter, sans-serif' },
-      series: [{ type: 'wordCloud', shape: 'circle', width: '96%', height: '96%',
-        sizeRange: [11, 46], rotationRange: [-30, 30], rotationStep: 15,
-        gridSize: 8, drawOutOfBound: false, layoutAnimation: false,
-        textStyle: { fontFamily: 'Inter, sans-serif', fontWeight: 600,
-          color: () => PALETTE[Math.floor(Math.random() * PALETTE.length)] },
-        emphasis: { textStyle: { shadowBlur: 6, shadowColor: 'rgba(122,26,42,.3)' } },
-        data: terms.map(t => ({ name: t.name, value: t.value })) }],
+      tooltip: { formatter: (p) => `${p.name}: <b>${p.value}</b>` },
+      series: [{
+        type: 'wordCloud', shape: 'circle', width: '98%', height: '98%',
+        sizeRange: [12, 46], rotationRange: [-25, 25], rotationStep: 5,
+        gridSize: 4, drawOutOfBound: false, layoutAnimation: false,
+        textStyle: { fontFamily: 'Spectral, serif', fontWeight: 500 },
+        emphasis: { textStyle: { color: '#7A1A2A' } },
+        data: terms.map((t, i) => ({ name: t.name, value: t.value, textStyle: { color: termColor(i) } })),
+      }],
     });
+    ch.on('click', (p) => { if (p && p.name) WOS.applyFilter({ q: p.name }); });
   }
 
-  function drawTopics() {
-    const host = document.getElementById('ovTopics');
-    const terms = (a.top_terms || []).slice(0, 7);
-    if (!terms.length) { host.innerHTML = empty(); return; }
-    const total = (a.top_terms || []).reduce((s, t) => s + t.value, 0) || 1;
-    const max = terms[0].value || 1;
-    host.innerHTML = terms.map((t, i) => `<div class="ov-topic-row">
-      <span class="ov-topic-name">${esc(t.name)}</span>
-      <span class="ov-topic-bar"><i style="width:${Math.max(3, Math.round(t.value / max * 100))}%;background:${PALETTE[i % PALETTE.length]}"></i></span>
-      <b>${t.value}</b><i class="ov-topic-pct">${Math.max(1, Math.round(t.value / total * 100))}%</i></div>`).join('');
+  // ── topic flow: theme volume over time ───────────────────────
+  // Semantic clusters are the preferred reading; when they do not exist yet
+  // the top terms per day are the honest fallback, so the card is never blank
+  // just because clustering has not been run.
+  function topicFlowData() {
+    const cv = a.cluster_volume || {};
+    const series = (cv.series || []).filter(s => (s.data || []).some(v => v > 0));
+    if (series.length) {
+      return {
+        buckets: cv.buckets || [],
+        series: series.map(s => ({ name: s.name, data: s.data, cluster_id: s.cluster_id })),
+        kind: 'topics',
+      };
+    }
+    const tv = a.term_volume || {};
+    const terms = (tv.series || []).filter(s => (s.data || []).some(v => v > 0));
+    if (terms.length) {
+      return { buckets: tv.buckets || [], series: terms.map(s => ({ name: s.name, data: s.data })), kind: 'terms' };
+    }
+    return null;
   }
 
-  // ── key insights (generated from the analytics blob) ─────────
+  function drawTopicFlow() {
+    const el = document.getElementById('ovTopicFlow');
+    const legend = document.getElementById('ovTopicLegend');
+    if (!el) return;
+    const data = topicFlowData();
+    if (!data) {
+      el.innerHTML = empty('no topics yet — run Recompute on Representation → Clusters');
+      if (legend) legend.innerHTML = '';
+      return;
+    }
+    el.innerHTML = '';
+    const ch = mk('ovTopicFlow');
+    if (!ch) return;
+    const colors = data.series.map(s => WOS.view.clusterColor(s.cluster_id || s.name));
+    const label = (b) => b.length > 10 && b.includes('T') ? b.slice(11, 16) : (b.length === 10 ? b.slice(5) : b);
+    ch.setOption({
+      textStyle: { fontFamily: 'Inter, sans-serif' },
+      color: colors,
+      animationDuration: 600,
+      grid: { left: 40, right: 12, top: 14, bottom: 26 },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'cross', lineStyle: { color: '#A8854A' } } },
+      xAxis: { type: 'category', data: data.buckets.map(label), boundaryGap: false,
+        axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
+        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
+      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
+        splitLine: { lineStyle: { color: '#EEEAE0' } } },
+      series: data.series.map((s, i) => ({
+        name: s.name, type: 'line', smooth: true, symbol: 'circle', showSymbol: false, symbolSize: 4,
+        lineStyle: { width: 1.6, color: colors[i] },
+        itemStyle: { color: colors[i] },
+        areaStyle: { opacity: 0.06, color: colors[i] },
+        emphasis: { focus: 'series' },
+        data: s.data,
+      })),
+    });
+    if (legend) {
+      const note = data.kind === 'topics' ? 'semantic topics' : 'top terms (no clustering yet)';
+      legend.innerHTML = data.series.slice(0, 8).map((s, i) => {
+        const attr = s.cluster_id
+          ? `data-cluster="${esc(s.cluster_id)}"`
+          : `data-q="${esc(s.name)}"`;
+        return `<button type="button" class="ov-leg" ${attr} title="filter this reading"><i class="ov-lg-dot" style="background:${colors[i]}"></i>${esc(s.name)}</button>`;
+      }).join('') + `<span class="ov-flow-note">${note}</span>`;
+    }
+  }
+
+  // ── key insights: a lead reading and its supports ────────────
   function drawInsights() {
     const host = document.getElementById('ovInsights');
+    if (!host) return;
+    const { tr, hot, bs, tn, p, lean } = heroData();
     const vol = (a.volume || {}).total || [];
-    const cards = [];
-    if ((a.trending || []).length) {
-      const x = a.trending[0];
-      cards.push(['sparkles', 'ink', 'Rising: ' + x.name,
-        `${x.recent} observations in the last 24h — baseline ${x.baseline}/wk.`, 'Trend ↑']);
-    }
-    if ((a.hot_now || []).length) {
-      const x = a.hot_now[0];
-      cards.push(['zap', 'ink', (x.name || 'feed') + ' running hot',
-        `${x.value} items in the last 24h — heat ×${x.heat} vs baseline.`, 'Heat']);
-    }
-    const bs = toneTotals();
-    const tot = bs.pos + bs.neu + bs.neg;
-    if (tot) {
-      const p = Math.round(bs.pos / tot * 100), n = Math.round(bs.neg / tot * 100);
-      const lean = p >= 34 ? ['circle-check', 'ok', 'Positive lean', `${p}% positive vs ${n}% negative across ${tot} items.`]
-        : (bs.neg > bs.pos ? ['alert-triangle', 'bad', 'Negative lean', `${n}% negative vs ${p}% positive across ${tot} items.`]
-          : ['circle-dot', 'ink', 'Neutral stream', `Only ${p}% positive / ${n}% negative — an informative stream of ${tot} items.`]);
-      cards.push([lean[0], lean[1], lean[2], lean[3], 'Signal']);
-    }
-    if (vol.length >= 2) {
-      const last = vol[vol.length - 1] || 0, prev = vol[vol.length - 2] || 0;
-      if (prev) {
-        const d = Math.round((last - prev) / prev * 100);
-        cards.push(['trending-up', d >= 0 ? 'ok' : 'bad', d >= 0 ? `Volume up ${d}%` : `Volume down ${-d}%`,
-          `${last} observations in the latest bucket vs ${prev} before.`, d >= 0 ? '↑ ' + d + '%' : '↓ ' + (-d) + '%']);
-      }
-    }
-    if (!cards.length) { host.innerHTML = empty(); return; }
-    host.innerHTML = cards.slice(0, 4).map(([icon, tint, title, text, pill]) =>
-      `<div class="ov-insight">
-        <span class="ov-insight-ic t-${tint}">${WOS.icon(icon, 14)}</span>
-        <div class="ov-insight-main"><div class="ov-insight-t">${title}</div><div class="ov-insight-x">${text}</div></div>
-        <div class="ov-insight-side"><span class="ov-insight-pill">${pill}</span>
-          <span class="ov-insight-sp">${spark(vol.slice(-14), 84, 22, '#3F6E50')}</span></div>
-      </div>`).join('');
+    const last = vol[vol.length - 1] || 0, prev = vol[vol.length - 2] || 0;
+    const vd = prev ? Math.round((last - prev) / prev * 100) : null;
+
+    const lead = tr ? {
+      icon: 'sparkles', tone: 'ink', kicker: 'Rising thread', title: cap(tr.name),
+      text: `${num(tr.recent)} in the last 24h against a baseline of ${num(tr.baseline)} in the prior week.`,
+      pill: tr.baseline ? `×${(tr.recent / Math.max(tr.baseline / 7, 1)).toFixed(1)}` : 'new', q: tr.name,
+    } : hot ? {
+      icon: 'zap', tone: 'ink', kicker: 'Running hot', title: hot.name || 'A source',
+      text: `${num(hot.value)} items in 24h · heat ×${hot.heat}.`,
+      pill: `×${hot.heat}`, href: '#sources',
+    } : tn ? {
+      icon: 'gauge', tone: bs.pos > bs.neg ? 'ok' : bs.neg > bs.pos ? 'bad' : 'ink', kicker: 'Tone', title: cap(lean),
+      text: `${p(bs.pos)}% positive vs ${p(bs.neg)}% negative across ${num(tn)} items.`,
+      pill: `${p(bs.pos)}% pos`,
+    } : null;
+
+    const support = [];
+    if (hot && (!lead || lead.kicker !== 'Running hot')) support.push({
+      icon: 'zap', tone: 'ink', title: `${cap(hot.name)} is running hot`,
+      text: `${num(hot.value)} items in 24h · heat ×${hot.heat}.`, pill: `×${hot.heat}`, href: '#sources',
+    });
+    if (tn && (!lead || lead.kicker !== 'Tone')) support.push({
+      icon: 'gauge', tone: bs.pos > bs.neg ? 'ok' : bs.neg > bs.pos ? 'bad' : 'ink', title: `${cap(lean)} tone`,
+      text: `${p(bs.pos)}% positive vs ${p(bs.neg)}% negative across ${num(tn)} items.`, pill: `${p(bs.pos)}% pos`,
+    });
+    if (vd !== null) support.push({
+      icon: 'activity', tone: 'ink', title: vd >= 0 ? `Volume up ${vd}%` : `Volume down ${Math.abs(vd)}%`,
+      text: `${num(last)} observations in the latest bucket vs ${num(prev)} before.`, pill: `${vd >= 0 ? '↗' : '↘'} ${Math.abs(vd)}%`,
+    });
+
+    if (!lead && !support.length) { host.innerHTML = empty(); return; }
+    host.innerHTML = (lead ? insightHtml(lead, true) : '') + support.slice(0, 3).map(s => insightHtml(s, false)).join('');
+  }
+
+  function insightHtml(c, lead) {
+    const cls = lead ? 'ov-lead' : 'ov-insight';
+    const iconCls = lead ? 'ov-lead-ic' : 'ov-insight-ic';
+    const mainCls = lead ? 'ov-lead-main' : 'ov-insight-main';
+    const titleCls = lead ? 'ov-lead-t' : 'ov-insight-t';
+    const textCls = lead ? 'ov-lead-x' : 'ov-insight-x';
+    const pillCls = lead ? 'ov-lead-pill' : 'ov-insight-pill';
+    const inner = `<span class="${iconCls} t-${c.tone}">${WOS.icon(c.icon, lead ? 16 : 14)}</span>
+      <span class="${mainCls}">
+        ${lead && c.kicker ? `<span class="ov-lead-kicker">${esc(c.kicker)}</span>` : ''}
+        <span class="${titleCls}">${esc(c.title)}</span>
+        <span class="${textCls}">${esc(c.text)}</span>
+      </span>
+      <span class="${pillCls} ${c.tone === 'bad' ? 'is-bad' : c.tone === 'ok' ? 'is-ok' : ''}">${esc(c.pill)}</span>`;
+    if (c.q) return `<a class="${cls}" href="#observation" data-q="${esc(c.q)}">${inner}</a>`;
+    if (c.href) return `<a class="${cls}" href="${c.href}">${inner}</a>`;
+    return `<div class="${cls}">${inner}</div>`;
   }
 
   // ── observation flow (stacked by source) ─────────────────────
@@ -239,7 +561,7 @@ WOS.Dashboard = (() => {
     });
     const per = {};
     flowObs.forEach(o => {
-      const ms = o.observed_at_ms || 0;
+      const ms = WOS.view.when(o);
       if (ms < start) return;
       const bi = Math.min(nb - 1, Math.floor((ms - start) / step));
       const s = o.source || '?';
@@ -260,171 +582,260 @@ WOS.Dashboard = (() => {
 
   function drawFlow() {
     const el = document.getElementById('ovFlow');
+    if (!el) return;
     if (!flowObs.length) { el.innerHTML = empty('no observations in this window'); return; }
     el.innerHTML = '';
     const ch = mk('ovFlow');
     if (!ch) return;
     const { buckets, series } = flowData();
+    const colors = series.map(s => s.name === 'other' ? '#8C877B' : WOS.view.sourceColor(s.name));
     ch.setOption({
       textStyle: { fontFamily: 'Inter, sans-serif' },
-      color: PALETTE,
+      color: colors,
+      animationDuration: 600,
       grid: { left: 40, right: 12, top: 14, bottom: 26 },
-      tooltip: { trigger: 'axis' },
+      tooltip: { trigger: 'axis', axisPointer: { type: 'cross', lineStyle: { color: '#A8854A' } } },
       xAxis: { type: 'category', data: buckets, boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
         axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
       yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
-      series: series.map((s, i) => ({ name: s.name, type: 'line', stack: 'ov', smooth: true, symbol: 'none',
-        areaStyle: { opacity: 0.42, color: WOS.view.sourceColor(s.name) },
-        lineStyle: { width: 1, color: WOS.view.sourceColor(s.name) },
-        emphasis: { focus: 'series' }, data: s.data })),
+      series: series.map((s, i) => ({
+        name: s.name, type: 'line', stack: 'ov', smooth: true, symbol: 'none',
+        areaStyle: { opacity: 0.38, color: colors[i] },
+        lineStyle: { width: 1, color: colors[i] },
+        emphasis: { focus: 'series' },
+        data: s.data,
+      })),
     });
-    document.getElementById('ovFlowLegend').innerHTML = series.map((s, i) =>
-      `<span><i class="ov-lg-dot" style="background:${WOS.view.sourceColor(s.name)}"></i>${esc(s.name)}</span>`).join('');
+    const legend = document.getElementById('ovFlowLegend');
+    if (legend) {
+      const totals = series.map(s => s.data.reduce((x, y) => x + y, 0));
+      legend.innerHTML = series.map((s, i) => {
+        const inner = `<i class="ov-lg-dot" style="background:${colors[i]}"></i>${esc(s.name)} <b>${num(totals[i])}</b>`;
+        return s.name === 'other'
+          ? `<span class="ov-leg is-static">${inner}</span>`
+          : `<button type="button" class="ov-leg" data-source="${esc(s.name)}" title="filter this source">${inner}</button>`;
+      }).join('');
+    }
   }
 
-  // ── source composition (donut) ───────────────────────────────
+  // ── source composition: a share list, not another donut ─────
   function drawComposition() {
-    const types = ((status || {}).per_type || []);
-    const total = types.reduce((s, t) => s + t.specs, 0);
-    document.getElementById('ovDonutN').textContent = total || '—';
-    const ch = mk('ovDonut');
-    if (!ch) return;
-    ch.setOption({
-      textStyle: { fontFamily: 'Inter, sans-serif' },
-      series: [{ type: 'pie', radius: ['58%', '82%'], center: ['50%', '50%'], padAngle: 1.5,
-        label: { show: false }, labelLine: { show: false }, silent: true,
-        itemStyle: { borderRadius: 3, borderColor: '#FFFFFF', borderWidth: 2 },
-        data: types.map((t, i) => ({ name: t.type.toUpperCase(), value: t.specs,
-          itemStyle: { color: WOS.view.sourceColor(t.type) } })) }],
-    });
-    document.getElementById('ovDonutLegend').innerHTML = types.map((t, i) =>
-      `<li><span class="src-lg-dot" style="background:${WOS.view.sourceColor(t.type)}"></span>
-        <span class="src-lg-name">${esc(t.type.toUpperCase())}</span><b>${t.specs}</b>
-        <i>${total ? Math.round(t.specs / total * 100) : 0}%</i></li>`).join('') || empty();
+    const totalEl = document.getElementById('ovCompTotal');
+    const list = document.getElementById('ovCompList');
+    if (!totalEl || !list) return;
+    const types = (status && status.per_type) || [];
+    const use24 = types.some(t => (t.observations_24h || 0) > 0);
+    let rows = types.map(t => ({
+      type: t.type,
+      n: use24 ? (t.observations_24h || 0) : (t.observations || 0),
+      specs: t.specs || 0,
+    })).filter(r => r.n > 0).sort((x, y) => y.n - x.n);
+    const total = rows.reduce((s, r) => s + r.n, 0);
+    totalEl.innerHTML = `<b>${num(total)}</b> observations <span>· ${use24 ? 'last 24h' : 'all time'}</span>`;
+    if (!total) { list.innerHTML = empty('no observations in this window'); return; }
+    if (rows.length > 7) {
+      const rest = rows.slice(7);
+      rows = rows.slice(0, 7).concat([{
+        type: 'other', n: rest.reduce((s, r) => s + r.n, 0), specs: rest.reduce((s, r) => s + r.specs, 0),
+      }]);
+    }
+    list.innerHTML = rows.map(r => {
+      const pct = Math.round(r.n / total * 100);
+      const color = r.type === 'other' ? '#8C877B' : WOS.view.sourceColor(r.type);
+      const inner = `<span class="ov-comp-top"><i class="ov-comp-dot" style="background:${color}"></i>
+          <span class="ov-comp-name">${esc(r.type)}</span><b>${num(r.n)}</b><span class="ov-comp-pct">${pct}%</span></span>
+        <span class="ov-comp-track"><i style="width:${pct}%;background:${color}"></i></span>`;
+      return r.type === 'other'
+        ? `<div class="ov-comp-row is-static" title="${r.specs} sources · ${num(r.n)} observations">${inner}</div>`
+        : `<button type="button" class="ov-comp-row" data-source="${esc(r.type)}" title="${r.specs} sources · ${num(r.n)} observations · filter">${inner}</button>`;
+    }).join('') + `<div class="ov-comp-note">Family is the adapter type. Click a family to filter the stream.</div>`;
   }
 
-  // ── entity connections (co-occurrence graph + strongest links)
-  function drawGraph() {
-    const g = a.cooccurrence || { nodes: [], links: [] };
-    const el = document.getElementById('ovGraph');
-    const links = (g.links || []).slice().sort((x, y) => y.value - x.value);
-    const list = document.getElementById('ovLinks');
-    const max = links.length ? links[0].value : 1;
-    list.innerHTML = links.slice(0, 6).map((l, i) =>
-      `<div class="ov-link-row"><span class="ov-lg-dot" style="background:${PALETTE[i % PALETTE.length]}"></span>
-        <span class="ov-link-name">${esc(l.source)} ↔ ${esc(l.target)}</span><b>${(l.value / max).toFixed(2)}</b></div>`).join('')
-      || empty('no co-occurrences yet');
-    if (!(g.nodes || []).length) { el.innerHTML = empty(); return; }
-    el.innerHTML = '';
-    const ch = mk('ovGraph');
-    if (!ch) return;
-    ch.setOption({
-      textStyle: { fontFamily: 'Inter, sans-serif' },
-      tooltip: { formatter: (p) => p.dataType === 'edge'
-        ? `${p.data.source} ↔ ${p.data.target}: ${p.data.value}` : p.data.name },
-      series: [{ type: 'graph', layout: 'force', roam: false,
-        left: 10, right: 10, top: 14, bottom: 14,   // keep the biggest nodes off the frame
-        force: { repulsion: 90, edgeLength: [24, 80], gravity: 0.12 },
-        label: { show: true, color: '#44413B', fontSize: 9, position: 'right' },
-        lineStyle: { color: '#E2DED4', opacity: 0.7, curveness: 0.15,
-          width: (e) => 0.5 + 3 * (e.value / max) },
-        itemStyle: { color: '#7A1A2A' },
-        data: g.nodes.slice(0, 18).map((n, i) => ({ id: n.id, name: n.name, value: n.value,
-          symbolSize: 8 + 22 * Math.min(1, n.value / (g.nodes[0] ? g.nodes[0].value : 1)),
-          itemStyle: { color: PALETTE[i % PALETTE.length] } })),
-        links: links.slice(0, 24).map(l => ({ source: l.source, target: l.target, value: l.value })) }],
-    });
-  }
-
-  // ── geographic lens + sentiment ──────────────────────────────
-  function drawSentiment() {
-    const host = document.getElementById('ovSentiment');
+  // ── semantic space (compact view of the representative sample) ─
+  function drawSemantic() {
+    const host = document.getElementById('ovSemantic');
     if (!host) return;
-    const bs = toneTotals();
-    const total = bs.pos + bs.neu + bs.neg;
-    const pct = (n) => total ? Math.round(n / total * 100) : 0;
-    host.innerHTML = `<div class="ov-grad">
-        <i class="neg" style="width:${pct(bs.neg)}%"></i><i class="neu" style="width:${pct(bs.neu)}%"></i><i class="pos" style="width:${pct(bs.pos)}%"></i></div>
-      <div class="ov-grad-scale">
-        <span class="neg"><b>${pct(bs.neg)}%</b> Negative / Risk</span>
-        <span class="neu"><b>${pct(bs.neu)}%</b> Neutral / Informative</span>
-        <span class="pos"><b>${pct(bs.pos)}%</b> Positive / Opportunity</span>
-      </div>`;
+    const s = semantic;
+    if (!s || !(s.points || []).length) {
+      host.innerHTML = empty('no semantic map yet — open the atlas');
+      const cap = document.getElementById('ovSemCap');
+      if (cap) cap.textContent = 'not computed';
+      return;
+    }
+    const meta = s.meta || {};
+    const cap = document.getElementById('ovSemCap');
+    if (cap) {
+      cap.textContent = meta.points_total
+        ? `${meta.points_shown} of ${meta.points_total} observations`
+        : 'representative sample';
+    }
+    host.innerHTML = '';
+    const ch = mk('ovSemantic');
+    if (!ch) return;
+    const clusters = s.clusters || [];
+    const idx = {};
+    clusters.forEach((c, i) => { idx[c.cluster_id] = i; });
+    const colors = clusters.map(c => WOS.view.clusterColor(c.cluster_id));
+    const col = (i) => colors[i] || '#7A1A2A';
+    const hulls = clusters.map(c => c.hull || []);
+    ch.setOption({
+      animation: false,
+      textStyle: { fontFamily: 'Inter, sans-serif' },
+      grid: { left: 8, right: 8, top: 8, bottom: 8 },
+      tooltip: {
+        trigger: 'item',
+        formatter: (p) => p.seriesIndex === 1
+          ? `<b>${esc(p.data.lbl || '')}</b><br>${esc(p.data.ttl || '')}` : '',
+      },
+      xAxis: { type: 'value', min: -1.05, max: 1.05, show: false },
+      yAxis: { type: 'value', min: -1.05, max: 1.05, show: false },
+      series: [
+        {
+          type: 'custom', silent: true, z: 0, coordinateSystem: 'cartesian2d',
+          data: hulls.map((_h, i) => i),
+          renderItem: (params, api) => {
+            const hull = hulls[params.dataIndex] || [];
+            if (hull.length < 3) return null;
+            const pts = hull.map(([x, y]) => api.coord([x, y]));
+            return {
+              type: 'polygon', shape: { points: pts },
+              style: { fill: col(params.dataIndex) + '20', stroke: col(params.dataIndex), lineWidth: 1, opacity: 1 },
+            };
+          },
+        },
+        {
+          type: 'scatter', z: 2, symbolSize: 3,
+          itemStyle: { opacity: 0.75 },
+          data: s.points.map(p => ({
+            value: [p.x, p.y], itemStyle: { color: col(idx[p.c] || 0) },
+            lbl: (clusters[idx[p.c]] || {}).label || p.c, ttl: p.t || '', cid: p.c,
+          })),
+        },
+      ],
+    });
+    ch.on('click', (p) => { if (p.seriesIndex === 1 && p.data && p.data.cid) WOS.applyFilter({ cluster: p.data.cid }); });
+    const legend = document.getElementById('ovSemLegend');
+    if (legend) {
+      legend.innerHTML = clusters.slice(0, 6).map(c =>
+        `<button type="button" class="ov-leg" data-cluster="${esc(c.cluster_id)}" title="filter this region">
+          <i class="ov-lg-dot" style="background:${WOS.view.clusterColor(c.cluster_id)}"></i>${esc(c.label)}
+          ${Number.isFinite(c.count) ? `<b>${num(c.count)}</b>` : ''}</button>`).join('')
+        + `<span class="ov-flow-note">${meta.points_total ? `${num(meta.points_shown)} of ${num(meta.points_total)}` : 'sample'}</span>`;
+    }
   }
 
+  // ── tone lean (a header indicator, not a card) ───────────────
   function toneTotals() {
     return Object.values(((a.tone || {}).by_source) || {}).reduce(
       (s, b) => { s.pos += b.pos || 0; s.neu += b.neu || 0; s.neg += b.neg || 0; return s; },
       { pos: 0, neu: 0, neg: 0 });
   }
 
-  async function drawGeo() {
-    if (!window.echarts) return;
-    try {
-      if (!mapReady) mapReady = fetch('./js/vendor/world.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(g => { echarts.registerMap('world', g); return true; });
-      await mapReady;
-    } catch { mapReady = null; return; }
-    const regions = Object.entries(a.regions || {}).filter(([k]) => k !== 'Unknown' && k)
-      .sort((x, y) => y[1] - x[1]);
-    const total = regions.reduce((s, [, n]) => s + n, 0);
-    const legend = document.getElementById('ovGeoLegend');
-    const main = document.querySelector('.ov-geo-main');
-    // Nothing geocoded yet: say so where the map would be. A 150px legend
-    // column would break the sentence into one word per line.
-    if (!total) {
-      if (charts.ovGeo) { try { charts.ovGeo.dispose(); } catch {} delete charts.ovGeo; }
-      const box = document.getElementById('ovGeo');
-      if (box) box.innerHTML = '<div class="ov-geo-none">No region reported yet — most feeds do not carry a place.</div>';
-      if (legend) legend.innerHTML = '';
-      if (main) main.classList.add('is-empty');
-      return;
-    }
-    if (main) main.classList.remove('is-empty');
-    const ch = mk('ovGeo');
-    if (!ch) return;
-    ch.setOption({
-      geo: { map: 'world', roam: false, silent: true, left: 0, right: 0, top: 8, bottom: 8,
-        itemStyle: { areaColor: '#EFEBE1', borderColor: '#D8D2C4' } },
-      series: [{ type: 'scatter', coordinateSystem: 'geo',
-        data: regions.map(([name, n]) => ({ name, value: REGION_COORDS[name] || [0, 0], count: n })),
-        symbolSize: (_v, p) => 10 + 30 * ((p.data.count || 0) / (total || 1)),
-        itemStyle: { color: '#7A1A2A', opacity: 0.75 } }],
-    });
-    legend.innerHTML = regions.slice(0, 7).map(([name, n], i) =>
-      `<li><span class="src-lg-dot" style="background:${PALETTE[i % PALETTE.length]}"></span>
-        <span class="src-lg-name">${esc(name)}</span><i>${Math.round(n / total * 100)}%</i></li>`).join('');
-  }
-
-  // ── newest arrivals ──────────────────────────────────────────
+  // ── feeds: newest and highlighted ───────────────────────────
   // A tail, explicitly: the newest items regardless of the page window
   // (the header says so). One line each, with the author — a 300px column
   // has no room for a repeated source pill.
-  function drawRecent() {
-    const host = document.getElementById('ovRecent');
-    if (!recent.length) { host.innerHTML = empty('nothing collected yet'); return; }
-    host.innerHTML = recent.map(o => {
-      const title = (o.title || o.body || '').replace(/\s+/g, ' ').trim();
-      const short = esc(title.length > 110 ? title.slice(0, 110) + '…' : title) || 'Untitled';
-      const link = o.native_url ? `<a class="ov-feed-x" href="${esc(o.native_url)}" target="_blank" rel="noopener" title="${esc(title)}">${short}</a>`
-        : `<span class="ov-feed-x" title="${esc(title)}">${short}</span>`;
-      return `<div class="ov-feed-item">
-        <span class="src-feed-dot" style="background:${WOS.view.sourceColor(o.source)}"></span>
-        <div class="ov-feed-main">
-          ${link}
-          <div class="ov-feed-meta">
-            <span class="ov-feed-src">${esc(o.source || '?')}</span>
-            ${o.author ? `<span class="ov-feed-author">${esc(o.author)}</span>` : ''}
-            <span class="ov-feed-t">${WOS.view.fmtRel(o.observed_at_ms)}</span>
-          </div>
+  function feedItem(o, withUnflag) {
+    const title = (o.title || o.body || '').replace(/\s+/g, ' ').trim();
+    const short = esc(title.length > 140 ? title.slice(0, 140) + '…' : title) || 'Untitled';
+    const open = o.open_url || o.native_url || '';
+    const link = open
+      ? `<a class="ov-feed-x" href="${esc(open)}" target="_blank" rel="noopener" title="${esc(title)}">${short}</a>`
+      : `<span class="ov-feed-x" title="${esc(title)}">${short}</span>`;
+    return `<div class="ov-feed-item">
+      <span class="src-feed-dot" style="background:${WOS.view.sourceColor(o.source)}"></span>
+      <div class="ov-feed-main">
+        ${withUnflag
+          ? `<div class="ov-feed-row">${link}<button type="button" class="ov-unflag" data-unflag="${esc(o.id)}" title="Remove highlight" aria-label="Remove highlight">${WOS.icon('flag', 12)}</button></div>`
+          : link}
+        <div class="ov-feed-meta">
+          <span class="ov-feed-src">${esc(o.source || '?')}</span>
+          ${o.author ? `<span class="ov-feed-author">${esc(o.author)}</span>` : ''}
+          <span class="ov-feed-t">${WOS.view.fmtRel(WOS.view.when(o))}</span>
         </div>
-      </div>`;
-    }).join('');
+      </div>
+    </div>`;
   }
 
-  // ── lifecycle ────────────────────────────────────────────────
+  function drawRecent() {
+    const host = document.getElementById('ovRecent');
+    if (!host) return;
+    if (!recent.length) { host.innerHTML = empty('nothing collected yet'); return; }
+    host.innerHTML = recent.map(o => feedItem(o, false)).join('');
+  }
+
+  function drawHighlights() {
+    const host = document.getElementById('ovHighlight');
+    const cap = document.getElementById('ovHighlightCap');
+    if (cap) cap.textContent = `${highlights.length} flagged · newest first`;
+    if (!host) return;
+    if (!highlights.length) {
+      host.innerHTML = '<div class="empty-inline">nothing flagged yet — open an observation and tap the flag.</div>';
+      return;
+    }
+    host.innerHTML = highlights.map(o => feedItem(o, true)).join('');
+  }
+
+  // ── needs attention: the operational queue ──────────────────
+  function drawAttention() {
+    const host = document.getElementById('ovAttention');
+    const capEl = document.getElementById('ovAttentionCap');
+    if (!host) return;
+    if (!status) {
+      host.innerHTML = empty('source status unavailable');
+      if (capEl) capEl.textContent = 'unavailable';
+      return;
+    }
+    const rank = { failing: 0, degraded: 1, pending: 2 };
+    const issues = (status.sources || [])
+      .filter(s => s.health !== 'healthy')
+      .sort((x, y) => (rank[x.health] ?? 9) - (rank[y.health] ?? 9)
+        || (y.error_count || 0) - (x.error_count || 0));
+    if (capEl) capEl.textContent = issues.length ? `${issues.length} flagged` : 'all clear';
+    if (!issues.length) {
+      host.innerHTML = `<div class="ov-clear"><span class="ov-clear-ic">${WOS.icon('circle-check', 16)}</span>
+        <div><b>No source is failing or stale.</b><span>The poller has a clean record across ${status.totals.specs} sources.</span></div></div>`;
+      return;
+    }
+    const items = issues.slice(0, 8).map(s => {
+      const err = (s.last_error || '').replace(/\s+/g, ' ').trim();
+      const detail = s.health === 'failing'
+        ? `${err ? 'error: ' + err : 'last poll failed'}${s.error_count ? ` · ${s.error_count}×` : ''}`
+        : s.health === 'pending'
+          ? `never fetched${s.next_due_ms ? ` · due ${WOS.view.fmtIn(s.next_due_ms)}` : ''}`
+          : `last read ${WOS.view.fmtRel(s.last_fetched_ms)}`;
+      const icon = s.health === 'failing' ? 'circle-x' : s.health === 'degraded' ? 'clock' : 'radio';
+      return `<a class="ov-issue q-${esc(s.health)}" href="#sources" title="${esc(err || detail)}">
+        <span class="ov-issue-ic">${WOS.icon(icon, 16)}</span>
+        <span class="ov-issue-body">
+          <span class="ov-issue-title">${esc(s.source || '?')} <em>${esc(s.health)}</em></span>
+          <span class="ov-issue-sub">${esc(s.query || s.id || 'no query')}</span>
+          <span class="ov-issue-sub ov-issue-detail">${esc(detail)}</span>
+        </span>
+        <span class="ov-issue-act">Sources ${WOS.icon('arrow-right', 12)}</span>
+      </a>`;
+    }).join('');
+    host.innerHTML = `<div class="ov-issues">${items}</div>`
+      + (issues.length > 8 ? `<div class="ov-issue-more">and ${issues.length - 8} more →</div>` : '');
+  }
+
+  // ── lifecycle ───────────────────────────────────────────────
+  function startTimers() {
+    clearInterval(refreshTimer);
+    clearInterval(freshnessTimer);
+    freshnessTimer = setInterval(updateFreshness, 10000);
+    refreshTimer = setInterval(() => {
+      if (!document.getElementById('ovKpis')) {
+        clearInterval(refreshTimer);
+        clearInterval(freshnessTimer);
+        return;
+      }
+      if (!document.hidden) load({ quiet: true });
+    }, 60000);
+  }
+
   function afterRender() {
     document.getElementById('ovFlowSeg')?.querySelectorAll('button').forEach(b =>
       b.addEventListener('click', () => {
@@ -436,10 +847,46 @@ WOS.Dashboard = (() => {
           .then(j => { flowObs = (j && j.items) || []; drawFlow(); })
           .catch(() => { WOS.toast('Could not refresh flow data'); });
       }));
+
+    document.getElementById('ovHighlight')?.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-unflag]');
+      if (!b) return;
+      e.preventDefault();
+      try {
+        await WOS.Store.setHighlighted(b.dataset.unflag, false);
+        highlights = highlights.filter(o => o.id !== b.dataset.unflag);
+        drawHighlights();
+        WOS.toast('Highlight removed');
+      } catch {
+        WOS.toast('Could not update highlight');
+      }
+    });
+
+    // one delegated filter bus for every clickable reading
+    const page = document.querySelector('.ov-page');
+    if (page) page.addEventListener('click', (e) => {
+      const q = e.target.closest('[data-q]');
+      if (q) { e.preventDefault(); WOS.applyFilter({ q: q.dataset.q }); return; }
+      const cl = e.target.closest('[data-cluster]');
+      if (cl) { e.preventDefault(); WOS.applyFilter({ cluster: cl.dataset.cluster }); return; }
+      const src = e.target.closest('[data-source]');
+      if (src) { e.preventDefault(); WOS.applyFilter({ source: src.dataset.source }); }
+    });
+
     if (!WOS._ovResize) {
       WOS._ovResize = true;
       window.addEventListener('resize', () => Object.values(charts).forEach(c => { try { c.resize(); } catch {} }));
     }
+    if (!WOS._ovVisBound) {
+      WOS._ovVisBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && document.getElementById('ovKpis') && Date.now() - lastLoadAt > 60000) load({ quiet: true });
+      });
+    }
+
+    drawMasthead();
+    updateFreshness();
+    startTimers();
     load();
   }
 

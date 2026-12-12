@@ -8,24 +8,24 @@ window.CTES = window.CTES || {};
 const CTES = window.CTES;
 
 CTES.VIEWS = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'home', group: 'Register', desc: 'outcomes, activity, backend health' },
-  { id: 'handlers', label: 'Handlers', icon: 'box', group: 'Register', desc: 'the register of runnable packages' },
-  { id: 'tasks', label: 'Task Specs', icon: 'clipboard-list', group: 'Register', desc: 'registered intents, bound to handlers' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'home', group: 'Overview', order: 1, desc: 'outcomes, queue, activity' },
 
-  { id: 'runs', label: 'Runs', icon: 'radio', group: 'Execution', desc: 'the execution journal' },
+  { id: 'handlers', label: 'Handler', icon: 'box', group: 'System', order: 1, desc: 'the register of runnable packages' },
+  { id: 'self-monitoring', label: 'Self Monitoring', icon: 'gauge', group: 'System', order: 2, desc: 'CTES observing itself' },
+  { id: 'settings', label: 'Setting', icon: 'sliders-horizontal', group: 'System', order: 3, desc: 'defaults and environment' },
 
-  { id: 'audit', label: 'Audit', icon: 'history', group: 'System', desc: 'every mutation, recorded' },
-  { id: 'self-monitoring', label: 'Self Monitoring', icon: 'gauge', group: 'System', desc: 'CTES observing itself' },
-  { id: 'settings', label: 'Settings', icon: 'sliders-horizontal', group: 'System', desc: 'defaults and environment' },
-  { id: 'documentation', label: 'Documentation', icon: 'book-open', group: 'System', desc: 'how the shell works' },
-  { id: 'about', label: 'About', icon: 'info', group: 'System', desc: 'what CTES is' },
-  { id: 'export', label: 'Export', icon: 'download', group: 'System', desc: 'download register + runs as JSON', action: 'export' },
+  { id: 'queue', label: 'Execution Queue', icon: 'activity', group: 'Execution', order: 1, desc: 'tasks and their journals' },
+
+  { id: 'documentation', label: 'Documentation', icon: 'book-open', group: 'Help', order: 1, desc: 'how the shell works' },
+  { id: 'about', label: 'About', icon: 'info', group: 'Help', order: 2, desc: 'what CTES is' },
 ];
 
 // Pre-shell hashes, kept as aliases so old bookmarks keep working.
 CTES._ALIASES = {
-  catalog: 'handlers', register: 'handlers', history: 'runs', log: 'runs',
-  specs: 'tasks', task: 'tasks', monitor: 'self-monitoring', docs: 'documentation',
+  catalog: 'handlers', register: 'handlers', history: 'queue', log: 'queue',
+  runs: 'queue', audit: 'queue',
+  specs: 'handlers', task: 'handlers', tasks: 'handlers',
+  monitor: 'self-monitoring', docs: 'documentation',
 };
 
 // Sidebar items that trigger chrome instead of navigating to a view.
@@ -59,6 +59,7 @@ CTES.renderSidebar = function () {
   });
   // entries by label length, shortest first (ties alphabetical)
   groups.forEach(g => g.sections.forEach(s => s.views.sort((a, b) =>
+    (a.order || 0) - (b.order || 0) ||
     a.label.length - b.label.length || a.label.localeCompare(b.label))));
   nav.innerHTML = groups.map(g =>
     `<div class="sidebar-label">${g.name}</div>` + g.sections.map(s =>
@@ -88,7 +89,11 @@ CTES.navigate = function (view) {
   const def = CTES.VIEWS.find(v => v.id === base);
   if (def && def.action) { CTES.runAction(def.action); return; }   // chrome, not a view
   this.current = view; this.currentSub = sub; location.hash = '#' + view;
-  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.toggle('active', a.dataset.view === base));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => {
+    const active = a.dataset.view === base;
+    a.classList.toggle('active', active);
+    a.setAttribute('aria-current', active ? 'page' : 'false');
+  });
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
   c.innerHTML = (CTES[cap] && CTES[cap].render) ? CTES[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;
@@ -105,8 +110,12 @@ CTES.updateFooter = function () {
 // ── click→filter bus ──
 CTES.applyFilter = async function (patch) {
   await CTES.Store.applyFilter(patch);
+  if (CTES.Queue && CTES.Queue.setFilter) {
+    const state = patch.status === 'timed_out' ? 'failed' : patch.status;
+    CTES.Queue.setFilter({ state, handle: patch.handle, q: patch.q });
+  }
   this.renderSidebar();
-  this.navigate('runs');
+  this.navigate('queue');
 };
 
 CTES.setupKeyboard = function () {
@@ -124,8 +133,10 @@ CTES.setupHeader = function () {
   gs?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      CTES.Store.applyFilter({ q: gs.value.trim() || null });
-      CTES.renderSidebar(); CTES.navigate('runs');
+      const q = gs.value.trim() || null;
+      CTES.Store.applyFilter({ q });
+      if (CTES.Queue && CTES.Queue.setFilter) CTES.Queue.setFilter({ state: '', handle: '', q });
+      CTES.renderSidebar(); CTES.navigate('queue');
     }
   });
 };
@@ -154,60 +165,208 @@ CTES.exportData = async function () {
 // Documentation — a page (rendered in appContent), not a modal.
 CTES.Documentation = {
   render() {
-    return `<div class="animate-in">${CTES.view.header('Documentation')}<div class="docs-page">${CTES.docsHTML()}</div></div>`;
+    return `<div class="ov-page q-page animate-in">
+      ${CTES.view.masthead({
+        eyebrow: 'Reference · How to use',
+        title: 'Documentation',
+        sub: 'The objects, the execution path, and the controls that keep CTES legible.',
+      })}
+      ${CTES.docsHTML()}
+    </div>`;
   },
-  afterRender() {},
+  afterRender() { CTES.bindDoc(); },
 };
 
-// About — what CTES is (the system, not the shell).
+// About — what CTES is and where its boundaries are.
 CTES.About = {
   render() {
-    return `<div class="animate-in">${CTES.view.header('About')}<div class="docs-page">${CTES.aboutHTML()}</div></div>`;
+    return `<div class="ov-page q-page animate-in">
+      ${CTES.view.masthead({
+        eyebrow: 'Reference · Context',
+        title: 'About',
+        sub: 'What CTES is, what it guarantees, and what it deliberately does not do.',
+      })}
+      ${CTES.aboutHTML()}
+    </div>`;
   },
-  afterRender() {},
+  afterRender() { CTES.bindDoc(); },
+};
+
+CTES.docPage = function (sections) {
+  return `<div class="doc-page">
+    <nav class="doc-toc" aria-label="On this page">
+      <span class="doc-toc-label">On this page</span>
+      ${sections.map(s => `<button type="button" class="doc-toc-link" data-goto="${s.id}">${s.title}</button>`).join('')}
+    </nav>
+    <article class="doc-body">
+      ${sections.map(s => `<section class="doc-section" id="${s.id}" aria-labelledby="${s.id}-h">
+        <h2 id="${s.id}-h">${s.title}</h2>
+        ${s.body}
+      </section>`).join('')}
+    </article>
+  </div>`;
+};
+
+CTES.bindDoc = function () {
+  const links = [...document.querySelectorAll('.doc-toc-link')];
+  if (!links.length) return;
+  links.forEach(a => a.addEventListener('click', () => {
+    document.getElementById(a.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  if (CTES._docIO) CTES._docIO.disconnect();
+  CTES._docIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(l => l.classList.toggle('active', l.dataset.goto === e.target.id));
+    });
+  }, { rootMargin: '-15% 0px -70% 0px' });
+  links.forEach(l => { const el = document.getElementById(l.dataset.goto); if (el) CTES._docIO.observe(el); });
 };
 
 CTES.aboutHTML = function () {
-  return `<div class="docs-prose">
-    <h4>What it is</h4>
-    <p><strong>CTES — the Computation Task Execution System</strong> — is a tool of Autoregia's <em>Agent Toolbox Ecosystem</em> (ATE). It manages the lifecycle of computation tasks from submission to completion. Where <a href="/ate/tool/ces/" target="_blank" rel="noopener">CES</a> provisions the environments work runs in, CTES is the discipline of the work itself: a register of runnable code, the intents that reference it, and the journal of what actually ran.</p>
-    <h4>The three layers</h4>
-    <p>A <strong>handle</strong> is a self-contained Python package under <code class="text-mono">packages/&lt;id&gt;/</code> — a manifest plus code with one entry function. A <strong>task spec</strong> is a registered intent that references a handle directly: objective, payload template, expected output, constraints. A <strong>run</strong> is one execution: the spec (or a direct dispatch) resolved against the register, carried out in the handle's own environment, and journaled with input, result, log, and a hash of the exact code that ran.</p>
-    <h4>Execution environments</h4>
-    <p>Every handle runs in a self-contained environment through one uniform shim: a disposable, network-less docker container by default, or the host's own python as the subprocess fallback. The handle cannot corrupt the server; its prints are its log, its return value is the result.</p>
-    <h4>Dependability</h4>
-    <p>The register, the specs, the run journal, the audit trail, and the settings persist in CouchDB (db <code class="text-mono">ctes</code>). Every mutation is audited; deleted handles remain visible in their past runs; the run journal is retained per the settings policy.</p>
-    <h4>Place in the whole</h4>
-    <p>CTES generalizes what the telemetry pipelines (PKTS/PWTS) do ad hoc with raw drops plus RQ workers. WOS's Self Monitoring view observes the tasks it delegates here.</p>
-    <h4>Further reading</h4>
-    <div class="kbd-grid">
-      <div class="kbd-row"><span>Specification</span><span><code class="text-mono text-xs">spec/ctes/spec.md</code></span></div>
-      <div class="kbd-row"><span>Decision log</span><span><code class="text-mono text-xs">log.md</code> — CTES entries</span></div>
-      <div class="kbd-row"><span>Implementation</span><span><code class="text-mono text-xs">app/module/ate/tool/ctes/</code></span></div>
-    </div>
-  </div>`;
+  const rows = (items) => `<div class="doc-rows">${items.map(([k, v]) =>
+    `<div class="doc-row"><span class="doc-row-k">${k}</span><span class="doc-row-v">${v}</span></div>`).join('')}</div>`;
+  return CTES.docPage([
+    {
+      id: 'doc-what', title: 'What this is',
+      body: `<p class="doc-lede">A register of runnable code, an execution queue, and one journal of what actually ran.</p>
+      <p>CTES — the <strong>Computation Task Execution System</strong> — is the execution discipline inside Autoregia's Agent Toolbox Ecosystem. It does not provide the compute environment (that is <a href="/ate/tool/ces/" target="_blank" rel="noopener">CES</a>). It makes the work durable, inspectable and attributable.</p>`,
+    },
+    {
+      id: 'doc-model', title: 'Execution model',
+      body: rows([
+        ['Handler', 'A package with an entry function. It is the code, not the request.'],
+        ['Task', 'The primary object. Every dispatch creates one; it owns lifecycle, run and audit.'],
+        ['Run', 'The outcome inside a task: input, result, logs, exit code, duration, code hash.'],
+        ['Audit', 'Register changes, task transitions and settings updates, recorded in CouchDB.'],
+      ]) + '<p>Synchronous dispatches create terminal tasks before the request returns. Queued tasks are claimed by the worker, executed through the same runner, and linked to their run.</p>',
+    },
+    {
+      id: 'doc-place', title: 'Where it sits',
+      body: `<p>CTES is VSM System 1 execution alongside CES. WOS delegates clustering and semantic jobs here and observes the tasks in its Self Monitoring view. PKTS/PWTS raw drops and workers are the older, domain-specific version of the same pattern.</p>`,
+    },
+    {
+      id: 'doc-not', title: 'What it deliberately does not do',
+      body: rows([
+        ['No scheduler', 'There is no future execution, cron or deadline-driven dispatch yet.'],
+        ['No automatic retries', 'A failed task is visible, not silently re-run.'],
+        ['No dead-letter queue', 'Failures stay in the execution history for inspection.'],
+        ['No per-handle venv', 'Dependencies belong to the shared environment or the handle image.'],
+        ['No network by default', 'The container backend is isolated unless a handle opts in.'],
+        ['No task-spec screen', 'The task-spec API remains for emitters; the UI has no Templates surface.'],
+      ]),
+    },
+    {
+      id: 'doc-dependability', title: 'Dependability',
+      body: `<p>The register, tasks, runs, audit and settings persist in CouchDB. Every run carries a SHA-256 snapshot of the exact code that ran. Deleting a handle removes its package and register document but preserves past tasks and runs as history. Execution retention prunes runs and their terminal tasks together.</p>`,
+    },
+    {
+      id: 'doc-reading', title: 'Further reading',
+      body: rows([
+        ['Specification', '<code>spec/ctes/spec.md</code>'],
+        ['Decision log', '<code>log.md</code> — CTES entries'],
+        ['Implementation', '<code>app/module/ate/tool/ctes/</code>'],
+        ['Execution queue', '<a href="#queue">#queue</a>'],
+      ]),
+    },
+  ]);
 };
 
 CTES.docsHTML = function () {
-  const binds = CTES.VIEWS.filter(v => !v.action).map(v => `<div class="kbd-row"><span>${v.label} — <em class="text-muted">${v.desc}</em></span><span><a href="#${v.id}" class="text-mono text-xs">#${v.id}</a></span></div>`).join('');
-  return `<div class="docs-prose">
-    <h4>Concepts</h4>
-    <p><strong>Handle</strong> — registered code you can run. Lives at <code class="text-mono">packages/&lt;id&gt;/</code> with a <code class="text-mono">manifest.json</code> (entry point <code class="text-mono">module:function</code>) and the package itself. Lifecycle: <em>register → active → (inactive) → delete</em>. Inactivation is the soft path — the register keeps the handle but refuses to run it. Deletion is manual, explicit, and audited: it purges the doc and the code directory; the run journal is kept and shows the handle as deleted.</p>
-    <p><strong>Task spec</strong> — a registered intent that binds to a handler directly: objective, payload template, expected output, priority, constraints (timeout, deadline), dependencies. <em>Emitting</em> a spec resolves its handler and dispatches synchronously now; the run records which spec produced it.</p>
-    <p><strong>Run</strong> — one execution, journaled end-to-end: input, result, stdout/stderr, exit code, duration, backend, and a sha256 of the exact code that ran. Filter the journal by handle, status, window, or free text.</p>
-    <p><strong>Audit</strong> — every mutation of the register, specs, or settings is recorded with actor, action, and change details. The audit trail is never pruned.</p>
-    <h4>The handle contract</h4>
-    <p>An entry function receives the JSON payload and returns a JSON value: <code class="text-mono">run(payload: dict) -> dict</code>. Anything it prints becomes the run's log. It must not assume network access (the default container has none) or a writable filesystem beyond its own package.</p>
-    <h4>Backends</h4>
-    <p><strong>docker</strong> (default when available) runs each execution in a disposable <code class="text-mono">--network none</code> container with the package mounted read-only. <strong>subprocess</strong> runs the same shim with the host python — the development and test fallback. Selection: per run, or the default in Settings; environment-level knobs (image, memory, cpus) come from <code class="text-mono">CTES_*</code> variables and display read-only in Settings.</p>
-    <h4>Navigation</h4><div class="kbd-grid">${binds}</div>
-    <h4>Shortcuts</h4>
-    <div class="kbd-grid">
-      <div class="kbd-row"><span>Command palette</span><span><span class="kbd">Ctrl</span> <span class="kbd">K</span></span></div>
-      <div class="kbd-row"><span>Focus search</span><span><span class="kbd">/</span></span></div>
-      <div class="kbd-row"><span>Dismiss overlays</span><span><span class="kbd">Esc</span></span></div>
-    </div>
-  </div>`;
+  const rows = (items) => `<div class="doc-rows">${items.map(([k, v]) =>
+    `<div class="doc-row"><span class="doc-row-k">${k}</span><span class="doc-row-v">${v}</span></div>`).join('')}</div>`;
+  const keys = (items) => `<div class="doc-keys">${items.map(([k, v]) =>
+    `<div class="doc-key-row"><span>${k}</span><span class="doc-key-hint">${v.map(x => `<kbd class="kbd">${x}</kbd>`).join(' ')}</span></div>`).join('')}</div>`;
+  return CTES.docPage([
+    {
+      id: 'doc-start', title: 'Start here',
+      body: `<p class="doc-lede">CTES registers code, dispatches work, and keeps one journal of what actually ran. The Execution Queue is the daily surface.</p>
+      <p><strong>Run code</strong> from a <a href="#handlers">Handler</a>. <strong>Watch work</strong> in the <a href="#queue">Execution Queue</a>. <strong>Inspect a task</strong> from the queue or from a link in another tool. Every execution is a task; an empty queue means idle, not broken.</p>`,
+    },
+    {
+      id: 'doc-surfaces', title: 'The surfaces',
+      body: rows([
+        ['Dashboard', '<b>What is happening now?</b> Live queue, outcome rates, attention and the environment.'],
+        ['Handler', '<b>What code can run?</b> The register: packages, contracts, dependencies and lifecycle.'],
+        ['Execution Queue', '<b>What is pending, running or finished?</b> Tasks, their journals and task-scoped audit.'],
+        ['Self Monitoring', '<b>Is CTES itself sound?</b> Store integrity, register health and backend availability.'],
+        ['Setting', '<b>What are the defaults?</b> Timeout, backend, log limit, retention and isolation.'],
+      ]),
+    },
+    {
+      id: 'doc-lifecycle', title: 'Task lifecycle',
+      body: `<p>Tasks move through <code>pending</code> → <code>running</code> → <code>completed</code> or <code>failed</code>. A synchronous dispatch still creates a task; it moves to terminal before the request returns.</p>
+      ${rows([
+        ['pending', 'submitted, waiting for a worker claim'],
+        ['running', 'claimed under a lease; a run is executing or about to'],
+        ['completed', 'the run finished; result and duration are attached'],
+        ['failed', 'the run or handler failed; <code>error</code> explains why'],
+      ])}
+      <p>The task journal contains lifecycle events, the linked run, stdout/stderr, result and task-scoped audit.</p>`,
+    },
+    {
+      id: 'doc-contract', title: 'Handler contract',
+      body: `<p>A handle is a package under <code>packages/&lt;id&gt;/</code> with a <code>manifest.json</code> and one entry function:</p>
+      <pre class="code-view">run(payload: dict | list) -&gt; dict | list</pre>
+      <p>The return value is the result. Anything printed becomes the run log. The package is mounted read-only; do not write outside it. Network access is off by default.</p>
+      ${rows([
+        ['entry point', '<code>module:function</code>'],
+        ['timeout', 'per handle, per task, or the Setting default'],
+        ['dependencies', 'declared in the manifest; installed by the environment/image, never at run time'],
+        ['inactive', 'the register keeps the handle but refuses new tasks'],
+      ])}`,
+    },
+    {
+      id: 'doc-execution', title: 'Execution and isolation',
+      body: `<p><strong>docker</strong> is preferred when available: disposable container, no network, read-only package mount. <strong>subprocess</strong> is the development fallback using the shared Autoregia Python environment. The backend is selected per run, per handle, or in <a href="#settings">Setting</a>.</p>
+      <p>Every run stores a SHA-256 snapshot of the code that ran, so a past result can be tied to the exact files.</p>`,
+    },
+    {
+      id: 'doc-queue', title: 'Queue operations',
+      body: `<p>A queued task is durable in CouchDB. A worker claims it with a lease, executes it through the same runner, then links the run. An expired lease returns the task to <code>pending</code>.</p>
+      ${rows([
+        ['idempotency', '<code>idempotency_key</code> collapses duplicate active submissions'],
+        ['priority', 'high → normal → low'],
+        ['history', 'completed and failed tasks remain visible in the queue'],
+        ['retention', 'Setting caps execution history; 0 means unlimited'],
+      ])}
+      <p>When the queue is empty the masthead says <strong>Idle</strong> and the Now panel shows the last completion. That is the normal steady state.</p>`,
+    },
+    {
+      id: 'doc-callbacks', title: 'Callbacks and results',
+      body: `<p>A queued task can carry an optional <code>callback</code> URL. CTES signs terminal notifications with HMAC when <code>CTES_CALLBACK_SECRET</code> is set, retries failed deliveries, and records attempts on the task.</p>
+      ${rows([
+        ['Task snapshot', '<code>GET /api/queue/&lt;id&gt;</code> — task, events, run, audit'],
+        ['Events', '<code>GET /api/queue/&lt;id&gt;/events?after_seq=N</code> — incremental lifecycle'],
+        ['Result', '<code>GET /api/queue/&lt;id&gt;/result</code> — result, error, run link'],
+        ['Result + logs', '<code>GET /api/queue/&lt;id&gt;/result?include_logs=1</code>'],
+      ])}
+      <p>Callbacks and polling are independent: a task may use both.</p>`,
+    },
+    {
+      id: 'doc-wos', title: 'WOS as an emitter',
+      body: `<p>WOS submits corpus-wide tasks: <code>wos-cluster</code> for topic clusters, <code>wos-semantic</code> for the semantic atlas, <code>wos-rollup</code> when analytics buckets need rebuilding, and <code>wos-poll</code> for every source read. All carry emitter <code>wos</code>; their journals identify the computation and the observations read.</p>
+      <p>The WOS collector schedules source reads; manual Poll buttons enqueue the same <code>wos-poll</code> task. CTES fetches, parses and posts observations back to WOS; there is no inline WOS fetch path. Tasks can notify the emitter through a signed callback or be followed through the task, event and result APIs. WOS remains the source and the interactive reader.</p>`,
+    },
+    {
+      id: 'doc-audit', title: 'Audit and retention',
+      body: `<p>Register changes, task transitions and settings updates are audited. The task journal shows only the audit records scoped to that task and run; there is no separate audit page.</p>
+      <p>Deleting a handle removes its register doc and package, but past tasks and runs keep the handle id as history. Execution retention prunes runs and their terminal tasks together.</p>`,
+    },
+    {
+      id: 'doc-keys', title: 'Finding your way',
+      body: keys([
+        ['Command palette', ['Ctrl', 'K']],
+        ['Focus search', ['/']],
+        ['Close overlays', ['Esc']],
+        ['Open attached item', ['↵']],
+      ]),
+    },
+    {
+      id: 'doc-limits', title: 'Limits',
+      body: `<div class="doc-note"><p>CTES does not schedule future work, retry failed tasks automatically, or provide a dead-letter queue yet. It does not install per-handle dependencies at run time. The task-spec API remains for emitters but has no dedicated screen.</p></div>`,
+    },
+  ]);
 };
 
 document.addEventListener('DOMContentLoaded', () => {

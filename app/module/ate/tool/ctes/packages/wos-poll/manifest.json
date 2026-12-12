@@ -1,0 +1,10 @@
+{
+  "id": "wos-poll",
+  "name": "WosPoll",
+  "description": "Fetch one WOS source and write its observations back to WOS.",
+  "entry_point": "main:run",
+  "backend": "subprocess",
+  "network": true,
+  "timeout_s": 300,
+  "dependencies": ["requests", "feedparser"]
+}

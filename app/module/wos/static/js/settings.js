@@ -36,51 +36,54 @@ WOS.Settings = (() => {
   };
 
   function render() {
-    return `<div class="set-view">
-      ${v.header('Settings')}
-      <p class="text-sm text-muted measure">Configuration for collection. The seed file is a fixture; changes here are stored in CouchDB and survive restarts. Resolution order: seed file → environment → settings.</p>
+    return `<div class="ov-page set-view animate-in">
+      ${v.masthead({
+        eyebrow:'System · Configuration',
+        title:'Settings',
+        sub:'Configuration for collection. The seed file is a fixture; changes here survive restarts. Resolution order: seed file → environment → settings.',
+      })}
 
       <div class="duo-grid animate-in">
-        <div class="chart-card">
-          <div class="chart-head">
-            <div><span class="eyebrow">adapters</span><h3>Nitter instances</h3></div>
-            <span id="setInstOrigin"></span>
-          </div>
-          <div class="chart-sub">Tried in order for every <code>nitter</code> spec; a failing instance is skipped. A private instance on loopback needs its scheme: <code>http://127.0.0.1:8095</code>.</div>
-          <div id="setInstances" class="set-list"><div class="sm-loading">loading…</div></div>
-          <div class="set-actions">
-            <button type="button" class="btn btn-secondary btn-sm" id="setInstAdd">${WOS.icon('plus', 14)} Add instance</button>
-            <button type="button" class="btn btn-primary btn-sm" id="setInstSave">Save instances</button>
-          </div>
-        </div>
+        ${v.panel({
+          title:'Nitter instances',
+          actions:'<span id="setInstOrigin"></span>',
+          cap:'adapters · tried in order',
+          body:`<p class="set-note">Tried in order for every <code>nitter</code> spec; a failing instance is skipped. A private instance on loopback needs its scheme: <code>http://127.0.0.1:8095</code>.</p>
+            <div id="setInstances" class="set-list"><div class="sm-loading">loading…</div></div>
+            <div class="set-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="setInstAdd">${WOS.icon('plus', 14)} Add instance</button>
+              <button type="button" class="btn btn-primary btn-sm" id="setInstSave">Save instances</button>
+            </div>`,
+        })}
 
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">precedence</span><h3>Where a value comes from</h3></div></div>
-          <ol class="set-steps">
+        ${v.panel({
+          title:'Where a value comes from',
+          cap:'precedence',
+          body:`<ol class="set-steps">
             <li><b>seed file</b><span>config/seed.json — the shipped default; read-only here.</span></li>
             <li><b>environment</b><span>WOS_NITTER_INSTANCES, WOS_SOURCES_FILE — set by the operator.</span></li>
-            <li><b>settings</b><span>this page — the CouchDB override doc, highest precedence.</span></li>
+            <li><b>settings</b><span>this page — the stored override, highest precedence.</span></li>
           </ol>
-          <p class="chart-sub">Removing a spec shipped in the seed file writes a tombstone, so it stays removed across restarts. Deleting a spec added here removes it outright.</p>
-        </div>
+          <p class="set-note">Removing a spec shipped in the seed file writes a tombstone, so it stays removed across restarts. Deleting a spec added here removes it outright.</p>`,
+        })}
       </div>
 
-      <div class="chart-card animate-in">
-        <div class="chart-head">
-          <div><span class="eyebrow">collection</span><h3>Poll specs</h3></div>
-          <div class="set-head-tools">
-            <span class="set-count" id="setSpecCount"></span>
-            <input class="set-input set-filter" id="setFilter" type="search"
-                   placeholder="filter by source, id or query" aria-label="Filter poll specs">
-          </div>
-        </div>
-        <div id="setSpecs"><div class="sm-loading">loading…</div></div>
+      ${v.panel({
+        title:'Poll specs',
+        cap:'collection',
+        className:'animate-in',
+        actions:`<span class="set-count" id="setSpecCount"></span>
+          <input class="set-input set-filter" id="setFilter" type="search"
+                 placeholder="filter by source, id or query" aria-label="Filter poll specs">`,
+        body:'<div id="setSpecs"><div class="sm-loading">loading…</div></div>',
+      })}
 
-        <form class="set-form" id="setForm" novalidate>
-          <div class="set-form-head">
-            <span class="eyebrow" id="setFormTitle">add a source</span>
-            <button type="button" class="btn btn-secondary btn-sm" id="setFormCancel" hidden>Cancel</button>
-          </div>
+      ${v.panel({
+        title:'<span id="setFormTitle">Add a source</span>',
+        cap:'Attach a feed, a search query or an account.',
+        className:'animate-in',
+        actions:'<button type="button" class="btn btn-secondary btn-sm" id="setFormCancel" hidden>Cancel</button>',
+        body:`<form class="set-form" id="setForm" novalidate>
           <div class="set-form-row">
             <label class="set-field">Type
               <select class="src-select" id="setType" name="source"></select>
@@ -94,8 +97,8 @@ WOS.Settings = (() => {
             <button type="submit" class="btn btn-primary btn-sm" id="setSubmit">Add source</button>
           </div>
           <p class="set-form-msg" id="setFormMsg" role="status" aria-live="polite"></p>
-        </form>
-      </div>
+        </form>`,
+      })}
     </div>`;
   }
 
@@ -229,9 +232,15 @@ WOS.Settings = (() => {
         btn.disabled = true;
         try {
           const r = await A.api('./api/sources/' + encodeURIComponent(id) + '/poll', { method: 'POST' });
-          WOS.toast(r.error ? id + ': ' + r.error
-            : r.skipped ? id + ': ' + r.skipped
-            : `${id}: ${r.written ?? 0} new, ${r.merged ?? 0} merged`);
+          if (r.error) throw new Error(r.error);
+          const task = r.task || r;
+          WOS.toast('Queued in CTES — ' + task.id);
+          const done = await WOS.Store.watchJob(task.id, t => {
+            if (t.state === 'running') WOS.toast(id + ': polling in CTES…');
+          });
+          if (done.state !== 'completed') throw new Error(done.error || done.state);
+          const res = done.result || {};
+          WOS.toast(`${id}: ${res.written ?? 0} new, ${res.rejected ?? 0} rejected`);
         } catch (err) {
           WOS.toast('Poll failed: ' + err.message);
         } finally { btn.disabled = false; }

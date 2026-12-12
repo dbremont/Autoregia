@@ -41,8 +41,11 @@ palettes, generic dashboard chrome, decoration gradients, web-font CDNs.
 | `--rule-soft`  | `#EEEAE0` | soft borders                                 |
 | `--oxford`     | `#7A1A2A` | accent — links, primary actions, emphasis    |
 | `--oxford-deep`| `#641020` | accent hover / destructive-deep              |
+| `--oxford-tint`| `#F4E8EA` | focal / now surface                          |
+| `--oxford-bg`  | `#FAF1F2` | softer accent tint                          |
 | `--gold`       | `#A8854A` | gold rule, eyebrows, section labels          |
 | `--gold-soft`  | `#C7A972` | gold hairlines                               |
+| `--rule-gold`  | `#C7A972` | gold hairline on tinted surfaces             |
 | `--gold-tint`  | `#F6EFE1` | gold-tinted fills                            |
 | `--gold-ink`   | `#8A6A2F` | gold **as text** (4.8:1)                     |
 
@@ -81,6 +84,31 @@ font-sizes use the tokens — raw px only inside fluid `clamp()`
 - **Editorial tables** — thin sans uppercase headers with a `2px` ink bottom
   border; row hairlines `--rule`; code cells in `--mono` + `--oxford`.
 - **Footer colophon** — mono micro-text, e.g. `AGS · VSM System 5 — Policy`.
+
+### 2.4 Surface tones
+
+Cards are white by default. Tints are **semantic**, not decoration, and are
+limited to a page's focal material:
+
+| Tone | Treatment | Meaning |
+| --- | --- | --- |
+| Focal / now | `--oxford-tint`, 3px `--oxford` left rule | the current reading or the page's entry point |
+| Editorial / curated | `--gold-tint`, 3px `--gold` left rule; `--gold-ink` for labels, `--rule-gold` for hairlines | material the observer selected or the system singled out |
+| Instrument / data | `--surface` white | charts, tables, feeds, queues |
+
+- Aim for one focal oxford-tint panel per page. Keep editorial gold to at
+  most two surfaces — typically one card plus one lead item — so it stays an
+  accent, not a theme.
+- Text on a tint stays `--ink`/`--ink-2`; `--gold-ink` is for labels, titles,
+  captions and pills. Never use `--gold` as body text.
+- Data charts that need precise reading stay on white. The hero's sparkline
+  and term field are reading texture and may sit on the focal tint.
+- Status tints (`success` / `warning` / `danger`) remain reserved for status.
+  A tinted card must mean something; if it does not, leave it white.
+
+The WOS dashboard is the reference implementation: `wos.css` carries the
+focal and editorial tones, and every other card on that surface is an
+instrument card.
 
 ---
 
@@ -171,7 +199,7 @@ Users of this archetype: `ags` (policy pages), `pras` (deliberations),
 | Surface                            | Archetype | Status |
 | ---------------------------------- | --------- | ------ |
 | `mad`, `pkts`, `pwts`, `aias`, `ate` — toolbox index, `ctes`, `gcal`, `sarl` | app shell / standalone | ✅ conforms (token set; aias dialect noted, motion+focus guards added 2026-09) |
-| `wos`, `gis`, `aoos`, `loop` | app shell | ✅ conforms (paper-on-accent token, Lucide icons, contrast — 2026-09) |
+| `wos`, `gis`, `aoos`, `loop` | app shell | ✅ conforms (paper-on-accent token, Lucide icons, contrast — 2026-09; WOS dashboard hierarchy 2026-12) |
 | `ags` — policy pages               | standalone | ✅ conforms |
 | `pras` — deliberations             | standalone | ✅ conforms |
 | `ags`, `gwob`, `pks` — landing plates | standalone | ✅ conforms (canonical tokens 2026-09) |
@@ -265,6 +293,20 @@ and relations (append-only typed links) are added from the detail and never
 edited or removed.
 `MAD.afterRender` remains the single post-render hook; `focus-visible` rings
 and 24px chip targets keep the controls inside §8.3 / §10.4–10.5.
+
+**WOS dashboard — live instrument and colour hierarchy (2026-12).** The
+overview is a reading, not a card grid: a full-width oxford-tint hero
+(`.ov-c-hero`, not `.ov-hero`) with a serif statement, term chips, a 24h
+sparkline, “Why this?” reasons and the word cloud; a six-stat KPI strip;
+Newest and Highlighted feeds at 6 columns; Topic Flow and Semantic Space
+sharing `WOS.view.clusterColor()`; Key Insights with one lead reading;
+Source Composition as a share list; Observation Flow; and a Needs attention
+queue last. The Highlighted observations card and the Key Insights lead
+carry the editorial gold tone; every other card is white. Dashboard stat
+classes are `.ov-stats`/`.ov-stat*` because `shell.css` owns the
+`.ov-kpis` ledger. Liveness is explicit (pulse, “updated Ns ago”, 60s
+refresh, count-up, staggered entry, reduced-motion guard) and timers
+self-clear when their cards leave the DOM.
 
 ---
 

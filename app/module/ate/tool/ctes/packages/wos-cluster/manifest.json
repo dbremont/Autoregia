@@ -1,0 +1,12 @@
+{
+  "id": "wos-cluster",
+  "name": "WosCluster",
+  "description": "Recompute WOS semantic clusters and the derived cluster analytics sections in a CTES subprocess.",
+  "entry_point": "main:run",
+  "backend": "subprocess",
+  "network": false,
+  "timeout_s": 1200,
+  "dependencies": [
+    "numpy"
+  ]
+}

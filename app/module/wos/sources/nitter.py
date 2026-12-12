@@ -16,9 +16,10 @@ organ operational. The instance order may be seeded from the seed file
 An instance may carry an explicit scheme, which matters for a self-hosted
 instance on loopback: ``WOS_NITTER_INSTANCES=http://127.0.0.1:8095`` (see
 ``ops/nitter/``). Bare hosts default to https. The
-``native_url`` is rewritten to ``https://twitter.com/<handle>/status/<id>``
-so click-throughs land on the original tweet regardless of which mirror
-served the feed.
+``native_url`` is stored as the canonical
+``https://twitter.com/<handle>/status/<id>`` for provenance, while the
+reader-facing ``open_url`` resolves to the Nitter page that served the item
+(``raw.link`` / ``raw.instance``) so the UI never sends the reader to X.
 
 Tweet status ids are globally unique on X, so the dedup key
 ``("nitter", <status_id>)`` collapses the same tweet served by two mirrors or

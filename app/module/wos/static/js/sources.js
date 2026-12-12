@@ -9,6 +9,7 @@
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
 WOS.Sources = (() => {
+  const v = WOS.view;
   const PAGE_SIZE = 10;
 
   const STYLE = {
@@ -47,28 +48,17 @@ WOS.Sources = (() => {
 
   function fmtRel(ms) { return WOS.view.fmtRel(ms) || '—'; }
 
-  function statStrip() {
-    const item = (id, label, dot) =>
-      `<div class="src-stat"><div class="src-stat-v">${dot ? `<span class="src-dot ${dot}"></span>` : ''}<span id="${id}">—</span></div><div class="src-stat-l">${label}</div></div>`;
-    return `<div class="src-stats">
-      ${item('srcStatTotal', 'Total sources', '')}
-      ${item('srcStatHealthy', 'Healthy', 'ok')}
-      ${item('srcStatDegraded', 'Degraded', 'warn')}
-      ${item('srcStatFailing', 'Failing', 'bad')}
-    </div>`;
-  }
-
   function typesPanel() {
-    return `<section class="panel src-panel">
-      <div class="src-phead"><span class="src-ptitle">Source Types</span></div>
-      <div class="src-types-body">
+    return v.panel({
+      title:'Source Types',
+      body:`<div class="src-types-body">
         <div class="src-donut-wrap">
           <div class="chart-box src-donut-box" id="srcTypesChart"></div>
           <div class="src-donut-center"><div class="src-donut-n" id="srcDonutN">—</div><div class="src-donut-cap">total</div></div>
         </div>
         <ul class="src-legend" id="srcTypesLegend"></ul>
-      </div>
-    </section>`;
+      </div>`,
+    });
   }
 
   function quickActionsPanel() {
@@ -79,25 +69,26 @@ WOS.Sources = (() => {
         <span class="src-action-ic">${WOS.icon(icon, 15)}</span>
         <span class="src-action-txt"><b>${label}</b><i>${hint}</i></span>
       </button>`;
-    return `<section class="panel src-panel">
-      <div class="src-phead"><span class="src-ptitle">Quick Actions</span></div>
-      <div class="src-actions src-actions-panel">
+    return v.panel({
+      title:'Quick Actions',
+      body:`<div class="src-action-list">
         ${act('srcManage', 'settings', 'Manage sources', 'Add, pause, retime or remove a source.')}
         ${act('srcViewFailed', 'alert-triangle', 'View failing', 'Sources whose last read returned an error.')}
         ${act('srcAddSource', 'plus', 'Add source', 'Attach a feed, a search query or an account.')}
-      </div>
-    </section>`;
+      </div>`,
+    });
   }
 
   function activityPanel() {
-    return `<section class="panel src-panel src-panel-activity">
-      <div class="src-phead"><span class="src-ptitle">Observation Activity</span>
-        <select class="src-select src-select-bare" id="srcActRange" aria-label="Activity window">
+    return v.panel({
+      title:'Observation Activity',
+      actions:`<select class="src-select src-select-bare" id="srcActRange" aria-label="Activity window">
           <option value="24"${actHours === 24 ? ' selected' : ''}>Last 24 hours</option>
           <option value="168"${actHours === 168 ? ' selected' : ''}>Last 7 days</option>
           <option value="720"${actHours === 720 ? ' selected' : ''}>Last 30 days</option>
-        </select></div>
-      <div class="src-activity-body">
+        </select>`,
+      className:'src-panel-activity',
+      body:`<div class="src-activity-body">
         <div class="chart-box src-activity-chart" id="srcActivityChart"></div>
         <div class="src-activity-sum">
           <div class="src-big" id="srcActTotal">—</div>
@@ -105,41 +96,52 @@ WOS.Sources = (() => {
           <div class="src-delta" id="srcActDelta">—</div>
           <div class="src-cap">vs previous ${RANGE_LABEL[actHours]}</div>
         </div>
-      </div>
-    </section>`;
+      </div>`,
+    });
   }
 
   function toolbar() {
-    return `<div class="src-toolbar">
-      <div class="src-search"><span class="src-search-ic">${WOS.icon('search', 14)}</span>
-        <input type="search" id="srcSearchInput" placeholder="Search sources…" autocomplete="off"></div>
-      <div class="src-chips" id="srcChips"></div>
-      <div class="src-toolbar-right">
-        <select class="src-select" id="srcTypeSel" aria-label="Filter by type"><option value="all">Type</option></select>
-        <select class="src-select" id="srcLastSel" aria-label="Filter by last observed">
-          <option value="any">Last observed</option><option value="15">Last 15 min</option>
-          <option value="60">Last hour</option><option value="1440">Last 24 h</option></select>
+    return `<div class="src-filterbar">
+      <div class="src-filter-row src-filter-top">
+        <div class="src-search"><span class="src-search-ic">${WOS.icon('search', 14)}</span>
+          <input type="search" id="srcSearchInput" placeholder="Search sources by name, id or query…" autocomplete="off"></div>
+        <div class="src-filter-selects">
+          <select class="src-select" id="srcTypeSel" aria-label="Filter by type"><option value="all">Type</option></select>
+          <select class="src-select" id="srcLastSel" aria-label="Filter by last poll">
+            <option value="any">Last poll</option><option value="15">Last 15 min</option>
+            <option value="60">Last hour</option><option value="1440">Last 24 h</option></select>
+        </div>
+      </div>
+      <div class="src-filter-row src-filter-bottom">
+        <span class="src-filter-label">Status</span>
+        <div class="src-chips" id="srcChips"></div>
+        <div class="src-filter-meta">
+          <span class="src-result-count" id="srcResultCount">—</span>
+          <button type="button" class="src-clear" id="srcClearFilters" hidden>Clear filters</button>
+        </div>
       </div>
     </div>`;
   }
 
   function rail() {
     return `<aside class="src-rail">
-      <section class="panel src-panel">
-        <div class="src-phead"><span class="src-ptitle">Just collected</span><a class="src-viewall" href="#search">All observations →</a></div>
-        <div class="src-feed" id="srcFeed"><div class="src-status-loading">Loading…</div></div>
-      </section>
-      <section class="panel src-panel">
-        <div class="src-phead"><span class="src-ptitle">Collection Status</span></div>
-        <div id="srcStatusHost"><div class="src-status src-status-loading">…</div></div>
-      </section>
-      <section class="panel src-panel">
-        <div class="src-phead"><span class="src-ptitle">Next Poll</span><span class="src-next-in" id="srcNextIn">—</span></div>
-        <div class="src-next-body">
+      ${v.panel({
+        title:'Just collected',
+        actions:'<a class="src-viewall" href="#observation">All observations →</a>',
+        body:'<div class="src-feed" id="srcFeed"><div class="src-status-loading">Loading…</div></div>',
+      })}
+      ${v.panel({
+        title:'Collection Status',
+        body:'<div id="srcStatusHost"><div class="src-status src-status-loading">…</div></div>',
+      })}
+      ${v.panel({
+        title:'Next Poll',
+        actions:'<span class="src-next-in" id="srcNextIn">—</span>',
+        body:`<div class="src-next-body">
           <div class="src-next-bar"><i id="srcNextBar" style="width:0%"></i></div>
           <div class="src-next-meta" id="srcNextMeta">—</div>
-        </div>
-      </section>
+        </div>`,
+      })}
     </aside>`;
   }
 
@@ -156,7 +158,7 @@ WOS.Sources = (() => {
       const short = WOS.esc(title.length > 90 ? title.slice(0, 90) + '…' : title) || 'Untitled';
       return `<div class="src-feed-item">
         <span class="src-feed-dot" style="background:${WOS.view.sourceColor(o.source)}"></span>
-        <span class="src-feed-t">${WOS.view.fmtRel(o.observed_at_ms)}</span>
+        <span class="src-feed-t">${WOS.view.fmtRel(WOS.view.when(o))}</span>
         <span class="src-feed-x" title="${WOS.esc(title)}">${short}</span>
       </div>`;
     }).join('');
@@ -204,23 +206,31 @@ WOS.Sources = (() => {
     if (meta) meta.textContent = (due.query || due.id) + ' · ' + fmtEvery(windowMs);
   }
 
-  function render() {
-    return `<div class="src-page animate-in">
-      <div class="src-head">
-        <div class="src-head-main">
-          <h1>Sources</h1>
-          <p class="src-sub">Sources that feed the World Observation System with observations of the changing world.</p>
-        </div>
-        ${statStrip()}
-      </div>
+  function render(sub = '') {
+    if (sub) return detailShell();
+    return `<div class="ov-page src-page animate-in">
+      ${v.masthead({
+        eyebrow:'System · Collection',
+        title:'Sources',
+        sub:'Sources that feed the World Observation System with observations of the changing world.',
+      })}
+      ${v.statRow([
+        { icon:'database', tint:'ink', value:'<span id="srcStatTotal">—</span>', label:'Total sources', opts:{ text:false } },
+        { icon:'heart', tint:'ok', value:'<span id="srcStatHealthy">—</span>', label:'Healthy', opts:{ text:false } },
+        { icon:'clock', tint:'warn', value:'<span id="srcStatDegraded">—</span>', label:'Degraded', opts:{ text:false } },
+        { icon:'circle-x', tint:'bad', value:'<span id="srcStatFailing">—</span>', label:'Failing', opts:{ text:false } },
+      ], { className:'is-ledger' })}
       <div class="src-panels">
         ${quickActionsPanel()}
         ${activityPanel()}
         ${typesPanel()}
       </div>
       <div class="src-body">
-        <div class="src-main">${toolbar()}
-          <div class="panel src-table-wrap" id="srcTableHost"><div class="src-status-loading">Loading sources…</div></div>
+        <div class="src-main">
+          ${v.panel({
+            title:'All sources', cap:'health and cadence',
+            body:`${toolbar()}<div class="src-table-wrap" id="srcTableHost"><div class="src-status-loading">Loading sources…</div></div>`,
+          })}
         </div>
         ${rail()}
       </div>
@@ -228,17 +238,41 @@ WOS.Sources = (() => {
   }
 
   // ── live table ───────────────────────────────────────────────
+  // Counts are contextual: a status chip counts the rows the current search,
+  // type and last-poll filters would produce; the type menu counts the rows
+  // the current search, status and last-poll filters would produce.
+  function rowsFor(ignore = '') {
+    let rows = (_status && _status.sources) || [];
+    if (filter.q && ignore !== 'q') {
+      const q = filter.q.toLowerCase();
+      rows = rows.filter(s => s.id.toLowerCase().includes(q) ||
+        (s.query || '').toLowerCase().includes(q));
+    }
+    if (ignore !== 'chip' && filter.chip !== 'all')
+      rows = rows.filter(s => s.health === filter.chip);
+    if (ignore !== 'type' && filter.type !== 'all')
+      rows = rows.filter(s => s.source === filter.type);
+    if (ignore !== 'last' && filter.last !== 'any') {
+      const cut = Date.now() - Number(filter.last) * 60000;
+      rows = rows.filter(s => s.last_fetched_ms && s.last_fetched_ms >= cut);
+    }
+    return rows;
+  }
+
   function drawChips() {
     const host = document.getElementById('srcChips');
     if (!host || !_status) return;
-    const t = _status.totals;
+    const statusBase = rowsFor('chip');
+    const typeBase = rowsFor('type');
+    const count = (key) => statusBase.filter(s => s.health === key).length;
     const chip = (key, label, n, dot) =>
-      `<button class="src-chip${filter.chip === key ? ' on' : ''}" data-chip="${key}">${dot ? `<span class="src-dot ${dot}"></span>` : ''}${label} (${n})</button>`;
+      `<button class="src-chip${filter.chip === key ? ' on' : ''}" data-chip="${key}">${dot ? `<span class="src-dot ${dot}"></span>` : ''}${label} <b>${n}</b></button>`;
     host.innerHTML =
-      chip('all', 'All', t.specs, '') +
-      chip('healthy', 'Healthy', t.healthy, 'ok') +
-      chip('degraded', 'Degraded', t.degraded, 'warn') +
-      chip('failing', 'Failing', t.failing, 'bad');
+      chip('all', 'All', statusBase.length, '') +
+      chip('healthy', 'Healthy', count('healthy'), 'ok') +
+      chip('degraded', 'Degraded', count('degraded'), 'warn') +
+      chip('failing', 'Failing', count('failing'), 'bad') +
+      chip('pending', 'Pending', count('pending'), 'idle');
     host.querySelectorAll('.src-chip').forEach(ch => ch.addEventListener('click', () => {
       filter.chip = ch.dataset.chip; page = 0; drawChips(); drawTable();
     }));
@@ -246,26 +280,25 @@ WOS.Sources = (() => {
     const sel = document.getElementById('srcTypeSel');
     if (sel) {
       const cur = filter.type;
-      sel.innerHTML = '<option value="all">Type</option>' + _status.per_type.map(t =>
-        `<option value="${WOS.esc(t.type)}"${t.type === cur ? ' selected' : ''}>${WOS.esc(t.type.toUpperCase())} (${t.specs})</option>`).join('');
+      const counts = {};
+      typeBase.forEach(s => { counts[s.source] = (counts[s.source] || 0) + 1; });
+      const types = (_status.per_type || []).map(t => t.type)
+        .filter(type => (counts[type] || 0) > 0 || type === cur);
+      if (cur !== 'all' && !types.includes(cur)) types.push(cur);
+      sel.innerHTML = '<option value="all">Type · all</option>' + types.map(type =>
+        `<option value="${WOS.esc(type)}"${type === cur ? ' selected' : ''}>${WOS.esc(type.toUpperCase())} (${counts[type] || 0})</option>`).join('');
     }
   }
 
   function drawTable() {
     const host = document.getElementById('srcTableHost');
     if (!host || !_status) return;
-    let rows = _status.sources;
-    if (filter.q) {
-      const q = filter.q.toLowerCase();
-      rows = rows.filter(s => s.id.toLowerCase().includes(q) ||
-        (s.query || '').toLowerCase().includes(q));
-    }
-    if (filter.chip !== 'all') rows = rows.filter(s => s.health === filter.chip);
-    if (filter.type !== 'all') rows = rows.filter(s => s.source === filter.type);
-    if (filter.last !== 'any') {
-      const cut = Date.now() - Number(filter.last) * 60000;
-      rows = rows.filter(s => s.last_observed_ms && s.last_observed_ms >= cut);
-    }
+    const rows = rowsFor();
+    const result = document.getElementById('srcResultCount');
+    if (result) result.textContent = `${rows.length.toLocaleString()} source${rows.length === 1 ? '' : 's'}`;
+    const clear = document.getElementById('srcClearFilters');
+    if (clear) clear.hidden = !(filter.q || filter.chip !== 'all' ||
+      filter.type !== 'all' || filter.last !== 'any');
 
     const pc = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
     if (page >= pc) page = pc - 1;
@@ -274,20 +307,22 @@ WOS.Sources = (() => {
     const tr = (s) => {
       const st = STYLE[s.source] || STYLE.openalex;
       const [label, dot] = HEALTH[s.health] || [s.health, 'idle'];
-      return `<tr>
+      const disabled = s.enabled === false;
+      return `<tr${disabled ? ' class="is-disabled"' : ''}>
         <td><div class="src-src"><span class="src-tile t-${st.pill}">${st.tile}</span>
           <div class="src-src-names"><div class="src-name">${WOS.esc(s.query || s.id)}</div>
-          <div class="src-id">${WOS.esc(s.id)} · ${s.interval_s ? s.interval_s + 's' : 'auto'}${s.enabled === false ? ' · disabled' : ''}</div></div></div></td>
+          <div class="src-id">${WOS.esc(s.id)} · ${s.interval_s ? s.interval_s + 's' : 'auto'}</div></div></div></td>
         <td><span class="src-pill p-${st.pill}">${WOS.esc((s.source || '').toUpperCase())}</span></td>
-        <td class="src-ago">${fmtRel(s.last_observed_ms)}</td>
+        <td><span class="src-enabled${disabled ? ' is-off' : ''}"><i></i>${disabled ? 'Disabled' : 'Enabled'}</span></td>
+        <td class="src-ago">${fmtRel(s.last_fetched_ms)}</td>
         <td><span class="src-health"><span class="src-dot ${dot}"></span>${label}</span></td>
-        <td class="src-actions-cell"><button class="btn-icon" data-row-menu="${WOS.esc(s.id)}" aria-label="Row options">${WOS.icon('ellipsis', 16)}</button></td>
+        <td class="src-actions-cell" data-row-menu="${WOS.esc(s.id)}"><button class="btn-icon" data-row-menu="${WOS.esc(s.id)}" aria-label="Row options">${WOS.icon('ellipsis', 16)}</button></td>
       </tr>`;
     };
 
     host.innerHTML = `
       <table class="src-table">
-        <thead><tr><th>Source</th><th>Type</th><th>Last observed</th><th>Health</th><th></th></tr></thead>
+        <thead><tr><th>Source</th><th>Type</th><th>Enabled</th><th>Last poll</th><th>Health</th><th></th></tr></thead>
         <tbody>${slice.map(tr).join('')}</tbody>
       </table>
       ${rows.length ? `<div class="src-pager" id="srcPager">
@@ -432,7 +467,8 @@ WOS.Sources = (() => {
     const menu = document.createElement('div');
     menu.className = 'src-menu';
     const item = (act, icon, label) => `<button data-act="${act}">${WOS.icon(icon, 14)} ${label}</button>`;
-    menu.innerHTML = item('poll', 'refresh', 'Poll now')
+    menu.innerHTML = item('detail', 'history', 'View source history')
+      + item('poll', 'refresh', 'Poll now')
       + item('view', 'eye', 'View observations')
       + item('copy', 'fingerprint', 'Copy ID');
     const r = btn.getBoundingClientRect();
@@ -443,22 +479,34 @@ WOS.Sources = (() => {
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (!act) return;
       closeRowMenu();
-      if (act === 'poll') pollNow(id);
+      if (act === 'detail') WOS.navigate('sources/' + encodeURIComponent(id));
+      else if (act === 'poll') pollNow(id);
       else if (act === 'view') WOS.applyFilter({ source: s.source, q: '' });
       else if (act === 'copy') copyId(id);
     });
   }
 
-  function pollNow(id) {
-    WOS.toast('Polling ' + id + '…');
-    fetch('./api/poll', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, force: true }) })
-      .then(r => r.json())
-      .then(j => {
-        WOS.toast(j.error ? 'Poll failed: ' + j.error : 'Polled — ' + (j.fetched ?? 0) + ' fetched');
-        loadStatus();
-      })
-      .catch(() => WOS.toast('Poll failed'));
+  async function pollNow(id) {
+    WOS.toast('Queueing ' + id + ' in CTES…');
+    try {
+      const r = await fetch('./api/poll', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, force: true }),
+      });
+      const j = await r.json();
+      if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+      const task = j.task || j;
+      WOS.toast('Queued in CTES — ' + task.id);
+      const done = await WOS.Store.watchJob(task.id, t => {
+        if (t.state === 'running') WOS.toast('Polling ' + id + ' in CTES…');
+      });
+      if (done.state !== 'completed') throw new Error(done.error || done.state);
+      const res = done.result || {};
+      WOS.toast(`${id}: ${res.fetched ?? 0} fetched, ${res.written ?? 0} new`);
+      await loadStatus();
+    } catch (e) {
+      WOS.toast('Poll failed: ' + (e.message || e));
+    }
   }
 
   function copyId(id) {
@@ -475,23 +523,171 @@ WOS.Sources = (() => {
 
   function bindRowMenu() {
     if (_menuBound) return; _menuBound = true;
-    document.getElementById('srcTableHost')?.addEventListener('click', (e) => {
+    // Delegate from document, not from #srcTableHost: the table host is
+    // replaced every time Sources renders again (back from a detail view, a
+    // range change, a navigation), and a listener on the old node dies with
+    // it. The row menu then opened only on the first mount — "sometimes".
+    document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-row-menu]');
-      if (b) { e.stopPropagation(); openRowMenu(b); }
-      else closeRowMenu();
+      if (b) { e.stopPropagation(); openRowMenu(b); return; }
+      if (!e.target.closest('.src-menu')) closeRowMenu();
     });
-    document.addEventListener('click', (e) => { if (!e.target.closest('.src-menu')) closeRowMenu(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeRowMenu(); });
   }
 
-  function afterRender() {
+  // ── source detail view ───────────────────────────────────────
+  // A page, not a modal. The row's ⋯ menu is the entry point; the back link
+  // returns to the table. History is append-only in the state document.
+  function fmtInterval(sec) {
+    if (!sec) return 'auto';
+    if (sec < 60) return sec + 's';
+    if (sec < 3600) return Math.round(sec / 60) + ' min';
+    return (Math.round(sec / 360) / 10) + ' h';
+  }
+
+  function detailShell() {
+    return `<div class="ov-page src-detail-page animate-in" id="srcDetailRoot">
+      <a class="src-back" href="#sources">← All sources</a>
+      <div class="src-status-loading">Loading source…</div>
+    </div>`;
+  }
+
+  function detailError(message) {
+    const root = document.getElementById('srcDetailRoot');
+    if (!root) return;
+    root.innerHTML = `<a class="src-back" href="#sources">← All sources</a>
+      <div class="empty-state"><h3>Source unavailable</h3><p>${WOS.esc(message)}</p></div>`;
+  }
+
+  function drawDetail(d) {
+    const root = document.getElementById('srcDetailRoot');
+    if (!root) return;
+    const s = d.spec || {}, st = d.status || {}, state = d.state || {};
+    const history = d.history || [], audit = d.audit || [];
+    const stl = STYLE[s.source] || STYLE.openalex;
+    const [health, dot] = HEALTH[st.health] || [st.health || 'unknown', 'idle'];
+    const count = (n) => Number(n || 0).toLocaleString();
+    const rows = history.map(e => {
+      const when = e.at_ms ? `${WOS.view.date(e.at_ms)} · ${WOS.view.clock(e.at_ms)}` : '—';
+      const status = e.status === 'error' ? 'error' : 'ok';
+      return `<tr>
+        <td class="src-ago">${when}</td>
+        <td><span class="src-history-status ${status}">${status}</span></td>
+        <td class="src-num">${count(e.fetched)}</td>
+        <td class="src-num">${count(e.written)}</td>
+        <td class="src-num">${count(e.rejected)}</td>
+        <td class="src-num">${e.duration_ms != null ? count(e.duration_ms) + ' ms' : '—'}</td>
+        <td class="src-history-error" title="${WOS.esc(e.error || '')}">${WOS.esc(e.error || '—')}</td>
+      </tr>`;
+    }).join('');
+    const audits = audit.map(e => `<div class="src-audit-row">
+      <div class="src-audit-when">${e.at_ms ? `${WOS.view.date(e.at_ms)} · ${WOS.view.clock(e.at_ms)}` : ''}</div>
+      <div class="src-audit-main"><span class="src-audit-action">${WOS.esc(e.action || 'changed')}</span>
+        ${WOS.esc(e.summary || '')}</div>
+    </div>`).join('');
+
+    root.innerHTML = `
+      <a class="src-back" href="#sources">← All sources</a>
+      ${v.masthead({
+        eyebrow:`System · Collection · ${s.source || 'source'}`,
+        title: WOS.esc(s.query || s.id || 'Source'),
+        sub: `${WOS.esc(s.id || '')} · ${s.enabled === false ? 'disabled' : 'enabled'} · ${WOS.esc(fmtInterval(st.interval_effective_s))} interval`,
+        side:`<span class="src-health"><span class="src-dot ${dot}"></span>${WOS.esc(health)}</span>`,
+      })}
+      <div class="src-detail-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="srcDetailPoll">${WOS.icon('refresh', 14)} Poll now</button>
+        <a class="btn btn-secondary btn-sm" href="#settings">${WOS.icon('settings', 14)} Edit in Settings</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="srcDetailObs">${WOS.icon('radio', 14)} View observations</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="srcDetailCopy">${WOS.icon('fingerprint', 14)} Copy ID</button>
+      </div>
+      <div class="ov-stats is-ledger animate-in">
+        ${v.stat('clock', 'ink', fmtInterval(st.interval_effective_s), 'interval')}
+        ${v.stat('refresh', 'ink', fmtRel(st.last_fetched_ms) || 'never', 'last poll')}
+        ${v.stat('radio', 'ink', fmtRel(st.last_observed_ms) || 'never', 'last observed')}
+        ${v.stat('calendar', 'ink', st.next_due_ms ? WOS.view.fmtIn(st.next_due_ms) : '—', 'next due')}
+        ${v.stat('check', 'ink', count(state.fetched_count), 'fetches')}
+        ${v.stat('alert-triangle', 'ink', count(state.error_count), 'errors')}
+      </div>
+      ${state.last_error ? `<div class="src-detail-error">${WOS.icon('alert-triangle', 15)} <span>${WOS.esc(state.last_error)}</span></div>` : ''}
+      <div class="src-detail-grid">
+        ${v.panel({
+          title:'Polling history', cap:`${history.length} recorded attempt${history.length === 1 ? '' : 's'} · newest first`,
+          body: history.length
+            ? `<div class="src-table-wrap"><table class="src-table src-history-table">
+                <thead><tr><th>When</th><th>Result</th><th>Fetched</th><th>Written</th><th>Rejected</th><th>Duration</th><th>Error</th></tr></thead>
+                <tbody>${rows}</tbody></table></div>`
+            : `<div class="empty-state"><h3>No poll attempts yet</h3><p>History starts with the next sweep.</p></div>`,
+        })}
+        ${v.panel({
+          title:'Configuration audit', cap:'spec changes · newest first',
+          body: audits ? `<div class="src-audit-list">${audits}</div>`
+            : `<div class="empty-state"><h3>No changes recorded</h3><p>Edits from Settings will appear here.</p></div>`,
+        })}
+      </div>
+      ${v.panel({
+        title:'Current configuration', cap:'the poll spec',
+        body:`<dl class="src-config">
+          <div><dt>Type</dt><dd><span class="src-pill p-${stl.pill}">${WOS.esc((s.source || '').toUpperCase())}</span></dd></div>
+          <div><dt>Query</dt><dd class="src-config-query">${WOS.esc(s.query || '—')}</dd></div>
+          <div><dt>Interval</dt><dd>${WOS.esc(fmtInterval(st.interval_effective_s))}${s.interval_s ? ' (spec)' : ' (adapter default)'}</dd></div>
+          <div><dt>Enabled</dt><dd>${s.enabled === false ? 'No' : 'Yes'}</dd></div>
+          <div><dt>Source id</dt><dd class="src-config-id">${WOS.esc(s.id || '')}</dd></div>
+        </dl>`,
+      })}`;
+
+    document.getElementById('srcDetailPoll')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      WOS.toast('Queueing ' + s.id + ' in CTES…');
+      try {
+        const r = await fetch('./api/poll', { method:'POST',
+          headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ id:s.id, force:true }) });
+        const j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+        const task = j.task || j;
+        WOS.toast('Queued in CTES — ' + task.id);
+        const done = await WOS.Store.watchJob(task.id, t => {
+          if (t.state === 'running') WOS.toast('Polling ' + s.id + ' in CTES…');
+        });
+        if (done.state !== 'completed') throw new Error(done.error || done.state);
+        const res = done.result || {};
+        WOS.toast(`${s.id}: ${res.fetched ?? 0} fetched, ${res.written ?? 0} new`);
+        await loadDetail(s.id);
+      } catch (e) { WOS.toast('Poll failed: ' + (e.message || e)); btn.disabled = false; }
+    });
+    document.getElementById('srcDetailObs')?.addEventListener('click', () => {
+      WOS.applyFilter({ source:s.source, q:'' });
+    });
+    document.getElementById('srcDetailCopy')?.addEventListener('click', () => copyId(s.id));
+  }
+
+  function loadDetail(id) {
+    fetch(`./api/sources/${encodeURIComponent(id)}`)
+      .then(r => {
+        if (r.status === 404) throw new Error('source not found');
+        if (!r.ok) throw new Error('could not read the source');
+        return r.json();
+      })
+      .then(drawDetail)
+      .catch(e => detailError(e.message || 'could not read the source'));
+  }
+
+  function afterRender(sub = '') {
+    if (sub) { loadDetail(decodeURIComponent(sub)); return; }
     // The histogram is drawn by drawActivity() once /api/sources/status lands.
 
     // ── wire the live toolbar + quick actions ──
     const si = document.getElementById('srcSearchInput');
-    si?.addEventListener('input', () => { filter.q = si.value.trim(); page = 0; drawTable(); });
-    document.getElementById('srcTypeSel')?.addEventListener('change', e => { filter.type = e.target.value; page = 0; drawTable(); });
-    document.getElementById('srcLastSel')?.addEventListener('change', e => { filter.last = e.target.value; page = 0; drawTable(); });
+    si?.addEventListener('input', () => { filter.q = si.value.trim(); page = 0; drawChips(); drawTable(); });
+    document.getElementById('srcTypeSel')?.addEventListener('change', e => { filter.type = e.target.value; page = 0; drawChips(); drawTable(); });
+    document.getElementById('srcLastSel')?.addEventListener('change', e => { filter.last = e.target.value; page = 0; drawChips(); drawTable(); });
+    document.getElementById('srcClearFilters')?.addEventListener('click', () => {
+      filter.q = ''; filter.chip = 'all'; filter.type = 'all'; filter.last = 'any';
+      if (si) si.value = '';
+      const t = document.getElementById('srcTypeSel'); if (t) t.value = 'all';
+      const l = document.getElementById('srcLastSel'); if (l) l.value = 'any';
+      page = 0; drawChips(); drawTable();
+    });
     document.getElementById('srcActRange')?.addEventListener('change', e => {
       actHours = parseInt(e.target.value, 10) || 24;
       WOS.navigate('sources');            // re-render for the new range, then reload

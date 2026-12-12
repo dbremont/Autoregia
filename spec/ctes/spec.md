@@ -12,10 +12,11 @@
 > The two are complementary, not competing: a task executed by CES would be
 > *managed* by CTES.
 
-Status: **partially implemented — phase 2 app shell live.** The register of
-handles (full lifecycle), task specs, synchronous runs, audit, settings, and
-self monitoring are implemented at `/ate/tool/ctes/`; queues, schedulers,
-leases, async dispatch, and retries remain future phases.
+Status: **phase 3 async queue live.** The register of handles (full lifecycle),
+task specs, synchronous runs, audit, settings, self monitoring and a durable
+CouchDB-backed queue are implemented at `/ate/tool/ctes/`. A submit/claim/
+lease/worker path executes queued tasks through the same runner; retries and
+dead-letter policy remain future work.
 
 ## Formulation
 
@@ -226,33 +227,70 @@ phase 1 shell", "CTES phase 2 app shell"). What exists:
   stays on disk; the register holds metadata only. Full lifecycle through
   the UI and API: register, update (rewrites the manifest), activate/
   inactivate (soft path — inactive handles refuse runs), manual delete
-  (purges doc + code; the run journal is kept and marks the handle
+  (purges doc + code; past tasks/runs are kept and mark the handle
   deleted), and read-only code viewing (path-contained).
 - **Task specs** — registered intents that reference a handler directly:
   objective, payload template, expected output, priority, constraints
-  (timeout, deadline), dependencies. *Emitting* resolves the handler and
-  dispatches synchronously; async mode is stored but rejected (501) until
-  queues exist.
+  (timeout, deadline), dependencies. *Emitting* a sync spec resolves the
+  handler and dispatches synchronously.
+- **Async queue** — `POST /api/queue` creates a durable task (`type: task`)
+  with emitter, labels and idempotency key; a worker claims with a lease,
+  executes through the normal runner, and writes the run plus task state.
+  `GET /api/queue` and `GET /api/queue/<id>` expose the queue to emitters and
+  the dashboard. WOS emits `wos-cluster`, `wos-semantic`, `wos-rollup` and
+  `wos-poll` tasks; its web process does not fetch sources or run the heavy
+  jobs. A poll task may write observations back to WOS and notify it through a
+  signed callback.
+- **Task following and results** — `GET /api/queue/<id>` returns the full task
+  snapshot, `GET /api/queue/<id>/events?after_seq=N` returns incremental
+  lifecycle events, and `GET /api/queue/<id>/result` returns the terminal
+  result/run summary. Submit accepts an optional `callback` with URL, event
+  filter and timeout. Callbacks are HMAC-signed, allowlisted, retried three
+  times, and recorded on the task; callback failure does not change task state.
 - **Synchronous runs** — every execution goes through the uniform
   `runner.py` shim (JSON payload on stdin, JSON envelope on stdout) in a
   self-contained environment: `docker run --rm -i --network none` with
   read-only mounts (default when the docker CLI is present), or the venv's
   own python (`CTES_EXEC_BACKEND=subprocess`, the test fallback). Each run
   is journaled: input, result, log, exit code, timing, backend, and a
-  sha256 snapshot of the exact code that ran. Run retention is enforced
-  from settings.
+  sha256 snapshot of the exact code that ran. A synchronous dispatch also
+  creates a task envelope (state `running` then `completed`/`failed`) so the
+  Execution Queue remains the single execution surface. Legacy runs without
+  a task are backfilled once into deterministic `QTASK-LEGACY-*` envelopes.
+  Run retention is enforced from settings.
 - **Audit** — every mutation of the register, specs, and settings is
   recorded (typed docs in the same DB) with actor, action, and change
   details; the trail is never pruned.
 - **Settings** — persisted, editable defaults (timeout, backend, log
   limit, retention, network policy) consulted by the run path; env-derived
   values display read-only.
+- **WOS projections** — `wos-cluster`, `wos-semantic`, `wos-rollup`,
+  `wos-ivs` and `wos-enrich` are handles that keep heavy derivation outside
+  the WOS web process. WOS ingest sends `wos-ivs` the exact observation IDs
+  it just wrote; the CSS `WosIvs` feeder sends bounded chunks of missing IDs,
+  and the task scores only those documents before merging them into
+  `IVS-current`. `wos-enrich` receives the same bounded batch shape from the
+  CSS `WosEnrich` feeder; it writes one `ENRICH-<OBS-id>` sidecar per
+  observation plus a metadata-only `ENRICH-index`, never the archive or the
+  raw observation. Neither task scans or recomputes the archive.
+  `POST /api/ivs/recompute` is the explicit full-rebuild path.
 - **The shell** — WOS-style app: header search, sidebar router, command
-  palette, dashboard (outcome rates, per-handle activity), runs journal
-  with filters and paging, handler manager, spec registry, audit view,
-  self monitoring, settings, documentation, export.
-- **Not yet** (future phases): queues, schedulers, workers, leases,
-  heartbeats, retries/backoff, dependency (DAG) execution, async dispatch.
+  palette, dashboard (outcome rates, per-handle activity), handler manager,
+  self monitoring, settings, documentation, export, and a single
+  **Execution Queue** surface. Every execution — synchronous or queued —
+  is a task; a task owns its lifecycle journal, linked run and audit trail.
+  There is no separate run-journal view. `#queue` is the live instrument:
+  masthead + ruled ledger, a focal **Now** panel for pending/running work, and
+  **Recently finished** history. `#queue/<task>` is the task-journal page with
+  facts, lifecycle, run, payload/log details and task-scoped audit.
+- **Dependency policy** — a handle declares `dependencies` in its manifest
+  (shown in the register detail). Installation is owned by the execution
+  environment: the `subprocess` backend uses the shared Autoregia venv/image,
+  and the `docker` backend uses the handle's declared image. CTES does not pip
+  install per run; per-handle virtualenvs are future work.
+- **Not yet** (future phases): scheduled/future execution, retries/backoff,
+  dead-letter policy, dependency (DAG) execution, and worker heartbeats beyond
+  the current lease expiry.
 
 Design-plate content lives in the spec and the
 [decision log](../../log.md); the tool plate is the working app.

@@ -17,12 +17,14 @@ from .mastodon import MastodonSource
 from .nitter import NitterSource
 from .openalex import OpenAlexSource
 from .reddit_rss import RedditSource
+from .redlib import RedlibSource
 from .rss import RssSource
 
 _INSTANCES = {
     HackerNewsSource.name: HackerNewsSource(),
     LobstersSource.name: LobstersSource(),
     RedditSource.name: RedditSource(),
+    RedlibSource.name: RedlibSource(),
     MastodonSource.name: MastodonSource(),
     GDELTSource.name: GDELTSource(),
     NitterSource.name: NitterSource(),

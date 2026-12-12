@@ -41,8 +41,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import wos.server as srv  # noqa: E402
+import wos.links as links  # noqa: E402
+import wos.embedding as emb  # noqa: E402
 import wos.sources as src_pkg  # noqa: E402
-from wos.sources import hackernews, lobsters, reddit_rss, gdelt, mastodon, nitter  # noqa: E402
+from wos.sources import hackernews, lobsters, reddit_rss, redlib, gdelt, mastodon, nitter  # noqa: E402
 from wos.sources import arxiv as wos_arxiv  # noqa: E402
 from wos.sources import biorxiv as wos_biorxiv  # noqa: E402
 from wos.sources import crossref as wos_crossref  # noqa: E402
@@ -108,6 +110,25 @@ def test_reddit_parse(monkeypatch):
     o = obs[0]
     assert o.source_type == "post" and o.native_id == "x"
     assert o.observed_at_ms > 0
+    assert o.body == "details" and o.author == "red"
+
+
+def test_redlib_parse_and_link(monkeypatch):
+    class _Feed:
+        entries = [{
+            "id": "http://127.0.0.1:8096/r/selfhosted/comments/x/event",
+            "link": "http://127.0.0.1:8096/r/selfhosted/comments/x/event",
+            "title": "Self-hosted event", "summary": "<p>details</p>",
+            "author": "/u/red", "published_parsed": (2025, 6, 16, 10, 13, 20, 0, 0, 0),
+        }]
+    monkeypatch.setattr(redlib, "get_feed", lambda *a, **k: _Feed())
+    obs = redlib.RedlibSource().poll("r/selfhosted", since_ms=None)
+    assert len(obs) == 1
+    o = obs[0]
+    assert o.source == "redlib" and o.source_type == "post"
+    assert o.native_id == "x"
+    assert o.native_url.startswith("http://127.0.0.1:8096/r/selfhosted/comments/x")
+    assert o.raw["reddit_url"] == "https://www.reddit.com/r/selfhosted/comments/x"
     assert o.body == "details" and o.author == "red"
 
 
@@ -314,7 +335,7 @@ def test_sources_enabled_filter(client, monkeypatch):
 def test_source_types_endpoint(client):
     kinds = client.get("/api/source-types").get_json()
     names = {k["name"] for k in kinds}
-    assert {"nitter", "hackernews", "rss"} <= names
+    assert {"nitter", "redlib", "hackernews", "rss"} <= names
     assert all("default_interval_s" in k for k in kinds)
 
 
@@ -373,12 +394,14 @@ def test_ingest_rejects_duplicates(client):
     r = client.post("/api/ingest", json={"observations": [ob]})
     j = r.get_json()
     assert j["written"] == 1 and j["rejected"] == 0
+    assert len(j["ids"]) == 1 and j["ids"][0].startswith("OBS-")
 
     # same item again, with a richer body that used to win a merge → rejected
     ob2 = dict(ob)
     ob2["body"] = "a longer body than short"
     r2 = client.post("/api/ingest", json={"observations": [ob2]}).get_json()
     assert r2["written"] == 0 and r2["rejected"] == 1
+    assert r2["ids"] == []
 
     res = client.get("/api/observations").get_json()
     assert len(res) == 1                                    # never a second doc
@@ -387,6 +410,134 @@ def test_ingest_rejects_duplicates(client):
     assert o["title"] == "T"
     assert "topics" not in o                                # no topic tags stored
     assert o["event_type"] == "observational"
+
+
+def test_highlight_flag_persists_and_is_listed(client):
+    """A highlight is a durable field on the observation, listable newest-first."""
+    ob = {"source": "hackernews", "source_type": "comment", "native_id": "hl-1",
+          "native_url": "https://hn/hl", "observed_at_ms": 1750000000000,
+          "author": "a", "title": "Highlight me", "body": "text"}
+    assert client.post("/api/ingest", json={"observations": [ob]}).get_json()["written"] == 1
+    oid = client.get("/api/observations").get_json()[0]["id"]
+    assert not client.get("/api/observations").get_json()[0].get("highlighted")
+
+    r = client.post(f"/api/observations/{oid}/highlight", json={"highlighted": True})
+    assert r.status_code == 200 and r.get_json()["highlighted"] is True
+    listed = client.get("/api/highlights").get_json()["items"]
+    assert [o["id"] for o in listed] == [oid]
+
+    # the first copy wins on duplicate ingest, so the reader's mark survives
+    client.post("/api/ingest", json={"observations": [ob]})
+    assert client.get("/api/highlights").get_json()["items"][0]["highlighted"] is True
+
+    r = client.post(f"/api/observations/{oid}/highlight", json={"highlighted": False})
+    assert not r.get_json().get("highlighted")
+    assert client.get("/api/highlights").get_json()["items"] == []
+
+
+def test_highlight_unknown_observation_is_404(client):
+    r = client.post("/api/observations/OBS-does-not-exist/highlight",
+                    json={"highlighted": True})
+    assert r.status_code == 404
+
+
+def test_convex_hull_returns_closed_region():
+    hull = emb.convex_hull([[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]])
+    assert len(hull) == 4
+    assert sorted(map(tuple, hull)) == [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0)]
+
+
+def test_semantic_window_counts_growth_and_shares():
+    day = 86_400_000
+    anchor = 1_700_000_000_000
+    points = [
+        {"id": "a1", "x": 0, "y": 0, "c": "c1", "s": "rss", "ms": anchor - 2 * day, "t": "a"},
+        {"id": "a3", "x": 0, "y": 0, "c": "c1", "s": "rss", "ms": anchor - 2 * day, "t": "a2"},
+        {"id": "a2", "x": 0, "y": 0, "c": "c1", "s": "rss", "ms": anchor, "t": "b"},
+        {"id": "b1", "x": 1, "y": 1, "c": "c2", "s": "rss", "ms": anchor, "t": "c"},
+    ]
+    doc = {"points": points, "clusters": [
+        {"cluster_id": "c1", "label": "One", "description": "", "hull": [], "centroid": [0, 0]},
+        {"cluster_id": "c2", "label": "Two", "description": "", "hull": [], "centroid": [1, 1]},
+    ], "meta": {"k": 2}}
+    res = emb.semantic_window(doc, hours=0)
+    assert {c["cluster_id"]: c["count"] for c in res["clusters"]} == {"c1": 3, "c2": 1}
+    assert res["coverage"]["docs"] == 4
+    assert len(res["evolution"]["buckets"]) == 2
+    shares = {s["cluster_id"]: s["data"] for s in res["evolution"]["series"]}
+    assert shares["c1"] == [100.0, 50.0] and shares["c2"] == [0.0, 50.0]
+
+    # a 1-day window anchored at the newest item: c1 = 1, c2 = 1, growth vs the
+    # preceding day gives c2 +100% (it had none) and c1 -50%.
+    win = emb.semantic_window(doc, hours=24)
+    growth = {c["cluster_id"]: c["growth"] for c in win["clusters"]}
+    assert growth == {"c1": -50.0, "c2": 100.0}
+
+
+def test_semantic_map_is_a_representative_sample(monkeypatch):
+    monkeypatch.setenv("WOS_SEMANTIC_SAMPLE", "20")
+    day = 86_400_000
+    anchor = 1_700_000_000_000
+    points = []
+    for i in range(80):
+        points.append({"id": f"a{i}", "x": i / 100, "y": i / 100, "c": "c1",
+                       "s": "rss", "ms": anchor - i * 1000, "t": "a"})
+    for i in range(20):
+        points.append({"id": f"b{i}", "x": i / 20, "y": i / 20, "c": "c2",
+                       "s": "rss", "ms": anchor - i * 1000, "t": "b"})
+    doc = {"points": points, "clusters": [
+        {"cluster_id": "c1", "label": "One", "description": "", "hull": [], "centroid": [0, 0]},
+        {"cluster_id": "c2", "label": "Two", "description": "", "hull": [], "centroid": [1, 1]},
+    ], "meta": {"k": 2}}
+    res = emb.semantic_window(doc, hours=0)
+    assert res["coverage"]["docs"] == 100            # counts use everything
+    assert res["meta"]["points_total"] == 100
+    assert res["meta"]["points_shown"] == len(res["points"]) <= 20
+    assert {p["c"] for p in res["points"]} == {"c1", "c2"}   # small region survives
+    again = emb.semantic_window(doc, hours=0)
+    assert [p["id"] for p in again["points"]] == [p["id"] for p in res["points"]]
+
+
+def test_semantic_endpoint_empty_shape(client):
+    j = client.get("/api/semantic?hours=168").get_json()
+    assert j["points"] == [] and j["clusters"] == []
+    assert j["meta"]["k"] == 0
+
+
+def test_recomputes_are_queued_in_ctes_not_run_in_wos(client, monkeypatch):
+    calls = []
+    def fake_submit(handle_id, payload, **kw):
+        calls.append((handle_id, payload, kw))
+        return {"id": "QTASK-1", "state": "pending", "handle_id": handle_id,
+                "emitter": "wos", "objective": kw.get("objective"), "labels": kw.get("labels")}
+    monkeypatch.setattr(srv.ctes_client, "submit", fake_submit)
+
+    sem = client.post("/api/semantic/recompute")
+    assert sem.status_code == 202
+    body = sem.get_json()
+    assert body["queued"] is True and body["task"]["id"] == "QTASK-1"
+    assert calls[0][0] == "wos-semantic"
+    assert srv.store.get("SEMANTIC-current") is None          # not computed in WOS
+
+    cl = client.post("/api/cluster", json={"k": 4})
+    assert cl.status_code == 202
+    assert calls[1][0] == "wos-cluster" and calls[1][1] == {"k": 4}
+
+
+def test_job_and_self_monitoring_project_ctes(client, monkeypatch):
+    task = {"id": "QTASK-2", "state": "running", "handle_id": "wos-cluster",
+            "emitter": "wos", "objective": "Recompute", "payload": {"k": 4},
+            "priority": "normal", "attempts": 1, "labels": {"job": "cluster"},
+            "submitted_at": "2026-12-12T06:00:00Z",
+            "started_at": "2026-12-12T06:00:01Z",
+            "events": [{"ts_ms": 1, "state": "Running", "note": "claimed"}]}
+    monkeypatch.setattr(srv.ctes_client, "task", lambda tid: task)
+    assert client.get("/api/jobs/QTASK-2").get_json()["state"] == "running"
+    monkeypatch.setattr(srv.ctes_client, "tasks", lambda **kw: [task])
+    blob = client.get("/api/self/tasks").get_json()
+    assert blob["source"] == "ctes"
+    assert blob["summary"]["running"] == 1
+    assert blob["tasks"][0]["operation"] == "wos-cluster"
 
 
 def test_duplicate_rejection_is_logged(client):
@@ -443,6 +594,38 @@ def test_removing_a_seed_spec_is_tombstoned_and_audited(client, seed):
     assert "(seed spec tombstoned)" in entry["summary"]
 
 
+def test_nitter_open_url_stays_on_nitter():
+    base = {"source": "nitter", "author": "alice", "native_id": "42",
+            "native_url": "https://twitter.com/alice/status/42",
+            "raw": {"instance": "http://127.0.0.1:8095",
+                    "link": "http://127.0.0.1:8095/alice/status/42#m"}}
+    assert links.open_url(base) == "http://127.0.0.1:8095/alice/status/42"
+    # no feed link → build the status path on the serving instance
+    no_link = {**base, "raw": {"instance": "http://127.0.0.1:8095"}}
+    assert links.open_url(no_link) == "http://127.0.0.1:8095/alice/status/42"
+    # a Twitter link in raw is not a nitter click-through
+    twitter_raw = {**base, "raw": {"instance": "http://127.0.0.1:8095",
+                                   "link": "https://twitter.com/alice/status/42"}}
+    assert links.open_url(twitter_raw) == "http://127.0.0.1:8095/alice/status/42"
+    # non-nitter sources keep their canonical URL
+    assert links.open_url({"source": "rss", "native_url": "https://example.com/x"}) == "https://example.com/x"
+
+
+def test_nitter_open_url_is_exposed_by_the_api(client):
+    doc = {"source": "nitter", "source_type": "post", "native_id": "2131",
+           "native_url": "https://twitter.com/alice/status/2131",
+           "observed_at_ms": 1000, "author": "alice", "title": "hello", "body": "world",
+           "raw": {"instance": "http://127.0.0.1:8095",
+                   "link": "http://127.0.0.1:8095/alice/status/2131#m"}}
+    client.post("/api/ingest", json={"observations": [doc]})
+    want = "http://127.0.0.1:8095/alice/status/2131"
+    obs = client.get("/api/observations?source=nitter").get_json()[0]
+    assert obs["open_url"] == want
+    assert client.get("/api/search?source=nitter").get_json()["items"][0]["open_url"] == want
+    client.post(f"/api/observations/{obs['id']}/highlight", json={"highlighted": True})
+    assert client.get("/api/highlights").get_json()["items"][0]["open_url"] == want
+
+
 def test_observations_filtering(client):
     base = {"source": "lobsters", "source_type": "story", "native_id": "N1",
             "native_url": "u", "observed_at_ms": 1000, "author": "bob",
@@ -495,7 +678,7 @@ def test_poll_one_skips_when_not_due(client, monkeypatch):
     client.post("/api/state",
                 json={"source_id": "hackernews-qq", "last_fetched_ms": srv.now_ms()})
     _FakeSource.polled = False
-    res = client.post("/api/poll", json={"id": "hackernews-qq"}).get_json()
+    res = srv.poll_one(srv._specs()[0])
     assert res.get("skipped") == "not due"
     assert _FakeSource.polled is False
     assert len(client.get("/api/observations").get_json()) == 0
@@ -505,9 +688,7 @@ def test_poll_one_fetches_and_persists(client, monkeypatch):
     _install_specs(monkeypatch,
                    {"id": "hackernews-pp", "source": "hackernews",
                     "query": "pp", "interval_s": 0, "enabled": True})
-    # force clears last_fetched_ms → due now
-    res = client.post("/api/poll",
-                      json={"id": "hackernews-pp", "force": True}).get_json()
+    res = srv.poll_one(srv._specs()[0])
     assert res.get("written") == 1 and _FakeSource.polled is True
     assert _FakeSource.last_query == "pp"           # the spec's query is what polls
     obs = client.get("/api/observations").get_json()
@@ -515,6 +696,47 @@ def test_poll_one_fetches_and_persists(client, monkeypatch):
     st = client.get("/api/state?source_id=hackernews-pp").get_json()
     assert st[0]["last_observed_ms"] == 1750000000000
     assert st[0]["error_count"] == 0
+    hist = st[0]["history"]
+    assert hist[-1]["status"] == "ok" and hist[-1]["fetched"] == 1
+    assert hist[-1]["written"] == 1 and hist[-1]["rejected"] == 0
+
+
+class _FailingSource:
+    name = "hackernews"
+    default_interval_s = 100000
+
+    def poll(self, query, since_ms):
+        raise RuntimeError("mirror unavailable")
+
+
+def test_poll_error_is_recorded_in_history(client, monkeypatch):
+    _install_specs(monkeypatch,
+                   {"id": "hackernews-fail", "source": "hackernews",
+                    "query": "fail", "interval_s": 0, "enabled": True})
+    monkeypatch.setitem(src_pkg.SOURCE_REGISTRY, "hackernews", _FailingSource())
+    res = srv.poll_one(srv._specs()[0])
+    assert "mirror unavailable" in res["error"]
+    st = client.get("/api/state?source_id=hackernews-fail").get_json()[0]
+    assert st["error_count"] == 1
+    assert st["history"][-1]["status"] == "error"
+    assert st["history"][-1]["error"] == "mirror unavailable"
+
+
+def test_poll_endpoint_enqueues_a_ctes_task(client, monkeypatch):
+    _install_specs(monkeypatch,
+                   {"id": "hackernews-qq", "source": "hackernews",
+                    "query": "qq", "interval_s": 0, "enabled": True})
+    calls = []
+    def fake_submit(handle_id, payload=None, **kwargs):
+        calls.append((handle_id, payload, kwargs))
+        return {"id": "QTASK-TEST", "state": "pending"}
+    monkeypatch.setattr(srv.ctes_client, "submit", fake_submit)
+    res = client.post("/api/poll", json={"id": "hackernews-qq", "force": True})
+    assert res.status_code == 202
+    assert res.get_json()["task"]["id"] == "QTASK-TEST"
+    assert calls and calls[0][0] == "wos-poll"
+    assert calls[0][1]["source_id"] == "hackernews-qq"
+    assert calls[0][2]["callback"]["events"] == ["completed", "failed"]
 
 
 def test_poll_unknown_spec_404(client):
@@ -545,6 +767,15 @@ def _obs_list():
     return out
 
 
+def test_reader_time_caps_a_future_publication():
+    # The feed says 2027; we polled it in 2026. The reader-facing time must be
+    # the poll, while a normal past publication keeps its historical date.
+    assert A._when({"observed_at_ms": 9999999999999, "captured_at_ms": 1000}) == 1000
+    assert A._when({"observed_at_ms": 500, "captured_at_ms": 1000}) == 500
+    assert A._when({"observed_at_ms": 500}) == 500
+    assert A._when({"captured_at_ms": 1000}) == 1000
+
+
 def test_tokenize_scrubs_urls_and_entities():
     toks = set(A.tokenize("visit https://x.com/a &amp; &#x2f; stay"))
     # URL fragments and HTML-entity artifacts must be gone
@@ -554,13 +785,11 @@ def test_tokenize_scrubs_urls_and_entities():
     assert "apple" in A.tokenize("Apple iPhone reviews")
 
 
-def test_volume_series_and_spikes():
+def test_volume_series():
     vol = A.volume_series(_obs_list())
     assert vol["bucket"] in ("day", "hour")
     assert vol["buckets"] and vol["series"]
     assert sum(vol["total"]) == len(_obs_list())
-    # spike_scores returns a list (may be empty on this small set)
-    assert isinstance(A.spike_scores(vol), list)
 
 
 def test_top_terms_and_bigrams():
@@ -591,7 +820,7 @@ A._lex_for_test = _lex_for_test  # type: ignore
 
 def test_compute_blob_shape():
     blob = A.compute(_obs_list(), {"great": 3.0})
-    for k in ("volume", "spikes", "hot_now", "trending",
+    for k in ("volume", "hot_now", "trending",
               "cooccurrence", "top_terms", "top_bigrams", "tone", "clusters", "sources"):
         assert k in blob
     assert "sankey" not in blob                     # topic composition removed
@@ -639,8 +868,9 @@ def test_lexicon_endpoint(client):
 
 def test_analytics_endpoint(client):
     # ingest a few items then request analytics
+    base = srv.now_ms() - 8 * 3_600_000
     items = [{"source": "hackernews", "source_type": "comment", "native_id": str(i),
-              "native_url": "u", "observed_at_ms": 1750000000000 + i * 3600000,
+              "native_url": "u", "observed_at_ms": base + i * 3_600_000,
               "author": "a", "title": "apple iphone" if i % 2 else "climate policy",
               "body": ""} for i in range(8)]
     client.post("/api/ingest", json={"observations": items})
@@ -730,6 +960,7 @@ def test_search_paging(client):
     p1 = client.get("/api/search?limit=2").get_json()
     assert [d["native_id"] for d in p1["items"]] == ["S5", "S4"]   # newest first
     assert p1["has_more"] is True and p1["page"] == 1
+    assert p1["total"] == 5 and p1["capped"] is False
     p2 = client.get("/api/search?limit=2&offset=2").get_json()
     assert [d["native_id"] for d in p2["items"]] == ["S3", "S2"]
     assert p2["has_more"] is True and p2["page"] == 2
@@ -986,6 +1217,19 @@ def test_create_source_endpoint(client, seed):
         "source": "nitter", "query": "y", "interval_s": -1}).status_code == 400
 
 
+def test_source_detail_and_audit_filter(client, seed):
+    client.patch("/api/sources/rss-a", json={"enabled": False, "interval_s": 120})
+    detail = client.get("/api/sources/rss-a").get_json()
+    assert detail["spec"]["id"] == "rss-a"
+    assert detail["status"]["id"] == "rss-a"
+    assert detail["status"]["interval_effective_s"] == 120
+    assert isinstance(detail["history"], list)
+    assert detail["audit"] and detail["audit"][0]["id"] == "rss-a"
+    filtered = client.get("/api/sources/audit?id=rss-a").get_json()
+    assert filtered["entries"] and all(e["id"] == "rss-a" for e in filtered["entries"])
+    assert client.get("/api/sources/nope").status_code == 404
+
+
 def test_patch_and_delete_source_endpoints(client, seed):
     r = client.patch("/api/sources/rss-a", json={"enabled": False, "interval_s": 120})
     assert r.status_code == 200
@@ -1055,6 +1299,26 @@ def test_ingest_updates_the_buckets_incrementally(client):
     a2 = client.get("/api/analytics").get_json()
     assert a2["n"] == 4
     assert a2["generated_at_ms"] != a["generated_at_ms"]   # not a stale cache hit
+
+
+def test_poll_result_callback_updates_source_state(client):
+    source_id = "nitter-teortaxesTex"
+    payload = {
+        "task_id": "QTASK-CALLBACK-1",
+        "state": "completed",
+        "labels": {"source_id": source_id},
+        "result": {"fetched": 3, "written": 2, "rejected": 1,
+                   "last_observed_ms": 1750000000123},
+        "duration_ms": 250,
+    }
+    assert client.post("/api/poll/result", json=payload).status_code == 202
+    state = client.get("/api/state", query_string={"source_id": source_id}).get_json()[0]
+    assert state["last_fetched_ms"] > 0
+    assert state["last_observed_ms"] == 1750000000123
+    assert state["last_poll_task_id"] == "QTASK-CALLBACK-1"
+    assert state["history"][-1]["task_id"] == "QTASK-CALLBACK-1"
+    # The callback is idempotent by task id.
+    assert client.post("/api/poll/result", json=payload).get_json()["duplicate"] is True
 
 
 def test_state_endpoint_reads_one_document(client):

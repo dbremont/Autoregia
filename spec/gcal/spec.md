@@ -152,6 +152,7 @@ The manager counts failures; the **handler classifies** them:
 | `git-host` | Hosted-git | bearer (optional) | `search` repos/issues, `action` dispatch/release | github |
 | `mailbox` | Mail | oauth2 | `search`, `action` send | gmail |
 | `mail-sender` | Mail | basic | `action` send | smtp |
+| `translation-api` | Language | api_key | `action` translate, `search` detect/languages | gtranslate |
 | `cloud-files` | Files | oauth2 | `search`, `action` upload/move, `find_or_create` folder | drive |
 | `local-files` | Files | none | `search` list/read under configured roots, read-only | files |
 | `schedule` | Schedule | oauth2 | `search`, `action` create/update/delete | calendar |
@@ -213,6 +214,7 @@ The user never sees, copies, or pastes a token.
 | `couchdb` | document-store | basic | **live** | `search` (Mango find), `action` put — the system's own substrate, localhost |
 | `files` | local-files | none | **live** | `search` list/read under configured roots, read-only |
 | `smtp` | mail-sender | basic | **live** | `action` send — outbound mail without the OAuth ceremony |
+| `gtranslate` | translation-api | api_key | **live** | `action` translate, `search` detect/languages — Google Translation v2 Basic; per-call character count and `max_chars` cost guard |
 | `gmail` | mailbox | oauth2 | **flow-complete, dormant** | `send`, `list`, `find` |
 | `drive` | cloud-files | oauth2 | **flow-complete, dormant** | `upload_file`, `create_folder`, `move_file`, `find_file`, `find_or_create_folder` — modeled on Zapier's Drive operation set |
 | `calendar` | schedule | oauth2 | **flow-complete, dormant** | `list`, `create`, `update`, `delete` events — generalizes AOOS's proven sync; AOOS delegates later |
@@ -273,8 +275,8 @@ One plate, three zones, in the design language of the rest of the system
 ## Implementation Status
 
 **Wave 1 live** at `/ate/tool/gcal/`: `base.py` (handler contract, auth
-handlers, gateway, masking, health), the six live connectors (http, rss,
-github, couchdb, files, smtp), connections with the full lifecycle
+handlers, gateway, masking, health), the seven live connectors (http, rss,
+github, couchdb, files, smtp, gtranslate), connections with the full lifecycle
 (connect/test/disconnect/reconnect), the execution gateway with 409
 reconnect hints, the WOS-style shell (connectors, connection manager,
 runner, execution log), audit, settings, and golden tests per connector

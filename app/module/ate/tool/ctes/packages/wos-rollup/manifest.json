@@ -1,0 +1,10 @@
+{
+  "id": "wos-rollup",
+  "name": "WosRollup",
+  "description": "Rebuild WOS analytics rollup buckets from the observation corpus in a CTES subprocess.",
+  "entry_point": "main:run",
+  "backend": "subprocess",
+  "network": false,
+  "timeout_s": 1800,
+  "dependencies": []
+}

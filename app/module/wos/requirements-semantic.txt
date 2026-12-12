@@ -1,0 +1,17 @@
+# Host-only dependencies for the WOS semantic atlas batch.
+#
+# Deliberately NOT named requirements.txt: the Dockerfile concatenates every
+# requirements.txt in the repo, and the container only *reads* the stored
+# SEMANTIC-current snapshot. Compute it on the host instead:
+#
+#   make semantic        # env/bin/python app/module/wos/semantic_cli.py
+#
+# Installing this file is what makes that target (and the in-app Recompute
+# button on a host dev server) work.
+#
+# Static embeddings only: model2vec (potion-base-8M) is ~30 MB and needs no
+# ONNX/torch. PCA projection needs numpy. UMAP is deliberately not required;
+# set WOS_SEMANTIC_UMAP=1 and install umap-learn only on a host that can
+# afford it.
+numpy>=1.26
+model2vec>=0.12

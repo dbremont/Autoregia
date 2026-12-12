@@ -35,6 +35,7 @@ WOS ←  external events    (what HN, Reddit, Mastodon, GDELT, Lobsters say)
 | **Hacker News** | Algolia `/search_by_date` | none | search string (comments) |
 | **Lobsters** | `/newest.json`, `/t/<tag>.json` | none | keyword, or `t:<tag>` for a tag feed |
 | **Reddit** | `/r/<sub>/.rss` | none | subreddit (`worldnews` or `r/worldnews`) |
+| **Redlib** | local `/r/<sub>.rss?sort=new` | none | subreddit (`selfhosted` or `r/selfhosted`) |
 | **Mastodon** | `/api/v1/timelines/tag/<tag>` | none (token optional) | hashtag (`AI` or `#AI`) |
 | **GDELT** | DOC 2.0 `artlist` | none | news query (e.g. `artificial intelligence`) |
 | **Nitter** | `/<handle>/rss` (multi-instance) | none | Twitter/X handle (`teortexasTex` or `@teortexasTex`) |
@@ -56,41 +57,107 @@ WOS ←  external events    (what HN, Reddit, Mastodon, GDELT, Lobsters say)
 > **not** happen at collection time — observations are stored unclassified;
 > that is the downstream processing pipeline's job.
 
+## Information Value Score (IVS)
+
+Every observation can carry an **Information Value Score** — a 0–100 reading
+of how much new, specific, supported and analytically useful information it
+contains.  The nine dimensions and their weights live in
+[`ivs.py`](ivs.py).
+
+| Band | Score | Meaning |
+|---|---:|---|
+| Empty | 0–10 | Reaction, noise, or no substantive information |
+| Minimal | 11–25 | Very little new or useful content |
+| Low | 26–40 | Some signal, mostly generic |
+| Moderate | 41–60 | Useful, but not exceptional |
+| High | 61–75 | Strong evidence, explanation, or novelty |
+| Very high | 76–90 | Dense, original, or highly explanatory |
+| Exceptional | 91–100 | Outstanding information value |
+
+The observation stream filters by these discrete bands and can sort by score.
+
+IVS is a **projection**, not an ingest field:
+
+- `POST /api/ingest` stores the raw observation and sends the **exact fresh
+  IDs** to a `wos-ivs` task in CTES (no scoring in the WOS process, no archive
+  scan).
+- `wos-ivs` reads only those IDs, scores them, and merges their entries into
+  `IVS-current`.
+- `/api/observations` and `/api/search` join the projection into the reader
+  payload. `/api/search?sort=ivs` orders by score, `min_ivs=60` filters, and
+  `/api/ivs` reports coverage. `/api/ivs/recompute` queues a rebuild.
+- The Observation surface (`#observation`, with `#search` as a legacy alias)
+  shows the score in each row and offers an IVS order toggle; the modal keeps
+  the decomposition out and shows only the enriched reading body.
+- The CSS `WosIvs` feeder enqueues bounded chunks of missing IDs and waits for
+  the active projection to finish. It never recomputes the whole archive.
+  A full rebuild is explicit (`POST /api/ivs/recompute`).
+
+The scorer optionally reuses the same static embedding model as the semantic
+atlas (`potion-base-8M`) through a direct loader in the task subprocess; when
+the model is unavailable it falls back to lexical features.  The benchmark
+lives in [`data/ivs-benchmark.json`](data/ivs-benchmark.json) and is evaluated
+with `make ivs-eval`.
+
+## Observation enrichment
+
+Raw observations are immutable. A CSS schedule sends bounded observation ID
+batches to the CTES `wos-enrich` task. The task trims whitespace, collapses
+repeated blank lines and extracts links into per-observation
+`ENRICH-<OBS-id>` sidecars, tracked by a small `ENRICH-index` document (IDs
+and source hashes only). WOS attaches `clean_body` and `links` to reader
+responses. The modal never cleans or parses text itself.
+
 ## Architecture
 
 ```
 wos/
 ├── server.py          Flask API + CouchDB persistence (owns the `wos` db)
-├── collector.py       poller daemon (pure HTTP client → server)
+├── collector.py       due-source sweep target (called by CSS)
 ├── analytics.py       pure sense-making aggregations over the corpus
+├── links.py           read-time reader click-through policy (Nitter, not X)
+├── ctes_client.py    submit/read heavy WOS jobs through the CTES queue
+├── ivs.py             Information Value Score scorer (CTES subprocess only)
+├── ivs_projection.py  read/join the IVS-current sidecar + enqueue the task
+├── ivs_embed.py       optional direct potion loader (no model2vec wrapper)
+├── ivs_cli.py         benchmark eval and host-side rebuild CLI
+├── enrich.py          presentation-only whitespace/link enrichment
+├── enrich_projection.py read/join the asynchronous enrichment sidecar
 ├── clustering.py      batch semantic clustering (embeddings / lexical)
 ├── sources/
 │   ├── base.py        Observation dataclass, Source protocol
 │   ├── http_util.py   get_json / get_feed / time + html helpers, UA
-│   ├── hackernews.py  lobsters.py  reddit_rss.py  mastodon.py  gdelt.py  nitter.py
+│   ├── hackernews.py  lobsters.py  reddit_rss.py  redlib.py  mastodon.py  gdelt.py  nitter.py
 ├── config/seed.json   the poll specs (the watched sources — data, not code)
 ├── data/vader.json  stopwords-en.json   lexicons for tone analysis
 └── static/index.html       minimal viewer
 ```
 
-Two document kinds share the `wos` CouchDB database, discriminated by
+Two primary document kinds share the `wos` CouchDB database, discriminated by
 `doc_type`:
 
 - `observation` — one collected item (`event_type: "observational"`)
 - `state` — per-source poll cursor (`last_fetched_ms`, `last_observed_ms`, …)
 
+Derived projections live in the same database: `IVS-current`, `CLUSTERS-current`,
+`SEMANTIC-current`, `ROLL-*`, and the enrichment sidecars — `ENRICH-<OBS-id>`
+per observation plus the metadata-only `ENRICH-index`.
+
 The watched sources are **not** documents: the server reads them from
 `config/seed.json` (re-read on every `/api/sources` call).
 
-Only the server process touches CouchDB; the collector drives everything via
-HTTP, matching the PKTS/PWTS daemon pattern.
+Only the server process touches CouchDB. The CSS scheduler runs the
+`wos-sweep` job; it submits due sources as `wos-poll` tasks to CTES. CTES
+fetches, writes observations back via `/api/ingest`, and posts the
+cursor/result via `/api/poll/result`. Manual Poll buttons use the same queue
+path.
 
 ## Run
 
 ```bash
 python3 app.py                 # unified server (mounts /wos/)
-python3 wos/collector.py      # poller daemon — second terminal
 # open http://localhost:8080/wos/
+# polling is scheduled by CSS (/ate/tool/css/); no host daemon needed
 ```
 
 CouchDB must be reachable (`COUCHDB_URL` / `COUCHDB_USER` / `COUCHDB_PASSWORD`,
@@ -105,13 +172,21 @@ defaults `http://localhost:5984` / `admin` / `admin`).
 | GET | `/wos/api/source-types` | registered source kinds + default intervals |
 | GET | `/wos/api/observations?source=&since_ms=&q=&limit=` | read stream (legacy full-scan) |
 | GET | `/wos/api/search?q=&source=&cluster=&since_ms=&sort=&limit=` | search — executes inside CouchDB (ddoc views + Mango) |
-| POST | `/wos/api/ingest` | write observations (collector → store) |
+| GET | `/wos/api/semantic?hours=` | whole-corpus semantic atlas clipped to a range (points, regions, evolution, insights) |
+| POST | `/wos/api/semantic/recompute` | rebuild the atlas (static embeddings → k-means → PCA; host deps) |
+| GET | `/wos/api/highlights?limit=` | observations the reader flagged as highlighted, newest first |
+| POST | `/wos/api/observations/<id>/highlight` | set `{"highlighted": true\|false}` on one observation |
+| POST | `/wos/api/ingest` | write observations (CTES poll task → store) |
 | GET / POST | `/wos/api/state` | poll cursors |
-| POST | `/wos/api/poll` | `{"id": "...", "force": false}` poll a configured spec now |
+| POST | `/wos/api/poll` | `{"id": "...", "force": false}` enqueue a CTES `wos-poll` task |
+| POST | `/wos/api/sources/<id>/poll` | enqueue a CTES `wos-poll` task for one spec |
+| POST | `/wos/api/poll/result` | CTES callback: update the source cursor/history |
 | GET | `/wos/api/dashboard/stats` | counts by source |
+| GET | `/wos/api/enrich` | enrichment coverage (observations, enriched, pending) |
 
-> **Search & collection.** `/api/search` runs entirely in CouchDB: a design
-> doc (`wos-search` — views `by_time` / `by_source` / `token`)
+> **Search & collection.** Polling is executed by CTES `wos-poll` tasks; WOS only schedules and stores. `/api/search` runs entirely in CouchDB: a design
+> doc (`wos-search` — views `by_time` / `by_source` / `by_type` /
+> `highlighted` / `token`)
 > and Mango indexes are created idempotently at startup, so queries never
 > scan in Python. Collection is **manual** today (poll buttons / `POST
 > /api/poll`) and bound by the rules in
@@ -130,6 +205,11 @@ defaults `http://localhost:5984` / `admin` / `admin`).
 | `WOS_MASTODON_INSTANCES` | `mastodon.social,fosstodon.org,hachyderm.io` | comma list |
 | `WOS_MASTODON_ACCESS_TOKEN` | _(empty)_ | optional, for instances that require auth |
 | `WOS_NITTER_INSTANCES` | `nitter.net,nitter.click,xcancel.com` | comma list; `config/seed.json` `settings.nitter_instances` seeds it, env wins |
+| `WOS_REDLIB_URL` | `http://127.0.0.1:8096` | local Redlib RSS base (`ops/redlib`) |
+| `WOS_REDLIB_INSTANCES` | local + `https://redlib.hbubli.cc` | comma list; local first, public fallback |
+| `WOS_CTES_URL` | `http://127.0.0.1:8088/ate/tool/ctes` | collector target for poll tasks |
+| `WOS_SELF_URL` | `http://127.0.0.1:8088/wos` | callback base for poll results |
+| `CTES_CALLBACK_SECRET` | _(empty)_ | optional shared HMAC secret for CTES callbacks |
 | `WOS_SOURCES_FILE` | `app/module/wos/config/seed.json` | seed file override (poll specs); see `spec/wos/policy.md` |
 | `WOS_USER_AGENT` | _(browser-like)_ | override the HTTP User-Agent |
 

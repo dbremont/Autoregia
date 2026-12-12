@@ -8,10 +8,10 @@ window.WOS = window.WOS || {};
 WOS.Store = (() => {
   const API = '.'; // mounted under /wos/, so relative "." resolves to /wos/
 
-  let _analytics = null, _obs = [], _sources = [], _clustersMeta = {};
+  let _analytics = null, _obs = [], _sources = [], _clustersMeta = {}, _ivs = null;
   let _stopwords = new Set();
   // filter state — the click→filter bus reads and writes this
-  const state = { source:null, cluster:null, term:null, sinceMs:null, q:'', hideRead:false };
+  const state = { source:null, cluster:null, term:null, sinceMs:null, q:'', hideRead:false, sort:'recent', minIvs:null, ivsBand:null };
   // server-side paging over /api/search. The page size is not a constant:
   // the Observations sheet measures how many rows fit the viewport and sets
   // it, so one page is one screen (see search.js fit()).
@@ -33,11 +33,21 @@ WOS.Store = (() => {
     return r.json();
   }
 
+  async function _send(url, method = 'POST', body = null){
+    const r = await fetch(url, {
+      method, headers: { 'Content-Type': 'application/json' },
+      body: body == null ? undefined : JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || (r.status + ' ' + url));
+    return j;
+  }
+
   async function load(){
     // resilient boot: one failing fetch must never leave the store half-empty
     await loadLexicon().catch(e=>console.error('wos: lexicon load failed', e));
-    const names = ['analytics','observations','sources'];
-    const results = await Promise.allSettled([loadAnalytics(), loadObservations(), loadSources()]);
+    const names = ['analytics','observations','sources','ivs'];
+    const results = await Promise.allSettled([loadAnalytics(), loadObservations(), loadSources(), loadIvs()]);
     results.forEach((r, i) => { if (r.status === 'rejected') console.error('wos: ' + names[i] + ' load failed', r.reason); });
   }
   async function loadLexicon(){
@@ -58,16 +68,42 @@ WOS.Store = (() => {
     const since = state.sinceMs != null ? state.sinceMs : (_windowH ? (Date.now()-_windowH*3600000) : null);
     if (since) params.since_ms = since;
     if (state.q) params.q = state.q;
+    if (state.sort && state.sort !== 'recent') params.sort = state.sort;
+    if (state.minIvs != null) params.min_ivs = state.minIvs;
+    if (state.ivsBand) params.ivs_band = state.ivsBand;
     const res = await _j(`${API}/api/search`, params);
     if (Array.isArray(res)) { _obs = res; _paging = { has_more:false, page:1, total:res.length, limit:_pageSize }; _facets = null; }
     else {
       _obs = res.items || [];
-      _paging = { has_more:!!res.has_more, page:res.page||1, total:res.total||0, limit:_pageSize };
+      _paging = { has_more:!!res.has_more, page:res.page||1, total:res.total||0, limit:_pageSize, capped:!!res.capped };
       _facets = res.facets || null;
     }
     return _obs;
   }
   async function loadSources(){ _sources = await _j(`${API}/api/sources`); return _sources; }
+  async function loadIvs(){ _ivs = await _j(`${API}/api/ivs`); return _ivs; }
+  const ivs = () => _ivs;
+
+  // ── highlights (a durable flag on the observation doc) ──
+  async function setHighlighted(id, on){
+    const r = await fetch(`${API}/api/observations/${encodeURIComponent(id)}/highlight`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ highlighted: !!on }),
+    });
+    if(!r.ok) throw new Error(r.status+' highlight');
+    const doc = await r.json();
+    const o = _obs.find(x => x.id === id);
+    if(o) o.highlighted = !!doc.highlighted;
+    return doc;
+  }
+  function isHighlighted(id){
+    const o = _obs.find(x => x.id === id);
+    return !!(o && o.highlighted);
+  }
+  async function loadHighlights(limit = 8){
+    const res = await _j(`${API}/api/highlights`, { limit });
+    return Array.isArray(res) ? res : (res.items || []);
+  }
 
   // ── paging ──
   function getPaging(){ return Object.assign({ offset:_offset }, _paging); }
@@ -94,10 +130,16 @@ WOS.Store = (() => {
     _offset = 0;                       // any filter change restarts paging
     return loadObservations();
   }
-  function resetFilter(){ Object.assign(state, {source:null,cluster:null,term:null,sinceMs:null,q:''}); }
+  function resetFilter(){ Object.assign(state, {source:null,cluster:null,term:null,sinceMs:null,q:'',sort:'recent',minIvs:null,ivsBand:null}); }
   function getState(){ return state; }
   function filterSummary(){
     const parts = [];
+    if (state.sort === 'ivs') parts.push('IVS order');
+    if (state.minIvs != null) parts.push('IVS ≥ ' + state.minIvs);
+    if (state.ivsBand) {
+      const b = (WOS.Store.ivs()?.bands || []).find(x => x.slug === state.ivsBand);
+      parts.push('IVS · ' + (b ? b.label : state.ivsBand));
+    }
     if (state.source) parts.push(state.source);
     if (state.cluster) parts.push('cluster '+state.cluster);
     if (state.term) parts.push('“'+state.term+'”');
@@ -173,18 +215,30 @@ WOS.Store = (() => {
   const sources = () => _sources;
   const clustersMeta = () => _clustersMeta;
   async function loadClustersMeta(){ _clustersMeta = (await _j(`${API}/api/clusters`)).meta||{}; return _clustersMeta; }
-  async function recomputeClusters(k){ return _j(`${API}/api/cluster`, {method:'POST'}); }
+  async function recomputeClusters(k){ return _send(`${API}/api/cluster`, 'POST', { k }); }
+  async function job(taskId){ return _j(`${API}/api/jobs/${encodeURIComponent(taskId)}`); }
+  async function watchJob(taskId, onTick, { interval = 2000, maxMs = 30 * 60 * 1000 } = {}) {
+    const started = Date.now();
+    while (Date.now() - started < maxMs) {
+      const task = await job(taskId);
+      if (onTick) onTick(task);
+      if (['completed', 'failed', 'cancelled'].includes(task.state)) return task;
+      await new Promise(resolve => setTimeout(resolve, interval));
+    }
+    throw new Error('task still running after ' + Math.round(maxMs / 60000) + ' min');
+  }
 
   return {
-    load, loadLexicon, loadAnalytics, loadObservations, loadSources,
+    load, loadLexicon, loadAnalytics, loadObservations, loadSources, loadIvs,
+    setHighlighted, isHighlighted, loadHighlights,
     applyFilter, resetFilter, getState, filterSummary,
     getPaging, resetOffset, nextPage, prevPage,
     setPageSize, getPageSize, facets,
     getWindow, setWindow, WINDOWS: WINDOWS_,
-    isRead, markRead, unmarkRead, toggleRead, markAllRead,
+    ivs: ivs, isRead, markRead, unmarkRead, toggleRead, markAllRead,
     termFreq, toneOf, toneClass, esc, highlight, dedupThreads,
     analytics: analytics_, observations, sources, clustersMeta,
-    loadClustersMeta, recomputeClusters,
+    loadClustersMeta, recomputeClusters, job, watchJob,
     _setObs(o){ _obs=o; } // for tests
   };
 })();

@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Observations — the stream as a sheet.
+   WOS Observation — the stream as a sheet.
 
    One page is one screen. The list is measured after render, the
    page size becomes however many one-line rows fit, and the footer
@@ -9,9 +9,22 @@
    actions (open original, read/unread, copy link) live.
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
-WOS.Search = (() => {
+WOS.Observation = (() => {
   const v = WOS.view;
   const ROW_MIN = 5, ROW_MAX = 40;
+  const IVS_BANDS = [
+    ['empty', 'Empty', 0, 10], ['minimal', 'Minimal', 11, 25],
+    ['low', 'Low', 26, 40], ['moderate', 'Moderate', 41, 60],
+    ['high', 'High', 61, 75], ['very_high', 'Very high', 76, 90],
+    ['exceptional', 'Exceptional', 91, 100],
+  ];
+  const IVS_DIM_LABELS = {
+    novelty: 'Novelty', specificity: 'Specificity',
+    factual_density: 'Factual density', evidence: 'Evidence',
+    explanatory_depth: 'Explanatory depth', predictive_content: 'Predictive content',
+    surprise: 'Surprise', analytical_contribution: 'Analytical contribution',
+    uniqueness: 'Uniqueness',
+  };
   let hideRead = false, dedup = true;
   let _busy = false, _keysBound = false, _ro = null;
 
@@ -19,6 +32,7 @@ WOS.Search = (() => {
   const root = () => document.getElementById('obsSheet');
   const listEl = () => document.getElementById('obsList');
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const when = (o) => v.when(o);
 
   // ── row ─────────────────────────────────────────────────────
   function head(o) {
@@ -28,11 +42,12 @@ WOS.Search = (() => {
   // The gutter carries the day when the day changes, the clock otherwise —
   // day orientation without day rules eating rows out of the fit.
   function gutter(o, prev) {
-    if (!o.observed_at_ms) return '—';
-    const d = new Date(o.observed_at_ms);
-    if (prev && prev.observed_at_ms &&
-        new Date(prev.observed_at_ms).toDateString() === d.toDateString()) {
-      return v.clock(o.observed_at_ms);
+    const ms = when(o);
+    if (!ms) return '—';
+    const d = new Date(ms);
+    if (prev && when(prev) &&
+        new Date(when(prev)).toDateString() === d.toDateString()) {
+      return v.clock(ms);
     }
     return DAYS[d.getDay()].toUpperCase() + ' ' + d.getDate();
   }
@@ -48,13 +63,20 @@ WOS.Search = (() => {
     const src = o.source || '';
     const more = o._more ? `<b class="obs-more" title="${o._more} more in this thread">+${o._more}</b>` : '';
     const score = o.score != null ? `${o.score}` : '';
+    const ivs = o.ivs != null
+      ? `<span class="obs-ivs" style="${ivsStyle(o.ivs)}" title="${WOS.esc(o.ivs_band || '')} information value · ${WOS.esc(o.ivs_class || '')}">IVS ${WOS.esc(o.ivs)}</span>`
+      : '<span class="obs-ivs is-pending" title="The information-value projection has not run for this item yet">IVS —</span>';
+    const flagged = !!o.highlighted;
     return `<article class="obs-row${read ? ' is-read' : ''}" data-id="${WOS.esc(o.id)}"
         tabindex="0" role="button" aria-label="${WOS.esc(src + ': ' + title)}">
       <time class="obs-when">${gutter(o, prev)}</time>
       <span class="obs-src"><i style="background:${v.sourceColor(src)}" aria-hidden="true"></i><span class="obs-src-name">${WOS.esc(src)}</span></span>
       <h3 class="obs-title">${WOS.Store.highlight(title)}</h3>
       <span class="obs-by">${WOS.esc(o.author || '')}${more}</span>
+      ${ivs}
       <span class="obs-score">${score}</span>
+      <button type="button" class="obs-flag${flagged ? ' is-on' : ''}" data-flag="${WOS.esc(o.id)}"
+        aria-pressed="${flagged}" title="${flagged ? 'Remove highlight' : 'Highlight this observation'}">${WOS.icon('flag', 12)}</button>
     </article>`;
   }
 
@@ -71,6 +93,10 @@ WOS.Search = (() => {
     });
     if (s.cluster) parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="cluster">cluster ${WOS.esc(s.cluster)} ${WOS.icon('x', 10)}</button>`);
     if (s.term) parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="term">“${WOS.esc(s.term)}” ${WOS.icon('x', 10)}</button>`);
+    if (s.ivsBand) {
+      const b = (WOS.Store.ivs()?.bands || []).find(x => x.slug === s.ivsBand);
+      parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="ivsBand">IVS · ${WOS.esc(b ? b.label : s.ivsBand)} ${WOS.icon('x', 10)}</button>`);
+    }
     return parts.join('');
   }
 
@@ -78,6 +104,7 @@ WOS.Search = (() => {
     const pg = WOS.Store.getPaging();
     const limit = pg.limit || shown || 1;
     const total = pg.total || 0;
+    const totalLabel = total.toLocaleString() + (pg.capped ? '+' : '');
     const pages = Math.max(1, Math.ceil(total / limit));
     const from = total ? pg.offset + 1 : 0;
     const to = Math.min(total, pg.offset + shown);
@@ -85,17 +112,17 @@ WOS.Search = (() => {
     const hidden = slice > shown ? slice - shown : 0;
     return `<button type="button" class="btn btn-secondary btn-sm" id="obsPrev"${pg.page > 1 ? '' : ' disabled'}>
         ${WOS.icon('chevron-left', 14)} prev</button>
-      <span class="obs-range">${from}–${to} of ${total.toLocaleString()}</span>
+      <span class="obs-range">${from}–${to} of ${totalLabel}</span>
       <span class="obs-pagen">p${pg.page}/${pages}</span>
       <button type="button" class="btn btn-secondary btn-sm" id="obsNext"${pg.has_more ? '' : ' disabled'}>
         next ${WOS.icon('chevron-right', 14)}</button>
-      <span class="obs-keys">j k move · ↵ open · m read · ← → page</span>
-      ${hidden ? `<span class="obs-hidden">${hidden} hidden</span>` : ''}`;
+      <span class="obs-keys">j k move · ↵ open · m read · f flag · ← → page</span>
+      ${hidden ? `<span class="obs-hidden">${hidden} hidden</span>` : ''}${pg.capped ? '<span class="obs-hidden">bounded search window</span>' : ''}`;
   }
 
   function emptyHtml() {
     const s = st();
-    const filtered = !!(s.source || s.cluster || s.q || s.term);
+    const filtered = !!(s.source || s.cluster || s.q || s.term || s.ivsBand || s.minIvs != null);
     return `<div class="empty-state obs-empty">
       <h3>${filtered ? 'Nothing matches' : 'Nothing collected yet'}</h3>
       <p>${filtered
@@ -121,6 +148,8 @@ WOS.Search = (() => {
       ? obs.map((o, i) => rowHtml(o, obs[i - 1])).join('')
       : emptyHtml();
 
+    const bandSel = document.getElementById('obsIvsBand');
+    if (bandSel) bandSel.value = s.ivsBand || '';
     const chips = document.getElementById('obsChips');
     if (chips) chips.innerHTML = chipsHtml();
     const foot = document.getElementById('obsFoot');
@@ -131,10 +160,12 @@ WOS.Search = (() => {
     const newest = page[0];
     const sub = document.getElementById('obsSub');
     if (sub) {
+      const cov = WOS.Store.ivs ? WOS.Store.ivs() : null;
       sub.textContent = [
-        `${(pg.total || 0).toLocaleString()} in ${v.windowLabel()}`,
+        `${(pg.total || 0).toLocaleString()}${pg.capped ? '+' : ''} in ${v.windowLabel()}`,
         unread ? `${unread} unread here` : '',
-        newest ? `newest ${v.fmtRel(newest.observed_at_ms)}` : '',
+        newest ? `newest ${v.fmtRel(when(newest))}` : '',
+        cov ? `${cov.scored} scored · ${cov.pending} pending` : '',
         (hideRead && obs.length < page.length) ? `${page.length - obs.length} hidden as read` : '',
       ].filter(Boolean).join(' · ');
     }
@@ -152,7 +183,7 @@ WOS.Search = (() => {
       WOS.updateFooter();
     } catch (e) {
       const list = listEl();
-      if (list) list.innerHTML = `<div class="empty-state"><h3>Observations unavailable</h3>
+      if (list) list.innerHTML = `<div class="empty-state"><h3>Observation unavailable</h3>
         <p>The archive could not be read. Sources and Settings still work.</p></div>`;
     } finally {
       _busy = false;
@@ -189,32 +220,164 @@ WOS.Search = (() => {
   }
 
   // ── detail dialog ───────────────────────────────────────────
+  function richBody(o, body) {
+    const links = (o.links || []).slice().sort((a, b) => (a.start || 0) - (b.start || 0));
+    if (!links.length) return `<div class="obs-body-rich">${WOS.esc(body)}</div>`;
+    let pos = 0, html = '';
+    links.forEach(link => {
+      const start = Number(link.start), end = Number(link.end);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < pos || end > body.length) return;
+      html += WOS.esc(body.slice(pos, start));
+      html += `<a href="${WOS.esc(link.url)}" target="_blank" rel="noopener">${WOS.esc(body.slice(start, end))}</a>`;
+      pos = end;
+    });
+    html += WOS.esc(body.slice(pos));
+    return `<div class="obs-body-rich">${html}</div>`;
+  }
+
+  function linkBlock(o) {
+    const first = (o.links || [])[0];
+    if (!first) return '';
+    return `<div class="obs-link-block">
+      <span class="obs-link-label">Link</span>
+      <a href="${WOS.esc(first.url)}" target="_blank" rel="noopener">${WOS.esc(first.label || first.host)}</a>
+      <span class="obs-link-host">${WOS.esc(first.host || '')}</span>
+    </div>`;
+  }
+
+  function timeParts(ms) {
+    return ms ? { time: v.clock(ms), date: v.date(ms) } : { time: '—', date: '' };
+  }
+
+  function elapsedLabel(o) {
+    if (!o.captured_at_ms || !o.observed_at_ms) return '';
+    const secs = Math.max(0, Math.round((o.captured_at_ms - o.observed_at_ms) / 1000));
+    if (secs < 60) return `+${secs}S`;
+    const mins = Math.floor(secs / 60), rest = secs % 60;
+    return `+${mins}M${rest ? ` ${rest}S` : ''}`;
+  }
+
+  function timeline(o) {
+    const published = timeParts(o.observed_at_ms);
+    const collected = timeParts(o.captured_at_ms);
+    return `<div class="obs-brief-time obs-brief-time-published">
+        <span class="obs-brief-time-label">Published</span>
+        <span class="obs-brief-time-value">${WOS.esc(published.time)}</span>
+        <span class="obs-brief-time-date">${WOS.esc(published.date)}</span>
+      </div>
+      <div class="obs-brief-connector" aria-hidden="true">
+        <span class="obs-brief-connector-line"></span>
+        <span class="obs-brief-elapsed">${WOS.esc(elapsedLabel(o))}</span>
+      </div>
+      <div class="obs-brief-time obs-brief-time-collected">
+        <span class="obs-brief-time-label">Collected</span>
+        <span class="obs-brief-time-value">${WOS.esc(collected.time)}</span>
+        <span class="obs-brief-time-date">${WOS.esc(collected.date)}</span>
+      </div>
+      <div class="obs-brief-spacer" aria-hidden="true"></div>`;
+  }
+
+  function ivsHue(value) {
+    const score = Math.max(0, Math.min(100, Number(value) || 0));
+    return Math.round(score * 1.2); // 0 = red, 120 = green
+  }
+
+  function ivsStyle(value) {
+    const hue = ivsHue(value);
+    return `--ivs-color:hsl(${hue} 70% 30%);--ivs-tint:hsl(${hue} 70% 95%)`;
+  }
+
+  function ivsPill(o) {
+    if (o.ivs == null) {
+      return `<div class="obs-brief-ivs-pill is-pending" aria-label="Information value pending">
+        <span class="obs-brief-ivs-icon">I</span>
+        <span class="obs-brief-ivs-acronym">IVS</span>
+        <span class="obs-brief-ivs-score">—</span>
+        <span class="obs-brief-ivs-label">Pending</span>
+      </div>`;
+    }
+    const band = (o.ivs_band || '').replace(/_/g, ' ');
+    const score = Math.max(0, Math.min(100, Number(o.ivs) || 0));
+    return `<div class="obs-brief-ivs-pill" style="${ivsStyle(score)}" aria-label="Information value ${WOS.esc(score)}">
+      <span class="obs-brief-ivs-icon">I</span>
+      <span class="obs-brief-ivs-acronym">IVS</span>
+      <span class="obs-brief-ivs-score">${WOS.esc(score)}</span>
+      <span class="obs-brief-ivs-bar" role="img" aria-label="Information value ${WOS.esc(score)} out of 100"><i style="width:${score}%"></i></span>
+      <span class="obs-brief-ivs-label">${WOS.esc(band || 'Scored')}</span>
+      <button type="button" class="obs-brief-ivs-why" data-ivs-toggle
+        aria-expanded="false" aria-controls="obsIvsExplain"
+        aria-label="Why this IVS is ${WOS.esc(score)}">
+        <span data-ivs-toggle-label>Why?</span>
+      </button>
+    </div>`;
+  }
+
+  function ivsExplanation(o) {
+    if (o.ivs == null) return '';
+    const score = Math.max(0, Math.min(100, Number(o.ivs) || 0));
+    const cls = (o.ivs_class || '').replace(/_/g, ' ');
+    const dims = o.ivs_dims || {};
+    const rows = Object.keys(IVS_DIM_LABELS).map(k => {
+      const val = dims[k] == null ? '—' : dims[k];
+      return `<li><span>${IVS_DIM_LABELS[k]}</span><b>${WOS.esc(val)}</b></li>`;
+    }).join('');
+    const engine = o.ivs_engine || '—';
+    const version = o.ivs_v || '—';
+    const conf = o.ivs_conf == null ? '' : ` · confidence ${WOS.esc(o.ivs_conf)}`;
+    return `<section class="obs-brief-explain" style="${ivsStyle(score)}" id="obsIvsExplain" hidden>
+      <div class="obs-brief-explain-head">
+        <span class="obs-brief-explain-title">Why this IVS = ${WOS.esc(score)}?</span>
+        ${cls ? `<span class="obs-brief-explain-class">${WOS.esc(cls)}</span>` : ''}
+      </div>
+      <ul class="obs-ivs-dims">${rows}</ul>
+      <p class="obs-ivs-note">Engine ${WOS.esc(engine)} · version ${WOS.esc(version)}${conf}</p>
+    </section>`;
+  }
+
   function open(id, invoker) {
     const o = WOS.Store.observations().find(x => x.id === id);
     if (!o) return;
     const title = head(o);
-    const body = (o.body || '').trim();
+    const body = (o.clean_body != null ? o.clean_body : (o.body || '')).trim();
     const src = o.source || '';
+    const author = (o.author || '').replace(/^@/, '');
+    const mark = (src || '?').charAt(0).toUpperCase();
+    const open = o.open_url || o.native_url || '';
     const ov = document.createElement('div');
     ov.className = 'modal-overlay';
     ov.innerHTML = `<div class="modal obs-modal" role="dialog" aria-modal="true">
-      <div class="modal-header obs-modal-head">
-        <div class="obs-modal-titles">
-          <span class="obs-kicker"><i style="background:${v.sourceColor(src)}"></i>${WOS.esc(src)}
-            ${o.author ? `<span class="obs-kicker-sep">·</span> ${WOS.esc(o.author)}` : ''}</span>
-          <h2>${WOS.esc(title)}</h2>
-          <span class="obs-modal-when">${o.observed_at_ms ? v.date(o.observed_at_ms) + ' · ' + v.clock(o.observed_at_ms) : '—'}${o.score != null ? ' · score ' + o.score : ''}${o._more ? ' · +' + o._more + ' in thread' : ''}</span>
+      <div class="modal-header obs-brief-head">
+        <div class="obs-brief-source">
+          <span class="obs-brief-mark" style="color:${v.sourceColor(src)}">${WOS.esc(mark)}</span>
+          <span class="obs-brief-source-details">
+            <span class="obs-brief-source-name">${WOS.esc(src)}</span>
+            <span class="obs-brief-source-type">${author ? '@' + WOS.esc(author) : 'observation'}${o._more ? ` · +${o._more} in thread` : ''}</span>
+          </span>
         </div>
-        <button class="btn-icon" type="button" aria-label="Close" data-autofocus data-obs-close>${WOS.icon('x', 17)}</button>
+        <div class="obs-brief-headright">
+          <span class="obs-brief-status"><i></i>Collected</span>
+          <button class="btn-icon" type="button" aria-label="Close" data-autofocus data-obs-close>${WOS.icon('x', 17)}</button>
+        </div>
       </div>
-      <div class="modal-body obs-modal-body">
-        ${body ? `<p>${WOS.esc(body)}</p>` : '<p class="obs-modal-empty">No body was captured for this item.</p>'}
+      <div class="obs-brief-titleblock">
+        <span class="obs-brief-eyebrow">Observation</span>
+        <h2 class="obs-brief-title">${WOS.esc(title)}</h2>
       </div>
-      <div class="modal-footer obs-modal-foot">
-        ${o.native_url ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(o.native_url)}" target="_blank" rel="noopener">Open original</a>` : ''}
+      <section class="obs-brief-meta-break" aria-label="Metadata and information value">
+        ${timeline(o)}
+        ${ivsPill(o)}
+      </section>
+      <div class="modal-body obs-brief-content">
+        <div class="obs-brief-body">
+          ${body ? richBody(o, body) : '<p class="obs-brief-empty">No body was captured for this item.</p>'}
+          ${linkBlock(o)}
+        </div>
+      </div>
+      ${ivsExplanation(o)}
+      <div class="modal-footer obs-brief-foot">
+        ${open ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(open)}" target="_blank" rel="noopener">Open Original</a>` : ''}
         <button type="button" class="btn btn-secondary btn-sm" data-obs-read></button>
-        ${o.native_url ? '<button type="button" class="btn btn-ghost btn-sm" data-obs-copy>Copy link</button>' : ''}
-        ${src ? `<button type="button" class="btn btn-ghost btn-sm" data-obs-source>More from ${WOS.esc(src)}</button>` : ''}
+        <button type="button" class="btn btn-secondary btn-sm" data-obs-flag></button>
       </div>
     </div>`;
 
@@ -224,13 +387,39 @@ WOS.Search = (() => {
       onClose: () => ov.remove(),
     });
     const readBtn = ov.querySelector('[data-obs-read]');
+    const flagBtn = ov.querySelector('[data-obs-flag]');
     const syncRead = () => {
-      readBtn.textContent = WOS.Store.isRead(o.id) ? 'Mark unread' : 'Mark read';
+      readBtn.textContent = WOS.Store.isRead(o.id) ? 'Mark Unread' : 'Mark Read';
+    };
+    const syncFlag = () => {
+      const on = !!o.highlighted;
+      flagBtn.textContent = on ? 'Highlighted' : 'Highlight';
+      flagBtn.classList.toggle('is-on', on);
     };
     syncRead();
+    syncFlag();
 
     ov.addEventListener('click', (e) => {
       if (e.target.closest('[data-obs-close]')) { dlg.close(); return; }
+      if (e.target.closest('[data-ivs-toggle]')) {
+        const btn = e.target.closest('[data-ivs-toggle]');
+        const panel = ov.querySelector('#obsIvsExplain');
+        if (!panel) return;
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        btn.setAttribute('aria-expanded', String(opening));
+        btn.classList.toggle('is-open', opening);
+        const label = btn.querySelector('[data-ivs-toggle-label]');
+        if (label) label.textContent = opening ? 'Hide' : 'Why?';
+        if (opening) {
+          requestAnimationFrame(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        }
+        return;
+      }
+      if (e.target.closest('[data-obs-flag]')) {
+        toggleFlag(o.id, flagBtn).then(syncFlag);
+        return;
+      }
       if (e.target.closest('[data-obs-read]')) {
         WOS.Store.toggleRead(o.id);
         syncRead();
@@ -239,21 +428,36 @@ WOS.Search = (() => {
         if (hideRead) paint();
         return;
       }
-      if (e.target.closest('[data-obs-copy]')) {
-        navigator.clipboard?.writeText(o.native_url).then(
-          () => WOS.toast('Link copied'),
-          () => WOS.toast('Could not copy'));
-        return;
-      }
-      if (e.target.closest('[data-obs-source]')) {
-        dlg.close();
-        apply({ source: src });
-      }
     });
+  }
+
+  // The flag is a single durable mark (no note, no tags): toggling it writes
+  // the observation's `highlighted` field and keeps every visible control
+  // (row flag, dialog flag) in sync.
+  async function toggleFlag(id, btn) {
+    const on = !WOS.Store.isHighlighted(id);
+    if (btn) btn.disabled = true;
+    try {
+      await WOS.Store.setHighlighted(id, on);
+      const rowBtn = document.querySelector(`.obs-flag[data-flag="${CSS.escape(id)}"]`);
+      [btn, rowBtn].forEach(b => {
+        if (!b) return;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.title = on ? 'Remove highlight' : 'Highlight this observation';
+      });
+      WOS.toast(on ? 'Highlighted' : 'Highlight removed');
+    } catch (e) {
+      WOS.toast('Could not update highlight');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   // ── events ──────────────────────────────────────────────────
   function onClick(e) {
+    const flag = e.target.closest('[data-flag]');
+    if (flag) { e.stopPropagation(); toggleFlag(flag.dataset.flag, flag); return; }
     const chip = e.target.closest('[data-src]');
     if (chip) {
       const src = chip.dataset.src;
@@ -266,10 +470,13 @@ WOS.Search = (() => {
     if (e.target.closest('#obsNext')) { page(1); return; }
     if (e.target.closest('#obsUnread')) { hideRead = !hideRead; syncModes(); paint(); return; }
     if (e.target.closest('#obsThreads')) { dedup = !dedup; syncModes(); paint(); return; }
+    if (e.target.closest('#obsIvs')) { apply({ sort: st().sort === 'ivs' ? 'recent' : 'ivs' }); return; }
     if (e.target.closest('#obsClearAll')) {
       WOS.Store.resetFilter();
       const q = document.getElementById('obsQuery');
       if (q) q.value = '';
+      const band = document.getElementById('obsIvsBand');
+      if (band) band.value = '';
       apply({});
       return;
     }
@@ -286,14 +493,16 @@ WOS.Search = (() => {
   function syncModes() {
     const u = document.getElementById('obsUnread');
     const t = document.getElementById('obsThreads');
+    const i = document.getElementById('obsIvs');
     if (u) u.setAttribute('aria-pressed', hideRead ? 'true' : 'false');
     if (t) t.setAttribute('aria-pressed', dedup ? 'true' : 'false');
+    if (i) i.setAttribute('aria-pressed', st().sort === 'ivs' ? 'true' : 'false');
   }
 
   // Keyboard belongs to the view: it only acts while Observations is on
   // screen, and never while a dialog is open or a field has focus.
   function onKey(e) {
-    if (WOS.current !== 'search') return;
+    if (WOS.current !== 'observation') return;
     if (window.AUTOREGIA && AUTOREGIA._dialogStack && AUTOREGIA._dialogStack.length) return;
     const el = document.activeElement;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
@@ -321,6 +530,9 @@ WOS.Search = (() => {
       WOS.Store.toggleRead(id);
       rows[i].classList.toggle('is-read', WOS.Store.isRead(id));
       if (hideRead) paint();
+    } else if (e.key === 'f' && i >= 0) {
+      e.preventDefault();
+      toggleFlag(rows[i].dataset.id, rows[i].querySelector('.obs-flag'));
     } else if (e.key === 'ArrowRight') { e.preventDefault(); page(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); page(-1); }
   }
@@ -334,7 +546,12 @@ WOS.Search = (() => {
     const s = st();
     return `<div class="obs-sheet" id="obsSheet">
       <div class="obs-top">
-        ${v.header('Observations', '', '<span id="obsSub">reading the stream…</span>')}
+        ${v.masthead({
+          eyebrow:'Observation · The archive',
+          title:'Observation',
+          sub:'<span id="obsSub">reading the stream…</span>',
+          compact:true,
+        })}
         <div class="obs-controls">
           <form class="obs-query" id="obsQueryForm" role="search">
             <span class="obs-query-ic">${WOS.icon('search', 15)}</span>
@@ -343,9 +560,14 @@ WOS.Search = (() => {
             <button type="button" class="obs-clear" id="obsQueryClear" aria-label="Clear query"${s.q ? '' : ' hidden'}>${WOS.icon('x', 12)}</button>
           </form>
           ${v.windowSeg()}
+          <select class="src-select obs-ivs-select" id="obsIvsBand" aria-label="Filter by information value band">
+            <option value="">All IVS bands</option>
+            ${(WOS.Store.ivs()?.bands || IVS_BANDS.map(([slug,label,min,max]) => ({slug,label,min,max}))).map(b => `<option value="${WOS.esc(b.slug)}"${st().ivsBand === b.slug ? ' selected' : ''}>${WOS.esc(b.label)} ${b.min}–${b.max}</option>`).join('')}
+          </select>
           <div class="obs-modes">
             <button type="button" class="obs-mode" id="obsUnread" aria-pressed="${hideRead}" title="Hide items you have read">unread</button>
             <button type="button" class="obs-mode" id="obsThreads" aria-pressed="${dedup}" title="Collapse duplicate threads">threads</button>
+            <button type="button" class="obs-mode" id="obsIvs" aria-pressed="${s.sort === 'ivs'}" title="Order by information value instead of arrival">IVS</button>
           </div>
         </div>
         <div class="obs-chips" id="obsChips"></div>
@@ -367,6 +589,7 @@ WOS.Search = (() => {
         apply({ q: val || null });
       });
     }
+    document.getElementById('obsIvsBand')?.addEventListener('change', (e) => apply({ ivsBand: e.target.value || null }));
     const input = document.getElementById('obsQuery');
     input?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && input.value) {
@@ -395,3 +618,7 @@ WOS.Search = (() => {
 
   return { render, afterRender, open, _fit: fit };
 })();
+
+
+// Backwards-compatible module name for old callers.
+WOS.Search = WOS.Observation;

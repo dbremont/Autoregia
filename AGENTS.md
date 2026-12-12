@@ -30,6 +30,7 @@ app/                 the application
 │         └── ctes/  a tool — WOS-style app shell: handle register + task specs + runs + audit (spec/ctes/)
 │         └── gcal/  a tool — wave 1 live: 6 connectors (http, rss, github, couchdb, files, smtp), connection lifecycle, execution gateway (spec/gcal/)
 │         └── sarl/  a tool — design plate only, unimplemented (spec/sarl/)
+│         └── css/  Computation Scheduling System — jobs, runs, audit, WOS sweep target
 └── support/         shared code: storage/ (CouchDB Store), shared/
                      (focus_watcher), tools/ (prefix_assets.py), bin/,
                      ui/ (the shared design-system layer served at /ui/)
@@ -85,12 +86,18 @@ No linter is configured.
 `app/app.py` is the only process that the Makefile or Dockerfile start;
 everything else runs out-of-band:
 
-- **WOS collector** — a separate daemon, `python3 app/module/wos/collector.py`
-  (second terminal; never started by `app.py`, the Makefile, or the
-  container). Every `WOS_SWEEP_S` (default 60s) it asks the server which
-  poll specs are due and POSTs `/api/poll`. Intervals come from
-  `config/seed.json`: `interval_s: 0` falls through to the per-source-type
-  default hard-coded in `wos/sources/*.py`.
+- **WOS polling** — the CSS scheduler (`app/module/ate/tool/css/`) runs
+  the seeded `wos-sweep` job every 60s. It submits due WOS sources directly to
+  CTES as `wos-poll` tasks. There is no host collector in the normal path;
+  `wos/collector.py` is the scheduler target/sweep logic and can still be run
+  standalone for debugging. Intervals come from `config/seed.json`:
+  `interval_s: 0` falls through to the per-source-type default in
+  `wos/sources/*.py`.
+- **WOS enrichment** — the seeded `wos-enrich` schedule asks WOS for a bounded
+  chunk of observations missing presentation data (`WOS_ENRICH_CHUNK`, default
+  200) and submits one CTES batch. The task writes per-observation
+  `ENRICH-<OBS-id>` sidecars plus a metadata-only `ENRICH-index`; WOS joins
+  `clean_body`/`links` for the current page. Raw observations are immutable.
 - **PKTS/PWTS collectors** — desktop-host only (evdev/pynput/Xlib; the
   Dockerfile deliberately excludes those deps from the image). They POST
   batches to `/pkts/api/ingest` and `/pwts/api/ingest`. Gotcha:
@@ -143,6 +150,7 @@ everything else runs out-of-band:
   | pwts | `pwts_raw` + `pwts` |
   | acsms | `acsms` |
   | pks | `pks` (node overlay + legacy notes; the snapshot is a committed JSON file) |
+  | css | `css` |
 
 - Local-file only (no CouchDB): `loop` (read-only `data/mock_loop.json`),
   `ces` (in-memory sessions + read-only mock environments), `pras`
@@ -181,11 +189,22 @@ everything else runs out-of-band:
   Makefile. WOS/GIS/ACSMS/PKS suites module-level-skip when CouchDB is
   unreachable; CES needs nothing (in-memory). PKS additionally tests the
   committed snapshot offline (completeness, layout, dangling edges).
-- **Design standard:** `design.md` governs every plate and sub-system UI.
-  Canonical tokens: paper `#FAFAF6`, oxford `#7A1A2A`, gold
+- **Design standard:** `design.md` governs every plate and sub-system UI,
+  including the semantic surface tones in §2.4 (oxford-tint = focal/now,
+  gold-tint = editorial/curated, white = data instrument). Canonical tokens:
+  paper `#FAFAF6`, oxford `#7A1A2A`, gold
   `#A8854A`, Spectral/Inter/IBM Plex Mono. Fonts are **self-hosted**
   (`/ui/fonts/`) — never add CDN links. Normative spec: `spec/ui.spec`;
   reference implementation: `app/module/mad/static/`.
+- **WOS dashboard colour hierarchy.** The overview is an instrument, not a
+  card grid. The hero is `.ov-c-hero` (not `.ov-hero`) and uses
+  `--oxford-tint` + a 3px oxford left rule; the Highlighted observations
+  card and the Key Insights lead use `--gold-tint` + a gold left rule;
+  every other dashboard card stays white. Gold is editorial, not a chart
+  background. Dashboard stat classes are `.ov-stats`/`.ov-stat*`;
+  `shell.css` owns `.ov-kpis`/`.ov-kpi*` — do not rename them back.
+  Bump the `?v=` cache-busters in `app/module/wos/static/index.html`
+  when editing `wos.css`, `dashboard.js` or `views.js`.
 - **Shared design-system layer:** tokens, fonts, base (and the standalone
   alias layer) live ONLY in `app/support/ui/`, served by the `/ui/` route
   in `app/app.py`. Never re-declare tokens/fonts per surface — link
@@ -209,7 +228,7 @@ everything else runs out-of-band:
 ## Infrastructure
 
 - Container `autoregia` (`ghcr.io/dbremont/autoregia:latest`, `--network
-  host`, port from `AUTOREGIA_PORT` in `.env` — 8081 on this host).
+  host`, port from `AUTOREGIA_PORT` in `.env` — currently 8088 on this host).
 - Container `couchdb` (couchdb:3) on `127.0.0.1:5984`, volume `couchdb_data`.
   Credentials in `.env` (git-ignored; see `.env.example`).
 - **CouchDB seeding:** each sub-system's `Store` seeds its DB from local
@@ -310,9 +329,13 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` → currently **295 passed, 2 skipped, 1 failed**
-   (`test_wos.py::test_clusters_lexical_backend_groups_related` —
-   pre-existing lexical-backend clustering failure).
-3. `make deploy-local` → curl the mount matrix on the container port; check
-   `docker logs autoregia` for tracebacks.
-4. Update `README.md` tree/links if the layout changed.
+2. `make test` (with the `env/` venv active) → currently **446 passed**.
+3. `make deploy-local` → curl the mount matrix on the container port
+   (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for
+   tracebacks.
+4. For dashboard changes, run the WOS dashboard audit against the dev server
+   (`AUTOREGIA_AUDIT_URL=http://127.0.0.1:8090 python3 app/support/tools/ui_audit.py --check --views --only wos#dashboard`),
+   then load `/wos/#dashboard` at 1440px with a fresh cache-buster: six stat
+   cards, the oxford-tint hero, the gold Highlighted card and Key Insights
+   lead, neutral charts, and the Needs attention queue.
+5. Update `README.md` tree/links if the layout changed.

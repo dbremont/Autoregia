@@ -16,7 +16,7 @@ WOS.CommandPalette = {
     const q=(query||'').toLowerCase();
     const navCmds=WOS.VIEWS.map(t=>({icon:t.icon,title:t.label,sub:`Go to ${t.label} — ${t.desc}`,action:()=>{this.close(); t.action?WOS.runAction(t.action):WOS.navigate(t.id);}}));
     const commands=[
-      {icon:'refresh',title:'Recompute Clusters',sub:'Re-run the topic clustering over the corpus',action:async()=>{this.close();WOS.toast('Clustering… (first run downloads the model)');try{await WOS.Store.recomputeClusters();await WOS.Store.loadAnalytics();if(WOS.RepPreview)WOS.RepPreview.invalidate();WOS.navigate(WOS.current);WOS.toast('Clusters updated');}catch(e){WOS.toast('Clustering failed: '+e);}}},
+      {icon:'refresh',title:'Recompute Clusters',sub:'Queue a topic-clustering run in CTES',action:async()=>{this.close();try{const res=await WOS.Store.recomputeClusters();WOS.toast('Clustering queued in CTES');const done=await WOS.Store.watchJob((res.task||res).id);if(done.state!=='completed')throw new Error(done.error||done.state);await WOS.Store.loadClustersMeta();await WOS.Store.loadAnalytics();WOS.navigate(WOS.current);WOS.toast('Clusters updated');}catch(e){WOS.toast('Clustering failed: '+(e.message||e));}}},
       {icon:'book-open',title:'Documentation',sub:'About this dashboard',action:()=>{this.close();WOS.navigate('documentation');}},
       {icon:'search',title:'Focus Search',sub:'Filter the stream from the header',action:()=>{this.close();document.getElementById('globalSearch')?.focus();}},
       ...navCmds,
@@ -33,7 +33,7 @@ WOS.CommandPalette = {
       if(obs.length){
         html+='<div class="cmd-group-label">Observations</div>';
         obs.forEach(o=>{
-          html+=`<div class="cmd-result-item" data-id="${o.id}"><span class="cmd-result-icon" style="color:var(--oxford)">${WOS.icon('circle-dot',16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${WOS.esc(o.title||o.body||'(no title)')}</div><div class="cmd-result-subtitle">${o.source} · ${WOS.fmtTime(o.observed_at_ms)}</div></div></div>`;
+          html+=`<div class="cmd-result-item" data-id="${o.id}"><span class="cmd-result-icon" style="color:var(--oxford)">${WOS.icon('circle-dot',16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${WOS.esc(o.title||o.body||'(no title)')}</div><div class="cmd-result-subtitle">${o.source} · ${WOS.fmtTime(WOS.view.when(o))}</div></div></div>`;
         });
       }
     }

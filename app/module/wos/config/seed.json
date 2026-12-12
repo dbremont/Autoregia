@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-11T00:00:00Z",
+  "updated_at": "2026-12-12T00:00:00Z",
   "description": "WOS seed — plain poll specs (source + query). Topic assignment happens downstream in the processing pipeline, not at collection time. Resolution: WOS_SOURCES_FILE env > this file.",
   "settings": {
     "nitter_instances": [
@@ -837,13 +837,6 @@
       "enabled": true
     },
     {
-      "id": "rss-coindesk",
-      "source": "rss",
-      "query": "https://www.coindesk.com/arc/outboundfeeds/rss/",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
       "id": "rss-economist-finance",
       "source": "rss",
       "query": "https://www.economist.com/finance-and-economics/rss.xml",
@@ -854,13 +847,6 @@
       "id": "rss-economist-science",
       "source": "rss",
       "query": "https://www.economist.com/science-and-technology/rss.xml",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
-      "id": "rss-guardian-world",
-      "source": "rss",
-      "query": "https://www.theguardian.com/world/rss",
       "interval_s": 0,
       "enabled": true
     },
@@ -882,20 +868,6 @@
       "id": "rss-nature",
       "source": "rss",
       "query": "https://www.nature.com/nature.rss",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
-      "id": "rss-nber-working-papers",
-      "source": "rss",
-      "query": "https://www.nber.org/rss/working-papers.xml",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
-      "id": "rss-slashdot",
-      "source": "rss",
-      "query": "https://slashdot.org/index.rss",
       "interval_s": 0,
       "enabled": true
     },
@@ -1089,13 +1061,6 @@
       "enabled": true
     },
     {
-      "id": "rss-scattered-thoughts",
-      "source": "rss",
-      "query": "https://www.scattered-thoughts.net/atom.xml",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
       "id": "rss-smalldatum",
       "source": "rss",
       "query": "https://smalldatum.blogspot.com/feeds/posts/default",
@@ -1134,13 +1099,6 @@
       "id": "rss-hanselman",
       "source": "rss",
       "query": "https://feeds.hanselman.com/ScottHanselman",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
-      "id": "rss-raschka",
-      "source": "rss",
-      "query": "https://sebastianraschka.com/rss.xml",
       "interval_s": 0,
       "enabled": true
     },
@@ -1225,13 +1183,6 @@
       "id": "rss-siam-smjmap",
       "source": "rss",
       "query": "https://epubs.siam.org/action/showFeed?type=etoc&feed=rss&jc=smjmap.1",
-      "interval_s": 0,
-      "enabled": true
-    },
-    {
-      "id": "rss-ams-jams",
-      "source": "rss",
-      "query": "https://www.ams.org/rss/jams.rss",
       "interval_s": 0,
       "enabled": true
     },
@@ -1345,6 +1296,538 @@
       "source": "nitter",
       "query": "wtgowers",
       "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-datasets",
+      "source": "redlib",
+      "query": "datasets",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-sociology",
+      "source": "redlib",
+      "query": "sociology",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-softwarearchitecture",
+      "source": "redlib",
+      "query": "softwarearchitecture",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-statistics",
+      "source": "redlib",
+      "query": "statistics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-agentsofai",
+      "source": "redlib",
+      "query": "AgentsOfAI",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-askeconomics",
+      "source": "redlib",
+      "query": "AskEconomics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-askelectronics",
+      "source": "redlib",
+      "query": "AskElectronics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-askhistorians",
+      "source": "redlib",
+      "query": "AskHistorians",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-askphilosophy",
+      "source": "redlib",
+      "query": "askphilosophy",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-askstatistics",
+      "source": "redlib",
+      "query": "AskStatistics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-bash",
+      "source": "redlib",
+      "query": "bash",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-biology",
+      "source": "redlib",
+      "query": "biology",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-calculus",
+      "source": "redlib",
+      "query": "calculus",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-chemistry",
+      "source": "redlib",
+      "query": "chemistry",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-compsci",
+      "source": "redlib",
+      "query": "compsci",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-computerscience",
+      "source": "redlib",
+      "query": "computerscience",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-controltheory",
+      "source": "redlib",
+      "query": "ControlTheory",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-cpp",
+      "source": "redlib",
+      "query": "cpp",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-cryptography",
+      "source": "redlib",
+      "query": "cryptography",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-economichistory",
+      "source": "redlib",
+      "query": "EconomicHistory",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-haskell",
+      "source": "redlib",
+      "query": "haskell",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-java",
+      "source": "redlib",
+      "query": "java",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-javascript",
+      "source": "redlib",
+      "query": "javascript",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-linguistics",
+      "source": "redlib",
+      "query": "linguistics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-linux",
+      "source": "redlib",
+      "query": "linux",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-lisp",
+      "source": "redlib",
+      "query": "lisp",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-localllama",
+      "source": "redlib",
+      "query": "LocalLLaMA",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-machinelearning",
+      "source": "redlib",
+      "query": "MachineLearning",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-math",
+      "source": "redlib",
+      "query": "math",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-networking",
+      "source": "redlib",
+      "query": "networking",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-sysadmin",
+      "source": "redlib",
+      "query": "sysadmin",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-philosophy",
+      "source": "redlib",
+      "query": "philosophy",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-philosophyofscience",
+      "source": "redlib",
+      "query": "PhilosophyofScience",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-physics",
+      "source": "redlib",
+      "query": "Physics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-uxdesign",
+      "source": "redlib",
+      "query": "UXDesign",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-urbanplanning",
+      "source": "redlib",
+      "query": "urbanplanning",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-supplychain",
+      "source": "redlib",
+      "query": "supplychain",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-robotics",
+      "source": "redlib",
+      "query": "robotics",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-python",
+      "source": "redlib",
+      "query": "Python",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-programminglanguages",
+      "source": "redlib",
+      "query": "ProgrammingLanguages",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "redlib-programming",
+      "source": "redlib",
+      "query": "programming",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-pmddomingos",
+      "source": "nitter",
+      "query": "pmddomingos",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SchmidhuberAI",
+      "source": "nitter",
+      "query": "SchmidhuberAI",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-hardmaru",
+      "source": "nitter",
+      "query": "hardmaru",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-_jasonwei",
+      "source": "nitter",
+      "query": "_jasonwei",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-JeffDean",
+      "source": "nitter",
+      "query": "JeffDean",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-OriolVinyalsML",
+      "source": "nitter",
+      "query": "OriolVinyalsML",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-demishassabis",
+      "source": "nitter",
+      "query": "demishassabis",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-srush_nlp",
+      "source": "nitter",
+      "query": "srush_nlp",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-roydanroy",
+      "source": "nitter",
+      "query": "roydanroy",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-tdietterich",
+      "source": "nitter",
+      "query": "tdietterich",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-MilesCranmer",
+      "source": "nitter",
+      "query": "MilesCranmer",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-ShaneLegg",
+      "source": "nitter",
+      "query": "ShaneLegg",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-tomssilver",
+      "source": "nitter",
+      "query": "tomssilver",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-zacharynado",
+      "source": "nitter",
+      "query": "zacharynado",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-chrmanning",
+      "source": "nitter",
+      "query": "chrmanning",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-percyliang",
+      "source": "nitter",
+      "query": "percyliang",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-lilianweng",
+      "source": "nitter",
+      "query": "lilianweng",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-_akhaliq",
+      "source": "nitter",
+      "query": "_akhaliq",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-solidintel_x",
+      "source": "nitter",
+      "query": "solidintel_x",
+      "interval_s": 3600,
+      "enabled": true
+    },
+    {
+      "id": "nitter-nberpubs",
+      "source": "nitter",
+      "query": "nberpubs",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-AEAjournals",
+      "source": "nitter",
+      "query": "AEAjournals",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Nature",
+      "source": "nitter",
+      "query": "Nature",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-biorxivpreprint",
+      "source": "nitter",
+      "query": "biorxivpreprint",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-medrxivpreprint",
+      "source": "nitter",
+      "query": "medrxivpreprint",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SSRN",
+      "source": "nitter",
+      "query": "SSRN",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-JohnDCook",
+      "source": "nitter",
+      "query": "JohnDCook",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Almost_Sure",
+      "source": "nitter",
+      "query": "Almost_Sure",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-cv",
+      "source": "arxiv",
+      "query": "cat:cs.CV",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-se",
+      "source": "arxiv",
+      "query": "cat:cs.SE",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-cr",
+      "source": "arxiv",
+      "query": "cat:cs.CR",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-ro",
+      "source": "arxiv",
+      "query": "cat:cs.RO",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-hc",
+      "source": "arxiv",
+      "query": "cat:cs.HC",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-db",
+      "source": "arxiv",
+      "query": "cat:cs.DB",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-dc",
+      "source": "arxiv",
+      "query": "cat:cs.DC",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "arxiv-cat-cs-ir",
+      "source": "arxiv",
+      "query": "cat:cs.IR",
+      "interval_s": 0,
       "enabled": true
     }
   ]

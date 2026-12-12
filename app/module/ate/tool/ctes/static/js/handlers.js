@@ -26,7 +26,8 @@ CTES.Handlers = (() => {
   /* ── catalog ──────────────────────────────────────────────── */
   function filteredHandles() {
     let rows = CTES.Store.handles();
-    if (state.status !== 'all') rows = rows.filter(h => (h.status || 'active') === state.status);
+    if (state.status === 'missing') rows = rows.filter(h => h.code_on_disk === false);
+    else if (state.status !== 'all') rows = rows.filter(h => (h.status || 'active') === state.status);
     if (state.q) {
       const q = state.q.toLowerCase();
       rows = rows.filter(h => (h.id + ' ' + (h.name || '') + ' ' + (h.description || '') + ' ' + h.entry_point).toLowerCase().includes(q));
@@ -34,99 +35,131 @@ CTES.Handlers = (() => {
     return rows;
   }
 
+  function countsFor(rows) {
+    return {
+      all: rows.length,
+      active: rows.filter(h => (h.status || 'active') === 'active' && h.code_on_disk !== false).length,
+      inactive: rows.filter(h => (h.status || 'active') === 'inactive').length,
+      missing: rows.filter(h => h.code_on_disk === false).length,
+    };
+  }
+
   function renderCatalog() {
     const rows = filteredHandles();
-    const table = !rows.length
-      ? '<div class="empty-state">no handles match — register one or scan packages/</div>'
-      : `<table class="src-table"><thead><tr><th>Handle</th><th>Entry point</th><th>Status</th><th>Timeout</th><th>Runs</th></tr></thead><tbody>
-        ${rows.map(h => `<tr data-id="${CTES.esc(h.id)}" role="button" tabindex="0" style="cursor:pointer">
-          <td><div class="src-src-names"><div class="src-name">${CTES.esc(h.name || h.id)}</div><div class="src-id">${CTES.esc(h.id)}</div></div></td>
-          <td class="src-id">${CTES.esc(h.entry_point)}</td>
-          <td>${statusPill(h)}</td>
-          <td class="src-num">${CTES.Store.fmtDur((h.timeout_s || 60) * 1000)}</td>
-          <td class="src-num">${h.stats ? h.stats.total : '—'}</td>
-        </tr>`).join('')}</tbody></table>`;
-    return `
-      ${v.header('Handlers', `<button class="btn btn-primary btn-sm" id="regToggle">${CTES.icon('edit', 14)} Register</button>`)}
-      <div class="filter-bar animate-in">
-        <div class="search-input-wrap">
-          <span class="search-icon">${CTES.icon('search', 15)}</span>
-          <input type="search" id="hQ" placeholder="Filter the register…" value="${CTES.esc(state.q)}" aria-label="Filter handles">
+    const counts = countsFor(CTES.Store.handles());
+    return `<div class="ov-page q-page animate-in">
+      ${v.masthead({
+        eyebrow: 'System',
+        title: 'Handler',
+        sub: 'The register of runnable packages: status, contract, dependencies and execution history.',
+        side: `<button class="btn btn-primary btn-sm" id="regToggle">${CTES.icon('edit', 14)} Register</button>`,
+      })}
+      ${v.statRow([
+        ['box', 'ink', counts.all, 'Handles', 'registered'],
+        ['check-circle', 'ok', counts.active, 'Active', 'runnable'],
+        ['pause', 'ink', counts.inactive, 'Inactive', 'refuse tasks'],
+        ['alert-triangle', counts.missing ? 'bad' : 'ink', counts.missing, 'Code missing', counts.missing ? 'inspect packages' : 'none'],
+      ], { className: 'is-ledger' })}
+      <div class="q-filterbar">
+        <div class="q-filter-row">
+          <div class="search-input-wrap q-search">
+            <span class="search-icon">${CTES.icon('search', 15)}</span>
+            <input type="search" id="hQ" placeholder="Filter the register…" value="${CTES.esc(state.q)}" aria-label="Filter handles">
+          </div>
+          <div class="src-chips" role="group" aria-label="Filter by status">
+            ${[['all', 'all'], ['active', 'active'], ['inactive', 'inactive'], ['missing', 'missing']].map(([key, label]) =>
+              `<button type="button" class="src-chip${state.status === key ? ' on' : ''}" data-status="${key}">${label} <b>${counts[key] || 0}</b></button>`).join('')}
+          </div>
+          <button class="btn btn-secondary btn-sm" id="scanBtn" title="Re-read packages/ manifests">${CTES.icon('refresh', 13)} Scan</button>
         </div>
-        <div class="seg" role="group" aria-label="status filter">
-          ${['all', 'active', 'inactive'].map(s => `<button class="seg-btn ${state.status === s ? 'active' : ''}" data-status="${s}">${s}</button>`).join('')}
-        </div>
-        <button class="btn btn-secondary btn-sm" id="scanBtn" title="Re-read packages/ manifests">${CTES.icon('refresh', 13)} Scan</button>
       </div>
-      <div class="chart-card animate-in" id="regFormCard" style="display:none">
-        <div class="chart-head"><div><span class="eyebrow">registration</span><h3>Register a handle</h3></div></div>
-        <form id="regForm" class="form-grid-ctes">
+      ${v.panel({
+        id: 'regFormCard', className: 'q-register', style: 'display:none',
+        title: 'Register a handle', cap: 'creates packages/<id>/ with a manifest and skeleton',
+        body: `<form id="regForm" class="form-grid-ctes">
           <div class="form-group"><label for="regId">id</label><input id="regId" required pattern="[a-z][a-z0-9-]{1,31}" placeholder="my-handle"><span class="form-hint">lowercase letters, digits, '-'</span></div>
           <div class="form-group"><label for="regEntry">entry point</label><input id="regEntry" required placeholder="main:run"><span class="form-hint">module:function</span></div>
-          <div class="form-group"><label for="regName">name</label><input id="regName" placeholder="My Handle"></div>
+          <div class="form-group"><label for="regName">name</label><input id="regName" placeholder="MyHandle"></div>
           <div class="form-group"><label for="regTimeout">timeout · s</label><input id="regTimeout" type="number" min="1" max="600" placeholder="default from settings"></div>
+          <div class="form-group"><label for="regDeps">dependencies</label><input id="regDeps" placeholder="numpy, requests"><span class="form-hint">provided by the chosen environment/image</span></div>
           <div class="form-group" style="grid-column:1/-1"><label for="regDesc">description</label><input id="regDesc" placeholder="What this handle accomplishes."></div>
           <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center">
             <button type="submit" class="btn btn-primary btn-sm">Register</button>
-            <span class="form-hint">creates packages/&lt;id&gt;/ with a manifest and a skeleton main.py — put your code there.</span>
+            <span class="form-hint">put your code in the generated package, then Scan.</span>
           </div>
-        </form>
-      </div>
-      <div class="chart-card animate-in">${table}</div>`;
+        </form>`,
+      })}
+      ${v.panel({
+        title: 'Register', cap: `${rows.length} of ${CTES.Store.handles().length} handles`,
+        body: `<div id="handlerTableHost">${renderCatalogTable(rows)}</div>`,
+      })}
+    </div>`;
   }
 
   /* ── detail ───────────────────────────────────────────────── */
   function renderDetail() {
     const h = state.detail;
-    if (!h) return `${v.header('Handler')}<div class="empty-state">loading…</div>`;
+    if (!h) return `<div class="ov-page q-page animate-in">${v.masthead({ eyebrow: 'System · Handler', title: 'Handler', sub: 'Loading registration…' })}<div class="q-empty">Loading…</div></div>`;
     const inactive = (h.status || 'active') !== 'active';
     const actions = `
       <button class="btn btn-primary btn-sm" id="dRun" ${inactive || h.code_on_disk === false ? 'disabled title="handle is inactive or code missing"' : ''}>${CTES.icon('play', 13)} Run</button>
       <button class="btn btn-secondary btn-sm" id="dEdit">${CTES.icon('edit', 13)} Edit</button>
       <button class="btn btn-secondary btn-sm" id="dStatus">${CTES.icon(inactive ? 'check-circle' : 'pause', 13)} ${inactive ? 'Activate' : 'Inactivate'}</button>
-      <button class="btn btn-ghost btn-sm" id="dDelete" style="color:var(--color-danger,#A33434)">${CTES.icon('trash-2', 13)} Delete</button>`;
+      <button class="btn btn-ghost btn-sm" id="dDelete" style="color:var(--color-danger)">${CTES.icon('trash-2', 13)} Delete</button>`;
     const files = (h.files || []).map(f =>
       `<span class="facet-chip data-file" data-file="${CTES.esc(f)}">${CTES.icon('file-text', 12)} ${CTES.esc(f)}</span>`).join('') ||
       '<span class="text-faint text-sm">no code on disk</span>';
     const st = h.stats || { total: 0, by_status: {}, last_run: null };
-    return `
-      ${v.header(`<a href="#handlers" class="back-link">${CTES.icon('arrow-left', 14)}</a> ${CTES.esc(h.id)}`, actions)}
-      <div class="duo-grid animate-in">
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">registration</span><h3>${CTES.esc(h.name || h.id)}</h3></div><div>${statusPill(h)}</div></div>
-          <div class="meta-table">
+    return `<div class="ov-page q-page animate-in">
+      ${v.masthead({
+        eyebrow: 'System · Handler',
+        title: CTES.esc(h.name || h.id),
+        sub: `<a href="#handlers" class="back-link">${CTES.icon('arrow-left', 14)} Handler</a> · <code class="text-mono text-xs">${CTES.esc(h.id)}</code> · ${CTES.esc(h.entry_point)}`,
+        side: `<div class="q-mast-actions">${statusPill(h)}<div class="q-actions">${actions}</div></div>`,
+      })}
+      ${v.statRow([
+        ['radio', 'ink', st.total || 0, 'Runs', 'execution record'],
+        ['check-circle', 'ok', st.by_status.completed || 0, 'Completed', 'successful'],
+        ['alert-triangle', (st.by_status.failed || 0) + (st.by_status.timed_out || 0) ? 'bad' : 'ink', (st.by_status.failed || 0) + (st.by_status.timed_out || 0), 'Failed', 'needs review'],
+        ['file-text', 'ink', (h.files || []).length, 'Files', 'code on disk'],
+      ], { className: 'is-ledger' })}
+      <div class="duo-grid">
+        ${v.panel({
+          title: 'Registration', cap: 'register metadata',
+          body: `<div class="meta-table">
             ${metaRow('entry point', `<code class="text-mono text-xs">${CTES.esc(h.entry_point)}</code>`)}
             ${metaRow('description', CTES.esc(h.description || '—'))}
             ${metaRow('timeout', CTES.Store.fmtDur((h.timeout_s || 60) * 1000))}
             ${metaRow('network', h.network ? 'allowed' : 'none (isolated)')}
+            ${metaRow('backend', CTES.esc(h.backend || 'default'))}
+            ${metaRow('dependencies', (h.dependencies || []).length
+              ? (h.dependencies || []).map(x => `<code class="text-mono text-xs">${CTES.esc(x)}</code>`).join(' ')
+              : 'shared Autoregia environment')}
             ${metaRow('image', h.image ? `<code class="text-mono text-xs">${CTES.esc(h.image)}</code>` : 'backend default')}
             ${metaRow('code path', `<code class="text-mono text-xs">${CTES.esc(h.code_path)}</code>`)}
             ${metaRow('registered', CTES.Store.fmtTime(h.created_at))}
             ${metaRow('updated', CTES.Store.fmtTime(h.updated_at))}
+          </div>`,
+        })}
+        ${v.panel({
+          title: 'Execution record', cap: 'latest dispatch',
+          body: `<div class="meta-table">
+            ${metaRow('last run', st.last_run ? `<a href="#queue" class="text-mono text-xs" id="lastRunLink" data-run="${CTES.esc(st.last_run.id)}">${CTES.esc(st.last_run.id)}</a> — ${CTES.esc(st.last_run.status)} · ${CTES.Store.fmtTime(st.last_run.started_at)}` : '—')}
+            ${metaRow('code sha256', h.code_sha256 ? 'snapshot stored per run' : '—')}
+            ${metaRow('inactive', inactive ? 'yes · no new tasks' : 'no')}
           </div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">execution record</span><h3>Runs</h3></div></div>
-          <div class="stat-row">
-            ${v.statCard(st.total, 'total')}
-            ${v.statCard(st.by_status.completed || 0, 'completed', '#3F6E50')}
-            ${v.statCard((st.by_status.failed || 0) + (st.by_status.timed_out || 0), 'failed', '#A33434')}
-          </div>
-          <div class="meta-table">
-            ${metaRow('last run', st.last_run ? `<a href="#runs" class="text-mono text-xs" id="lastRunLink" data-run="${CTES.esc(st.last_run.id)}">${CTES.esc(st.last_run.id)}</a> — ${CTES.esc(st.last_run.status)} · ${CTES.Store.fmtTime(st.last_run.started_at)}` : '—')}
-            ${metaRow('code sha256', h.code_sha256 ? 'see runs (snapshot per run)' : '—')}
-          </div>
-        </div>
+          <div class="q-code-head">Run this handle from the dispatch panel.</div>`,
+        })}
       </div>
-      <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">code</span><h3>Files</h3></div><span class="form-hint">read-only — edit on disk, then Scan</span></div>
-        <div class="facet-row">${files}</div>
-        <pre class="code-view" id="codeView"><span class="text-faint">select a file</span></pre>
-      </div>
-      <div class="duo-grid animate-in">
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">dispatch</span><h3>Run this handle</h3></div></div>
-          <form id="dRunForm">
+      <div class="duo-grid">
+        ${v.panel({
+          title: 'Code', cap: 'read-only · edit on disk, then Scan',
+          body: `<div class="facet-row">${files}</div>
+            <pre class="code-view" id="codeView"><span class="text-faint">select a file</span></pre>`,
+        })}
+        ${v.panel({
+          title: 'Dispatch', cap: 'synchronous · creates a task',
+          body: `<form id="dRunForm">
             <div class="form-group"><label for="dPayload">payload · JSON</label><textarea id="dPayload" rows="5" spellcheck="false">{}</textarea></div>
             <div class="form-row-ctes">
               <div class="form-group"><label for="dTimeout">timeout · s</label><input id="dTimeout" type="number" min="1" max="600" placeholder="${h.timeout_s || 'default'}"></div>
@@ -136,16 +169,15 @@ CTES.Handlers = (() => {
             <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('play', 13)} Run</button>
             <div class="form-hint" id="dRunStatus" style="margin-top:8px"></div>
           </form>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">outcome</span><h3>Latest dispatch</h3></div></div>
-          <div id="dOutcome"><div class="empty-state">— no run yet —</div></div>
-        </div>
+          <div class="q-code-head">Latest outcome</div>
+          <div id="dOutcome"><div class="q-empty"><div class="q-empty-title">No run yet.</div><p>Dispatch the handle to create a task and a run.</p></div></div>`,
+        })}
       </div>
-      <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">journal</span><h3>Handle history</h3></div><span class="form-hint">most recent first</span></div>
-        <div id="dHistory"><div class="empty-state">loading…</div></div>
-      </div>`;
+      ${v.panel({
+        title: 'History', cap: 'most recent first',
+        body: '<div id="dHistory"><div class="q-empty">Loading…</div></div>',
+      })}
+    </div>`;
   }
 
   function metaRow(k, val) {
@@ -188,7 +220,7 @@ CTES.Handlers = (() => {
   function drawHistory() {
     const host = document.getElementById('dHistory');
     const runs = state.detailRuns || [];
-    if (!runs.length) { host.innerHTML = '<div class="empty-state">no runs yet</div>'; return; }
+    if (!runs.length) { host.innerHTML = '<div class="q-empty"><div class="q-empty-title">No runs yet.</div><p>Dispatch the handle to create the first task.</p></div>'; return; }
     host.innerHTML = `<table class="src-table"><thead><tr><th>Run</th><th>Status</th><th>Duration</th><th>Started</th><th>Spec</th></tr></thead><tbody>
       ${runs.map(r => `<tr data-run="${CTES.esc(r.id)}" role="button" tabindex="0" style="cursor:pointer">
         <td class="src-id">${CTES.esc(r.id)}</td>
@@ -198,7 +230,7 @@ CTES.Handlers = (() => {
         <td class="src-id">${CTES.esc(r.task_spec_id || '—')}</td>
       </tr>`).join('')}</tbody></table>`;
     host.querySelectorAll('tr[data-run]').forEach(tr => tr.addEventListener('click', () => {
-      CTES.navigate('runs'); setTimeout(() => CTES.Runs.showRun(tr.dataset.run), 80);
+      CTES.Queue.showRun(tr.dataset.run);
     }));
   }
 
@@ -210,6 +242,19 @@ CTES.Handlers = (() => {
     }
     const inactive = (h.status || 'active') !== 'active';
 
+    document.getElementById('dRun')?.addEventListener('click', () => {
+      document.getElementById('dRunForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('dPayload')?.focus();
+    });
+    const firstFile = document.querySelector('.facet-chip.data-file');
+    if (firstFile && !state.selectedFile) firstFile.click();
+    const lastRun = h.stats && h.stats.last_run;
+    if (lastRun) {
+      CTES.Store.run_(lastRun.id).then(run => {
+        const host = document.getElementById('dOutcome');
+        if (host) showOutcome(host, run);
+      }).catch(() => {});
+    }
     document.getElementById('dEdit')?.addEventListener('click', () => { state.editing = true; openEditForm(); });
     document.getElementById('dStatus')?.addEventListener('click', async () => {
       try {
@@ -265,6 +310,10 @@ CTES.Handlers = (() => {
       } catch (err) { status.textContent = err.message; CTES.toast(err.message); }
     });
 
+    document.getElementById('lastRunLink')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      CTES.Queue.showRun(e.currentTarget.dataset.run);
+    });
     CTES.Store.handleRuns(h.id).then(runs => { state.detailRuns = runs; drawHistory(); })
       .catch(() => { state.detailRuns = []; drawHistory(); });
   }
@@ -281,6 +330,7 @@ CTES.Handlers = (() => {
         <div class="form-group"><label for="eEntry">entry point</label><input id="eEntry" value="${CTES.esc(h.entry_point)}" required></div>
         <div class="form-group"><label for="eTimeout">timeout · s</label><input id="eTimeout" type="number" min="1" max="600" value="${h.timeout_s || 60}"></div>
         <div class="form-group"><label for="eImage">image · docker</label><input id="eImage" value="${CTES.esc(h.image || '')}" placeholder="backend default"></div>
+        <div class="form-group"><label for="eDeps">dependencies</label><input id="eDeps" value="${CTES.esc((h.dependencies || []).join(', '))}" placeholder="numpy, requests"></div>
         <div class="form-group" style="grid-column:1/-1"><label for="eDesc">description</label><input id="eDesc" value="${CTES.esc(h.description || '')}"></div>
         <div class="form-group" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400"><input type="checkbox" id="eNetwork" ${h.network ? 'checked' : ''} style="width:auto"> allow network access (overrides container isolation)</label></div>
         <div style="grid-column:1/-1;display:flex;gap:10px">
@@ -299,6 +349,7 @@ CTES.Handlers = (() => {
           timeout_s: parseInt(document.getElementById('eTimeout').value, 10),
           image: document.getElementById('eImage').value || null,
           description: document.getElementById('eDesc').value,
+          dependencies: document.getElementById('eDeps').value.split(',').map(x => x.trim()).filter(Boolean),
           network: document.getElementById('eNetwork').checked,
         });
         CTES.toast('handle updated');
@@ -316,10 +367,9 @@ CTES.Handlers = (() => {
     });
     document.getElementById('hQ')?.addEventListener('input', (e) => {
       state.q = e.target.value;
-      const cards = document.querySelectorAll('.chart-card.animate-in');
-      const tableCard = cards[cards.length - 1];
-      if (tableCard) {
-        tableCard.innerHTML = renderCatalogTable();
+      const host = document.getElementById('handlerTableHost');
+      if (host) {
+        host.innerHTML = renderCatalogTable();
         bindTableRows();
       }
     });
@@ -343,6 +393,7 @@ CTES.Handlers = (() => {
           entry_point: document.getElementById('regEntry').value.trim(),
           name: document.getElementById('regName').value.trim() || undefined,
           description: document.getElementById('regDesc').value.trim() || undefined,
+          dependencies: document.getElementById('regDeps').value.split(',').map(x => x.trim()).filter(Boolean),
           timeout_s: document.getElementById('regTimeout').value || undefined,
         });
         CTES.toast(`registered ${h.id} — add your code to packages/${h.id}/`);
@@ -352,20 +403,25 @@ CTES.Handlers = (() => {
     });
   }
 
-  function renderCatalogTable() {
-    const rows = filteredHandles();
-    if (!rows.length) return '<div class="empty-state">no handles match</div>';
-    return `<table class="src-table"><thead><tr><th>Handle</th><th>Entry point</th><th>Status</th><th>Timeout</th><th>Runs</th></tr></thead><tbody>
-      ${rows.map(h => `<tr data-id="${CTES.esc(h.id)}" role="button" tabindex="0" style="cursor:pointer">
+  function renderCatalogTable(rows = filteredHandles()) {
+    if (!rows.length) return '<div class="q-empty"><div class="q-empty-title">No handles match.</div><p>Adjust the search or status filter, or scan packages.</p></div>';
+    return `<div class="src-table-wrap"><table class="src-table q-table"><thead><tr><th>Handle</th><th>Entry point</th><th>Status</th><th>Backend</th><th>Dependencies</th><th>Last run</th><th>Runs</th><th></th></tr></thead><tbody>
+      ${rows.map(h => `<tr data-id="${CTES.esc(h.id)}" role="button" tabindex="0" aria-label="Open handle ${CTES.esc(h.id)}">
         <td><div class="src-src-names"><div class="src-name">${CTES.esc(h.name || h.id)}</div><div class="src-id">${CTES.esc(h.id)}</div></div></td>
         <td class="src-id">${CTES.esc(h.entry_point)}</td>
         <td>${statusPill(h)}</td>
-        <td class="src-num">${CTES.Store.fmtDur((h.timeout_s || 60) * 1000)}</td>
+        <td class="src-id">${CTES.esc(h.backend || 'default')}</td>
+        <td class="src-id">${h.dependencies && h.dependencies.length ? CTES.esc(h.dependencies.join(', ')) : 'shared env'}</td>
+        <td class="src-ago">${h.stats && h.stats.last_run ? CTES.esc(CTES.Store.fmtTime(h.stats.last_run.started_at)) + ' · ' + CTES.esc(h.stats.last_run.status) : '—'}</td>
         <td class="src-num">${h.stats ? h.stats.total : '—'}</td>
-      </tr>`).join('')}</tbody></table>`;
+        <td class="q-chev">${CTES.icon('chevron-right', 15)}</td>
+      </tr>`).join('')}</tbody></table></div>`;
   }
   function bindTableRows() {
-    document.querySelectorAll('tr[data-id]').forEach(tr => tr.addEventListener('click', () => CTES.navigate('handlers/' + tr.dataset.id)));
+    document.querySelectorAll('tr[data-id]').forEach(tr => {
+      tr.addEventListener('click', () => CTES.navigate('handlers/' + tr.dataset.id));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); CTES.navigate('handlers/' + tr.dataset.id); } });
+    });
   }
 
   function afterRender(sub) {

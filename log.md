@@ -29,6 +29,910 @@ TODO:
 
 ## Index
 
+### 2026 — WOS: asynchronous observation massage as a bounded batch projection
+
+**Question.** Observation bodies arrive with ragged blank lines and raw URLs,
+but the reader modal should not clean or parse text. Where should presentation
+enrichment run, and how should it be stored without duplicating the corpus into
+one oversized document?
+
+**Decision.**
+
+1. Add a CTES `wos-enrich` handle that accepts only an `ids` batch; there is no
+   incremental “process everything” mode.
+2. CSS owns the cadence: `WosEnrich` asks WOS for a bounded pending chunk and
+   submits one task, skipping while one is active.
+3. CTES trims whitespace, collapses repeated blank lines and extracts URLs with
+   offsets; raw observations stay immutable.
+4. Store each result in its own `ENRICH-<OBS-id>` sidecar and keep coverage in a
+   metadata-only `ENRICH-index` document.
+5. WOS joins `clean_body` and `links` only for the visible page; the modal is a
+   dumb renderer of those fields, with no IVS decomposition and no source-links
+   button.
+
+**Rationale.** The whole corpus is too large for a single sidecar document, and
+the web process should not do per-render cleanup. Batch selection stays with the
+scheduler; processing stays in CTES; storage stays proportional to observations.
+
+**Trade-offs accepted.** Until a batch runs, the modal shows the raw body. Link
+metadata is limited to URL, host and label; no network title fetch is performed.
+
+**Implements.**
+[enrich.py](app/module/wos/enrich.py) ·
+[projection](app/module/wos/enrich_projection.py) ·
+[CTES handle](app/module/ate/tool/ctes/packages/wos-enrich/main.py) ·
+[CSS target](app/module/ate/tool/css/targets.py) ·
+[modal](app/module/wos/static/js/search.js) ·
+[spec](spec/wos/spec.md)
+
+### 2026 — CSS: Computation Scheduling System
+
+**Question.** “ATE Jobs” was a bad name for the scheduler, and the old job
+vocabulary made it look like another executor rather than the scheduling layer
+between tools and CTES.
+
+**Decision.**
+
+1. Rename the tool to **CSS — Computation Scheduling System**.
+2. Move `/ate/tool/jobs/` to `/ate/tool/css/`; keep a redirect for old links.
+3. Rename the model: job → **schedule**, job run → **run**.
+4. API paths become `/api/schedules`, `/api/runs`, `/api/audit`, `/api/self`.
+5. Database becomes `css`; schedules, runs and audit are retained there.
+6. Update the seeded WOS schedules and all WOS docs references.
+7. Keep CTES as the executor: schedules submit work; CTES runs it.
+
+**Rationale.** A scheduler is not a job tool. CSS names the layer and makes the
+relationship explicit: CSS schedules, CTES executes.
+
+**Trade-offs accepted.** Existing `ate_jobs` development data is not migrated;
+the CSS DB seeds fresh. Old `/ate/tool/jobs/` links redirect.
+
+**Implements.**
+[css server](app/module/ate/tool/css/server.py) ·
+[targets](app/module/ate/tool/css/targets.py) ·
+[css UI](app/module/ate/tool/css/static/js/app.js) ·
+[ATE registry](app/module/ate/server.py) ·
+[AGENTS.md](AGENTS.md)
+
+### 2026 — WOS: Information Value Score as a CTES projection
+
+**Question.** WOS observations carry source scores and tone, but no reading of
+how much informational value an item has.  The rubric (novelty, specificity,
+factual density, evidence, explanation, prediction, surprise, analysis,
+uniqueness) needs corpus context and an optional embedding, so it cannot run
+in the WOS web process.
+
+**Decision.**
+
+1. Add `wos/ivs.py` — a deterministic nine-dimension scorer with weighted
+   composition, strong-signal boosts and anti-quantity caps.
+2. Store the result in the `IVS-current` sidecar (plus `IVS-META`), never in
+   the raw observation. WOS only reads and joins it.
+3. Run the scorer in the CTES `wos-ivs` subprocess. Ingest sends the exact
+   observation IDs it just wrote. The CSS `WosIvs` schedule feeds bounded
+   chunks of missing IDs and waits for the active projection; it never
+   recomputes the archive. `POST /api/ivs/recompute` is the explicit full
+   rebuild path.
+4. Reuse the semantic atlas's `potion-base-8M` through a direct
+   `tokenizers`/`safetensors` loader (≈60 MB in the task, not the web
+   process); fall back to lexical scoring when the model is absent.
+5. Add the committed 36-case benchmark and `make ivs-eval` (MAE, Spearman,
+   false-high and monotonic-pair gates).
+
+**Rationale.** The score is a materialized projection: observations are the
+log, IVS is a consumer offset, and CTES is the worker.  Event-driven IDs keep
+WOS thin, make ingest idempotent, and avoid scanning the archive on every poll.
+
+**Trade-offs accepted.** Scores are pending for the projection interval; the
+incremental embedding novelty is corpus-now rather than exact-prior (the
+rebuild path is chronological); the embedding model adds ~28 MB to the image
+and ~60 MB to the task subprocess.
+
+**Implements.** [`app/module/wos/ivs.py`](app/module/wos/ivs.py),
+[`app/module/wos/ivs_projection.py`](app/module/wos/ivs_projection.py),
+[`app/module/ate/tool/ctes/packages/wos-ivs/`](app/module/ate/tool/ctes/packages/wos-ivs/),
+[`spec/wos/spec.md`](spec/wos/spec.md).
+
+### 2026 — ATE Jobs: a scheduler with a run ledger and audit
+
+**Question.** The WOS collector was a standalone process outside the container;
+it drifted to the wrong port and silently stopped feeding CTES. ATE had no
+general place to see recurring work, its runs or its failures.
+
+**Decision.**
+
+1. Add `/ate/tool/jobs/` — a small scheduler with persisted jobs, run history,
+   audit, enable/pause and run-now.
+2. Targets are registered callables, not arbitrary shell commands.
+3. The scheduler leases due jobs, backs off failures, and retains runs/audit.
+4. Seed `wos-sweep`: every 60s it submits every due WOS source to CTES as
+   `wos-poll`.
+5. Remove the host collector from the normal path; the job runs inside the
+   unified app process (reloader child).
+6. Add `JOBS_SCHEDULER=0` / `JOBS_SCHEDULER_ALWAYS=1` controls.
+
+**Rationale.** Scheduling belongs with the other ATE capabilities; execution
+stays in CTES. The job ledger answers “what ran, when, and why did it fail?”
+without reading container logs.
+
+**Trade-offs accepted.** In-process scheduler is single-node. Job targets are
+code-registered, so adding a target is a deploy, not a UI form. Long jobs run
+serially in the scheduler thread.
+
+**Implements.**
+[jobs server](app/module/ate/tool/jobs/server.py) ·
+[targets](app/module/ate/tool/jobs/targets.py) ·
+[jobs UI](app/module/ate/tool/jobs/static/js/app.js) ·
+[ATE registry](app/module/ate/server.py)
+
+### 2026 — WOS retires the inline poll path
+
+**Question.** Manual WOS Poll buttons still fetched inside the WOS web process;
+only collector polls went through CTES. `nitter-alfiemart` therefore never
+appeared in the execution queue.
+
+**Decision.**
+
+1. `POST /wos/api/poll` and `POST /wos/api/sources/<id>/poll` now enqueue a
+   `wos-poll` CTES task and return `202` with the task.
+2. Sources and Settings poll buttons watch the task and refresh source status
+   when it finishes.
+3. No HTTP route calls `poll_one` inline; it remains only as an internal source
+   implementation helper for tests.
+4. The CTES callback updates WOS cursor/history; CTES owns fetch, run, journal
+   and result.
+5. Update WOS/CTES docs, README, specs and UI copy.
+
+**Rationale.** One poll lifecycle: schedule or click → durable task → run →
+callback. There is no second execution path to explain or debug.
+
+**Trade-offs accepted.** WOS collection now depends on CTES availability.
+Manual polling returns a task, not immediate counts.
+
+**Implements.**
+[wos/server.py](app/module/wos/server.py) ·
+[wos collector](app/module/wos/collector.py) ·
+[sources.js](app/module/wos/static/js/sources.js) ·
+[settings.js](app/module/wos/static/js/settings.js) ·
+[ctes server](app/module/ate/tool/ctes/server.py) ·
+[spec/wos/spec.md](spec/wos/spec.md)
+
+### 2026 — CTES: push callbacks and pull-follow APIs; WOS polls are tasks
+
+**Question.** Emitters need to hand work to CTES without polling, while
+operators still need to follow a task and fetch its result.
+
+**Decision.**
+
+1. Add optional task callbacks: signed, allowlisted, retried three times and
+   recorded on the task. Callback failure never changes task state.
+2. Add `events?after_seq=N` and `result` endpoints; task events now carry a
+   monotonic `seq`; submit/detail responses include task/event/result links.
+3. Add `wos-poll`; the WOS collector submits due source reads directly to
+   CTES with a callback to `POST /wos/api/poll/result`.
+4. Run poll tasks in a separate worker lane so a long semantic job cannot
+   starve collection.
+5. WOS `/api/poll/result` updates source cursors, errors and poll history
+   idempotently by task id.
+6. Redlib source uses local-first/public fallback; a non-browser user agent is
+   used for the public instance.
+
+**Rationale.** Push is best for collectors; pull is best for people and
+reconciliation. Both share the same durable task journal.
+
+**Trade-offs accepted.** Callback delivery is at-least-once with retries; WOS
+must be idempotent by task id. Public Redlib fallback is less private and
+rate-limited. Manual WOS poll buttons still use the legacy inline path.
+
+**Implements.**
+[server.py](app/module/ate/tool/ctes/server.py) ·
+[wos-poll](app/module/ate/tool/ctes/packages/wos-poll/) ·
+[wos collector](app/module/wos/collector.py) ·
+[wos server](app/module/wos/server.py) ·
+[redlib.py](app/module/wos/sources/redlib.py) ·
+[spec/ctes/spec.md](spec/ctes/spec.md)
+
+### 2026 — WOS: Reddit through a private Redlib container
+
+**Question.** Add a self-hosted Reddit source without turning WOS into a
+Reddit client or exposing the reader to Reddit directly.
+
+**Decision.**
+
+1. Add `ops/redlib`, a pinned Redlib v0.40.0 release build with checksum,
+   loopback-only Compose service, RSS enabled and `REDLIB_FULL_URL` set.
+2. Add a separate `redlib` WOS source. The existing direct `reddit` adapter
+   stays; `redlib` reads `/r/<sub>.rss?sort=new` from the local container.
+3. Keep per-subreddit specs for source health. Seed 69 unique subreddits
+   (the supplied list had one duplicate), at a 1-hour cadence.
+4. Store the Redlib link as `native_url`; keep the canonical Reddit URL in
+   `raw.reddit_url` for provenance.
+5. Document the container, the RSS caveat, `WOS_REDLIB_URL`, and the fact
+   that this host currently receives 403 from Reddit, which Redlib surfaces
+   as an RSS 500.
+
+**Rationale.** Redlib gives one local proxy and a reader-facing URL. Keeping
+individual specs preserves per-subreddit health. Direct polling remains a
+separate adapter rather than a hidden fallback.
+
+**Trade-offs accepted.** Redlib is another container and depends on Reddit
+reachability. The local host is currently blocked by Reddit (403), so the
+sources will be healthy only when the container has working Reddit access or a
+proxy.
+
+**Implements.**
+[ops/redlib](ops/redlib/) ·
+[redlib.py](app/module/wos/sources/redlib.py) ·
+[seed.json](app/module/wos/config/seed.json) ·
+[Makefile](Makefile) ·
+[README.md](app/module/wos/README.md)
+
+### 2026 — WOS keeps the source; CTES takes the heavy derivations
+
+**Question.** Which WOS computations should leave the web process, and how do
+readers know what a computed card was computed from and how fresh it is?
+
+**Decision.**
+
+1. Keep polling, fetching, parsing, dedupe and rollup append in WOS. They are
+   network/stateful write-path work, not CTES computations.
+2. Keep word clouds, trends, composition and co-occurrence in WOS. They are
+   cheap reads over rollup buckets, not corpus scans.
+3. Delegate corpus-wide work: clustering, semantic atlas and rollup rebuild.
+4. Add `wos-rollup` as a CTES handle. WOS request paths no longer run a
+   full rollup rebuild; if buckets are stale/missing they queue the rebuild and
+   only fall back inline when CTES is unavailable.
+5. Add provenance strips to the Clusters and Semantic surfaces: scope, corpus
+   size, computed-at, backend, view window, sample/total, and a CTES journal
+   link. The CTES task journal shows source, job, scope and observations read.
+6. Document the WOS → CTES boundary in WOS and CTES Documentation.
+
+**Rationale.** WOS should be a lean emitter and reader: source ownership and
+interactive analytics stay local; anything that scans or rewrites the corpus
+becomes a durable, inspectable task.
+
+**Trade-offs accepted.** A missing/stale rollup now shows a rebuilding state
+instead of silently blocking an analytics request. Manual and automatic rollup
+requests share an idempotency key.
+
+**Implements.**
+[wos/server.py](app/module/wos/server.py) ·
+[wos/rollup.py](app/module/wos/rollup.py) ·
+[clusters.js](app/module/wos/static/js/clusters.js) ·
+[semantic.js](app/module/wos/static/js/semantic.js) ·
+[wos app.js](app/module/wos/static/js/app.js) ·
+[ctes queue.js](app/module/ate/tool/ctes/static/js/queue.js) ·
+[wos-rollup](app/module/ate/tool/ctes/packages/wos-rollup/)
+
+### 2026 — CTES: one page grammar across every view
+
+**Question.** The Execution Queue had a clear masthead → ledger → panel rhythm,
+but Dashboard, Handler, Self Monitoring, Setting, Documentation and About were
+still an older stack of equal stat cards, chart cards and prose. The app felt
+like three different tools.
+
+**Decision.**
+
+1. Use the shared CTES page grammar everywhere: masthead, ruled stat ledger,
+   `panel()` bodies, explicit empty states and token colours.
+2. Dashboard becomes a live overview: Now, Attention, ledger, then outcome
+   charts and environment.
+3. Handler becomes a register with status counts, dependencies, backend and
+   last-run columns; its detail page adopts the same masthead/ledger rhythm.
+4. Self Monitoring gets a health verdict and separates store integrity,
+   execution health and backend footprint. Document counts now show `task`,
+   not the retired `task_spec` surface.
+5. Setting groups execution defaults and the read-only environment.
+6. Documentation and About adopt the shared `.doc-page` grammar: sticky
+   in-page index, short lede, fact rows, key rows, notes and code snippets.
+
+**Rationale.** CTES is an execution instrument. Every page should answer one
+question first and then show the evidence for it. Reference pages should be
+scannable, not prose walls.
+
+**Trade-offs accepted.** The views are denser, but the density is structured:
+one primary panel per question, secondary evidence below, and a reference page
+that can be read in seconds or consulted in detail.
+
+**Implements.**
+[dashboard.js](app/module/ate/tool/ctes/static/js/dashboard.js) ·
+[handlers.js](app/module/ate/tool/ctes/static/js/handlers.js) ·
+[self-monitoring.js](app/module/ate/tool/ctes/static/js/self-monitoring.js) ·
+[settings.js](app/module/ate/tool/ctes/static/js/settings.js) ·
+[app.js](app/module/ate/tool/ctes/static/js/app.js) ·
+[views.js](app/module/ate/tool/ctes/static/js/views.js) ·
+[ctes.css](app/module/ate/tool/ctes/static/css/ctes.css)
+
+### 2026 — CTES Execution Queue: from archive to live instrument
+
+**Question.** `#queue` was functionally correct but visually dead: five equal
+stat cards, completed history mixed with the queue, the task journal inline
+below the list, and a sidebar whose group labels floated without rhythm.
+
+**Decision.**
+
+1. Adopt the WOS page grammar: one masthead, one ruled stat ledger, one focal
+   **Now** panel, one secondary **Recently finished** panel.
+2. Make the queue page answer “what is running now?” in the masthead: live
+   working/idle state, updated time, refresh.
+3. Never render the journal inline. `#queue/<task>` is a dedicated task-journal
+   page with back link, facts ledger, lifecycle, run, payload/log details and
+   scoped audit.
+4. Add contextual filter counts, clear-filters, meaningful empty states, and
+   row affordances (chevron, hover, focus, aria-label).
+5. Record `duration_ms` on task docs, with a startup backfill for older tasks.
+6. Give the sidebar WOS-style group rules (hairline after each group label),
+   consistent spacing, an oxford active rule and `aria-current`.
+
+**Rationale.** A queue is an instrument, not an archive. Active work must be
+focal; history must be secondary; a task journal deserves its own page. The
+same page grammar as WOS Sources keeps the house style coherent.
+
+**Trade-offs accepted.** The queue page no longer shows the journal inline.
+Opening a task is a navigation step, but it preserves list context and makes
+the journal readable at every width.
+
+**Implements.**
+[queue.js](app/module/ate/tool/ctes/static/js/queue.js) ·
+[views.js](app/module/ate/tool/ctes/static/js/views.js) ·
+[ctes.css](app/module/ate/tool/ctes/static/css/ctes.css) ·
+[app.js](app/module/ate/tool/ctes/static/js/app.js) ·
+[server.py](app/module/ate/tool/ctes/server.py) ·
+[spec/ctes/spec.md](spec/ctes/spec.md)
+
+### 2026 — CTES: four divisions, singular labels, no template surface
+
+**Question.** The CTES sidebar still carried Templates and grouped Help items
+under System. The navigation should read as four divisions, with singular item
+names.
+
+**Decision.**
+
+1. Use exactly four groups, in order: **Overview** (Dashboard), **System**
+   (Handler, Self Monitoring, Setting), **Execution** (Execution Queue), and
+   **Help** (Documentation, About).
+2. Remove Templates from the sidebar and delete the `tasks.js` view. The
+   task-spec API and historical `task_spec_id` metadata remain (emitter
+   contract / migration data), but there is no dedicated UI.
+3. Redirect old `#tasks` / `#specs` / `#task` bookmarks to Handler.
+4. Keep task-spec references in task journals as plain metadata, not links.
+
+**Rationale.** Registration and infrastructure are System concerns; execution
+is one surface; documentation is help. Templates was a second, unused
+registration surface and diluted that model.
+
+**Trade-offs accepted.** Task specs remain in the API/DB without an admin UI.
+They can only be created or emitted programmatically until a future decision
+retires them completely.
+
+**Implements.**
+[app.js](app/module/ate/tool/ctes/static/js/app.js) ·
+[queue.js](app/module/ate/tool/ctes/static/js/queue.js) ·
+[index.html](app/module/ate/tool/ctes/static/index.html) ·
+[spec/ctes/spec.md](spec/ctes/spec.md)
+
+### 2026 — CTES: every execution is a task, and the task owns its journal
+
+**Question.** The execution queue and the run journal were siblings, so a
+journal could belong to a run with no task. The user's correction: the
+Execution Queue has the journal because the journal is related to a task in the
+queue.
+
+**Decision.**
+
+1. Make the **task** the primary execution object. Synchronous dispatches now
+   create a task envelope (`running` → `completed`/`failed`) and link their run;
+   queued tasks already did.
+2. Make **Execution Queue** the single execution surface. Selecting a task opens
+   its journal inline: lifecycle events, linked run, and task/run audit.
+3. Remove the standalone Run Journal view and `runs.js`. `#runs`, `#history`,
+   `#log` and `#audit` alias to `#queue/<task>` or `#queue`.
+4. Add `GET /api/queue/<id>` enrichment (`run` + scoped `audit`) and a
+   `run_id` filter on the queue list so legacy links resolve to the owning task.
+5. Backfill pre-task run docs once into deterministic `QTASK-LEGACY-*` task
+   envelopes, preserving the one-history invariant.
+6. Keep audit API and export, but they are not navigation destinations; audit is
+   shown inside the task journal, export stays in the command palette.
+
+**Rationale.** One lifecycle, one parent: queue → task → run → audit. A task
+without a run is still meaningful (pending/running/failed before dispatch); a
+run without a task is now a migration artifact, not a product concept.
+
+**Trade-offs accepted.** The task list is the history; large histories rely on
+state/handle/text filters rather than a separate paged run table. Legacy runs
+gain synthetic tasks and therefore appear as tasks, which is deliberate.
+
+**Implements.**
+[queue.js](app/module/ate/tool/ctes/static/js/queue.js) ·
+[app.js](app/module/ate/tool/ctes/static/js/app.js) ·
+[server.py](app/module/ate/tool/ctes/server.py) ·
+[test_ctes.py](app/module/ate/tool/ctes/test_ctes.py) ·
+[spec/ctes/spec.md](spec/ctes/spec.md)
+
+### 2026 — CTES: the execution surface, not a register of demos
+
+**Question.** The CTES sidebar mixed the register, task templates, the run
+journal, audit and export; Execution Queue was hidden on the dashboard; the
+product shipped `hello`/`sleepy` demo handles; handler names were lowercase
+and dependencies were invisible.
+
+**Decision.**
+
+1. Remove the demo handles from the product packages/seed. Tests create their
+   own temporary packages.
+2. Name handlers in singular CamelCase (`WosCluster`, `WosSemantic`).
+3. Declare `dependencies` in manifests and show them in handler detail.
+   Installation is owned by the shared environment or the handle image.
+4. Move Handlers and Templates under **System**; make **Execution** the home of
+   Dashboard, **Execution Queue**, and **Run Journal**.
+5. Remove the standalone Audit view and Export nav item. Audit is a panel inside
+   the Run Journal; export remains available from the command palette/API.
+6. Add a real Execution Queue view with pending/running/completed tasks, emitter
+   and run links; the CTES dashboard also carries a queue card.
+
+**Rationale.** The execution surface should read as one lifecycle: queue →
+run → audit. Registration and templates are configuration, not the daily
+surface.
+
+**Trade-offs accepted.** Queue and run journal remain two views under one
+Execution section rather than one merged table; this keeps the durable queue
+and the immutable run journal distinct while putting them in the same place.
+
+**Implements.**
+[ctes app.js](app/module/ate/tool/ctes/static/js/app.js) ·
+[queue.js](app/module/ate/tool/ctes/static/js/queue.js) ·
+[runs.js](app/module/ate/tool/ctes/static/js/runs.js) ·
+[handlers.js](app/module/ate/tool/ctes/static/js/handlers.js) ·
+[server.py](app/module/ate/tool/ctes/server.py) ·
+[spec/ctes/spec.md](spec/ctes/spec.md)
+
+### 2026 — WOS jobs move to the CTES queue
+
+**Question.** WOS was a web server that also did heavy embedding and clustering
+work, and its Self Monitoring surface showed generated fixture tasks. A tool
+should emit work, not become a compute host; CTES should own execution and the
+CTES dashboard should be the truth.
+
+**Decision.**
+
+1. Add a durable CTES async queue (`type: task`) with `POST /api/queue`,
+   emitter/labels/idempotency, a lease-based worker, and run linkage. The
+   worker executes through the existing runner shim.
+2. Add `wos-cluster` and `wos-semantic` CTES handles. They import the WOS job
+   modules in the CTES subprocess; the WOS web process does not compute them.
+3. Change WOS `/api/cluster` and `/api/semantic/recompute` to submit tasks and
+   return `202`; the UI polls `/api/jobs/<id>` and refreshes on completion.
+4. Replace WOS Self Monitoring fixtures with a projection of WOS-emitted CTES
+   tasks (`emitter=wos`), and link to
+   `/ate/tool/ctes/#dashboard` for the full queue/run journal.
+
+**Rationale.** WOS stays a reader/emitter; CTES owns lifecycle, queue state and
+monitoring. The CTES dashboard is the global truth; WOS shows its own slice.
+
+**Trade-offs accepted.** The queue is a minimal phase 3: one in-process worker
+thread in the unified server, no retry/dead-letter policy yet. Heavy jobs run in
+CTES subprocesses, so WOS requests no longer block on them.
+
+**Implements.**
+[ctes/server.py](app/module/ate/tool/ctes/server.py) ·
+[ctes dashboard.js](app/module/ate/tool/ctes/static/js/dashboard.js) ·
+[ctes packages](app/module/ate/tool/ctes/packages/) ·
+[wos/ctes_client.py](app/module/wos/ctes_client.py) ·
+[wos/server.py](app/module/wos/server.py) ·
+[self-monitoring.js](app/module/wos/static/js/self-monitoring.js) ·
+[store.js](app/module/wos/static/js/store.js) ·
+[clusters.js](app/module/wos/static/js/clusters.js) ·
+[semantic.js](app/module/wos/static/js/semantic.js)
+
+### 2026 — WOS Sources: a history view, not a modal
+
+**Question.** The Sources table showed only the latest cursor. The audit trail
+and poll attempts were invisible; the row `⋯` menu had no way to inspect them.
+
+**Decision.** Add `GET /api/sources/<id>` returning spec, status, poll history
+and config audit. A poll attempt appends a capped (50) event to the source's
+state document: time, ok/error, fetched/written/rejected, duration and error.
+The `⋯` menu gains **View source history**, which navigates to
+`#sources/<id>` — a full page with a back link, status ledger, polling history,
+configuration audit and current spec. It is not a modal.
+
+**Trade-offs accepted.** Existing sources have an empty history until their next
+poll; configuration audit entries already exist. The row menu listener is
+delegated from `document` so it survives table re-renders.
+
+**Implements.**
+[server.py](app/module/wos/server.py) ·
+[sources.js](app/module/wos/static/js/sources.js) ·
+[wos.css](app/module/wos/static/css/wos.css) ·
+[test_wos.py](app/module/wos/test_wos.py) ·
+[test_wos_content.py](app/module/wos/test_wos_content.py)
+
+### 2026 — WOS time: publication is capped at poll time
+
+**Question.** Some feeds publish a future date (an OpenAlex item dated 2027 was
+polled in 2026). Using the publication date put items in the future and made
+the stream look wrong. Using the poll date for everything flattened a
+backfilled corpus into one day.
+
+**Decision.** Reader-facing time is `min(publication, poll)`. Future-dated
+items are read at poll time; normal items keep their historical publication
+date. The observation list, dashboard, analytics rollups, search views and
+modal all use it. The modal shows **Polled** and **Published** explicitly and
+marks a future publication date. Analytics rollups are versioned and rebuilt
+from the corpus on schema change.
+
+**Trade-offs accepted.** The rollup rebuild is a one-time cost after the
+version bump. A publication date in the past still wins over the poll date, so
+history remains meaningful.
+
+**Implements.**
+[analytics.py](app/module/wos/analytics.py) ·
+[rollup.py](app/module/wos/rollup.py) ·
+[server.py](app/module/wos/server.py) ·
+[search.js](app/module/wos/static/js/search.js) ·
+[views.js](app/module/wos/static/js/views.js)
+
+### 2026 — WOS search: exact totals and paging past 1,000
+
+**Question.** The Observations header said “1,000 in 7 days” and the pager
+stopped at 1,000, even though 6,665 observations were stored. The bounded
+search window was being presented as a total — and looked like data loss.
+
+**Decision.** Structured recent searches use a reduced CouchDB count view for
+an exact total and the same view with `skip`/`limit` for server-side paging.
+The UI shows the real total and pages through all observations. Queries that
+still use the bounded token path report `capped: true`; the UI says “1,000+”
+and marks the window as bounded instead of pretending it is the total.
+
+**Trade-offs accepted.** A structured search performs one count query plus one
+page query; facets add a small count query per known source. Token searches
+remain bounded for now.
+
+**Implements.**
+[server.py](app/module/wos/server.py) ·
+[couchdb_store.py](app/support/storage/couchdb_store.py) ·
+[store.js](app/module/wos/static/js/store.js) ·
+[search.js](app/module/wos/static/js/search.js) ·
+[test_wos.py](app/module/wos/test_wos.py)
+
+### 2026 — WOS reader links: Nitter opens Nitter, never X
+
+**Question.** Nitter observations stored `native_url` as `twitter.com/...`, so
+“Open original” dropped the reader into X — the exact distraction Nitter exists
+to avoid. Old observations already carry `raw.link` / `raw.instance`, so a
+migration should not be needed.
+
+**Decision.**
+
+1. Add a read-time `open_url(doc)` policy: Nitter uses `raw.link` (fragment
+   stripped), then `raw.instance` + author/status, then canonical `native_url`;
+   every other source keeps `native_url`.
+2. Expose it on `/api/search`, `/api/observations` and `/api/highlights`, and
+   include it in cluster samples.
+3. Use it for the observation dialog, copy-link action, dashboard feed and
+   cluster sample arrows. Nitter items label the action **Open on Nitter**.
+4. Keep `native_url` canonical in the store; no document rewrite.
+
+**Rationale.** Provenance stays intact while the reader-facing path stays on
+the configured Nitter mirror. Old and new observations behave the same.
+
+**Trade-offs accepted.** A stored private mirror (`127.0.0.1:8095`) is only
+reachable from the host running it. Old cluster aggregates that predate
+`open_url` hide the arrow for Nitter samples rather than fall back to X; a
+cluster recompute repopulates the field.
+
+**Implements.**
+[links.py](app/module/wos/links.py) ·
+[server.py](app/module/wos/server.py) ·
+[analytics.py](app/module/wos/analytics.py) ·
+[search.js](app/module/wos/static/js/search.js) ·
+[dashboard.js](app/module/wos/static/js/dashboard.js) ·
+[clusters.js](app/module/wos/static/js/clusters.js) ·
+[test_wos.py](app/module/wos/test_wos.py)
+
+### 2026 — WOS visual rhythm: chapter readings, ruled ledgers, composed evidence
+
+**Question.** The Representation tabs were coherent but mechanically alike:
+four stat cards, a 50/50 pair, a chart, and a large hole wherever one side was
+shorter. The tab question was set as helper copy, not as the chapter's voice.
+
+**Decision.**
+
+1. **Open each tab as a chapter.** The question is now display type; a single
+   oxford-tint reading answers it before the evidence. Recompute and window
+   controls move into the same chapter bar.
+2. **Use a ruled KPI ledger on inner surfaces.** Dashboard keeps its live cards;
+   Representation, Sources and Self Monitoring use a hairline-separated ledger.
+3. **Normalise the card head.** One min-height and one title/cap baseline across
+   rows; the title no longer centres itself when there is no action.
+4. **Compose the evidence.** Balanced pairs stretch and fill (Trends,
+   Composition, Word Cloud); Self Monitoring is a fixed-height master-detail;
+   Clusters is an index plus inline profile and one similarity panel; empty
+   similarity collapses instead of reserving a tall chart.
+5. **Make colour mean something.** Ranked bars use oxford, source bars use
+   source colours, cluster charts use cluster colours.
+6. **Fix the data behind Flow.** Flow now reads the window’s analytics volume,
+   not the paged observation sheet.
+
+**Rationale.** Rhythm is not another ornament. It is the order in which a
+reader meets a question, an answer, and its evidence. The Dashboard already had
+that order; the inner tabs now share it without becoming copies of the
+Dashboard.
+
+**Trade-offs accepted.** Inner tabs are slightly taller because the reading is
+always present. The chapter bar adds one focal tint per tab; the Dashboard
+remains the only surface with a full hero.
+
+**Implements.**
+[analysis.js](app/module/wos/static/js/analysis.js) ·
+[views.js](app/module/wos/static/js/views.js) ·
+[clusters.js](app/module/wos/static/js/clusters.js) ·
+[composition.js](app/module/wos/static/js/composition.js) ·
+[flow.js](app/module/wos/static/js/flow.js) ·
+[wos.css](app/module/wos/static/css/wos.css) ·
+[test_wos_content.py](app/module/wos/test_wos_content.py)
+
+### 2026 — WOS Representation: analysis tabs, no overview and no modals
+
+**Question.** Representation carried an Overview that repeated the Dashboard,
+an Anomalies tab whose z-score backend was both niche and noisy, and a modal
+drill-down for four cluster views. The tab strip was really a second dashboard
+plus a hidden navigation layer.
+
+**Decision.**
+
+1. **Remove the duplicate reading.** Overview is gone — the Dashboard already
+   owns the orienting view. Anomalies and its `spike_scores` backend are gone.
+2. **Make the tabs the analysis set.** Trends, Emerging, Evolution, Clusters,
+   Composition, Flow, Word Cloud, Semantic.
+3. **Fold the cluster drill-down into pages, not modals.** Cluster profiles,
+   membership over time and centroid similarity live in Clusters; per-cluster
+   source mix lives in Composition; emerging-cluster momentum lives in
+   Emerging.
+4. **Keep one shell.** Every tab renders under the same masthead and tab strip;
+   cards are pages, never modal launchers.
+
+**Rationale.** A reader should be able to move across analytical questions
+without opening a layer that hides the corpus. The Dashboard answers "what is
+happening now"; Representation answers "how else can this corpus be read".
+
+**Trade-offs accepted.** Clusters and Composition are longer pages. The old
+deep links to cluster sub-views are aliased onto the merged tabs.
+
+**Implements.**
+[analysis.js](app/module/wos/static/js/analysis.js) ·
+[clusters.js](app/module/wos/static/js/clusters.js) ·
+[composition.js](app/module/wos/static/js/composition.js) ·
+[analytics.py](app/module/wos/analytics.py) ·
+[test_wos_content.py](app/module/wos/test_wos_content.py)
+
+### 2026 — WOS dashboard: a live instrument with a colour hierarchy
+
+**Question.** The Dashboard had the right cards but every card was white and
+the hero was just another white panel. The page read as a static report: no
+focal point, no sense of the stream moving, and no colour distinction between
+curated material and neutral data.
+
+**Decision.**
+
+1. **Make the Dashboard an instrument.** The hero is a full-width "What's
+   happening now?" reading: a serif statement, term chips, a 24h sparkline,
+   "Why this?" reasons, and the word cloud as secondary texture. A six-card
+   KPI strip carries sources, volume, health, degraded, failing and sentiment;
+   Newest and Highlighted observations are 6-column feed rows; Key Insights
+   leads with one reading; Source Composition is a share list; Observation
+   Flow and Topic Flow keep their charts; a Needs attention queue closes the
+   page with failing/degraded sources.
+2. **Give the cards a deliberate colour rhythm.** The hero uses
+   `--oxford-tint` with a 3px oxford left rule (the ACSMS `hero-card`
+   treatment). Highlighted observations uses `--gold-tint`, a gold left rule,
+   a gold header/title/caption, gold source pills and white/gold unflag tiles.
+   The Key Insights lead card uses the same gold tint and rule, its header is
+   gold-ruled, and support rows keep small semantic icon tiles.
+3. **Keep the data cards neutral.** Topic Flow, Semantic Space, Observation
+   Flow, Source Composition, Newest arrivals and Needs attention stay white.
+   Their colour comes from data — a stable cluster palette shared by Topic Flow
+   and Semantic Space, source dots, semantic pills — not from card chrome.
+4. **Make liveness visible without decoration.** Live pulse, "updated Ns ago",
+   a 60s auto-refresh, count-up figures, staggered entry and a reduced-motion
+   guard. Timers clear themselves when their cards leave the DOM.
+
+**Rationale.** The Dashboard is a monitoring surface, not a report cover. A
+single pink hero, two gold editorial cards and neutral instruments give the
+eye a path: what is happening → what was kept → what it means → the evidence.
+The gold is reserved for material the observer selected or that the system
+singles out, so it reads as editorial emphasis rather than decoration.
+
+**Trade-offs accepted.** Two large gold surfaces (Highlighted and the Key
+Insights lead) plus the pink hero use more colour than the rest of WOS. The
+gold tint is only safe because text stays ink/gold-ink and charts never sit on
+it. The Dashboard still depends on the same analytics/snapshot endpoints; only
+its presentation and refresh cadence changed.
+
+**Implements.**
+[dashboard.js](app/module/wos/static/js/dashboard.js) ·
+[views.js](app/module/wos/static/js/views.js) ·
+[wos.css](app/module/wos/static/css/wos.css) ·
+[index.html](app/module/wos/static/index.html) ·
+[test_wos_content.py](app/module/wos/test_wos_content.py) ·
+[ui_audit.py](app/support/tools/ui_audit.py)
+
+### 2026 — GCAL: Google Translate connector and per-connector playground
+
+**Question.** The connector registry was a catalogue you had to leave to try:
+you could read a connector's schemas, but exercising it meant creating a
+connection and going to the Runner. And the toolbox had no translation channel,
+which the multilingual WOS corpus needs.
+
+**Decision.**
+
+1. **Add `gtranslate`** — an API connector for Google Cloud Translation v2
+   (Basic). API key in `X-goog-api-key`; actions `translate`, `detect`,
+   `languages`; `max_chars` guards a single call and every result reports the
+   characters sent. The pricing page informs metering (500k chars/month free,
+   then $20/M), not a scraping target: the connector is the channel, CES owns
+   the integration.
+2. **A playground on every connector card** in `#connectors`. For each
+   connector with a connected app, the card renders a scoped form: connection
+   → action → schema-generated params → Run → result. Connectors with no
+   connection show the Connect path instead. The global Runner remains for
+   cross-connector work.
+
+**Rationale.** A connector is an access/communication channel, not an
+integration. Letting the registry exercise that channel in place makes the
+catalogue honest: the declared actions are runnable, the credentials are
+masked, and every run lands in the same execution log and health state.
+
+**Trade-offs accepted.** The registry now runs actions and therefore writes
+executions; the playground is scoped to already-connected apps (it never
+creates connections implicitly). Translation spend is visible per run but not
+budgeted.
+
+**Implements.** [gtranslate.py](app/module/ate/tool/gcal/connectors/gtranslate.py) ·
+[connectors/__init__.py](app/module/ate/tool/gcal/connectors/__init__.py) ·
+[connectors.js](app/module/ate/tool/gcal/static/js/connectors.js) ·
+[gcal.css](app/module/ate/tool/gcal/static/css/gcal.css) ·
+[test_gcal.py](app/module/ate/tool/gcal/test_gcal.py) ·
+[spec/gcal/spec.md](spec/gcal/spec.md)
+
+### 2026 — WOS surface cleanup and dashboard hierarchy
+
+**Question.** Representation had accumulated tabs that repeated each other or
+that nothing read (Spatiotemporal, Recent, Geography, a separate Sources
+treemap), and the Dashboard gave every card the same weight, so the eye had no
+entry point.
+
+**Decision.**
+
+1. **Drop Spatiotemporal, Recent and Geography.** Their old routes alias to
+   `representation/overview`; the modules and script tags are gone. Clustering
+   → Projection is also gone: it read the same 2-D layout the Semantic map now
+   owns, so its route aliases to `representation/semantic` and Recompute lives
+   on the Semantic tab.
+2. **Merge the Sources treemap into Composition.** One tab now carries the
+   source treemap, the concentration stats, the ranked source list and the
+   cluster distribution. The duplicate donut and the separate `treemap` tab are
+   gone; `treemap` aliases to Composition.
+3. **Remove Top Entity Connections from the Dashboard.** The force graph was
+   low-signal; its co-occurrence data stays in analytics, unused by the
+   dashboard.
+4. **Give the Dashboard a 12-column hierarchy.** Hero "What's happening now?"
+   spans 6, Newest and Highlighted 3 each; Topic Flow 5 with Semantic Space 7;
+   Key Insights 3, Source Composition 4, Observation Flow 5. DOM order is still
+   the reading order; spans only change weight.
+
+**Rationale.** Fewer, non-overlapping tabs make Representation a reading path
+instead of a menu. Varied spans give the overview a focal card and put the
+densest visual (the map) on the widest slot without adding new chrome.
+
+**Trade-offs accepted.** Old bookmarks to removed tabs land on Overview rather
+than a dedicated redirect page. The merged Composition tab is denser than
+either predecessor.
+
+**Implements.** [analysis.js](app/module/wos/static/js/analysis.js) ·
+[rep-overview.js](app/module/wos/static/js/rep-overview.js) ·
+[composition.js](app/module/wos/static/js/composition.js) ·
+[dashboard.js](app/module/wos/static/js/dashboard.js) ·
+[wos.css](app/module/wos/static/css/wos.css) ·
+[app.js](app/module/wos/static/js/app.js)
+
+### 2026 — WOS semantic embedding atlas
+
+**Question.** The dashboard's aggregates answer "what is the stream about?" but
+not "what does the whole corpus look like?" — there was no view that placed
+every observation on one semantic plane.
+
+**Decision.**
+
+1. **A Representation tab, plus a dashboard preview.** The full atlas lives at
+   `#representation/semantic` (tab `Semantic`): a 2-D map, the region ranking,
+   composition over time, and derived insights. The Dashboard carries a compact
+   `Semantic Space` card in its last cell. The map draws a deterministic,
+   region-aware sample (~1,500 points) while every count, growth rate,
+   sparkline and evolution share is computed over the full window.
+2. **Batch pipeline, stored as a snapshot.** `wos/embedding.py` embeds every
+   observation with **Model2Vec static embeddings** (`potion-base-8M`, ~30 MB,
+   CPU-only; lexical TF-IDF fallback), clusters in the embedding space, then
+   projects with **PCA(2)**. UMAP is opt-in (`WOS_SEMANTIC_UMAP=1`) because its
+   numba/scikit stack is a heavy dependency for a once-in-a-while batch. The
+   result is one `SEMANTIC-current` document; `GET /api/semantic?hours=` only
+   clips it to the requested range.
+3. **One cluster source of truth.** Recompute mirrors assignments and the 2-D
+   projection into `CLUSTERS-current`, so clicking a region filters
+   Observations through the existing `/api/search?cluster=` path.
+4. **Labels are editable.** Regions get top-term labels by default;
+   `config/topic-labels.json` can override a cluster id with a human name and
+   description.
+5. **Dependencies stay out of the image.** The batch needs only `numpy` and
+   `model2vec`, declared in `requirements-semantic.txt` (deliberately *not*
+   `requirements.txt`, which the Dockerfile concatenates). The container serves
+   the stored snapshot; `make semantic` refreshes it on the host. The first
+   attempt used `fastembed` (bge-small ONNX) and UMAP: ~9 GB RAM, minutes per
+   run, and a much heavier image — replaced by static embeddings.
+
+**Rationale.** Static embeddings cost seconds instead of minutes and keep the
+batch under 1 GB, which matters more on this host than the extra separation a
+transformer would buy. Storing the atlas once and windowing it at read time
+keeps the range selector instant and means four ranges never mean four
+different maps.
+
+**Trade-offs accepted.** The projected layout is fixed at recompute time and
+moves between runs (PCA). Static embeddings are lexical-ish: they cluster by
+vocabulary, not by deep semantics, and separate languages by tokens. A full
+atlas is a large document (points + assignments), and the first recompute
+downloads the ~30 MB model.
+
+**Implements.** [embedding.py](app/module/wos/embedding.py) ·
+[server.py](app/module/wos/server.py) ·
+[semantic.js](app/module/wos/static/js/semantic.js) ·
+[app.js](app/module/wos/static/js/app.js) ·
+[wos.css](app/module/wos/static/css/wos.css) ·
+[semantic_cli.py](app/module/wos/semantic_cli.py) ·
+[requirements-semantic.txt](app/module/wos/requirements-semantic.txt)
+
+### 2026 — WOS topic flow and observation flags
+
+**Question.** The WOS dashboard opened with a Top Topics bar list that repeated
+what the word cloud already said, had no view of how topics move through time,
+and offered no way for the reader to keep an item they wanted to return to.
+
+**Decision.**
+
+1. **Drop the Top Topics card.** The word cloud ("What's happening now?") is the
+   topic summary; a second ranked list of the same terms was noise.
+2. **Add Topic Flow.** A stacked area of semantic clusters per bucket, taken
+   from the analytics `cluster_volume` section; when clustering has not run it
+   falls back to `term_volume` (top terms per day), so the card is never blank
+   for lack of a batch job.
+3. **Add a highlight flag.** `highlighted`/`highlighted_at_ms` are fields on the
+   observation document, written through
+   `POST /api/observations/<id>/highlight` and read back through
+   `GET /api/highlights` (a `highlighted` view in the `wos-search` ddoc). The
+   flag is a single boolean mark — no notes, tags or separate annotation doc.
+4. **Order the dashboard as a reading path.** The right rail carries What's
+   happening now → Newest arrivals → Highlighted observations; the analytical
+   panels follow it. The Observations sheet exposes the flag on every row and
+   in the detail dialog (`f` on the focused row).
+
+**Rationale.** Highlights are reader state, so they belong in the shared store,
+not in one browser's localStorage. Putting the flag on the observation document
+is safe because ingest never rewrites an existing doc (duplicates are rejected),
+so a later poll cannot clear the mark. Topic Flow uses the pre-aggregated
+analytics blob, so it adds no corpus scan.
+
+**Trade-offs accepted.** The flag lives on the collected record rather than in a
+separate overlay; if the observation is ever deleted the flag goes with it.
+Topic Flow follows the loaded analytics window instead of sharing Observation
+Flow's 24h/7d/30d selector, because cluster counts are materialised per day.
+
+**Implements.** [server.py](app/module/wos/server.py) ·
+[dashboard.js](app/module/wos/static/js/dashboard.js) ·
+[search.js](app/module/wos/static/js/search.js) ·
+[store.js](app/module/wos/static/js/store.js) ·
+[wos.css](app/module/wos/static/css/wos.css) ·
+[test_wos.py](app/module/wos/test_wos.py) ·
+[test_wos_content.py](app/module/wos/test_wos_content.py)
+
 ### 2026 — The rails reach the plates: one edge for every header and footer
 
 **Question.** After the shell geometry landed, a measured pass over every surface

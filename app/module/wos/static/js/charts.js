@@ -15,7 +15,7 @@ WOS.Charts = (() => {
     return Object.assign({
       textStyle: { fontFamily: 'Inter, sans-serif', color: css('--ink-1')||'#2C2A26' },
       color: PALETTE,
-      grid: { left: 48, right: 18, top: 24, bottom: 36, containLabel: true },
+      grid: { left: 48, right: 40, top: 24, bottom: 36, containLabel: true },
       tooltip: {
         backgroundColor: css('--ink-0')||'#1E1C19', borderColor: 'transparent',
         textStyle: { color: css('--paper-on-accent')||'#FAF1E6', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
@@ -61,7 +61,7 @@ WOS.Charts = (() => {
     const ch=get(id); if(!ch) return;
     const opt = base({
       legend: { data: series.map(s=>s.name), top:0, type:'scroll' },
-      grid: { left: 44, right: 18, top: 30, bottom: 56, containLabel: true },
+      grid: { left: 44, right: 40, top: 30, bottom: 56, containLabel: true },
       xAxis: Object.assign({ type:'category', data:buckets, boundaryGap:false }),
       yAxis: { type:'value', name: opts.yName||'items' },
       dataZoom: [
@@ -181,8 +181,11 @@ WOS.Charts = (() => {
     const ch=get(id); if(!ch) return;
     ch.setOption(base({
       legend: { data: series.map(s=>s.name), top:0 },
-      grid:{ left:48, right:18, top:28, bottom:36, containLabel:true },
-      xAxis:{ type:'category', data:cats }, yAxis:{ type:'value' },
+      grid:{ left:48, right:18, top:28, bottom:64, containLabel:true },
+      xAxis:{ type:'category', data:cats,
+        axisLabel:{ rotate: 30, interval: 0, fontFamily:'IBM Plex Mono', fontSize:9,
+          color:css('--ink-5')||'#8C877B' } },
+      yAxis:{ type:'value' },
       series: series.map((s,i)=>({ name:s.name, type:'bar', stack: opts.stack||'total',
         data:s.data, barWidth: opts.barWidth||'60%',
         itemStyle:{ color: s.color||PALETTE[i%PALETTE.length], borderRadius:[2,2,0,0] } })),
@@ -192,7 +195,7 @@ WOS.Charts = (() => {
   function hbar(id, rows, opts={}) {
     const ch=get(id); if(!ch) return;
     const max=Math.max(...rows.map(r=>r.value),1);
-    ch.setOption(base({ grid:{ left:90, right:40, top:8, bottom:24, containLabel:false },
+    ch.setOption(base({ grid:{ left:190, right:40, top:8, bottom:24, containLabel:false },
       xAxis:{ type:'value', max: max*1.1, show:false },
       yAxis:{ type:'category', data:rows.map(r=>r.label),
         axisLabel:{ color:css('--ink-3')||'#5B574E', fontFamily:'IBM Plex Mono', fontSize:11 } },

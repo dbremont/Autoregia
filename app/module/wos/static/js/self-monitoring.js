@@ -1,39 +1,21 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Self Monitoring — "What is the system working on right
-   now?" Observability of ongoing computations, especially the
-   tasks delegated to CTES. Data: /api/self/tasks (fixture until
-   the CTES integration contract exists — see spec/ctes/).
+   WOS Self Monitoring — WOS does not execute; it delegates.
 
-   Design notes (audit 2026-12-10):
-   · the table lives inside .src-table-wrap — without it the six
-     original columns were clipped by the card at every width;
-   · the detail pane is a <dl class="sm-facts"> — the shared
-     .ov-link-row is a 10px/1fr/auto grid built for topic rows and
-     collapsed these labels to a 10px column ("o." / "i.");
-   · journal rows use .sm-event (46px time column) because the
-     shared .ov-feed-item allots 30px, narrower than HH:MM:SS;
-   · colours come from /ui/css/tokens.css via var(), never hex;
-   · rows are keyboard reachable (Enter/Space) and selection is
-     exposed with aria-current + a visible rule;
-   · relative times refresh every 30s while the view stays mounted.
+   This view projects the CTES handles that do WOS work and the
+   derived-data readiness those handles produce. The raw task
+   journal belongs to CTES; this page links to it instead of
+   duplicating it.
+
+   Data: /api/self/execution (CTES handles + WOS projections)
+         /api/sources/audit  (source configuration changes)
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
 WOS.SelfMonitoring = (() => {
   const v = WOS.view;
-  // state → token name (the palette itself lives in tokens.css)
-  const STATE_TOKEN = {
-    Created: '--ink-7', Submitted: '--ink-5', Pending: '--color-warning',
-    Dispatched: '--gold', Running: '--color-success',
-    Completed: '--color-info', Failed: '--color-danger',
-    Cancelled: '--ink-5',
-  };
   const REFRESH_MS = 30_000;
-  const filter = { state: 'all' };
-  let data = null, audit = null, selectedId = null, timer = null;
+  let data = null, audit = null, timer = null;
 
   const esc = (s) => WOS.esc(s);
-  const token = (state) => STATE_TOKEN[state] || '--ink-5';
-
   const fmtRel = (ms) => {
     if (!ms) return '—';
     const s = Math.max(0, (Date.now() - ms) / 1000);
@@ -42,189 +24,96 @@ WOS.SelfMonitoring = (() => {
     if (s < 86400) return Math.floor(s / 3600) + ' h ago';
     return Math.floor(s / 86400) + ' d ago';
   };
-  const fmtDur = (ms) => {
-    if (ms == null) return '—';
-    const s = Math.round(ms / 1000);
-    if (s < 60) return s + 's';
-    if (s < 3600) return Math.floor(s / 60) + 'm ' + (s % 60) + 's';
-    return Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm';
-  };
-  const hhmmss = (ms) => ms ? new Date(ms).toTimeString().slice(0, 8) : '';
-
-  const dot = (state) =>
-    `<span class="sm-dot" style="background:var(${token(state)})"></span>`;
-  const statePill = (state) =>
-    `<span class="sm-state">${dot(state)}${esc(state)}</span>`;
+  const dotClass = (state) => state === 'ok' ? 'ok' : state === 'warn' ? 'warn' : 'idle';
 
   function render() {
-    return `<div class="sm-view">
-      ${v.header('Self Monitoring', '<span id="smSource"></span>')}
-      <p class="text-sm text-muted animate-in measure">Observability of the ongoing computations — the tasks WOS delegates to the Computation Task Execution System, from submission to result.</p>
-      <div class="stat-row animate-in" id="smStats"></div>
-      <div class="duo-grid animate-in">
-        <div class="chart-card">
-          <div class="chart-head">
-            <div><span class="eyebrow">delegated tasks</span><h3>Task lifecycle</h3></div>
-            <select class="src-select" id="smStateSel" aria-label="Filter by state">
-              <option value="all">All states</option>
-              ${Object.keys(STATE_TOKEN).map(s => `<option value="${s}">${s}</option>`).join('')}
-            </select>
-          </div>
-          <div class="sm-count" id="smCount" aria-live="polite"></div>
-          <div id="smTable" class="sm-panel sm-loading">loading…</div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">task detail</span><h3 id="smDetailTitle">—</h3></div></div>
-          <div id="smDetail" class="sm-panel sm-loading">loading…</div>
-        </div>
-      </div>
-      <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">journal</span><h3>Recent execution events</h3></div></div>
-        <div id="smJournal" class="sm-panel sm-loading">loading…</div>
-      </div>
-      <div class="chart-card animate-in">
-        <div class="chart-head">
-          <div><span class="eyebrow">configuration</span><h3>Source changes</h3></div>
-          <span class="sm-audit-note">add · retime · pause · remove — newest first</span>
-        </div>
-        <div id="smAudit" class="sm-panel sm-loading">loading…</div>
-      </div>
+    return `<div class="ov-page sm-view animate-in">
+      ${v.masthead({
+        eyebrow: 'System · Observability',
+        title: 'Self Monitoring',
+        sub: 'WOS delegates every computation to CTES. Here is the handle projection for WOS work and the readiness of the derived data — not a second execution journal.',
+        side: '<a class="sm-open-ctes" href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Open CTES queue →</a>',
+      })}
+      <div id="smStats"></div>
+      ${v.panel({
+        title: 'Handle projection',
+        cap: 'CTES handles used by WOS',
+        className: 'animate-in',
+        body: '<div id="smHandles" class="sm-panel sm-loading">loading…</div>',
+      })}
+      ${v.panel({
+        title: 'Derived data readiness',
+        cap: 'what the handles have produced',
+        className: 'animate-in',
+        body: '<div id="smReady" class="sm-panel sm-loading">loading…</div>',
+      })}
+      ${v.panel({
+        title: 'Source changes',
+        cap: 'add · retime · pause · remove — newest first',
+        className: 'animate-in',
+        body: '<div id="smAudit" class="sm-panel sm-loading">loading…</div>',
+      })}
     </div>`;
   }
 
   function drawStats() {
-    const t = (data && data.summary) || {};
-    const total = t.total ?? '—';
-    document.getElementById('smStats').innerHTML =
-      v.statCard(total, 'tasks in flight') +
-      v.statCard(t.running ?? '—', 'running now', 'var(--color-accent)') +
-      v.statCard((t.pending ?? 0) + (t.dispatched ?? 0), 'queued (pending + dispatched)') +
-      v.statCard(t.completed ?? '—', 'completed') +
-      v.statCard(t.failed ?? '—', 'failed');
+    const s = (data && data.summary) || {};
+    document.getElementById('smStats').innerHTML = v.statRow([
+      { icon: 'workflow', tint: 'ink', value: s.handles ?? '—', label: 'handles', opts: { text: false } },
+      { icon: 'play', tint: 'ink', value: s.running ?? '—', label: 'running now', opts: { text: false } },
+      { icon: 'hourglass', tint: 'ink', value: s.pending ?? '—', label: 'queued', opts: { text: false } },
+      { icon: 'circle-x', tint: 'bad', value: s.failed ?? '—', label: 'failed', opts: { text: false } },
+      { icon: 'gauge', tint: 'warn', value: s.ivs_pending ?? '—', label: 'IVS pending', opts: { text: false } },
+    ], { className: 'is-ledger' });
   }
 
-  function drawSource() {
-    const host = document.getElementById('smSource');
-    if (!host) return;
-    const src = data && data.source;
-    host.innerHTML = src
-      ? `<span class="sm-badge" title="Data provenance">${esc(src)}</span>`
-      : '';
-  }
-
-  function tasksForView() {
-    let rows = (data && data.tasks) || [];
-    if (filter.state !== 'all') rows = rows.filter(t => t.state === filter.state);
-    return rows;
-  }
-
-  function drawTable() {
-    const host = document.getElementById('smTable');
-    const all = (data && data.tasks) || [];
-    const rows = tasksForView();
-    const count = document.getElementById('smCount');
-    if (count) count.textContent = filter.state === 'all'
-      ? `${all.length} tasks`
-      : `${rows.length} of ${all.length} shown`;
-
+  function drawHandles() {
+    const host = document.getElementById('smHandles');
     host.classList.remove('sm-loading');
+    const rows = (data && data.handles) || [];
     if (!rows.length) {
-      host.innerHTML = '<div class="empty-state">no tasks in this state</div>';
+      host.innerHTML = '<div class="empty-state">no handles reported by CTES</div>';
       return;
     }
-    host.innerHTML = `<div class="src-table-wrap"><table class="src-table sm-table">
+    host.innerHTML = `<div class="src-table-wrap"><table class="src-table sm-handle-table">
       <thead><tr>
-        <th scope="col">Task</th><th scope="col">State</th>
-        <th scope="col">Priority</th><th scope="col">Last update</th>
+        <th scope="col">Handle</th><th scope="col">State</th>
+        <th scope="col">Pending</th><th scope="col">Running</th>
+        <th scope="col">Failed</th><th scope="col">Last run</th>
+        <th scope="col">Success</th>
       </tr></thead>
-      <tbody>${rows.map(t => `<tr class="sm-row" data-id="${esc(t.id)}" tabindex="0"
-          aria-current="${t.id === selectedId ? 'true' : 'false'}">
+      <tbody>${rows.map(h => `<tr>
         <td><div class="src-src-names">
-          <div class="src-name">${esc(t.objective)}</div>
-          <div class="src-id">${esc(t.id)} · ${esc(t.operation)}</div>
+          <a class="sm-handle-link" href="/ate/tool/ctes/#handlers/${encodeURIComponent(h.id)}" target="_blank" rel="noopener">${esc(h.name)}</a>
+          <div class="src-id">${esc(h.id)}</div>
         </div></td>
-        <td>${statePill(t.state)}${t.retries
-          ? ` <span class="sm-retry" title="retries">${t.retries}×</span>` : ''}</td>
-        <td class="src-ago">${esc(t.priority)}</td>
-        <td class="sm-when"><span class="src-ago">${fmtRel(t.started_at_ms || t.submitted_at_ms)}</span>
-          <small>${fmtDur(t.duration_ms)} elapsed</small></td>
+        <td><span class="sm-state"><span class="sm-dot" style="background:var(${h.status === 'active' ? '--color-success' : '--color-text-muted'})"></span>${esc(h.status)}</span></td>
+        <td class="src-num">${h.pending}</td>
+        <td class="src-num">${h.running}</td>
+        <td class="src-num">${h.failed}</td>
+        <td class="sm-when"><span class="src-ago">${fmtRel(h.last_run_ms)}</span>
+          ${h.last_status ? `<small>${esc(h.last_status)}</small>` : ''}</td>
+        <td class="src-num">${h.success == null ? '—' : h.success + '%'}</td>
       </tr>`).join('')}</tbody></table></div>`;
-
-    host.querySelectorAll('tr.sm-row').forEach(tr => {
-      tr.addEventListener('click', () => select(tr.dataset.id));
-      tr.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-          e.preventDefault();
-          select(tr.dataset.id);
-        }
-      });
-    });
   }
 
-  function select(id) {
-    selectedId = id;
-    drawTable();
-    drawDetail();
-    const row = [...document.querySelectorAll('tr.sm-row')]
-      .find(tr => tr.dataset.id === id);
-    if (row) row.focus({ preventScroll: true });
-  }
-
-  function drawDetail() {
-    const host = document.getElementById('smDetail');
-    const title = document.getElementById('smDetailTitle');
+  function drawReadiness() {
+    const host = document.getElementById('smReady');
     host.classList.remove('sm-loading');
-    const t = ((data && data.tasks) || []).find(x => x.id === selectedId) ||
-              tasksForView()[0] || null;
-    if (!t) {
-      host.innerHTML = '<div class="empty-state">select a task</div>';
-      title.textContent = '—';
+    const rows = (data && data.readiness) || [];
+    if (!rows.length) {
+      host.innerHTML = '<div class="empty-state">no readiness signals</div>';
       return;
     }
-    selectedId = t.id;
-    title.textContent = t.id;
-    const fact = (k, val) =>
-      val ? `<div class="sm-fact"><dt>${k}</dt><dd>${val}</dd></div>` : '';
-    host.innerHTML = `
-      <p class="sm-objective">${esc(t.objective)}</p>
-      ${statePill(t.state)}
-      <dl class="sm-facts">
-        ${fact('operation', esc(t.operation))}
-        ${fact('input', esc(t.input))}
-        ${fact('expected', esc(t.expected_output))}
-        ${fact('deadline', t.constraints && t.constraints.deadline_s
-          ? fmtDur(t.constraints.deadline_s * 1000) : '')}
-        ${fact('dependencies', t.dependencies && t.dependencies.length
-          ? t.dependencies.map(esc).join(', ') : '')}
-        ${fact('target', esc(t.target))}
-        ${fact('result', t.result ? esc(t.result) : '')}
-        ${t.error ? `<div class="sm-fact"><dt>error</dt><dd class="sm-error">${esc(t.error)}</dd></div>` : ''}
-      </dl>
-      <div class="eyebrow sm-journal-head">journal</div>
-      <div class="sm-journal">${(t.events || []).slice().reverse()
-        .map(smEvent).join('') || '<div class="empty-state">no events</div>'}</div>`;
+    host.innerHTML = `<div class="src-table-wrap"><table class="src-table sm-ready-table">
+      <thead><tr><th scope="col">Signal</th><th scope="col">Coverage</th><th scope="col">Freshness</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td><span class="src-health"><span class="src-dot ${dotClass(r.state)}"></span>${esc(r.label)}</span></td>
+        <td class="src-num">${esc(r.value)}</td>
+        <td class="src-ago">${esc(r.note)}</td>
+      </tr>`).join('')}</tbody></table></div>`;
   }
 
-  const smEvent = (e) => `<div class="sm-event">
-    ${dot(e.state)}<span class="sm-event-t">${hhmmss(e.ts_ms)}</span>
-    <span class="sm-event-x">${esc(e.state)} — ${esc(e.note)}</span></div>`;
-
-  function drawJournal() {
-    const host = document.getElementById('smJournal');
-    host.classList.remove('sm-loading');
-    const events = [];
-    ((data && data.tasks) || []).forEach(t => (t.events || []).forEach(e =>
-      events.push({ ...e, task: t.id })));
-    events.sort((a, b) => b.ts_ms - a.ts_ms);
-    host.innerHTML = events.slice(0, 14).map(e => `<div class="sm-event">
-      ${dot(e.state)}<span class="sm-event-t">${hhmmss(e.ts_ms)}</span>
-      <span class="sm-event-x"><b>${esc(e.task)}</b> — ${esc(e.state)} · ${esc(e.note)}</span>
-    </div>`).join('') || '<div class="empty-state">no events yet</div>';
-  }
-
-  // The spec layer is edited from Settings and from the seed file; a source
-  // that silently stops (paused, retimed, removed) is the one failure the
-  // dashboard cannot show, because a missing source renders as nothing.
   function drawAudit() {
     const host = document.getElementById('smAudit');
     if (!host) return;
@@ -251,39 +140,26 @@ WOS.SelfMonitoring = (() => {
 
   function setLoading() {
     data = null;
-    ['smStats', 'smTable', 'smDetail', 'smJournal', 'smAudit'].forEach(id => {
+    ['smStats', 'smHandles', 'smReady', 'smAudit'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       if (id === 'smStats') { el.innerHTML = ''; return; }
       el.classList.add('sm-loading');
       el.innerHTML = 'loading…';
     });
-    const count = document.getElementById('smCount');
-    if (count) count.textContent = '';
-    const title = document.getElementById('smDetailTitle');
-    if (title) title.textContent = '—';
-    drawSource();
   }
 
   function setError() {
     document.getElementById('smStats').innerHTML = '';
-    const count = document.getElementById('smCount');
-    if (count) count.textContent = '';
-    const table = document.getElementById('smTable');
-    table.classList.remove('sm-loading');
-    table.innerHTML = `<div class="empty-state">
-      <p>Could not reach the task store.</p>
-      <button type="button" class="btn-primary" id="smRetry">Retry</button></div>`;
-    document.getElementById('smDetail').innerHTML =
-      '<div class="empty-state">select a task</div>';
-    document.getElementById('smJournal').innerHTML =
-      '<div class="empty-state">no events yet</div>';
-    document.getElementById('smAudit').innerHTML =
-      '<div class="empty-state">source audit unavailable</div>';
-    document.getElementById('smRetry')
-      ?.addEventListener('click', () => { setLoading(); load(); });
-    const host = document.getElementById('smSource');
-    if (host) host.innerHTML = '<span class="sm-badge sm-badge-error">unavailable</span>';
+    for (const id of ['smHandles', 'smReady']) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.classList.remove('sm-loading');
+      el.innerHTML = '<div class="empty-state">could not read the CTES projection</div>';
+    }
+    const retry = document.getElementById('smHandles');
+    if (retry) retry.innerHTML += '<button type="button" class="btn-primary" id="smRetry">Retry</button>';
+    document.getElementById('smRetry')?.addEventListener('click', () => { setLoading(); load(); });
   }
 
   function loadAudit() {
@@ -302,16 +178,9 @@ WOS.SelfMonitoring = (() => {
 
   function load() {
     return Promise.all([
-      fetch('./api/self/tasks')
+      fetch('./api/self/execution')
         .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(j => {
-          data = j;
-          if (!selectedId) {
-            const running = j.tasks.find(t => t.state === 'Running');
-            selectedId = (running || j.tasks[0] || {}).id || null;
-          }
-          drawStats(); drawSource(); drawTable(); drawDetail(); drawJournal();
-        }),
+        .then(j => { data = j; drawStats(); drawHandles(); drawReadiness(); }),
       loadAudit(),
     ]).catch(setError);
   }
@@ -319,17 +188,11 @@ WOS.SelfMonitoring = (() => {
   function afterRender() {
     setLoading();
     load();
-    document.getElementById('smStateSel')?.addEventListener('change', e => {
-      filter.state = e.target.value;
-      drawTable();
-    });
-    // Relative times ("5 min ago") go stale; refresh while mounted and
-    // cancel as soon as the router replaces the view.
     timer = setInterval(() => {
-      if (!document.getElementById('smTable')) {
+      if (!document.getElementById('smHandles')) {
         clearInterval(timer); timer = null; return;
       }
-      drawStats(); drawTable(); drawAudit();
+      load();
     }, REFRESH_MS);
   }
 

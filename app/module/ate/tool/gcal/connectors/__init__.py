@@ -7,11 +7,12 @@ Adding a connector is adding one module to this package that exposes
 from . import couchdb
 from . import files
 from . import github
+from . import gtranslate
 from . import http
 from . import rss
 from . import smtp
 
-_MODULES = [http, rss, github, couchdb, files, smtp]
+_MODULES = [http, rss, github, couchdb, files, smtp, gtranslate]
 
 
 def _handlers():

@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from wos import analytics
 
-ROLL_VERSION = 1
+ROLL_VERSION = 2
 HOUR_KEEP_MS = 48 * 3_600_000
 DAY_KEEP_MS = 90 * 86_400_000
 TERM_CAP = 2_500          # per bucket; the UI shows 100
@@ -124,13 +124,22 @@ def apply_docs(docs, lexicon, store, now_ms: int = 0) -> int:
 
 def _apply_docs_locked(docs, lexicon, store, now_ms: int = 0) -> int:
     now = now_ms or int(datetime.now(timezone.utc).timestamp() * 1000)
+    # A version bump must not be satisfied by an ingest that lands first and
+    # writes a v2 ROLL-ALL containing only that one batch. If the stored
+    # aggregate is an older schema, rebuild the whole corpus here (the new
+    # documents are already in the store).
+    all_doc = store.get(ALL_ID)
+    if not all_doc or all_doc.get("v") != ROLL_VERSION:
+        return _rebuild_locked(store, lexicon, now)["buckets"]
     hour_cut = now - HOUR_KEEP_MS
     touched: dict[str, dict] = {}
     meta: dict[str, tuple] = {}
     for o in docs:
         if o.get("doc_type") != "observation":
             continue
-        ms = o.get("observed_at_ms") or 0
+        pub = o.get("observed_at_ms") or 0
+        cap = o.get("captured_at_ms") or 0
+        ms = min(pub, cap) if (pub and cap) else (cap or pub or 0)
         if not ms:                       # undated items only count for the lifetime bucket
             targets = [(ALL_ID, "all", "all")]
         else:
@@ -261,7 +270,9 @@ def _rebuild_locked(store, lexicon, now: int) -> dict:
     alltime = analytics.empty_bucket()
     hour_cut = now - HOUR_KEEP_MS
     for o in obs:
-        ms = o.get("observed_at_ms") or 0
+        pub = o.get("observed_at_ms") or 0
+        cap = o.get("captured_at_ms") or 0
+        ms = min(pub, cap) if (pub and cap) else (cap or pub or 0)
         analytics.acc_doc(alltime, o, lexicon)
         if not ms:
             continue

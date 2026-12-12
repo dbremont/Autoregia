@@ -1,0 +1,297 @@
+[
+  {
+    "id": "T01",
+    "content": "Russia must be so proud.",
+    "expected_score": 1,
+    "expected_class": "reaction",
+    "reason": "Emotional expression; no factual proposition or new information.",
+    "expected_features": {}
+  },
+  {
+    "id": "T02",
+    "content": "This is absolutely ridiculous.",
+    "expected_score": 0,
+    "expected_class": "reaction",
+    "reason": "Pure reaction without an informational contribution.",
+    "expected_features": {}
+  },
+  {
+    "id": "T03",
+    "content": "The economy is doing terribly.",
+    "expected_score": 5,
+    "expected_class": "generic_commentary",
+    "reason": "Broad assertion without measurements or supporting evidence.",
+    "expected_features": {}
+  },
+  {
+    "id": "T04",
+    "content": "The government should reduce taxes.",
+    "expected_score": 5,
+    "expected_class": "opinion",
+    "reason": "Policy preference, not an explanation or new factual claim.",
+    "expected_features": {}
+  },
+  {
+    "id": "T05",
+    "content": "Inflation remains a serious problem.",
+    "expected_score": 12,
+    "expected_class": "generic_commentary",
+    "reason": "Communicates a general condition but lacks specifics.",
+    "expected_features": {}
+  },
+  {
+    "id": "T06",
+    "content": "Inflation increased by 0.4% in November.",
+    "expected_score": 48,
+    "expected_class": "factual_report",
+    "reason": "Specific, measurable factual assertion.",
+    "expected_features": {}
+  },
+  {
+    "id": "T07",
+    "content": "Inflation increased by 0.4% in November, exceeding the 0.2% consensus forecast.",
+    "expected_score": 72,
+    "expected_class": "quantitative_comparison",
+    "reason": "Adds a quantitative comparison against expectations.",
+    "expected_features": {}
+  },
+  {
+    "id": "T08",
+    "content": "Inflation exceeded expectations because shelter costs accelerated.",
+    "expected_score": 78,
+    "expected_class": "causal_explanation",
+    "reason": "Adds a causal explanation, although evidence needs verification.",
+    "expected_features": {
+      "novelty": 50,
+      "specificity": 65,
+      "factual_density": 55,
+      "evidence": 20,
+      "explanatory_depth": 85,
+      "predictive_content": 10
+    }
+  },
+  {
+    "id": "T09",
+    "content": "Shelter contributed 60% of the monthly CPI increase, according to the latest BLS report.",
+    "expected_score": 88,
+    "expected_class": "sourced_claim",
+    "reason": "Quantitative attribution and identifiable primary source.",
+    "expected_features": {}
+  },
+  {
+    "id": "T10",
+    "content": "The latest inflation reading suggests monetary policy may remain restrictive for longer.",
+    "expected_score": 65,
+    "expected_class": "analytical_inference",
+    "reason": "An inference connecting observed data to a future policy outcome.",
+    "expected_features": {}
+  },
+  {
+    "id": "T11",
+    "content": "NVIDIA is going to the moon.",
+    "expected_score": 1,
+    "expected_class": "reaction",
+    "reason": "Unsupported enthusiasm.",
+    "expected_features": {}
+  },
+  {
+    "id": "T12",
+    "content": "NVIDIA is undervalued.",
+    "expected_score": 8,
+    "expected_class": "opinion",
+    "reason": "Investment opinion without supporting analysis.",
+    "expected_features": {}
+  },
+  {
+    "id": "T13",
+    "content": "NVIDIA shares rose 4% today.",
+    "expected_score": 35,
+    "expected_class": "factual_report",
+    "reason": "Specific event, but limited information without context.",
+    "expected_features": {}
+  },
+  {
+    "id": "T14",
+    "content": "NVIDIA shares rose 4% following its announcement of a new AI accelerator.",
+    "expected_score": 65,
+    "expected_class": "causal_explanation",
+    "reason": "Identifies a development associated with a price movement.",
+    "expected_features": {}
+  },
+  {
+    "id": "T15",
+    "content": "NVIDIA's new accelerator delivers 35% higher inference throughput at equivalent power consumption.",
+    "expected_score": 85,
+    "expected_class": "factual_report",
+    "reason": "Quantitative technical performance claim.",
+    "expected_features": {}
+  },
+  {
+    "id": "T16",
+    "content": "NVIDIA's new accelerator could reduce inference costs for hyperscalers, potentially increasing demand.",
+    "expected_score": 78,
+    "expected_class": "causal_explanation",
+    "reason": "Explains a possible transmission mechanism into economic outcomes.",
+    "expected_features": {}
+  },
+  {
+    "id": "T17",
+    "content": "Institutional investors increased their NVIDIA holdings by 12% during the quarter, according to regulatory filings.",
+    "expected_score": 80,
+    "expected_class": "sourced_claim",
+    "reason": "Specific ownership information with a verifiable source.",
+    "expected_features": {}
+  },
+  {
+    "id": "T18",
+    "content": "The 10-year Treasury yield increased 15 basis points following the release of stronger-than-expected employment data.",
+    "expected_score": 78,
+    "expected_class": "causal_explanation",
+    "reason": "Connects a measurable market movement with a macroeconomic event.",
+    "expected_features": {}
+  },
+  {
+    "id": "T19",
+    "content": "Options implied volatility increased from 22% to 31% while the underlying stock remained unchanged.",
+    "expected_score": 85,
+    "expected_class": "quantitative_comparison",
+    "reason": "Identifies a specific change in market expectations and risk pricing.",
+    "expected_features": {}
+  },
+  {
+    "id": "T20",
+    "content": "The correlation between Treasury yields and technology stocks has weakened over the last 30 trading sessions.",
+    "expected_score": 82,
+    "expected_class": "analytical_inference",
+    "reason": "Reports a measurable change in a market relationship.",
+    "expected_features": {}
+  },
+  {
+    "id": "T21",
+    "content": "AI is changing everything.",
+    "expected_score": 1,
+    "expected_class": "generic_commentary",
+    "reason": "Generic statement without substantive content.",
+    "expected_features": {}
+  },
+  {
+    "id": "T22",
+    "content": "Researchers developed a new neural network architecture.",
+    "expected_score": 35,
+    "expected_class": "factual_report",
+    "reason": "Reports a development but provides little detail.",
+    "expected_features": {}
+  },
+  {
+    "id": "T23",
+    "content": "Researchers developed a neural network architecture that reduces inference memory requirements by 40%.",
+    "expected_score": 82,
+    "expected_class": "factual_report",
+    "reason": "Quantifies a technical improvement.",
+    "expected_features": {}
+  },
+  {
+    "id": "T24",
+    "content": "The proposed architecture achieves lower memory consumption by reusing intermediate representations across attention layers.",
+    "expected_score": 91,
+    "expected_class": "causal_explanation",
+    "reason": "Explains the technical mechanism behind the improvement.",
+    "expected_features": {}
+  },
+  {
+    "id": "T25",
+    "content": "Our experiments demonstrate a 17% improvement over the previous state of the art across five benchmark datasets.",
+    "expected_score": 90,
+    "expected_class": "formal_result",
+    "reason": "Comparative experimental evidence.",
+    "expected_features": {}
+  },
+  {
+    "id": "T26",
+    "content": "This paper presents a new mathematical framework for modeling nonlinear dynamical systems.",
+    "expected_score": 55,
+    "expected_class": "analytical_inference",
+    "reason": "Identifies a research contribution but provides insufficient detail to assess its significance.",
+    "expected_features": {}
+  },
+  {
+    "id": "T27",
+    "content": "We prove that the proposed estimator converges almost surely under the stated regularity conditions.",
+    "expected_score": 90,
+    "expected_class": "formal_result",
+    "reason": "Explicit mathematical result with a defined theoretical contribution.",
+    "expected_features": {}
+  },
+  {
+    "id": "T28",
+    "content": "The new manufacturing process reduces semiconductor wafer defect rates from 3.2% to 0.8%.",
+    "expected_score": 90,
+    "expected_class": "factual_report",
+    "reason": "Specific, consequential industrial performance improvement.",
+    "expected_features": {}
+  },
+  {
+    "id": "T29",
+    "content": "Markets are increasingly concerned about inflation.",
+    "expected_score": 15,
+    "expected_class": "generic_commentary",
+    "reason": "Vague statement about collective sentiment.",
+    "expected_features": {}
+  },
+  {
+    "id": "T30",
+    "content": "Prediction market probabilities of a December rate cut declined from 75% to 42% in 24 hours.",
+    "expected_score": 82,
+    "expected_class": "quantitative_comparison",
+    "reason": "Quantifies a change in expectations.",
+    "expected_features": {}
+  },
+  {
+    "id": "T31",
+    "content": "Several analysts believe the Chinese economy is approaching a turning point.",
+    "expected_score": 20,
+    "expected_class": "opinion",
+    "reason": "Attributed opinion without supporting evidence.",
+    "expected_features": {}
+  },
+  {
+    "id": "T32",
+    "content": "Chinese industrial production increased 6.2% year-over-year, compared with expectations of 5.8%.",
+    "expected_score": 75,
+    "expected_class": "quantitative_comparison",
+    "reason": "Measurable economic data and a consensus comparison.",
+    "expected_features": {}
+  },
+  {
+    "id": "T33",
+    "content": "The increase in industrial production was concentrated in electrical equipment and machinery, while real estate-related output continued declining.",
+    "expected_score": 88,
+    "expected_class": "structural_decomposition",
+    "reason": "Adds sectoral decomposition and structural differentiation.",
+    "expected_features": {}
+  },
+  {
+    "id": "T34",
+    "content": "Everyone is underestimating the impact of AI.",
+    "expected_score": 3,
+    "expected_class": "reaction",
+    "reason": "Rhetorical assertion without evidence.",
+    "expected_features": {}
+  },
+  {
+    "id": "T35",
+    "content": "Data center electricity consumption is projected to double by 2030, according to the latest industry forecast.",
+    "expected_score": 72,
+    "expected_class": "forecast",
+    "reason": "Quantitative forward-looking information with an attributable source.",
+    "expected_features": {}
+  },
+  {
+    "id": "T36",
+    "content": "A previously undisclosed government document reveals that the project received twice the funding previously reported.",
+    "expected_score": 95,
+    "expected_class": "original_evidence",
+    "reason": "Potentially original documentary evidence that changes established knowledge.",
+    "expected_features": {}
+  }
+]

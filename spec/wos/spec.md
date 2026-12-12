@@ -5,7 +5,7 @@
 > is a technical object engineered to `externalize the perception of the external
 > world` — it watches what *other agents* say about the world on free public feeds,
 > persists each item as a durable observation, and projects sense-making
-> aggregates (volume, spikes, trending terms, tone, semantic clusters) over the
+> aggregates (volume, trending terms, tone, semantic clusters) over the
 > collected corpus.
 
 > Within the Autoregia Personal Viable System Model (PVSM), WOS is the
@@ -32,7 +32,7 @@ Fundamentally, a WOS exists to maintain persistent representations of the
 - **Poll Cursors** — the per-source state (last fetched, last observed, last
   error) that makes polling resumable, idempotent, and self-backing-off.
 - **Sense-making Aggregates** — derived projections over the corpus (volume,
-  spikes, trending terms, hot-now, semantic clusters, tone, co-occurrence) that turn
+  trending terms, hot-now, semantic clusters, tone, co-occurrence) that turn
   raw observations into an orienting picture of what the world is saying.
 
 By preserving these across time, a WOS functions as an externalized **perceptual
@@ -69,7 +69,7 @@ WOS — World Observation System  (VSM System 4 – Intelligence, sensing)
  |        collapses to one observation.
  |
  +-- [A] Analytics  — the sense-making blob
-       \_ Pure stdlib aggregations over the observation corpus (volume, spikes,
+       \_ Pure stdlib aggregations over the observation corpus (volume,
           trending, hot-now, tone, co-occurrence, semantic clusters) plus an
           optional embeddings-based clustering backend. Computed on demand and
           served as one JSON blob to the UI; nothing mutates the observations.
@@ -80,7 +80,7 @@ WOS — World Observation System  (VSM System 4 – Intelligence, sensing)
 | **[S] Sources** | The sense organs — "what is out there" | Feed parsing, normalization to `Observation`, source-specific `query` semantics | Polling cadence (that is [C]'s job) or persistence (that is [P]'s job) |
 | **[C] Collector** | The attention scheduler — "when to look again" | Sweep loop, due-gating per source interval, retry/backoff signalling via state | The store or the source internals |
 | **[P] Persistence** | The perceptual memory — "what was seen" | The document kinds, the dedup/merge semantics, the poll cursors | The meaning of the observations (analytics owns that) |
-| **[A] Analytics** | The sense-making layer — "what does it add up to" | Volume, spikes, trending, tone, clusters — projections over the corpus | The observations themselves (those are [P]'s job) |
+| **[A] Analytics** | The sense-making layer — "what does it add up to" | Volume, trending, tone, clusters — projections over the corpus | The observations themselves (those are [P]'s job) |
 
 ## Formulation
 
@@ -147,6 +147,7 @@ Each source interprets the spec's `query` field in its own idiom:
 | Hacker News (Algolia) | free-text search over comments | `rust async` |
 | Lobsters | keyword filter, or `t:<tag>` for a tag feed | `programming` / `t:rust` |
 | Reddit | subreddit name (with or without `r/`) | `worldnews` / `r/worldnews` |
+| Redlib | subreddit name, read through the local Redlib container | `selfhosted` / `r/selfhosted` |
 | Mastodon | hashtag (with or without `#`) | `AI` / `#AI` |
 | GDELT (DOC 2.0) | news query | `artificial intelligence` |
 | Nitter | Twitter/X handle (with or without `@`) | `teortexasTex` / `@teortexasTex` |
@@ -225,6 +226,51 @@ and self-backing-off.
 | `error_count` | `int` | Consecutive failure count (for backoff). | `0` |
 | `fetched_count` | `int` | Lifetime successful poll count. | `42` |
 
+### Information Value Score (sidecar projection)
+
+IVS is a derived, **per-observation** reading stored in a sidecar document,
+not in the observation itself:
+
+```text
+IVS-current   { items: { OBS-id: {ivs, band, class, dims, conf, v, engine,
+                                 status, at_ms} }, version, updated_at_ms }
+IVS-META      { version, n, task_id, engine, last_run_ms, last_error }
+```
+
+The scorer is `app/module/wos/ivs.py`; it runs **only** in the CTES `wos-ivs`
+subprocess. The WOS web process reads the projection, joins it into reader
+responses, and enqueues the task — it never extracts features or loads an
+embedding model.
+
+Dimensions and weights: novelty 15, specificity 10, factual density 15,
+evidence 15, explanatory depth 10, predictive content 10, surprise 10,
+analytical contribution 10, uniqueness 5. The composite adds a strong-signal
+bonus and applies caps: a pure reaction is ≤10, a generic assertion ≤25,
+quantity without evidence/explanation/analysis ≤35, and specific but
+already-known information ≤60.
+
+| Band | Score | Meaning |
+|---|---:|---|
+| Empty | 0–10 | Reaction, noise, or no substantive information |
+| Minimal | 11–25 | Very little new or useful content |
+| Low | 26–40 | Some signal, mostly generic |
+| Moderate | 41–60 | Useful, but not exceptional |
+| High | 61–75 | Strong evidence, explanation, or novelty |
+| Very high | 76–90 | Dense, original, or highly explanatory |
+| Exceptional | 91–100 | Outstanding information value |
+
+The observation stream filters by band (`ivs_band`) and can sort by score.
+
+Triggering: `/api/ingest` sends the exact fresh observation IDs to a
+`wos-ivs` task. The task reads only those documents, scores them against the
+prior corpus, and merges their entries into `IVS-current`. The CSS `WosIvs`
+schedule is a chunk feeder: it asks WOS for a bounded set of missing IDs,
+submits one task, and skips while a projection is active. It never recomputes
+the archive. `POST /api/ivs/recompute` is the explicit full-rebuild path.
+The optional embedding pass uses `potion-base-8M` through a direct
+`tokenizers`/`safetensors` loader (≈60 MB in the task subprocess); when the
+model is absent the same scorer runs lexically.
+
 ### Clusters (single assignment doc)
 
 A **clusters** document holds the most recent batch clustering of the corpus.
@@ -249,9 +295,10 @@ label}}` map joined to observations at read time — no per-observation mutation
 | **Capture Continuity** | Polling is resumable across restarts and failures | Per-source `state` cursor survives restarts; gap-free since the last `observed_at_ms` |
 | **Dedup Correctness** | The same item fetched twice never produces two docs | `(source, native_id)` is the dedup key; richer body wins |
 | **Backoff Hygiene** | A failing source does not DOS itself or the store | `error_count` + `last_error` recorded; interval respected; partial junk never persisted |
-| **Sense-Making Legibility** | The corpus is reducible to an orienting picture, not a wall of items | Volume, spikes, trending, tone, clusters all computable from the store |
+| **Sense-Making Legibility** | The corpus is reducible to an orienting picture, not a wall of items | Volume, trending, tone, clusters all computable from the store |
 | **Provenance Preservation** | Every observation carries its origin and the raw source payload | `source`, `native_id`, `native_url`, `raw` always present |
-| **Polling Efficiency** | The collector respects per-source intervals and only fetches when due | Due-gating via `last_fetched_ms` + `interval_s` |
+| **Polling Efficiency** | The collector respects per-source intervals and only fetches when due | Due-gating via `last_fetched_ms` + `interval_s`; due polls are durable `wos-poll` CTES tasks |
+| **Delegated Fetching** | The WOS web process is not a fetch host | Collector → CTES `wos-poll` → WOS ingest + signed result callback |
 | **Cost of Attention** | Adding / removing / disabling a watched source is a data edit, not a code change | Edit `config/seed.json` or use *Settings* (`POST/PATCH/DELETE /api/sources`); the server re-reads configuration per request |
 | **Store Isolation** | Only the server process touches CouchDB; clients drive it via HTTP | Collector and UI are pure HTTP clients |
 
@@ -271,11 +318,15 @@ WOS exposes four functional layers over its store:
   `GET /api/health`, `GET /api/dashboard/stats`.
 - **Observations (read)** — `GET /api/observations` with filters `source`,
   `cluster`, `since_ms`, `q`, `limit`.
-- **Observations (write)** — `POST /api/ingest` (collector → store, with
+- **Observation enrichment** — bounded `wos-enrich` CTES batches produce
+  per-observation `ENRICH-<OBS-id>` sidecars (clean body and link offsets),
+  tracked by `ENRICH-index` (metadata only); the WOS web process only joins
+  the sidecar for the current page. The raw observation is never modified.
+- **Observations (write)** — `POST /api/ingest` (CTES poll task → store, with
   dedup/merge); `POST /api/poll` `{"id": ...}` for on-demand or daemon-driven
   polls that fetch + persist + advance the cursor in one call.
 - **State (poll cursors)** — `GET / POST /api/state`.
-- **Sense-making** — `GET /api/analytics` (the master blob: volume, spikes,
+- **Sense-making** — `GET /api/analytics` (the master blob: volume,
   hot-now, trending, co-occurrence, top terms/bigrams, tone, clusters);
   `GET /api/lexicon` (stopwords + VADER lexicon, single source of truth served to
   the browser); `GET / POST /api/clusters` (batch semantic clustering).

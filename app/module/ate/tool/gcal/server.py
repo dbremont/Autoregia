@@ -10,7 +10,8 @@ handler`` and dispatches into ``connectors/``; per-system specifics
 (connection models, setup forms, error mapping) live in the handlers
 behind the uniform contract in ``base.py``.
 
-Wave 1: six live connectors (http, rss, github, couchdb, files, smtp).
+Wave 1: seven live connectors (http, rss, github, couchdb, files, smtp,
+gtranslate).
 OAuth2 (gmail, drive, calendar) and notion arrive in later waves; their
 endpoints already exist and answer 501 until then.
 
@@ -289,7 +290,7 @@ def api_index():
     return jsonify({
         "name": "GCAL — General Connector Abstraction Layer",
         "version": "0.1.0",
-        "phase": "wave 1 — six live connectors, full lifecycle, gateway",
+        "phase": "wave 1 — seven live connectors, full lifecycle, gateway",
         "endpoints": {
             "connectors": "/api/connectors",
             "connections": "/api/connections",

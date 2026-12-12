@@ -19,6 +19,23 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Optional
 
+from wos.links import open_url
+
+def _when(o: dict) -> int:
+    """Reader-facing time: publication, capped at the poll time.
+
+    A feed can publish a future date (2027 in a 2026 poll). Using that date
+    would put the item in a future bucket; using the poll date for everything
+    would flatten a backfilled corpus. The earlier of the two keeps history
+    and never invents a future reading.
+    """
+    pub = o.get("observed_at_ms") or 0
+    cap = o.get("captured_at_ms") or 0
+    if pub and cap:
+        return min(pub, cap)
+    return cap or pub or 0
+
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _STOPWORDS_PATH = os.path.join(_HERE, "data", "stopwords-en.json")
 
@@ -200,7 +217,7 @@ def volume_series(obs: list[dict], granularity: str = "auto") -> dict:
     """
     if not obs:
         return {"bucket": "day", "buckets": [], "series": [], "total": []}
-    times = [o.get("observed_at_ms") or 0 for o in obs if o.get("observed_at_ms")]
+    times = [_when(o) for o in obs if _when(o)]
     if not times:
         return {"bucket": "day", "buckets": [], "series": [], "total": []}
     span_days = (max(times) - min(times)) / 86_400_000
@@ -211,7 +228,7 @@ def volume_series(obs: list[dict], granularity: str = "auto") -> dict:
     by_src: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     buckets_seen: set[str] = set()
     for o in obs:
-        ms = o.get("observed_at_ms") or 0
+        ms = _when(o)
         if not ms:
             continue
         b = keyf(ms)
@@ -224,27 +241,6 @@ def volume_series(obs: list[dict], granularity: str = "auto") -> dict:
         series.append({"name": s, "data": [by_src[s].get(b, 0) for b in buckets]})
     total = [sum(by_src[s].get(b, 0) for s in sources) for b in buckets]
     return {"bucket": granularity, "buckets": buckets, "series": series, "total": total}
-
-
-def spike_scores(volume: dict) -> list[dict]:
-    """Flag buckets whose total z-score vs the trailing window is high."""
-    total = volume.get("total", [])
-    buckets = volume.get("buckets", [])
-    n = len(total)
-    if n < 5:
-        return []
-    window = 7
-    out = []
-    for i in range(n):
-        lo = max(0, i - window)
-        trail = total[lo:i] or [0]
-        mean = sum(trail) / len(trail)
-        var = sum((x - mean) ** 2 for x in trail) / len(trail)
-        std = math.sqrt(var) or 1e-9
-        z = (total[i] - mean) / std
-        if z >= 2.0 and total[i] >= 3:
-            out.append({"bucket": buckets[i], "index": i, "value": total[i], "z": round(z, 2)})
-    return out
 
 
 # ── trending terms (recent vs baseline) ──────────────────────────────────────
@@ -278,7 +274,7 @@ def trending_terms(obs: list[dict], now_ms: int, n: int = 20) -> list[dict]:
     recent = Counter()
     baseline = Counter()
     for o in obs:
-        ms = o.get("observed_at_ms") or 0
+        ms = _when(o)
         toks = tokenize(_text(o))
         if ms >= recent_cut:
             recent.update(set(toks))
@@ -298,7 +294,7 @@ def trending_terms(obs: list[dict], now_ms: int, n: int = 20) -> list[dict]:
     return scored[:n]
 
 
-# ── hot now: per-source spike + trending merge ───────────────────────────────
+# ── hot now: per-source surge + trending merge ───────────────────────────────
 def hot_now(obs: list[dict], now_ms: int, n: int = 12) -> list[dict]:
     """Items per source in the last 24h weighted by 7-day baseline ratio."""
     recent_cut = now_ms - 24 * 3_600_000
@@ -306,7 +302,7 @@ def hot_now(obs: list[dict], now_ms: int, n: int = 12) -> list[dict]:
     recent = Counter()
     baseline = Counter()
     for o in obs:
-        ms = o.get("observed_at_ms") or 0
+        ms = _when(o)
         key = o.get("source", "?")
         if ms >= recent_cut:
             recent[key] += 1
@@ -423,7 +419,8 @@ def cluster_summary(obs: list[dict], assignments: dict) -> dict:
             "top_terms": [t for t, _ in c.most_common(8)],
             "sources": dict(Counter(o.get("source", "?") for o in items)),
             "sample": [{"title": o.get("title", ""), "source": o.get("source", ""),
-                        "url": o.get("native_url", "")} for o in items[:4]],
+                        "url": o.get("native_url", ""),
+                        "open_url": open_url(o)} for o in items[:4]],
         })
     clusters.sort(key=lambda c: c["count"], reverse=True)
     return {"clusters": clusters, "unassigned": orphan, "k": len(clusters)}
@@ -440,7 +437,7 @@ def emerging_clusters(obs: list[dict], assignments: dict, now_ms: int,
         k = _cluster_key(o, assignments)
         if not k:
             continue
-        ms = o.get("observed_at_ms") or 0
+        ms = _when(o)
         if ms >= recent_cut:
             recent[k] += 1
         elif ms >= base_cut:
@@ -458,7 +455,7 @@ def emerging_clusters(obs: list[dict], assignments: dict, now_ms: int,
 def cluster_volume_series(obs: list[dict], assignments: dict,
                           granularity: str = "auto", n: int = 12) -> dict:
     """Per-cluster counts per time bucket — the Cluster Trends series."""
-    times = [o.get("observed_at_ms") or 0 for o in obs if o.get("observed_at_ms")]
+    times = [_when(o) for o in obs if _when(o)]
     if not times:
         return {"bucket": "day", "buckets": [], "series": []}
     span_days = (max(times) - min(times)) / 86_400_000
@@ -470,7 +467,7 @@ def cluster_volume_series(obs: list[dict], assignments: dict,
     labels: dict[str, str] = {}
     for o in obs:
         k = _cluster_key(o, assignments)
-        ms = o.get("observed_at_ms") or 0
+        ms = _when(o)
         if not k or not ms:
             continue
         b = keyf(ms)
@@ -511,7 +508,7 @@ def term_volume_series(obs: list[dict], top_n: int = 8,
     freq: Counter = Counter()
     per_term: dict[str, Counter] = defaultdict(Counter)
     for o in obs:
-        b = _day_key(o.get("observed_at_ms") or 0)
+        b = _day_key(_when(o))
         for t in set(tokenize(_text(o))):
             freq[t] += 1
             if b:
@@ -548,7 +545,7 @@ def _tone_bin(score: float) -> str:
 def acc_doc(b: dict, o: dict, lexicon: Optional[dict] = None) -> None:
     """Fold one observation into a bucket (also the in-memory path)."""
     src = o.get("source") or "?"
-    ms = o.get("observed_at_ms") or 0
+    ms = _when(o)
     b["n"] += 1
     _bump(b["by_source"], src)
     _bump(b["by_type"], o.get("source_type") or "?")
@@ -633,7 +630,7 @@ def rollup_from_docs(obs: list[dict], lexicon: Optional[dict] = None,
     totals = empty_bucket()
     times = []
     for o in obs:
-        ms = o.get("observed_at_ms") or 0
+        ms = _when(o)
         acc_doc(totals, o, lexicon)
         if not ms:
             continue
@@ -775,7 +772,6 @@ def compute_from_rollup(win: dict, cluster_agg: Optional[dict] = None,
         "generated_at_ms": now,
         "n": totals.get("n", 0),
         "volume": vol,
-        "spikes": spike_scores(vol),
         "hot_now": hot[:12],
         "trending": trending[:20],
         "cooccurrence": {"nodes": top_nodes, "links": links},

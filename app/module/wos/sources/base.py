@@ -69,6 +69,7 @@ class Source(Protocol):
 
     * hackernews / lobsters / gdelt / crossref / openalex — free-text search string
     * reddit                       — subreddit name (with or without ``r/``)
+    * redlib                       — subreddit name, via local Redlib
     * mastodon                     — hashtag (with or without ``#``)
     * nitter                       — X handle (with or without ``@``)
     * rss                          — full feed URL

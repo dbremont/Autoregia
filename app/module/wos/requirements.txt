@@ -4,3 +4,10 @@ CouchDB>=1.2
 requests>=2.31
 feedparser>=6.0
 pytest>=8.0
+# The semantic atlas is a host-side batch (see requirements-semantic.txt) and
+# the container only reads its stored snapshot. IVS is different: its optional
+# static embeddings run in the CTES subprocess, so the tokenizer/weights
+# reader is installed here. The model file is fetched at image build time; a
+# host dev server uses the HF cache.
+tokenizers>=0.23
+safetensors>=0.8

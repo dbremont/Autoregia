@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════
    CTES Command Palette — Ctrl+K. Navigation + search across
-   handles, task specs, and the run journal (chained into the
+   handles, templates, and the execution queue (chained into the
    click→filter bus).
    ════════════════════════════════════════════════════════════ */
 window.CTES = window.CTES || {};
@@ -24,7 +24,7 @@ CTES.CommandPalette = {
       { icon: 'refresh', title: 'Scan packages', sub: 'Re-read packages/ manifests into the register', action: async () => { this.close(); try { const r = await CTES.Store.scanPackages(); CTES.toast(`scanned: ${r.handles.length} handle(s)`); await CTES.Store.loadHandles(); CTES.navigate(CTES.current); } catch (e) { CTES.toast(e.message); } } },
       { icon: 'download', title: 'Export', sub: 'Download register + specs + runs as JSON', action: () => { this.close(); CTES.exportData(); } },
       { icon: 'book-open', title: 'Documentation', sub: 'How the shell works', action: () => { this.close(); CTES.navigate('documentation'); } },
-      { icon: 'search', title: 'Focus search', sub: 'Filter the run journal from the header', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
+      { icon: 'search', title: 'Focus search', sub: 'Filter the execution queue from the header', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
       ...CTES.VIEWS.map(t => ({ icon: t.icon, title: t.label, sub: `Go to ${t.label} — ${t.desc}`, action: () => { this.close(); t.action ? CTES.runAction(t.action) : CTES.navigate(t.id); } })),
     ];
     const filtered = commands.filter(c => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q));
@@ -73,8 +73,7 @@ CTES.CommandPalette = {
   _bindRuns() {
     document.querySelectorAll('#cmdResults .cmd-result-item.data-run').forEach(item => {
       item.addEventListener('click', () => {
-        this.close(); CTES.navigate('runs');
-        setTimeout(() => CTES.Runs.showRun(item.dataset.run), 80);
+        this.close(); CTES.Queue.showRun(item.dataset.run);
       });
     });
   },

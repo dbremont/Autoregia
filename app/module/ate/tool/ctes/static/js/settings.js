@@ -9,13 +9,17 @@ CTES.Settings = (() => {
   let data = null;
 
   function render() {
-    return `
-      ${v.header('Settings')}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">Defaults for the run path — each run, handle, or spec may override them. Every change is recorded in the audit trail. Environment-derived values are read-only.</p>
-      <div class="duo-grid animate-in">
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">defaults</span><h3>Run behavior</h3></div></div>
-          <form id="setForm">
+    return `<div class="ov-page q-page animate-in">
+      ${v.masthead({
+        eyebrow: 'System',
+        title: 'Setting',
+        sub: 'Defaults for execution, isolation and retention. Environment values are read-only.',
+      })}
+      <div class="duo-grid">
+        ${v.panel({
+          title: 'Execution defaults',
+          cap: 'each run, handle or task may override these',
+          body: `<form id="setForm">
             <div class="form-row-ctes">
               <div class="form-group"><label for="sTimeout">default timeout · s</label><input id="sTimeout" type="number" min="1" max="600" data-key="default_timeout_s"></div>
               <div class="form-group"><label for="sBackend">default backend</label>
@@ -27,7 +31,7 @@ CTES.Settings = (() => {
             </div>
             <div class="form-row-ctes">
               <div class="form-group"><label for="sLogLimit">run log limit · chars</label><input id="sLogLimit" type="number" min="1000" max="200000" step="1000" data-key="log_limit"></div>
-              <div class="form-group"><label for="sRetention">run retention · docs (0 = unlimited)</label><input id="sRetention" type="number" min="0" max="100000" data-key="run_retention"></div>
+              <div class="form-group"><label for="sRetention">execution retention · tasks (0 = unlimited)</label><input id="sRetention" type="number" min="0" max="100000" data-key="run_retention"></div>
             </div>
             <div class="form-group">
               <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400">
@@ -36,15 +40,19 @@ CTES.Settings = (() => {
               </label>
               <span class="form-hint">the container backend still isolates each run unless the handle opts in</span>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('check', 13)} Save</button>
-            <span class="form-hint" id="setStatus" style="margin-left:10px"></span>
-          </form>
-        </div>
-        <div class="chart-card">
-          <div class="chart-head"><div><span class="eyebrow">environment</span><h3>Read-only</h3></div></div>
-          <div id="setEnv" class="meta-table"><div class="empty-state">loading…</div></div>
-        </div>
-      </div>`;
+            <div class="q-save-row">
+              <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('check', 13)} Save</button>
+              <span class="form-hint" id="setStatus"></span>
+            </div>
+          </form>`,
+        })}
+        ${v.panel({
+          title: 'Environment',
+          cap: 'read-only · resolved at runtime',
+          body: '<div id="setEnv" class="meta-table"><div class="q-empty">Loading…</div></div>',
+        })}
+      </div>
+    </div>`;
   }
 
   function afterRender() {
