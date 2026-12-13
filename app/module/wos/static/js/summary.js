@@ -4,8 +4,8 @@
    the selected window, the page presents it: four question cards,
    every claim carrying its observation refs (traceability) and the
    model's own certainty. When it does not, the measured picture
-   stands alone and the loop lives one click away in the modal
-   (model-loop.js). Nothing is sent anywhere by WOS.
+   stands alone and one Generate brief action in the reading bar
+   opens the loop (model-loop.js). Nothing is sent anywhere by WOS.
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
 WOS.Summary = (() => {
@@ -15,30 +15,20 @@ WOS.Summary = (() => {
 
   const el = (id) => document.getElementById(id);
   const windowHours = () => WOS.Store.getWindow();
-  const windowLabel = () => v.windowLabel(windowHours());
 
   // ── shell ────────────────────────────────────────────────────
   function render() {
     return `<div class="rep-tab animate-in">
       ${v.quote('<strong>What should I know right now?</strong> The window\'s reading — four questions answered by a model you chose, every claim traced to its observations.')}
-      ${v.toolbar(`<button type="button" class="btn btn-secondary btn-sm" id="sumLoopBtn">${WOS.icon('sparkles', 14)} Model loop</button>`)}
+      ${v.toolbar(`<button type="button" class="btn btn-secondary btn-sm" id="sumLoopBtn">${WOS.icon('sparkles', 14)} Generate brief</button>`)}
       <div class="ov-stats is-ledger animate-in" id="sumStats"></div>
-      <section class="panel ov-panel brief-reading animate-in" id="sumReading">
-        <div class="ov-phead"><div class="ov-phead-top">
-          <span class="ov-ptitle">The reading</span>
-          <div class="ov-pactions" id="sumReadingActions"></div></div>
-        </div>
-        <div class="ov-pbody" id="sumReadingBody">
-          <div class="empty-state"><p>reading the archive…</p></div>
-        </div>
-        <div class="ov-pfoot"><span class="brief-provenance" id="sumProvenance"></span></div>
-      </section>
       <div class="duo-grid animate-in">
         ${v.panel({ title: 'Volume by day', cap: 'the window, day by day',
           body: '<div id="sumVolume" class="ov-chart ov-chart--sm"></div>' })}
         ${v.panel({ title: 'Topic mix', cap: 'grouped observations',
           body: '<div id="sumMix" class="ov-chart ov-chart--sm"></div>' })}
       </div>
+      <section class="brief-section animate-in" id="sumBrief" hidden></section>
     </div>`;
   }
 
@@ -101,40 +91,35 @@ WOS.Summary = (() => {
   }
 
   function drawReading(briefs) {
-    const host = el('sumReadingBody'), prov = el('sumProvenance'), actions = el('sumReadingActions');
+    const host = el('sumBrief');
     if (!host) return;
     const entry = currentBrief(briefs);
-
-    // the update/delete actions exist in every state
-    actions.innerHTML = `
-      <button type="button" class="btn btn-secondary btn-sm" id="sumUpdateBtn">Update</button>
-      ${entry ? '<button type="button" class="btn btn-secondary btn-sm" id="sumDeleteBtn">Delete</button>' : ''}`;
-    el('sumUpdateBtn').addEventListener('click', (e) => openLoop(e.currentTarget));
-    if (entry) el('sumDeleteBtn').addEventListener('click', () => deleteBrief(entry));
-
     if (!entry) {
-      drawEmpty(host, briefs);
-      if (prov) prov.textContent = 'no structured reading for this window yet';
+      host.hidden = true;
+      host.innerHTML = '';
       return;
     }
     const b = entry.brief || {}, st = entry.stats || {};
-    if (prov) {
-      const bits = [
-        `${entry.window_hours ? esc(v.windowLabel(entry.window_hours)) : 'all time'}`,
-        `saved ${esc(v.date(entry.at_ms))} ${esc(v.clock(entry.at_ms))} (UTC)`,
-        b.model && b.model.name ? `model ${esc(b.model.name)}` : 'model unstated',
-        `${n(st.claims || 0)} claims · ${n(st.with_refs || 0)} with observation refs`,
-        st.mean_certainty != null ? `mean model certainty ${st.mean_certainty}` : 'certainty unstated',
-      ];
-      if (st.missing_refs) bits.push(`${n(st.missing_refs)} ref${st.missing_refs > 1 ? 's' : ''} not found`);
-      prov.innerHTML = bits.map(x => `<span>${x}</span>`).join('<i>·</i>');
-    }
+    const bits = [
+      `saved ${esc(v.date(entry.at_ms))} ${esc(v.clock(entry.at_ms))} (UTC)`,
+      b.model && b.model.name ? `model ${esc(b.model.name)}` : 'model unstated',
+      `${n(st.claims || 0)} claims · ${n(st.with_refs || 0)} with observation refs`,
+      st.mean_certainty != null ? `mean model certainty ${st.mean_certainty}` : 'certainty unstated',
+    ];
+    if (st.missing_refs) bits.push(`${n(st.missing_refs)} ref${st.missing_refs > 1 ? 's' : ''} not found`);
+    host.hidden = false;
     host.innerHTML = `
+      <div class="brief-meta">
+        <span class="brief-eyebrow">The model's brief · ${esc(entry.window_hours ? v.windowLabel(entry.window_hours) : 'all time')}</span>
+        <button type="button" class="brief-del" id="sumDeleteBtn">Delete</button>
+      </div>
+      <p class="brief-provenance">${bits.map(x => `<span>${x}</span>`).join('<i>·</i>')}</p>
       <p class="brief-head">${esc(b.headline || '')}</p>
       <div class="brief-grid">
         ${(b.sections || []).map((s, i) => drawSection(s, i, entry)).join('')}
       </div>
       <p class="brief-cert-note">Certainty is the model's own estimate that a sentence is correct given the window's export — not a measured probability. Observation refs open the observation; a ref the store cannot find is flagged.</p>`;
+    el('sumDeleteBtn').addEventListener('click', () => deleteBrief(entry));
     bindRefs(host);
   }
 
@@ -196,30 +181,6 @@ WOS.Summary = (() => {
       chip.addEventListener('click', () => {
         if (WOS.Search && WOS.Search.open) WOS.Search.open(chip.dataset.obs, chip);
       }));
-  }
-
-  function drawEmpty(host, briefs) {
-    const other = bestOtherWindow(briefs);
-    host.innerHTML = `<div class="brief-empty">
-      <span class="brief-eyebrow">No reading yet</span>
-      <p class="brief-empty-lede">No structured reading for ${esc(windowLabel())} yet. The measured picture is below — the model loop turns this window into the four-question reading, every claim traced to its observations.</p>
-      <div class="brief-empty-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="sumOpenLoop">Open the model loop</button>
-        ${other != null ? `<button type="button" class="btn btn-secondary btn-sm" id="sumSwitchWin">Read the ${esc(v.windowLabel(other))} reading</button>` : ''}
-      </div>
-    </div>`;
-    el('sumOpenLoop').addEventListener('click', (e) => openLoop(e.currentTarget));
-    if (other != null) el('sumSwitchWin').addEventListener('click', () => {
-      WOS.Store.setWindow(other);
-      refresh();
-    });
-  }
-
-  function bestOtherWindow(briefs) {
-    // A reading exists, just not for this window: offer the closest one.
-    const entries = (briefs.entries || []).filter(e => (e.window_hours || null) !== (windowHours() || null));
-    if (!entries.length) return null;
-    return (entries[0].window_hours || null);
   }
 
   // ── lifecycle ────────────────────────────────────────────────

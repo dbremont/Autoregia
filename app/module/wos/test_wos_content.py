@@ -448,6 +448,24 @@ def test_summary_presents_a_structured_model_reading():
     assert html.index("model-loop.js") < html.index("summary.js?v=")
 
 
+def test_summary_has_one_generate_action_and_the_brief_at_the_foot():
+    """One CTA, inside the reading bar; the brief closes the page."""
+    src = _js(SUMMARY_JS)
+    analysis = _js(ANALYSIS_JS)
+    # exactly one entry point, named for the deliverable, not the process
+    assert src.count('id="sumLoopBtn"') == 1
+    assert "Generate brief" in src and "Model loop" not in src
+    # the empty card, its second CTA and the cross-window offer are gone
+    assert "sumReading" not in src and "sumOpenLoop" not in src
+    assert "Open the model loop" not in src
+    assert "drawEmpty" not in src and "bestOtherWindow" not in src
+    # the brief renders after the measured charts, in its own section
+    assert src.index('duo-grid animate-in') < src.index('id="sumBrief"')
+    assert 'id="sumBrief" hidden' in src
+    # a tab's controls move inside the reading, not beside it
+    assert "rep-reading-side" in analysis and "repControls" not in analysis
+
+
 def test_summary_reads_the_window_aggregate_not_the_paged_sheet():
     src = _js(SUMMARY_JS)
     assert "WOS.Store.analytics()" in src and "a.volume" in src

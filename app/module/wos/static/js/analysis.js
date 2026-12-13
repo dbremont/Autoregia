@@ -145,24 +145,29 @@ WOS.Representation = (() => {
     if (quote && !document.getElementById('repChapter')){
       quote.insertAdjacentHTML('afterend', `<div class="rep-chapter" id="repChapter">
         ${v.reading({ id:'repReading' })}
-        <div class="rep-controls" id="repControls"></div>
       </div>`);
     }
     const chapter = document.getElementById('repChapter');
-    const controls = document.getElementById('repControls');
-    host.querySelectorAll('.rep-tab > .ov-toolbar').forEach(t => controls && controls.appendChild(t));
     const r = readingFor(id), box = document.getElementById('repReading');
+    // A tab's controls live inside the reading bar, not beside it: one
+    // full-width reading row with the action at its end.
+    const tools = [...host.querySelectorAll('.rep-tab > .ov-toolbar')];
     if (box){
       if (r){
         box.hidden = false;
-        box.innerHTML = `<span class="rep-reading-eye">Reading</span>
-          <p class="rep-reading-lead">${r.lead}</p>
-          <p class="rep-reading-sub">${r.sub}</p>`;
+        box.innerHTML = `<div class="rep-reading-main">
+            <span class="rep-reading-eye">Reading</span>
+            <p class="rep-reading-lead">${r.lead}</p>
+            <p class="rep-reading-sub">${r.sub}</p>
+          </div>
+          <div class="rep-reading-side" id="repReadingSide"></div>`;
+        const side = document.getElementById('repReadingSide');
+        tools.forEach(t => side && side.appendChild(t));
       } else {
         box.hidden = true;
       }
     }
-    if (chapter) chapter.hidden = !(r || (controls && controls.children.length));
+    if (chapter) chapter.hidden = !r;
     if (!document.getElementById('repEnd')){
       const a = WOS.Store.analytics() || {};
       const total = (a.volume && a.volume.total) ? a.volume.total.reduce((s,x)=>s+(x||0),0) : 0;

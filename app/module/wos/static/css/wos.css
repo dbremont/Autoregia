@@ -1367,13 +1367,24 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .rep-nav-sep { flex: 0 0 auto; align-self: center; width: var(--hairline);
   height: 20px; background: var(--color-border); }
 
-/* ── summary: the reading, and the loop that keeps it honest ──── */
-.brief-reading .ov-phead { border-bottom: none; }
+/* ── summary: the model's brief closes the page ───────────────── */
+.brief-section { display: flex; flex-direction: column; gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--color-border-light); }
+.brief-section[hidden] { display: none; }
+.brief-meta { display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--space-3); flex-wrap: wrap; }
+.brief-del { border: 0; background: none; padding: 0; cursor: pointer;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  text-decoration: underline; text-underline-offset: 2px; }
+.brief-del:hover { color: var(--oxford); }
+.brief-del:focus-visible { outline: 2px solid var(--oxford); outline-offset: 2px; }
 .brief-provenance { font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--color-text-muted); }
 .brief-provenance i { font-style: normal; margin: 0 var(--space-1);
   color: var(--faint); }
-.brief-head { margin: 0 0 var(--space-4); max-width: var(--measure);
+.brief-head { margin: 0; max-width: var(--measure);
   font-family: var(--font-display); font-size: var(--text-lg);
   line-height: var(--leading-snug); color: var(--ink-0); }
 
@@ -1436,20 +1447,13 @@ a.ov-feed-x:hover{color:var(--oxford)}
   font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--ink-2); white-space: nowrap; }
 .brief-cert i { font-style: normal; color: var(--gold-ink); letter-spacing: 1px; }
-.brief-cert-note { margin: var(--space-4) 0 0; max-width: var(--measure);
+.brief-cert-note { margin: 0; max-width: var(--measure);
   font-size: var(--text-2xs); color: var(--color-text-muted); }
 .brief-empty-claims { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
 .brief-card-foot { margin-top: auto; padding-top: var(--space-2);
   font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--color-text-muted); border-top: var(--hairline) solid var(--rule-soft); }
 .brief-card--editorial .brief-card-foot { border-color: var(--rule-gold); }
-.brief-empty { display: flex; flex-direction: column; gap: var(--space-3);
-  padding: var(--space-5); background: var(--oxford-tint);
-  border-left: 3px solid var(--oxford); border-radius: var(--radius-lg); }
-.brief-empty .brief-eyebrow { color: var(--oxford); }
-.brief-empty-lede { margin: 0; max-width: var(--measure);
-  font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--ink-1); }
-.brief-empty-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
 /* the model loop — a dialog, not a page section */
 .loop-modal { max-width: 860px; }
@@ -1802,14 +1806,19 @@ a.ov-feed-x:hover{color:var(--oxford)}
   font-weight: 500; line-height: var(--leading-tight);
   letter-spacing: var(--tracking-tight); color: var(--ink-0);
 }
-.rep-chapter { display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-4); align-items: start; }
+.rep-chapter { min-width: 0; }
 .rep-chapter[hidden] { display: none; }
+/* one full-width reading row: the answer, then the tab's action at its end */
 .rep-reading {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: var(--space-4); flex-wrap: wrap;
   min-width: 0; padding: var(--space-3) var(--space-4);
   background: var(--oxford-tint); border-left: 3px solid var(--oxford);
   border-radius: var(--radius-md);
 }
+.rep-reading-main { flex: 1 1 22rem; min-width: 0; }
+.rep-reading-side { flex: 0 0 auto; align-self: center; }
+.rep-reading-side .ov-toolbar { margin: 0; }
 .rep-reading-eye { display: block; font-family: var(--font-mono);
   font-size: var(--text-2xs); letter-spacing: var(--tracking-widest);
   text-transform: uppercase; color: var(--gold-ink); }
@@ -1819,9 +1828,6 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .rep-reading-sub { margin: var(--space-1) 0 0; font-family: var(--font-mono);
   font-size: var(--text-2xs); line-height: var(--leading-snug);
   color: var(--color-text-muted); }
-.rep-controls { display: flex; flex-wrap: wrap; justify-content: flex-end;
-  align-items: flex-start; gap: var(--space-2); }
-.rep-controls .ov-toolbar { margin: 0; }
 .rep-end { display: flex; justify-content: space-between; gap: var(--space-4);
   margin-top: var(--space-2); padding-top: var(--space-2);
   border-top: var(--hairline) solid var(--color-border-light);
@@ -1885,8 +1891,6 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .rep-tab > .duo-grid.animate-in { animation-delay: 80ms; }
 
 @media (max-width: 900px) {
-  .rep-chapter { grid-template-columns: minmax(0, 1fr); }
-  .rep-controls { justify-content: flex-start; }
   .cluster-sim-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
