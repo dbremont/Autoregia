@@ -43,7 +43,8 @@ WOS.Charts = (() => {
     const ch=get(id); if(!ch) return;
     const xData = series[0].data.map(p=>p.x);
     ch.setOption(base({
-      legend: { data: series.map(s=>s.name), top:0 },
+      legend: { data: series.map(s=>s.name), top:0, show: series.length > 1 },
+      grid: { left: 48, right: 52, top: 24, bottom: 36, containLabel: true },
       xAxis: Object.assign({ type:'category', data:xData, boundaryGap:false }),
       yAxis: [ { type:'value', name: opts.yName1||'' },
         opts.dual ? { type:'value', name: opts.yName2||'', position:'right',
@@ -60,15 +61,12 @@ WOS.Charts = (() => {
   function stackedArea(id, buckets, series, opts={}) {
     const ch=get(id); if(!ch) return;
     const opt = base({
-      legend: { data: series.map(s=>s.name), top:0, type:'scroll' },
-      grid: { left: 44, right: 40, top: 30, bottom: 56, containLabel: true },
+      legend: { data: series.map(s=>s.name), top:'auto', bottom:0, type:'plain',
+        itemWidth: 10, itemHeight: 8, itemGap: 12,
+        textStyle: { color: css('--ink-3')||'#5B574E', fontSize: 10 } },
+      grid: { left: 44, right: 48, top: 16, bottom: 58, containLabel: true },
       xAxis: Object.assign({ type:'category', data:buckets, boundaryGap:false }),
-      yAxis: { type:'value', name: opts.yName||'items' },
-      dataZoom: [
-        { type:'inside', start: opts.zoomStart||0, end: opts.zoomEnd||100 },
-        { type:'slider', height: 16, bottom: 18, borderColor: css('--ink-8')||'#E2DED4',
-          fillerColor: (css('--gold-tint')||'#F6EFE1')+'', handleStyle:{ color: css('--gold')||'#A8854A' } },
-      ],
+      yAxis: { type:'value' },
       series: series.map((s,i)=>({ name:s.name, type:'line', stack:'vol', smooth:true, symbol:'none',
         areaStyle:{ color: s.color||PALETTE[i%PALETTE.length], opacity:0.32 },
         lineStyle:{ width:1, color: s.color||PALETTE[i%PALETTE.length] },
@@ -141,7 +139,8 @@ WOS.Charts = (() => {
       tooltip:{ formatter:(p)=> `${p.name}: <b>${p.value}</b>` },
       series:[{ type:'treemap', roam:false, nodeClick:false,
         breadcrumb:{ show:false }, left:6, right:6, top:6, bottom:6,
-        label:{ show:true, color:css('--paper-on-accent')||'#FAF1E6', fontFamily:'Inter', fontSize:11, formatter:(p)=> p.value>2?p.name:'' },
+        label:{ show:true, color:css('--paper-on-accent')||'#FAF1E6', fontFamily:'Inter', fontSize:11, formatter:(p)=> { const total=(p.treePathInfo && p.treePathInfo[0] && p.treePathInfo[0].value) || 0;
+          return total && p.value/total >= 0.05 ? p.name : ''; } },
         upperLabel:{ show:false },
         itemStyle:{ borderColor: css('--color-surface')||'#fff', borderWidth:2, gapWidth:2 },
         levels:[ { itemStyle:{ borderColor: css('--color-surface-2')||'#F4F1EA', borderWidth:2, gapWidth:2 } } ],
@@ -153,18 +152,20 @@ WOS.Charts = (() => {
   }
 
   // word cloud — requires echarts-wordcloud.min.js loaded after echarts
+  // One hue, stepped by rank: size already carries frequency, so colour is
+  // a second, quieter reading of the same order instead of eight random ones.
+  const CLOUD_INK = ['#7A1A2A', '#8E3B49', '#A15E69', '#B5838B', '#C7A7AC'];
   function wordCloud(id, items, opts={}) {
     const ch=get(id); if(!ch) return;
-    const maxV = Math.max(...items.map(i=>i.value),1);
     ch.setOption(base({
       tooltip:{ formatter:(p)=> `${p.name}: <b>${p.value}</b>` },
       series:[{ type:'wordCloud', shape:'circle', width:'96%', height:'96%',
-        sizeRange: opts.sizeRange||[12,52], rotationRange:[-30,30], rotationStep:15,
-        gridSize: 6, drawOutOfBound:false, layoutAnimation:false,
-        textStyle:{ fontFamily:'Spectral, serif', fontWeight:500,
-          color:()=> PALETTE[Math.floor(Math.random()*PALETTE.length)] },
+        sizeRange: opts.sizeRange||[11,46], rotationRange:[-15,15], rotationStep:15,
+        gridSize: 8, drawOutOfBound:false, layoutAnimation:false,
+        textStyle:{ fontFamily:'Spectral, serif', fontWeight:500 },
         emphasis:{ focus:'self', textStyle:{ textShadowBlur:6, textShadowColor:'rgba(122,26,42,.3)' } },
-        data: items.map(it=>({ name:it.name, value:it.value })),
+        data: items.map((it,i)=>({ name:it.name, value:it.value,
+          textStyle:{ color: CLOUD_INK[Math.min(CLOUD_INK.length-1, Math.floor(i/Math.max(1, items.length/CLOUD_INK.length)))] } })),
       }],
     }));
     ch.on('click', (p)=>{ if(clickHandlers.wordCloud) clickHandlers.wordCloud(p.name); });

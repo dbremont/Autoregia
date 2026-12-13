@@ -23,9 +23,9 @@ WOS.Summary = (() => {
       ${v.toolbar(`<button type="button" class="btn btn-secondary btn-sm" id="sumLoopBtn">${WOS.icon('sparkles', 14)} Generate brief</button>`)}
       <div class="ov-stats is-ledger animate-in" id="sumStats"></div>
       <div class="duo-grid animate-in">
-        ${v.panel({ title: 'Volume by day', cap: 'the window, day by day',
+        ${v.panel({ title: 'Volume by Day', cap: 'the window, day by day',
           body: '<div id="sumVolume" class="ov-chart ov-chart--sm"></div>' })}
-        ${v.panel({ title: 'Topic mix', cap: 'grouped observations',
+        ${v.panel({ title: 'Topic Mix', cap: 'grouped observations',
           body: '<div id="sumMix" class="ov-chart ov-chart--sm"></div>' })}
       </div>
       <section class="brief-section animate-in" id="sumBrief" hidden></section>
@@ -150,7 +150,6 @@ WOS.Summary = (() => {
               <span class="brief-ph-bar" style="width:78%"></span>
               <span class="brief-ph-bar" style="width:64%"></span>
             </div>
-            <p class="brief-ph-cap">awaiting the model</p>
             <span class="brief-card-foot">not generated</span>
           </article>`).join('')}
       </div>`;

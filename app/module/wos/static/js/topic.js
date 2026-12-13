@@ -56,7 +56,7 @@ WOS.Topic = (() => {
         <section class="panel ov-panel sem-regions">
           <div class="ov-phead"><div class="ov-phead-top"><span class="ov-ptitle">Topics</span></div>
             <span class="ov-pcap" id="semRegionCap">regions in the map</span></div>
-          <div class="ov-pbody"><div id="semRegions">${empty('compute the atlas to see the topics')}</div></div>
+          <div class="ov-pbody is-scroll panel-list-584"><div id="semRegions">${empty('compute the atlas to see the topics')}</div></div>
         </section>
       </div>
       ${v.panel({
@@ -67,7 +67,7 @@ WOS.Topic = (() => {
         foot: '<span id="topicProfileFoot"></span>',
       })}
       ${v.panel({
-        title: 'Similarity', cap: 'centroid cosine · closest pairs',
+        title: 'Similarity', cap: 'centroid cosine · closer is darker',
         body: `<div class="cluster-sim-grid">
           <div id="chartSimilarity" class="ov-chart ov-chart--md"></div>
           <div id="simPairs" style="min-height:120px"></div>
@@ -251,17 +251,28 @@ WOS.Topic = (() => {
       if (window.echarts.getInstanceByDom(host)) window.echarts.getInstanceByDom(host).dispose();
       host.innerHTML = '';
       const ch = echarts.init(host, null, { renderer: 'canvas' });
+      // 11 full cluster names will never fit on a rotated axis. Number the
+      // columns, keep the names on the rows, and let the values live in the
+      // tint, the tooltip and the pair list — not 121 printed numbers.
+      const cols = labels.map((_, i) => String(i + 1).padStart(2, '0'));
       ch.setOption({
         textStyle: { fontFamily: 'Inter, sans-serif' },
-        tooltip: { position: 'top', formatter: (p) => `${labels[p.data[0]]} ↔ ${labels[p.data[1]]}: ${p.data[2]}` },
-        grid: { left: 150, right: 40, top: 16, bottom: 90 },
-        xAxis: { type: 'category', data: labels, axisLabel: { rotate: 35, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' }, axisTick: { show: false } },
-        yAxis: { type: 'category', data: labels, axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
-        visualMap: { min: 0, max: 1, calculable: true, orient: 'horizontal', left: 'center', bottom: 0,
-          inRange: { color: ['#F6EFE1', '#7A1A2A'] }, textStyle: { color: '#8C877B', fontSize: 9 } },
+        tooltip: { position: 'top',
+          formatter: (p) => `${labels[p.data[1]]} ↔ ${labels[p.data[0]]}: ${p.data[2].toFixed(2)}` },
+        grid: { left: 168, right: 8, top: 18, bottom: 24 },
+        xAxis: { type: 'category', data: cols, axisTick: { show: false },
+          axisLine: { lineStyle: { color: '#DDD8CC' } },
+          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B', interval: 0, margin: 6 } },
+        yAxis: { type: 'category', data: labels, inverse: true, axisTick: { show: false },
+          axisLine: { show: false },
+          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B',
+            width: 150, overflow: 'truncate',
+            formatter: (val, i) => `${String(i + 1).padStart(2, '0')} ${val}` } },
+        visualMap: { show: false, min: 0, max: 1,
+          inRange: { color: ['#F6EFE1', '#7A1A2A'] } },
         series: [{ type: 'heatmap',
           data: M.flatMap((row, i) => row.map((val, j) => [j, i, val])),
-          label: { show: true, formatter: (p) => p.data[2].toFixed(2), fontSize: 9, color: '#44413B' },
+          label: { show: false },
           itemStyle: { borderColor: '#FFFFFF', borderWidth: 2, borderRadius: 2 } }],
       });
     }).catch(() => {

@@ -14,12 +14,13 @@ WOS.Emerging = (() => {
       <div class="ov-stats is-ledger animate-in" id="emergingStats"></div>
       <div class="animate-in">
         ${v.panel({
-          title:'Emerging topics', cap:'24h vs the preceding week',
-          body:'<div id="emergingList"></div>',
+          title:'Emerging Topics', cap:'24h vs the preceding week',
+          body:'<div id="emergingList" class="em-list"></div>',
+          foot:'top 8 by momentum · click a row to read it',
         })}
       </div>
       ${v.panel({
-        title:'Their membership over time', cap:'emerging clusters only',
+        title:'Their Membership Over Time', cap:'items · emerging clusters only',
         body:'<div id="chartEmerging" class="ov-chart ov-chart--md"></div>',
       })}
     </div>`;
@@ -27,11 +28,12 @@ WOS.Emerging = (() => {
 
   function afterRender(){
     const a = WOS.Store.analytics()||{};
-    const rows = (a.emerging_clusters||[]).slice(0,10);
+    const all = (a.emerging_clusters||[]);
+    const rows = all.slice(0,8);
     document.getElementById('emergingStats').innerHTML =
-      v.stat('sparkles', 'ink', rows.length, 'emerging topics') +
-      v.stat('zap', 'ink', rows.length ? '×'+rows[0].score : '—', 'top momentum') +
-      v.stat('radio', 'ink', rows.length ? rows[0].recent : '—', 'new items / 24h (top)') +
+      v.stat('sparkles', 'ink', all.length, 'emerging topics') +
+      v.stat('zap', 'ink', all.length ? '×'+all[0].score : '—', 'top momentum') +
+      v.stat('radio', 'ink', all.length ? all[0].recent : '—', 'new items / 24h (top)') +
       v.stat('circle-dot', 'ink', (a.clusters&&a.clusters.unassigned)||0, 'unassigned items');
 
     const host = document.getElementById('emergingList');
@@ -41,21 +43,29 @@ WOS.Emerging = (() => {
       return;
     }
     const max = Math.max(...rows.map(r=>r.recent||0), 1);
-    host.innerHTML = rows.map(r=>`<div class="ov-topic-row" data-cluster="${WOS.esc(r.cluster_id)}" role="button" tabindex="0" title="read this cluster">
-      <span class="ov-topic-name">${WOS.esc(r.label)}</span>
-      <span class="ov-topic-bar"><i style="width:${Math.max(4,Math.round((r.recent||0)/max*100))}%;background:${WOS.view.clusterColor(r.cluster_id)}"></i></span>
-      <b>×${r.score}</b><i class="ov-topic-pct">${r.recent} new · base ${r.baseline}</i></div>`).join('');
+    host.innerHTML = rows.map(r=>`<div class="em-row" data-cluster="${WOS.esc(r.cluster_id)}" role="button" tabindex="0" title="read this cluster">
+      <span class="em-name">${WOS.esc(r.label)}</span>
+      <b class="em-score">×${r.score}</b>
+      <span class="em-bar"><i style="width:${Math.max(4,Math.round((r.recent||0)/max*100))}%;background:${WOS.view.clusterColor(r.cluster_id)}"></i></span>
+      <span class="em-data">${r.recent} new · base ${r.baseline}</span></div>`).join('');
     host.querySelectorAll('[data-cluster]').forEach(c=>c.addEventListener('click',()=>WOS.applyFilter({cluster:c.dataset.cluster})));
 
-    // isolate the emerging clusters on the time axis
+    // Isolate the emerging clusters on the time axis. Five named series keep the
+    // legend on one line; the tail is aggregated so the chart still totals right.
     const cv = a.cluster_volume||{};
-    const ids = new Set(rows.map(r=>r.cluster_id));
-    const series = (cv.series||[]).filter(s=>ids.has(s.cluster_id));
-    const chost = document.getElementById('chartEmerging');
-    if(!series.length){ chost.innerHTML = '<div class="empty-state">not enough history yet</div>'; return; }
+    const series = cv.series||[];
+    if(!series.length){ document.getElementById('chartEmerging').innerHTML = '<div class="empty-state">not enough history yet</div>'; return; }
+    const topIds = new Set(all.slice(0,5).map(r=>r.cluster_id));
+    const picked = series.filter(s=>topIds.has(s.cluster_id));
+    const rest = series.filter(s=>!topIds.has(s.cluster_id));
+    if(rest.length){
+      picked.push({ name:'all other clusters', color:'#C9C4B8',
+        data: cv.buckets.map((_,i)=>rest.reduce((sum,s)=>sum+(s.data[i]||0),0)) });
+    }
+    const drawn = picked.length ? picked : series.slice(0,6);
     WOS.Charts.stackedArea('chartEmerging', cv.buckets,
-      series.map(s=>({ name:s.name, data:s.data,
-        color:WOS.view.clusterColor(s.cluster_id || s.name) })), { yName:'items' });
+      drawn.map(s=>({ name:s.name, data:s.data,
+        color:s.color||WOS.view.clusterColor(s.cluster_id || s.name) })));
   }
   return { render, afterRender };
 })();

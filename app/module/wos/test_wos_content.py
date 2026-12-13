@@ -263,11 +263,63 @@ def test_cluster_views_are_folded_into_tabs_not_modals():
     assert "Insights" not in topic
     assert "RepModal" not in topic and "rep-card" not in topic
     source = _js(SOURCE_JS)
-    assert "Topic leaders" in source
+    assert "Topic Leaders" in source
     html = _js(INDEX_HTML)
     for gone in ("cluster-trends.js", "cluster-composition.js", "cluster-similarity.js",
                  "semantic.js", "clusters.js", "composition.js", "flow.js"):
         assert gone not in html
+
+
+def test_representation_card_titles_use_title_case():
+    js = lambda name: _js(Path(__file__).with_name("static") / "js" / name)
+    titles = {
+        "summary.js": ["Volume by Day", "Topic Mix"],
+        "source.js": ["Share of the Stream", "Top Sources",
+                      "The Corpus by Topic", "Topic Leaders"],
+        "wordcloud.js": ["The Cloud", "Top Terms", "Top Bigrams"],
+        "trends.js": ["Rising Terms", "Running Hot", "The Climb, Day by Day"],
+        "emerging.js": ["Emerging Topics", "Their Membership Over Time"],
+        "evolution.js": ["Term Frequency Over Time"],
+    }
+    for name, expected in titles.items():
+        src = js(name)
+        for title in expected:
+            assert title in src, (name, title)
+    # questions are sentences, not titles
+    summary = js("summary.js")
+    assert "What's new?" in summary and "What's New?" not in summary
+
+
+def test_representation_rows_stretch_and_long_lists_scroll():
+    css = _js(WOS_CSS)
+    assert ".sem-region.is-active" in css
+    assert "border-left-color: var(--oxford)" in css
+    assert "box-shadow: none" in css
+    assert ".ov-pbody.is-scroll" in css and "overflow-y: auto" in css
+    assert ".em-row" in css and "grid-template-areas" in css
+    for cls in ("panel-list-324", "panel-list-444", "panel-list-584"):
+        assert cls in css, cls
+    assert "is-scroll" in _js(SOURCE_JS)
+    assert "is-scroll" in _js(Path(__file__).with_name("static") / "js" / "wordcloud.js")
+
+
+def test_emerging_rows_are_two_line_meters_and_the_chart_is_bounded():
+    src = _js(Path(__file__).with_name("static") / "js" / "emerging.js")
+    assert "class=\"em-row\"" in src and "em-data" in src and "em-score" in src
+    assert "ov-topic-row" not in src
+    assert "yName" not in src and "dataZoom" not in src
+    assert "all other clusters" in src and "slice(0,8)" in src
+    charts = _js(Path(__file__).with_name("static") / "js" / "charts.js")
+    assert "type:'scroll'" not in charts.split("function stackedArea")[1].split("function streamGraph")[0]
+    assert "dataZoom" not in charts.split("function stackedArea")[1].split("function streamGraph")[0]
+
+
+def test_similarity_matrix_uses_numbered_columns_and_no_cell_numbers():
+    src = _js(TOPIC_JS)
+    assert "String(i + 1).padStart(2, '0')" in src
+    assert "label: { show: false }" in src
+    assert "visualMap: { show: false" in src
+    assert "rotate: 35" not in src
 
 
 def test_anomalies_is_gone_from_the_ui_and_the_api():
@@ -471,7 +523,7 @@ def test_summary_has_one_generate_action_and_the_brief_at_the_foot():
     assert 'id="sumBrief" hidden' in src
     # no brief yet: the four cards are drawn empty and inert, not hidden
     assert "brief-card--empty" in src and "not generated" in src
-    assert "awaiting the model" in src and "brief-status" in src
+    assert "brief-status" in src and "brief-ph-cap" not in src
     # the card heading is the question itself, not a roman ordinal, and the
     # question keeps its sentence case (brief-question carries no uppercase)
     assert "brief-question" in src and "FOLIO" not in src

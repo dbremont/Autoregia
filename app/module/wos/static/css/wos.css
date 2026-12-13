@@ -2119,3 +2119,77 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .obs-link-block a:hover { color: var(--oxford); text-decoration: underline; text-underline-offset: 2px; }
 .obs-link-host { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-muted); }
 
+
+/* ══ Representation: cards in a row close on the same rule ══════
+   A row is as tall as its tallest card; the other cards stretch to it.
+   Long lists scroll inside the card instead of stretching the row, so a
+   short instrument and a long ledger finish on one line. */
+.duo-grid,
+.duo-grid.is-balanced,
+.sem-grid,
+.cluster-sim-grid { align-items: stretch; }
+.duo-grid > .ov-panel,
+.sem-grid > .ov-panel,
+.cluster-sim-grid > .ov-panel { height: 100%; }
+
+.ov-pbody.is-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  max-height: var(--panel-list-max, 420px);
+}
+/* the balanced pair used to spread short lists; a scrolling list starts at the top */
+.duo-grid.is-balanced > .ov-panel:last-child .ov-pbody.is-scroll { justify-content: flex-start; }
+.ov-pbody.is-scroll .ov-topics { height: auto; justify-content: flex-start; }
+.ov-topic-row.is-triple { grid-template-columns: 110px minmax(0, 1fr) auto; }
+.panel-list-324 { --panel-list-max: 324px; }
+.panel-list-444 { --panel-list-max: 444px; }
+.panel-list-584 { --panel-list-max: 584px; }
+
+/* Topic: the selection is a tile, not a bar crossing the row's left point.
+   Same silhouette as the aside's active item: rounded, tinted, rule inside. */
+.sem-region { padding: var(--space-2) var(--space-3);
+  border-left: 2px solid transparent; border-radius: var(--radius-md); }
+.sem-region:hover { background: var(--oxford-tint); border-radius: var(--radius-md); }
+.sem-region.is-active { background: var(--oxford-bg); box-shadow: none;
+  border-left-color: var(--oxford); border-bottom-color: transparent; }
+.sem-region:last-child { border-bottom: none; }
+.sem-regions .ov-pbody { padding-right: var(--space-2); }
+/* the ledger fills the height its map sets, rows sharing the leftover */
+.sem-regions .ov-pbody.is-scroll > #semRegions { min-height: 100%;
+  display: flex; flex-direction: column; justify-content: space-between; }
+
+/* Emerging: two lines per row — name and momentum, then bar and evidence.
+   The metric column is measured, so "385 new · base 184" never runs off the card. */
+.em-list { display: flex; flex-direction: column; }
+.em-row { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name score" "bar data";
+  column-gap: var(--space-3); row-gap: var(--space-1);
+  margin: 0 calc(var(--space-2) * -1); padding: var(--space-2);
+  border-bottom: var(--hairline) solid var(--color-border-light);
+  border-radius: var(--radius-md); cursor: pointer; }
+.em-row:last-child { border-bottom: none; }
+.em-row:hover, .em-row:focus-visible { background: var(--oxford-tint); outline: none; }
+.em-name { grid-area: name; min-width: 0; font-size: var(--text-xs); color: var(--ink-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.em-score { grid-area: score; font-family: var(--font-mono); font-size: var(--text-2xs);
+  font-weight: 500; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.em-bar { grid-area: bar; align-self: center; height: 8px;
+  border-radius: var(--radius-sm); background: var(--ink-10); overflow: hidden; }
+.em-bar i { display: block; height: 100%; border-radius: var(--radius-sm); }
+.em-data { grid-area: data; font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--color-text-muted); text-align: right; white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .em-row { grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "score" "bar" "data"; }
+  .em-score, .em-data { text-align: left; }
+}
+
+/* stacked at reading width: the map keeps a sane height and the ledger
+   flows with the page instead of nesting a scroll area inside it */
+@media (max-width: 1100px) {
+  .sem-map { height: 360px; }
+  .sem-grid { align-items: start; }
+  .sem-regions .ov-pbody.is-scroll { max-height: none; overflow: visible; }
+}

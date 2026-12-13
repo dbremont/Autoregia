@@ -13,16 +13,17 @@ WOS.Wordcloud = (() => {
       <div class="ov-stats is-ledger animate-in" id="wcStats"></div>
       <div class="duo-grid is-balanced animate-in">
         ${v.panel({
-          title:'The cloud', cap:'terms',
+          title:'The Cloud', cap:'terms',
           body:'<div id="chartWordCloud" class="ov-chart ov-chart--xl"></div>',
         })}
         ${v.panel({
-          title:'Top terms', cap:'ranked',
+          title:'Top Terms', cap:'ranked',
           body:'<div id="wcList" class="ov-topics" style="min-height:120px"></div>',
+          bodyClass:'is-scroll panel-list-444',
         })}
       </div>
       ${v.panel({
-        title:'Top bigrams', cap:'phrases · click to filter',
+        title:'Top Bigrams', cap:'phrases · click to filter',
         body:'<div id="wcBigrams" class="wc-bigrams" style="min-height:80px"></div>',
       })}
     </div>`;
@@ -47,7 +48,7 @@ WOS.Wordcloud = (() => {
     }
     const list = document.getElementById('wcList');
     const max = terms[0].value;
-    list.innerHTML = terms.slice(0,10).map(t=>`<div class="ov-topic-row" data-term="${WOS.esc(t.name)}" role="button" tabindex="0">
+    list.innerHTML = terms.slice(0,14).map(t=>`<div class="ov-topic-row is-triple" data-term="${WOS.esc(t.name)}" role="button" tabindex="0">
       <span class="ov-topic-name">${WOS.esc(t.name)}</span>
       <span class="ov-topic-bar"><i style="width:${Math.max(4,Math.round(t.value/max*100))}%;background:var(--oxford)"></i></span>
       <b>${t.value}</b></div>`).join('');

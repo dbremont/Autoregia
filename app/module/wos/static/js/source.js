@@ -16,22 +16,23 @@ WOS.Source = (() => {
       <div class="ov-stats is-ledger animate-in" id="compStats"></div>
       <div class="duo-grid is-balanced animate-in">
         ${v.panel({
-          title:'Share of the stream', cap:'sources',
-          body:'<div id="chartTreemap" class="ov-chart ov-chart--sm"></div>',
+          title:'Share of the Stream', cap:'sources',
+          body:'<div id="chartTreemap" class="ov-chart ov-chart--md"></div>',
         })}
         ${v.panel({
-          title:'Top sources', cap:'ranked · click to filter',
+          title:'Top Sources', cap:'ranked · click to filter',
           body:'<div id="compList" class="comp-src-list"></div>',
         })}
       </div>
-      <div class="duo-grid animate-in">
+      <div class="duo-grid is-balanced animate-in">
         ${v.panel({
-          title:'The corpus by topic', cap:'semantics',
+          title:'The Corpus by Topic', cap:'semantics',
           body:'<div id="chartCluster" class="ov-chart ov-chart--md"></div>',
         })}
         ${v.panel({
-          title:'Topic leaders', cap:'the feed that leads each topic',
+          title:'Topic Leaders', cap:'the feed that leads each topic',
           body:'<div id="compClusterLeaders" style="min-height:120px"></div>',
+          bodyClass:'is-scroll panel-list-324',
         })}
       </div>
     </div>`;

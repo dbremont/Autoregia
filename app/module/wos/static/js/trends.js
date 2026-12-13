@@ -13,17 +13,17 @@ WOS.Trends = (() => {
       <div class="ov-stats is-ledger animate-in" id="trendStats"></div>
       <div class="duo-grid is-balanced animate-in">
         ${v.panel({
-          title:'Rising terms', cap:'24h vs 7-day baseline',
+          title:'Rising Terms', cap:'24h vs 7-day baseline',
           body:'<div id="trendTerms" class="ov-topics" style="min-height:120px"></div>',
         })}
         ${v.panel({
-          title:'Running hot', cap:'heat vs baseline',
+          title:'Running Hot', cap:'heat vs baseline',
           body:'<div id="trendHot" style="min-height:120px"></div>',
           foot:'heat = 24h volume ÷ trailing baseline',
         })}
       </div>
       ${v.panel({
-        title:'The climb, day by day', cap:'top risers · daily',
+        title:'The Climb, Day by Day', cap:'top risers · daily',
         body:'<div id="chartRisers" class="ov-chart ov-chart--md"></div>',
       })}
     </div>`;
@@ -69,7 +69,7 @@ WOS.Trends = (() => {
     if(!series.length){ chost.innerHTML = '<div class="empty-state">not enough history yet — lines appear as days accumulate</div>'; return; }
     WOS.Charts.line('chartRisers',
       series.map(s=>({ name:s.name, area:true, data: tv.buckets.map((b,i)=>({x:b, y:s.data[i]})) })),
-      { yName:'items' });
+      {});
   }
   return { render, afterRender };
 })();
