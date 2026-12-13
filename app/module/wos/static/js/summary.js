@@ -71,6 +71,15 @@ WOS.Summary = (() => {
 
   // ── the reading ──────────────────────────────────────────────
   const FOLIO = ['I', 'II', 'III', 'IV'];
+  // The deliverable's shape, shown before a brief exists: the same four
+  // questions in the same order, so the page says "generate this" instead
+  // of hiding it. Wording mirrors brief.py and the loop prompt.
+  const SECTION_TEMPLATE = [
+    { id: 'new',          question: "What's new?",                 gloss: "The window's arrivals." },
+    { id: 'changed',      question: 'What changed?',               gloss: 'What moved against the previous window.' },
+    { id: 'implications', question: 'What are the implications?', gloss: 'Why it matters.' },
+    { id: 'takeaways',    question: 'What are the key takeaways?', gloss: 'What to carry forward.' },
+  ];
   let briefsCache = null;   // { entries, by_window } for this page's lifetime
 
   async function fetchBriefs(force) {
@@ -95,8 +104,7 @@ WOS.Summary = (() => {
     if (!host) return;
     const entry = currentBrief(briefs);
     if (!entry) {
-      host.hidden = true;
-      host.innerHTML = '';
+      drawBriefEmpty(host);
       return;
     }
     const b = entry.brief || {}, st = entry.stats || {};
@@ -121,6 +129,32 @@ WOS.Summary = (() => {
       <p class="brief-cert-note">Certainty is the model's own estimate that a sentence is correct given the window's export — not a measured probability. Observation refs open the observation; a ref the store cannot find is flagged.</p>`;
     el('sumDeleteBtn').addEventListener('click', () => deleteBrief(entry));
     bindRefs(host);
+  }
+
+  // No brief yet: the four cards are drawn empty and inert, so the page shows
+  // the shape of the deliverable and says who has to fill it.
+  function drawBriefEmpty(host) {
+    host.hidden = false;
+    host.innerHTML = `
+      <div class="brief-meta">
+        <span class="brief-eyebrow">The model's brief · ${esc(v.windowLabel(windowHours()))}</span>
+        <span class="brief-status">not generated</span>
+      </div>
+      <p class="brief-empty-note">No brief for this window yet. Use <b>Generate brief</b> in the reading above — four questions, every claim traced to its observations.</p>
+      <div class="brief-grid">
+        ${SECTION_TEMPLATE.map((s, i) => `
+          <article class="brief-card brief-card--empty">
+            <span class="brief-eyebrow">${FOLIO[i] || i + 1} · ${esc(s.question)}</span>
+            <p class="brief-gloss">${esc(s.gloss)}</p>
+            <div class="brief-ph" aria-hidden="true">
+              <span class="brief-ph-bar" style="width:92%"></span>
+              <span class="brief-ph-bar" style="width:78%"></span>
+              <span class="brief-ph-bar" style="width:64%"></span>
+            </div>
+            <p class="brief-ph-cap">awaiting the model</p>
+            <span class="brief-card-foot">not generated</span>
+          </article>`).join('')}
+      </div>`;
   }
 
   function drawSection(s, i, entry) {

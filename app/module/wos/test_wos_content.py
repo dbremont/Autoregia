@@ -225,6 +225,12 @@ def test_topic_view_unifies_the_atlas_and_the_clusters():
     assert "semMap" in js and "semRegions" in js
     assert "topicProfileBody" in js and "chartSimilarity" in js
     assert "semEvolution" not in js and "chartClusterTrends" not in js
+    # one window for the whole Representation page: the masthead's
+    assert "semRange" not in js and "RANGES" not in js and "windowSeg" not in js
+    assert "WOS.Store.getWindow()" in js
+    # the tab's root is the shared wrapper, so its toolbar moves into the reading
+    assert 'class="rep-tab animate-in"' in js
+    assert 'id="semRecompute"' in js
     assert "id:'topic'" in _js(ANALYSIS_JS) and "mod:'Topic'" in _js(ANALYSIS_JS)
     assert "WOS._ALIASES[t] = 'representation/'+t" in _js(APP_JS)
     assert "WOS._ALIASES['clusters'] = WOS._ALIASES['representation/clusters'] = 'representation/topic'" in _js(APP_JS)
@@ -462,6 +468,12 @@ def test_summary_has_one_generate_action_and_the_brief_at_the_foot():
     # the brief renders after the measured charts, in its own section
     assert src.index('duo-grid animate-in') < src.index('id="sumBrief"')
     assert 'id="sumBrief" hidden' in src
+    # no brief yet: the four cards are drawn empty and inert, not hidden
+    assert "brief-card--empty" in src and "not generated" in src
+    assert "awaiting the model" in src and "brief-status" in src
+    for q in ("What's new?", "What changed?", "What are the implications?",
+              "What are the key takeaways?"):
+        assert q in src, q
     # a tab's controls move inside the reading, not beside it
     assert "rep-reading-side" in analysis and "repControls" not in analysis
 

@@ -12,13 +12,11 @@
 window.WOS = window.WOS || {};
 WOS.Topic = (() => {
   const v = WOS.view;
-  const RANGES = [
-    { h: 168, label: '7d' }, { h: 720, label: '30d' },
-    { h: 2160, label: '90d' }, { h: 8760, label: '1y' },
-  ];
   const esc = (s) => WOS.esc(s);
   const color = (key) => WOS.view.clusterColor(key);
-  let hours = 720, data = null, selected = null, _charts = {}, _busy = false;
+  // The page has one window: the Representation masthead's. 0 means all time.
+  const hours = () => WOS.Store.getWindow() || 0;
+  let data = null, selected = null, _charts = {}, _busy = false;
 
   const el = (id) => document.getElementById(id);
   const empty = (msg) => `<div class="empty-state sem-empty"><h3>No semantic map yet</h3><p>${esc(msg)}</p>
@@ -36,7 +34,7 @@ WOS.Topic = (() => {
   }
 
   const growthHtml = (g) => {
-    if (!hours) return '';
+    if (!hours()) return '';
     if (!g) return '<small>flat</small>';
     const up = g > 0;
     return `<small class="${up ? 'up' : 'down'}">${up ? '↑' : '↓'} ${Math.abs(g)}%</small>`;
@@ -44,12 +42,9 @@ WOS.Topic = (() => {
 
   // ── shell ────────────────────────────────────────────────────
   function render() {
-    const seg = `<div class="seg" id="semRange">${RANGES.map(r =>
-      `<button class="seg-btn${r.h === hours ? ' active' : ''}" data-h="${r.h}">${r.label}</button>`).join('')}</div>`;
-    return `<div class="sem-page animate-in">
+    return `<div class="rep-tab animate-in">
       ${v.quote('<strong>What is the corpus about, and how does it group?</strong> The atlas is a projection of the whole corpus, not a search result; the regions are the topics it recovers.')}
-      ${v.toolbar(`${seg}
-        <button type="button" class="btn btn-primary btn-sm" id="semRecompute">${WOS.icon('refresh', 14)} Recompute</button>`)}
+      ${v.toolbar(`<button type="button" class="btn btn-primary btn-sm" id="semRecompute">${WOS.icon('refresh', 14)} Recompute</button>`)}
       <div class="ov-provenance" id="semProvenance"></div>
       <div class="ov-stats is-ledger animate-in" id="topicStats"></div>
       <div class="sem-grid">
@@ -293,7 +288,7 @@ WOS.Topic = (() => {
     if (!host) return;
     const n = meta.n != null ? Number(meta.n) : (coverage.docs != null ? Number(coverage.docs) : null);
     const updated = meta.updated_at_ms ? WOS.view.fmtRel(meta.updated_at_ms) : null;
-    const range = RANGES.find(r => r.h === hours)?.label || 'all';
+    const range = v.windowLabel(hours());
     const shown = meta.points_shown != null ? Number(meta.points_shown).toLocaleString() : null;
     const inView = meta.points_total != null ? Number(meta.points_total).toLocaleString() : null;
     const bits = ['computed from all observations'];
@@ -311,7 +306,7 @@ WOS.Topic = (() => {
     const regionHost = el('semRegions');
     if (regionHost && !data) regionHost.innerHTML = '<div class="empty-inline">reading the atlas…</div>';
     try {
-      const r = await fetch(`./api/semantic?hours=${hours}`);
+      const r = await fetch(`./api/semantic?hours=${hours()}`);
       if (!r.ok) throw new Error(r.status);
       data = await r.json();
       data.points = data.points || [];
@@ -389,14 +384,6 @@ WOS.Topic = (() => {
   // ── lifecycle ────────────────────────────────────────────────
   function afterRender() {
     drawLedger();
-    el('semRange')?.querySelectorAll('button').forEach(b =>
-      b.addEventListener('click', () => {
-        const h = parseInt(b.dataset.h, 10);
-        if (h === hours) return;
-        hours = h;
-        el('semRange').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
-        load();
-      }));
     el('semRecompute')?.addEventListener('click', recompute);
     el('topicRead')?.addEventListener('click', (e) => {
       const id = e.currentTarget.dataset.cluster;

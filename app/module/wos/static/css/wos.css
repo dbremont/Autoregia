@@ -473,7 +473,6 @@ a.ov-feed-x:hover{color:var(--oxford)}
 }
 
 /* ── semantic embedding: the whole-corpus atlas ─────────────── */
-.sem-page{display:flex;flex-direction:column;gap:var(--space-4)}
 .sem-head{align-items:flex-start}
 .sem-head .actions{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
 .sem-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:var(--space-4);align-items:start}
@@ -1403,6 +1402,21 @@ a.ov-feed-x:hover{color:var(--oxford)}
   border-color: var(--color-border); border-left: 3px solid var(--gold); }
 .brief-card--editorial :is(.brief-eyebrow, .brief-card-foot, .brief-claim-basis) { color: var(--gold-ink); }
 .brief-card--editorial .brief-claim { border-color: var(--rule-gold); }
+/* the deliverable before it exists: neutral, dashed, inert */
+.brief-card--empty { border-style: dashed; background: var(--color-surface); }
+.brief-status { font-family: var(--font-mono); font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  color: var(--color-text-muted); }
+.brief-empty-note { margin: 0; max-width: var(--measure); font-size: var(--text-sm);
+  line-height: var(--leading-normal); color: var(--color-text-secondary); }
+.brief-empty-note b { font-weight: 600; color: var(--ink-1); }
+.brief-ph { display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-1) 0; }
+.brief-ph-bar { display: block; height: 10px; border-radius: var(--radius-sm);
+  background: var(--color-surface-2); }
+.brief-ph-cap { margin: 0; font-family: var(--font-mono);
+  font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted); }
 .brief-eyebrow { font-family: var(--font-mono); font-size: var(--text-2xs);
   letter-spacing: var(--tracking-wider); text-transform: uppercase;
   color: var(--color-text-muted); }
@@ -1539,8 +1553,6 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .set-view .ov-pbody > .sm-loading { min-height: calc(var(--space-24) * 2); }
 
 /* ── semantic: region list cannot clip its own evidence ───── */
-.sem-page { display: flex; flex-direction: column; gap: var(--space-4); }
-.sem-page .ov-toolbar { justify-content: flex-end; }
 .sem-grid { display: grid; grid-template-columns: 1.55fr 1fr;
   gap: var(--space-4); align-items: start; }
 .sem-space { grid-column: 1; grid-row: 1; }
