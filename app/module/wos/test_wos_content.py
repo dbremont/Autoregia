@@ -364,6 +364,27 @@ def test_recompute_buttons_queue_instead_of_computing():
     assert "recomputeClusters" in store and "POST" in store
 
 
+def test_representation_navigator_is_one_row_with_family_icons():
+    """The mock's structure: [icon] tabs │ [icon] tabs on one hairline."""
+    src = _js(ANALYSIS_JS)
+    assert "rep-tabstrip" in src and "rep-nav-icon" in src
+    assert "rep-nav-sep" in src and "rep-nav-label" not in src
+    assert "rep-nav-divider" not in src
+    # One named tablist per family, generated from a single template.
+    assert src.count('role="tablist"') == 1
+    tabs = re.findall(
+        r"\{ id:'(\w+)',\s*label:'([^']+)',\s*mod:'(\w+)',\s*family:'(\w+)' \}",
+        src)
+    assert len(tabs) == 7
+    assert [t[3] for t in tabs].count("Content") == 4
+    assert [t[3] for t in tabs].count("Dynamics") == 3
+    assert all(t[1].endswith(" View") for t in tabs)
+    # The window selector belongs to the masthead, not to a tab toolbar.
+    assert "side: v.windowSeg()" in src
+    assert "windowSeg" not in _js(SUMMARY_JS)
+    assert "windowSeg" not in _js(SOURCE_JS)
+
+
 def test_every_script_tag_is_closed():
     """A src-only <script> without </script> swallows the next script tag."""
     html = _js(INDEX_HTML)

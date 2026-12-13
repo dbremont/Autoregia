@@ -1340,26 +1340,32 @@ a.ov-feed-x:hover{color:var(--oxford)}
 /* the strip sits close under the masthead and close over the reading */
 .ov-page.is-representation { gap: var(--space-2); }
 
-/* ── the navigator: two families on one row, flush left like the
-   rest of the plate; the family label is centred above its pills. */
-.rep-tabstrip { display: grid; grid-template-columns: auto auto;
-  justify-content: start; align-items: start;
-  column-gap: var(--space-5); }
-.rep-tabstrip .ov-tabs { min-width: 0; }
-.rep-nav-group { display: grid; justify-items: center; gap: var(--space-1);
-  min-width: 0; max-width: 100%; }
-.rep-nav-label { font-family: var(--font-mono); font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wider); text-transform: uppercase;
-  color: var(--color-text-muted); }
-.rep-nav-tabs { background: var(--color-surface-2); border-radius: var(--radius-pill);
-  padding: var(--space-1); }
-.rep-tabstrip .seg-btn { border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-2); }
-.rep-tabstrip .seg-btn.active { background: var(--oxford); color: var(--paper-on-accent); }
-.rep-tabstrip .seg-btn.active:hover { background: var(--oxford); color: var(--paper-on-accent); }
-.rep-tabstrip .seg-btn:focus-visible { outline: 2px solid var(--oxford); outline-offset: 1px; }
-.rep-nav-divider { border: 0; border-top: var(--hairline) solid var(--color-border);
-  width: 100%; margin: var(--space-1) 0 0; }
+/* ── the navigator: one row, a family icon and underline tabs ──
+   The family icon carries the grouping; the vertical rule divides the
+   families; the tabs sit on a single hairline and scroll on narrow
+   screens rather than stacking into a second row. */
+.rep-tabstrip { display: flex; align-items: stretch; gap: var(--space-4);
+  border-bottom: var(--hairline) solid var(--color-border);
+  overflow-x: auto; scrollbar-width: none; }
+.rep-tabstrip::-webkit-scrollbar { display: none; }
+.rep-nav-group { display: flex; align-items: stretch; flex: 0 0 auto;
+  gap: var(--space-3); min-width: 0; }
+.rep-nav-icon { display: flex; align-items: center; color: var(--ink-4);
+  transition: color var(--transition-fast); }
+.rep-nav-group.is-active .rep-nav-icon { color: var(--oxford); }
+.rep-nav-tabs { display: flex; gap: var(--space-4); min-width: 0; }
+.rep-tabbtn { border: 0; background: none; cursor: pointer;
+  margin-bottom: -1px; padding: var(--space-3) 0 calc(var(--space-3) - 2px);
+  border-bottom: 2px solid transparent;
+  font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 500;
+  color: var(--color-text-secondary); white-space: nowrap;
+  transition: color var(--transition-fast), border-color var(--transition-fast); }
+.rep-tabbtn:hover { color: var(--ink-1); }
+.rep-tabbtn.active { color: var(--oxford); border-bottom-color: var(--oxford);
+  font-weight: 600; }
+.rep-tabbtn:focus-visible { outline: 2px solid var(--oxford); outline-offset: 2px; }
+.rep-nav-sep { flex: 0 0 auto; align-self: center; width: var(--hairline);
+  height: 20px; background: var(--color-border); }
 
 /* ── summary: the reading, and the loop that keeps it honest ──── */
 .brief-reading .ov-phead { border-bottom: none; }
@@ -1711,8 +1717,8 @@ a.ov-feed-x:hover{color:var(--oxford)}
   .ov-stats.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .src-panels { grid-template-columns: 1fr; }
   .src-panel-activity { order: -1; }
-  .rep-tabstrip { grid-template-columns: 1fr; row-gap: var(--space-3); }
-  .rep-nav-tabs { flex-wrap: wrap; justify-content: flex-start; max-width: 100%; }
+  .rep-tabstrip { gap: var(--space-3); }
+  .rep-nav-tabs { gap: var(--space-3); }
 }
 
 /* ── surface-specific grammar details ──────────────────────── */
@@ -1790,7 +1796,6 @@ a.ov-feed-x:hover{color:var(--oxford)}
 /* ════════════════════════════════════════════════════════════
    Chapter grammar — one question, one reading, then evidence.
    ════════════════════════════════════════════════════════════ */
-.rep-tabstrip .ov-tabs { margin-bottom: 0; }
 .rep-quote strong {
   display: block; margin-bottom: var(--space-1);
   font-family: var(--font-display); font-size: var(--text-xl);

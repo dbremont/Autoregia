@@ -21,7 +21,7 @@ WOS.Summary = (() => {
   function render() {
     return `<div class="rep-tab animate-in">
       ${v.quote('<strong>What should I know right now?</strong> The window\'s reading — four questions answered by a model you chose, every claim traced to its observations.')}
-      ${v.toolbar(`${v.windowSeg()}<button type="button" class="btn btn-secondary btn-sm" id="sumLoopBtn">${WOS.icon('sparkles', 14)} Model loop</button>`)}
+      ${v.toolbar(`<button type="button" class="btn btn-secondary btn-sm" id="sumLoopBtn">${WOS.icon('sparkles', 14)} Model loop</button>`)}
       <div class="ov-stats is-ledger animate-in" id="sumStats"></div>
       <section class="panel ov-panel brief-reading animate-in" id="sumReading">
         <div class="ov-phead"><div class="ov-phead-top">

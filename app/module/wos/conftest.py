@@ -60,6 +60,10 @@ def pytest_collection_finish(session):
     the store is constructed: the suites that run *after* WOS (ACSMS, PKS) read
     the prefix when they create their own stores, and must not inherit ours.
     """
+    # Offline content runs never import the storage layer; there is nothing to
+    # rebind, and importing it here would require CouchDB for a pure text test.
+    if "support.storage.couchdb_store" not in sys.modules:
+        return
     import support.storage.couchdb_store as _cs
 
     old_env = os.environ.get("COUCHDB_DB_PREFIX")

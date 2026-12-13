@@ -7,10 +7,13 @@
 window.WOS = window.WOS || {};
 WOS.Representation = (() => {
   const v = WOS.view;
-  // Two epistemic families, per the mockup navigator: Content reads what the
-  // corpus IS; Dynamics reads how it CHANGES. The tab strip renders one pill
-  // group per family, family label above.
-  const FAMILIES = ['Content', 'Dynamics'];
+  // Two epistemic families, per the navigator: Content reads what the corpus
+  // IS; Dynamics reads how it CHANGES. Each family carries one icon and an
+  // accessible name; its tabs sit inline beside it in a single row.
+  const FAMILIES = [
+    { name: 'Content',  icon: 'list' },
+    { name: 'Dynamics', icon: 'trending-up' },
+  ];
   const TABS = [
     { id:'summary',   label:'Summary View',    mod:'Summary',   family:'Content' },
     { id:'topic',     label:'Topic View',      mod:'Topic',     family:'Content' },
@@ -34,24 +37,24 @@ WOS.Representation = (() => {
   }
 
   function tabStrip(){
-    return `<div class="rep-tabstrip animate-in" id="ovTabStrip">
-      ${FAMILIES.map(fam => {
-        const tabs = TABS.filter(t => t.family === fam);
-        const lid = `repNav-${fam}`;
-        return `<div class="rep-nav-group" role="presentation">
-          <span class="rep-nav-label" id="${lid}">${fam}</span>
-          <div class="seg ov-tabs rep-nav-tabs" role="tablist" aria-labelledby="${lid}">${tabs.map(t=>
-            `<button class="seg-btn${t.id===active?' active':''}" data-tab="${t.id}" role="tab" aria-selected="${t.id===active}" aria-controls="ovTabHost" tabindex="${t.id===active?0:-1}">${t.label}</button>`).join('')}</div>
+    const activeFam = (TABS.find(t => t.id === active) || TABS[0]).family;
+    return `<nav class="rep-tabstrip animate-in" id="ovTabStrip" aria-label="Representation views">
+      ${FAMILIES.map((fam, i) => {
+        const tabs = TABS.filter(t => t.family === fam.name);
+        return `${i ? '<span class="rep-nav-sep" role="presentation" aria-hidden="true"></span>' : ''}
+        <div class="rep-nav-group${fam.name === activeFam ? ' is-active' : ''}" role="presentation" data-family="${fam.name}">
+          <span class="rep-nav-icon" aria-hidden="true">${WOS.icon(fam.icon, 18)}</span>
+          <div class="rep-nav-tabs" role="tablist" aria-label="${fam.name}">${tabs.map(t=>
+            `<button class="rep-tabbtn${t.id===active?' active':''}" id="repTab-${t.id}" data-tab="${t.id}" role="tab" aria-selected="${t.id===active}" aria-controls="ovTabHost" tabindex="${t.id===active?0:-1}">${t.label}</button>`).join('')}</div>
         </div>`;
       }).join('')}
-    </div>
-    <hr class="rep-nav-divider">`;
+    </nav>`;
   }
 
   // On a narrow screen the strip scrolls; bring the selected tab into view so
   // a deep link to Semantic does not look like the page is stuck on Trends.
   function centerActive(){
-    const act = document.querySelector('.rep-nav-tabs .seg-btn.active');
+    const act = document.querySelector('.rep-nav-tabs .rep-tabbtn.active');
     if (!act) return;
     act.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
   }
@@ -64,9 +67,10 @@ WOS.Representation = (() => {
         eyebrow:'Observation · Instruments',
         title:'Representation',
         sub:'The window\'s brief; its topics, sources and words; then what is rising, emerging and shifting.',
+        side: v.windowSeg(),
       })}
       ${tabStrip()}
-      <div id="ovTabHost" role="tabpanel" aria-labelledby="repNav-${TABS.find(t => t.id === active).family}">${modFor(active).render(leaf)}</div>
+      <div id="ovTabHost" role="tabpanel" aria-labelledby="repTab-${active}">${modFor(active).render(leaf)}</div>
     </div>`;
   }
 
@@ -173,17 +177,20 @@ WOS.Representation = (() => {
     active = id;
     WOS.current = 'representation/'+id;
     history.replaceState(null, '', '#representation/'+id);
-    document.querySelectorAll('#ovTabStrip .seg-btn').forEach(x=>{
+    document.querySelectorAll('#ovTabStrip .rep-tabbtn').forEach(x=>{
       const on = x.dataset.tab===id;
       x.classList.toggle('active', on);
       x.setAttribute('aria-selected', on);
       x.setAttribute('tabindex', on ? '0' : '-1');   // roving tabindex per family group
     });
+    const fam = (TABS.find(t => t.id === id) || TABS[0]).family;
+    document.querySelectorAll('#ovTabStrip .rep-nav-group').forEach(g=>
+      g.classList.toggle('is-active', g.dataset.family === fam));
     centerActive();
     const m = modFor(id);
     const host = document.getElementById('ovTabHost');
     host.setAttribute('role', 'tabpanel');
-    host.setAttribute('aria-labelledby', `repNav-${TABS.find(t => t.id === id).family}`);
+    host.setAttribute('aria-labelledby', `repTab-${id}`);
     host.innerHTML = m.render();
     mountChapter(id);
     m.afterRender();
@@ -192,17 +199,16 @@ WOS.Representation = (() => {
     window.scrollTo(0, 0);
   }
 
-  // Arrow keys walk one family's pills (mockup behaviour); the other
-  // family is one Tab stop away.
+  // Arrow keys walk one family's tabs; the other family is one Tab stop away.
   function bindNavKeys(){
     const nav = document.querySelector('.rep-tabstrip');
     if (!nav || nav.dataset.navkeys) return;
     nav.dataset.navkeys = '1';
     nav.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const btn = e.target.closest('.seg-btn');
+      const btn = e.target.closest('.rep-tabbtn');
       if (!btn) return;
-      const group = [...btn.parentElement.querySelectorAll('.seg-btn')];
+      const group = [...btn.parentElement.querySelectorAll('.rep-tabbtn')];
       const i = group.indexOf(btn);
       const next = group[(i + (e.key === 'ArrowRight' ? 1 : -1) + group.length) % group.length];
       e.preventDefault();
@@ -218,7 +224,7 @@ WOS.Representation = (() => {
       history.replaceState(null, '', '#representation/' + tab);
     }
     if (tab && TABS.some(t=>t.id===tab)) active = tab;
-    document.querySelectorAll('#ovTabStrip .seg-btn').forEach(b=>
+    document.querySelectorAll('#ovTabStrip .rep-tabbtn').forEach(b=>
       b.addEventListener('click', ()=>{ if(b.dataset.tab!==active) showTab(b.dataset.tab); }));
     bindNavKeys();
     centerActive();

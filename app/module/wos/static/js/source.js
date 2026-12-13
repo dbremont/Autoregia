@@ -13,7 +13,6 @@ WOS.Source = (() => {
   function render(){
     return `<div class="rep-tab">
       ${v.quote('<strong>Where does the stream come from?</strong> Source share as area and concentration at a glance; then one level down — the feeds inside each topic, and the feed that leads it.')}
-      ${v.toolbar(v.windowSeg())}
       <div class="ov-stats is-ledger animate-in" id="compStats"></div>
       <div class="duo-grid is-balanced animate-in">
         ${v.panel({
