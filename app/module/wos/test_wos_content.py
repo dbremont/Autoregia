@@ -7,6 +7,9 @@ executor job codes leak back into the copy. It also pins the shape of the
 pages: real second-level headings, and the purpose-built ``.doc-*``
 components instead of the shared ``.kbd-grid`` table.
 """
+import ast
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -71,6 +74,56 @@ def test_reference_pages_drop_the_kbd_table():
     assert 'class="kbd-grid"' not in _page_source()
 
 
+# ── documentation reference data must match the scorer ─────────────────────
+# The weights and band edges are duplicated from Python into the page so it
+# can render before /api/ivs answers. This guard fails the build the moment
+# either side is retuned, instead of letting the reference page drift.
+
+IVS_PY = Path(__file__).with_name("ivs.py")
+IVS_CONST = Path(__file__).with_name("ivs_const.py")
+
+
+def _python_literal(path: Path, name: str):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == name:
+                    return ast.literal_eval(node.value)
+    raise AssertionError(f"{name} not found in {path.name}")
+
+
+def _js_const(name: str):
+    src = APP_JS.read_text(encoding="utf-8")
+    match = re.search(rf"const {name} = (\{{.*?\}}|\[\[.*?\]\]);", src, re.S)
+    assert match, f"{name} literal not found in app.js"
+    return json.loads(match.group(1))
+
+
+def test_ivs_weights_in_docs_match_the_scorer():
+    assert _js_const("IVS_WEIGHTS") == _python_literal(IVS_PY, "WEIGHTS")
+
+
+def test_ivs_bands_in_docs_match_the_projection():
+    docs = [list(band) for band in _js_const("IVS_BANDS")]
+    scorer = [list(band) for band in _python_literal(IVS_CONST, "BANDS")]
+    assert docs == scorer
+
+
+def test_documentation_is_chaptered_with_figures():
+    body = APP_JS.read_text(encoding="utf-8")
+    assert 'class="doc-chapter"' in body and 'class="doc-figure' in body
+    assert "doc-metric" in body and "doc-scale" in body and "doc-defs" in body
+
+
+def test_ivs_implementation_notes_live_with_delegated_computations():
+    body = _page_source()
+    ivs = body[body.index("id: 'doc-ivs'"):body.index("id: 'doc-tone'")]
+    assert "IVS-current" not in ivs and "WosIvs" not in ivs
+    assert "IVS-current" in body[body.index("id: 'doc-ctes'"):]
+
+
+
 # ── the Observations sheet (static guards) ──────────────────────────────────
 # The stream is a measured sheet, not a scrolling list: the page size comes
 # from the viewport, the body text lives in a dialog, and the dead controls
@@ -79,10 +132,13 @@ def test_reference_pages_drop_the_kbd_table():
 SEARCH_JS = Path(__file__).with_name("static") / "js" / "search.js"
 STORE_JS = Path(__file__).with_name("static") / "js" / "store.js"
 DASHBOARD_JS = Path(__file__).with_name("static") / "js" / "dashboard.js"
-SEMANTIC_JS = Path(__file__).with_name("static") / "js" / "semantic.js"
+TOPIC_JS = Path(__file__).with_name("static") / "js" / "topic.js"
+VIEWS_JS = Path(__file__).with_name("static") / "js" / "views.js"
 ANALYSIS_JS = Path(__file__).with_name("static") / "js" / "analysis.js"
-CLUSTERS_JS = Path(__file__).with_name("static") / "js" / "clusters.js"
-COMPOSITION_JS = Path(__file__).with_name("static") / "js" / "composition.js"
+SOURCE_JS = Path(__file__).with_name("static") / "js" / "source.js"
+SUMMARY_JS = Path(__file__).with_name("static") / "js" / "summary.js"
+LOOP_JS = Path(__file__).with_name("static") / "js" / "model-loop.js"
+BRIEF_PY = Path(__file__).with_name("brief.py")
 ANALYTICS_PY = Path(__file__).with_name("analytics.py")
 INDEX_HTML = Path(__file__).with_name("static") / "index.html"
 WOS_CSS = Path(__file__).with_name("static") / "css" / "wos.css"
@@ -142,7 +198,7 @@ def test_dashboard_leads_with_now_then_newest_then_highlights():
     assert "ovHighlight" in src and "Highlighted observations" in src
     order = ["What's happening now?", "Newest arrivals", "Highlighted observations",
              "Topic Flow", "Semantic Space", "Key Insights",
-             "Source Composition", "Observation Flow", "Needs attention"]
+             "Source share", "Observation Flow", "Needs attention"]
     positions = [src.index(label) for label in order]
     assert positions == sorted(positions), order
     assert "ov-rail" not in src                  # every card is a direct grid child
@@ -163,14 +219,17 @@ def test_dashboard_is_a_live_instrument_with_a_reason_and_a_queue():
     assert "drawDonut" not in src
 
 
-def test_semantic_embedding_view_is_wired():
-    js = _js(SEMANTIC_JS)
+def test_topic_view_unifies_the_atlas_and_the_clusters():
+    js = _js(TOPIC_JS)
     assert "./api/semantic" in js and "/api/semantic/recompute" in js
     assert "semMap" in js and "semRegions" in js
-    assert "id:'semantic'" in _js(ANALYSIS_JS) and "mod:'Semantic'" in _js(ANALYSIS_JS)
+    assert "topicProfileBody" in js and "chartSimilarity" in js
+    assert "semEvolution" not in js and "chartClusterTrends" not in js
+    assert "id:'topic'" in _js(ANALYSIS_JS) and "mod:'Topic'" in _js(ANALYSIS_JS)
     assert "WOS._ALIASES[t] = 'representation/'+t" in _js(APP_JS)
-    assert "'clusters','semantic'" in _js(APP_JS)
-    assert "js/semantic.js" in _js(INDEX_HTML)
+    assert "WOS._ALIASES['clusters'] = WOS._ALIASES['representation/clusters'] = 'representation/topic'" in _js(APP_JS)
+    assert "WOS._ALIASES['semantic'] = WOS._ALIASES['representation/semantic'] = 'representation/topic'" in _js(APP_JS)
+    assert "js/topic.js" in _js(INDEX_HTML)
 
 
 def test_representation_is_one_tabbed_surface_without_overview_or_modals():
@@ -179,29 +238,29 @@ def test_representation_is_one_tabbed_surface_without_overview_or_modals():
                  "id:'recent'", "id:'treemap'", "id:'geo'",
                  "RepModal", "RepClustering", "RepPreview"):
         assert gone not in tabs
-    assert "id:'clusters'" in tabs and "id:'composition'" in tabs
-    assert "id:'semantic'" in tabs and "id:'trends'" in tabs
+    assert "id:'summary'" in tabs and "id:'topic'" in tabs
+    assert "id:'source'" in tabs and "id:'trends'" in tabs
     html = _js(INDEX_HTML)
     for gone in ("rep-modal.js", "rep-preview.js", "rep-overview.js",
                  "rep-clustering.js", "anomalies.js"):
         assert gone not in html
     app = _js(APP_JS)
-    assert "'treemap'] = 'representation/composition'" in app
+    assert "'treemap'] = 'representation/source'" in app
     assert "'representation/trends'" in app
     assert "WOS.RepPreview" not in app and "WOS.RepModal" not in app
 
 
 def test_cluster_views_are_folded_into_tabs_not_modals():
-    clusters = _js(CLUSTERS_JS)
-    assert "Similarity" in clusters and "cluster-sim-grid" in clusters
-    assert "cluster-index-row" in clusters and "clusterDetail" in clusters
-    assert "Cluster membership over time" in clusters
-    assert "RepModal" not in clusters and "rep-card" not in clusters
-    composition = _js(COMPOSITION_JS)
-    assert "Source mix per cluster" in composition
-    assert "Per-cluster leader" in composition
+    topic = _js(TOPIC_JS)
+    assert "Similarity" in topic and "cluster-sim-grid" in topic
+    assert "sem-region" in topic and "topicProfileBody" in topic
+    assert "Insights" not in topic
+    assert "RepModal" not in topic and "rep-card" not in topic
+    source = _js(SOURCE_JS)
+    assert "Topic leaders" in source
     html = _js(INDEX_HTML)
-    for gone in ("cluster-trends.js", "cluster-composition.js", "cluster-similarity.js"):
+    for gone in ("cluster-trends.js", "cluster-composition.js", "cluster-similarity.js",
+                 "semantic.js", "clusters.js", "composition.js", "flow.js"):
         assert gone not in html
 
 
@@ -221,8 +280,8 @@ def test_representation_opens_with_a_reading_and_closes_on_a_rule():
 
 
 def test_inner_tabs_use_the_ruled_ledger_not_more_cards():
-    for name in ("trends.js", "emerging.js", "evolution.js", "clusters.js",
-                 "composition.js", "flow.js", "wordcloud.js"):
+    for name in ("trends.js", "emerging.js", "evolution.js", "topic.js",
+                 "source.js", "summary.js", "wordcloud.js"):
         src = _js(Path(__file__).with_name("static") / "js" / name)
         assert "ov-stats is-ledger" in src, name
         assert "ov-stats is-compact" not in src, name
@@ -276,7 +335,7 @@ def test_nitter_clickthroughs_never_go_to_twitter():
     assert "Copy Link" not in search and "data-obs-copy" not in search
     assert "Mark Read" in search and "Mark Unread" in search
     assert "o.open_url || o.native_url" in _js(DASHBOARD_JS)
-    assert "s.open_url" in _js(CLUSTERS_JS) and "s.source" in _js(CLUSTERS_JS)
+    assert "s.open_url" in _js(TOPIC_JS) and "s.source" in _js(TOPIC_JS)
     assert "open_url" in _js(SERVER_PY) and "open_url" in _js(ANALYTICS_PY)
 
 
@@ -287,8 +346,10 @@ def test_self_monitoring_projects_ctes_instead_of_fixtures():
     assert "ctes_client.tasks" in server
     assert "/api/self/execution" in server
     monitoring = _js(Path(__file__).with_name("static") / "js" / "self-monitoring.js")
-    assert "Open CTES queue" in monitoring
-    assert "sm-handle-table" in monitoring and "sm-ready-table" in monitoring
+    assert "Open CTES Queue" in monitoring
+    assert "Handle Projection" in monitoring and "Derived Data Readiness" in monitoring
+    assert "Source Change" in monitoring
+    assert "sm-handle-table" in monitoring and "sm-ready" in monitoring
     assert "/api/self/execution" in monitoring
     assert "Recent execution events" not in monitoring
     assert "/ate/tool/ctes/#queue" in monitoring
@@ -296,33 +357,94 @@ def test_self_monitoring_projects_ctes_instead_of_fixtures():
 
 
 def test_recompute_buttons_queue_instead_of_computing():
-    clusters = _js(CLUSTERS_JS)
-    semantic = _js(Path(__file__).with_name("static") / "js" / "semantic.js")
+    topic = _js(TOPIC_JS)
     store = _js(Path(__file__).with_name("static") / "js" / "store.js")
-    assert "watchJob" in clusters and "watchJob" in semantic
+    assert "watchJob" in topic and "recomputeClusters" in topic
     assert "watchJob" in store and "/api/jobs/" in store
     assert "recomputeClusters" in store and "POST" in store
 
 
-def test_flow_reads_the_window_aggregate_not_the_paged_sheet():
-    src = _js(Path(__file__).with_name("static") / "js" / "flow.js")
+def test_every_script_tag_is_closed():
+    """A src-only <script> without </script> swallows the next script tag."""
+    html = _js(INDEX_HTML)
+    for line in html.splitlines():
+        s = line.strip()
+        if s.startswith("<script src="):
+            assert s.endswith("></script>"), f"unclosed script tag: {s}"
+
+
+def test_observation_urls_never_become_file_or_javascript_links():
+    """Live data may carry any scheme; only http(s) may become an anchor."""
+    views = _js(VIEWS_JS)
+    assert "function webUrl(" in views and "u.protocol === 'http:'" in views
+    assert "WOS.webUrl = WOS_VIEW.webUrl" in views
+    # every render site that puts an observation URL into href goes through it
+    search = _js(SEARCH_JS)
+    assert "v.webUrl(link.url)" in search and "v.webUrl(l.url)" in search
+    # a ref chip opens by id even when the sheet has not loaded that page
+    assert "./api/observations/" in search and "seed = await r.json()" in search
+    assert "v.webUrl(o.open_url || o.native_url" in search
+    assert "WOS.webUrl(o.open_url || o.native_url" in _js(DASHBOARD_JS)
+    assert "WOS.webUrl(s.open_url" in _js(TOPIC_JS)
+    for name in ("search.js", "dashboard.js", "topic.js"):
+        src = _js(Path(__file__).with_name("static") / "js" / name)
+        assert 'href="${WOS.esc(link.url)}"' not in src, name
+        # every href bound to an observation URL is a webUrl(...) result
+        for line in src.splitlines():
+            if "href=" in line and ("open_url" in line or "link.url" in line or "native_url" in line):
+                assert "webUrl(" in line, (name, line.strip())
+
+
+def test_summary_presents_a_structured_model_reading():
+    """The page is the reading; the loop lives in a dialog, not on it."""
+    src = _js(SUMMARY_JS)
+    loop = _js(LOOP_JS)
+    css = _js(WOS_CSS)
+    # the contract: four fixed questions, pinned once in the validator
+    # and mirrored in the loop's client-side mirror of it
+    validator = _js(BRIEF_PY)
+    for sid in ("new", "changed", "implications", "takeaways"):
+        assert f'"{sid}"' in validator, sid
+        assert f'"{sid}"' in loop, sid
+    assert "brief-ref" in src and "data-obs" in src and "WOS.Search.open" in src
+    assert "brief-cert" in src and "mean model certainty" in src
+    assert "the model's own estimate" in src
+    assert "ref_classes" in src and "missing" in src      # the store-verified classes
+    # tone budget: one focal oxford card, one editorial gold card
+    assert "brief-card--focal" in css and "oxford-tint" in css
+    assert "brief-card--editorial" in css and "gold-tint" in css
+    # the loop is a dialog: export, prompt, validated paste-back
+    assert "AUTOREGIA.dialog" in loop and "modal-overlay" in loop
+    assert "./api/search" in loop and "./api/briefs" in loop
+    assert "wos.brief.v1" in loop and "Save brief" in loop
+    assert "schema" not in src   # the page consumes; the loop + validator define
+    assert "./api/briefs" in src and "./api/summaries" not in src
+    # the page never renders untrusted markup: everything goes through esc()
+    assert src.count("esc(") > 10
+    # scripts wired, in order, loop before summary
+    html = _js(INDEX_HTML)
+    assert "model-loop.js" in html and "summary.js?v=" in html
+    assert html.index("model-loop.js") < html.index("summary.js?v=")
+
+
+def test_summary_reads_the_window_aggregate_not_the_paged_sheet():
+    src = _js(SUMMARY_JS)
     assert "WOS.Store.analytics()" in src and "a.volume" in src
     assert "WOS.Store.observations()" not in src
-    assert "streamGraph" in src
 
 
-def test_composition_and_clusters_carry_their_own_evidence():
-    comp = _js(COMPOSITION_JS)
-    assert "comp-src-track" in comp and "comp-leader-track" in comp
-    assert "sourceColor" in comp
-    clusters = _js(CLUSTERS_JS)
-    assert "cluster-sim-grid" in clusters
-    assert "clusterColor" in clusters
+def test_source_and_topic_carry_their_own_evidence():
+    source = _js(SOURCE_JS)
+    assert "comp-src-track" in source and "comp-leader-track" in source
+    assert "sourceColor" in source
+    topic = _js(TOPIC_JS)
+    assert "cluster-sim-grid" in topic
+    assert "clusterColor" in topic
 
 
-def test_projection_is_folded_into_semantic():
+def test_projection_is_folded_into_topic():
     app = _js(APP_JS)
-    assert "'cluster-projection'" in app and "representation/semantic" in app
+    assert "'cluster-projection'" in app and "representation/topic" in app
     assert "js/cluster-projection.js" not in _js(INDEX_HTML)
     assert not Path(__file__).with_name("static").joinpath("js", "cluster-projection.js").exists()
 

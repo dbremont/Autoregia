@@ -53,18 +53,9 @@ from wos.sources import rss as wos_rss  # noqa: E402
 from wos.sources.base import Observation, obs_id  # noqa: E402
 
 
-@pytest.fixture
-def client():
-    # Isolate every test: wipe all WOS docs from the test store first.
-    for d in srv.store.all():
-        srv.store.delete(d["id"])
-    # …and the in-process analytics blob (a wiped store has no ROLL-META, so
-    # its revision would repeat and the TTL would serve a stale blob).
-    srv._ANALYTICS_CACHE.clear()
-    app = srv.app
-    app.config["TESTING"] = True
-    with app.test_client() as c:
-        yield c
+# The ``client`` fixture lives in conftest.py: it sets the prefix, drops the
+# test database and is shared by every WOS suite, so a single-file run cannot
+# bind the store to the live database.
 
 
 # ── source parsing (offline) ─────────────────────────────────────────────────

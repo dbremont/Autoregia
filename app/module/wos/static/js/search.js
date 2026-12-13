@@ -27,6 +27,8 @@ WOS.Observation = (() => {
   };
   let hideRead = false, dedup = true;
   let _busy = false, _keysBound = false, _ro = null;
+  // The rows as painted — the order the detail dialog walks with ← / →.
+  let _visibleIds = [];
 
   const st = () => WOS.Store.getState();
   const root = () => document.getElementById('obsSheet');
@@ -135,14 +137,20 @@ WOS.Observation = (() => {
   }
 
   // ── painting ────────────────────────────────────────────────
+  function visibleObs() {
+    let obs = WOS.Store.observations().slice();
+    if (dedup) obs = WOS.Store.dedupThreads(obs);
+    if (hideRead) obs = obs.filter(o => !WOS.Store.isRead(o.id));
+    return obs;
+  }
+
   function paint() {
     const list = listEl();
     if (!list) return;
     const s = st();
     const page = WOS.Store.observations().slice();
-    let obs = page;
-    if (dedup) obs = WOS.Store.dedupThreads(obs);
-    if (hideRead) obs = obs.filter(o => !WOS.Store.isRead(o.id));
+    const obs = visibleObs();
+    _visibleIds = obs.map(o => o.id);
 
     list.innerHTML = obs.length
       ? obs.map((o, i) => rowHtml(o, obs[i - 1])).join('')
@@ -192,13 +200,14 @@ WOS.Observation = (() => {
   }
 
   async function page(dir) {
-    if (_busy) return;
+    if (_busy) return false;
     _busy = true;
     listEl()?.classList.add('is-busy');
     try {
       if (dir > 0) await WOS.Store.nextPage(); else await WOS.Store.prevPage();
       paint();
-    } catch (e) { WOS.toast('Could not turn the page'); }
+      return true;
+    } catch (e) { WOS.toast('Could not turn the page'); return false; }
     finally { _busy = false; listEl()?.classList.remove('is-busy'); }
   }
 
@@ -220,6 +229,8 @@ WOS.Observation = (() => {
   }
 
   // ── detail dialog ───────────────────────────────────────────
+  // Extracted URLs are data, not policy: `v.webUrl` admits http(s) only, so a
+  // file:/// or javascript: URL in a body stays text instead of becoming a link.
   function richBody(o, body) {
     const links = (o.links || []).slice().sort((a, b) => (a.start || 0) - (b.start || 0));
     if (!links.length) return `<div class="obs-body-rich">${WOS.esc(body)}</div>`;
@@ -228,7 +239,11 @@ WOS.Observation = (() => {
       const start = Number(link.start), end = Number(link.end);
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < pos || end > body.length) return;
       html += WOS.esc(body.slice(pos, start));
-      html += `<a href="${WOS.esc(link.url)}" target="_blank" rel="noopener">${WOS.esc(body.slice(start, end))}</a>`;
+      const href = v.webUrl(link.url);
+      const text = WOS.esc(body.slice(start, end));
+      html += href
+        ? `<a href="${WOS.esc(href)}" target="_blank" rel="noopener">${text}</a>`
+        : `<span class="obs-body-nolink">${text}</span>`;
       pos = end;
     });
     html += WOS.esc(body.slice(pos));
@@ -236,11 +251,11 @@ WOS.Observation = (() => {
   }
 
   function linkBlock(o) {
-    const first = (o.links || [])[0];
+    const first = (o.links || []).find(l => v.webUrl(l.url));
     if (!first) return '';
     return `<div class="obs-link-block">
       <span class="obs-link-label">Link</span>
-      <a href="${WOS.esc(first.url)}" target="_blank" rel="noopener">${WOS.esc(first.label || first.host)}</a>
+      <a href="${WOS.esc(v.webUrl(first.url))}" target="_blank" rel="noopener">${WOS.esc(first.label || first.host)}</a>
       <span class="obs-link-host">${WOS.esc(first.host || '')}</span>
     </div>`;
   }
@@ -334,70 +349,167 @@ WOS.Observation = (() => {
     </section>`;
   }
 
-  function open(id, invoker) {
-    const o = WOS.Store.observations().find(x => x.id === id);
-    if (!o) return;
-    const title = head(o);
-    const body = (o.clean_body != null ? o.clean_body : (o.body || '')).trim();
-    const src = o.source || '';
-    const author = (o.author || '').replace(/^@/, '');
-    const mark = (src || '?').charAt(0).toUpperCase();
-    const open = o.open_url || o.native_url || '';
+  // A ref chip can name an observation the sheet has not loaded — another
+  // page, another window, or the store while the sheet is still empty. Fetch
+  // it by id and seed the dialog with it; the list's paging stays untouched.
+  async function open(id, invoker) {
+    const ids = _visibleIds.includes(id) ? _visibleIds.slice() : [id];
+    let seed = null;
+    if (!WOS.Store.observations().some(x => x.id === id)) {
+      try {
+        const r = await fetch('./api/observations/' + encodeURIComponent(id));
+        if (r.ok) seed = await r.json();
+      } catch { /* the dialog just won't open; the chip stays a label */ }
+    }
+    openAt(ids, Math.max(0, ids.indexOf(id)), invoker, seed);
+  }
+
+  // One dialog, many observations: ← / → walk the rows as the sheet painted
+  // them (same filters, same order) without closing and reopening. ↑ / ↓ are
+  // left alone so a long body still scrolls from the keyboard.
+  function openAt(ids, start, invoker, seed) {
+    let idx = Math.max(0, Math.min(ids.length - 1, start));
+    let o = null, readBtn = null, flagBtn = null, dlg = null;
     const ov = document.createElement('div');
     ov.className = 'modal-overlay';
-    ov.innerHTML = `<div class="modal obs-modal" role="dialog" aria-modal="true">
-      <div class="modal-header obs-brief-head">
-        <div class="obs-brief-source">
-          <span class="obs-brief-mark" style="color:${v.sourceColor(src)}">${WOS.esc(mark)}</span>
-          <span class="obs-brief-source-details">
-            <span class="obs-brief-source-name">${WOS.esc(src)}</span>
-            <span class="obs-brief-source-type">${author ? '@' + WOS.esc(author) : 'observation'}${o._more ? ` · +${o._more} in thread` : ''}</span>
-          </span>
-        </div>
-        <div class="obs-brief-headright">
-          <span class="obs-brief-status"><i></i>Collected</span>
-          <button class="btn-icon" type="button" aria-label="Close" data-autofocus data-obs-close>${WOS.icon('x', 17)}</button>
-        </div>
-      </div>
-      <div class="obs-brief-titleblock">
-        <span class="obs-brief-eyebrow">Observation</span>
-        <h2 class="obs-brief-title">${WOS.esc(title)}</h2>
-      </div>
-      <section class="obs-brief-meta-break" aria-label="Metadata and information value">
-        ${timeline(o)}
-        ${ivsPill(o)}
-      </section>
-      <div class="modal-body obs-brief-content">
-        <div class="obs-brief-body">
-          ${body ? richBody(o, body) : '<p class="obs-brief-empty">No body was captured for this item.</p>'}
-          ${linkBlock(o)}
-        </div>
-      </div>
-      ${ivsExplanation(o)}
-      <div class="modal-footer obs-brief-foot">
-        ${open ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(open)}" target="_blank" rel="noopener">Open Original</a>` : ''}
-        <button type="button" class="btn btn-secondary btn-sm" data-obs-read></button>
-        <button type="button" class="btn btn-secondary btn-sm" data-obs-flag></button>
-      </div>
-    </div>`;
+    const current = () => (seed && seed.id === ids[idx] ? seed
+      : WOS.Store.observations().find(x => x.id === ids[idx]));
 
-    const dlg = AUTOREGIA.dialog(ov, {
-      label: title,
-      invoker: invoker || document.activeElement,
-      onClose: () => ov.remove(),
-    });
-    const readBtn = ov.querySelector('[data-obs-read]');
-    const flagBtn = ov.querySelector('[data-obs-flag]');
-    const syncRead = () => {
-      readBtn.textContent = WOS.Store.isRead(o.id) ? 'Mark Unread' : 'Mark Read';
-    };
-    const syncFlag = () => {
+    function syncRead() {
+      if (readBtn) readBtn.textContent = WOS.Store.isRead(o.id) ? 'Mark Unread' : 'Mark Read';
+    }
+    function syncFlag() {
+      if (!flagBtn) return;
       const on = !!o.highlighted;
       flagBtn.textContent = on ? 'Highlighted' : 'Highlight';
       flagBtn.classList.toggle('is-on', on);
+    }
+
+    function mount(nav) {
+      const next = current();
+      if (!next) return false;
+      o = next;
+      const title = head(o);
+      const body = (o.clean_body != null ? o.clean_body : (o.body || '')).trim();
+      const src = o.source || '';
+      const author = (o.author || '').replace(/^@/, '');
+      const mark = (src || '?').charAt(0).toUpperCase();
+      const openUrl = v.webUrl(o.open_url || o.native_url || '');
+      const inner = `
+        <div class="modal-header obs-brief-head">
+          <div class="obs-brief-source">
+            <span class="obs-brief-mark" style="color:${v.sourceColor(src)}">${WOS.esc(mark)}</span>
+            <span class="obs-brief-source-details">
+              <span class="obs-brief-source-name">${WOS.esc(src)}</span>
+              <span class="obs-brief-source-type">${author ? '@' + WOS.esc(author) : 'observation'}${o._more ? ` · +${o._more} in thread` : ''}</span>
+            </span>
+          </div>
+          <div class="obs-brief-headright">
+            <span class="obs-brief-status"><i></i>Collected</span>
+            <button class="btn-icon" type="button" aria-label="Close" data-autofocus data-obs-close>${WOS.icon('x', 17)}</button>
+          </div>
+        </div>
+        <div class="obs-brief-titleblock">
+          <span class="obs-brief-eyebrow">Observation</span>
+          <h2 class="obs-brief-title">${WOS.esc(title)}</h2>
+        </div>
+        <section class="obs-brief-meta-break" aria-label="Metadata and information value">
+          ${timeline(o)}
+          ${ivsPill(o)}
+        </section>
+        <div class="modal-body obs-brief-content">
+          <div class="obs-brief-body">
+            ${body ? richBody(o, body) : '<p class="obs-brief-empty">No body was captured for this item.</p>'}
+            ${linkBlock(o)}
+          </div>
+        </div>
+        ${ivsExplanation(o)}
+        <div class="modal-footer obs-brief-foot">
+          ${openUrl ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(openUrl)}" target="_blank" rel="noopener">Open Original</a>` : ''}
+          <button type="button" class="btn btn-secondary btn-sm" data-obs-read></button>
+          <button type="button" class="btn btn-secondary btn-sm" data-obs-flag></button>
+          <span class="obs-keys obs-brief-keys" aria-hidden="true">← → browse · page turns at edge</span>
+        </div>`;
+
+      // First paint builds the overlay surface; later paints swap its
+      // contents so the dialog keeps the same element it captured at open.
+      if (dlg) dlg.surface.innerHTML = inner;
+      else ov.innerHTML = `<div class="modal obs-modal" role="dialog" aria-modal="true" tabindex="-1">${inner}</div>`;
+
+      readBtn = ov.querySelector('[data-obs-read]');
+      flagBtn = ov.querySelector('[data-obs-flag]');
+      syncRead();
+      syncFlag();
+      if (dlg) {
+        dlg.surface.setAttribute('aria-label', title);
+        dlg.surface.scrollTop = 0;
+        if (nav) dlg.surface.focus({ preventScroll: true });
+      }
+      return true;
+    }
+
+    if (!mount(false)) return;
+
+    // Walk the visible rows; at a page edge, turn the sheet's page and enter
+    // from the far end. No wrap: the ends of the archive are the ends.
+    let navBusy = false;
+    async function step(dir) {
+      if (navBusy) return;
+      const target = idx + dir;
+      if (target >= 0 && target < ids.length) { idx = target; mount(true); return; }
+      const pg = WOS.Store.getPaging();
+      if (dir > 0 ? !pg.has_more : pg.page <= 1) return;
+      navBusy = true;
+      try {
+        // A page can come back visibly empty (all read with unread on, every
+        // thread collapsed): keep turning until there is a row or the end.
+        for (;;) {
+          if (!(await page(dir))) return;
+          const next = _visibleIds.slice();
+          if (next.length) {
+            ids = next;
+            idx = dir > 0 ? 0 : next.length - 1;
+            mount(true);
+            return;
+          }
+          const p = WOS.Store.getPaging();
+          if (dir > 0 ? !p.has_more : p.page <= 1) return;
+        }
+      } finally {
+        navBusy = false;
+      }
+    }
+
+    // Only the top-most dialog owns the arrows.
+    const onNav = (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      if (AUTOREGIA._dialogStack[AUTOREGIA._dialogStack.length - 1] !== dlg) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      const dir = e.key === 'ArrowRight' ? 1 : -1;
+      const target = idx + dir;
+      const pg = WOS.Store.getPaging();
+      const inList = target >= 0 && target < ids.length;
+      const more = dir > 0 ? pg.has_more : pg.page > 1;
+      if (!inList && !more) return;
+      e.preventDefault();
+      step(dir);
     };
-    syncRead();
-    syncFlag();
+
+    dlg = AUTOREGIA.dialog(ov, {
+      label: head(o),
+      invoker: invoker || document.activeElement,
+      onClose: () => {
+        const last = ids[idx];
+        document.removeEventListener('keydown', onNav, true);
+        ov.remove();
+        // Hand focus back to the row you ended on, not the one you opened.
+        const row = document.querySelector(`.obs-row[data-id="${CSS.escape(last)}"]`);
+        if (row) row.focus({ preventScroll: true });
+      },
+    });
+    document.addEventListener('keydown', onNav, true);
 
     ov.addEventListener('click', (e) => {
       if (e.target.closest('[data-obs-close]')) { dlg.close(); return; }

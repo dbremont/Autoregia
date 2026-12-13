@@ -16,7 +16,7 @@ WOS.CommandPalette = {
     const q=(query||'').toLowerCase();
     const navCmds=WOS.VIEWS.map(t=>({icon:t.icon,title:t.label,sub:`Go to ${t.label} — ${t.desc}`,action:()=>{this.close(); t.action?WOS.runAction(t.action):WOS.navigate(t.id);}}));
     const commands=[
-      {icon:'refresh',title:'Recompute Clusters',sub:'Queue a topic-clustering run in CTES',action:async()=>{this.close();try{const res=await WOS.Store.recomputeClusters();WOS.toast('Clustering queued in CTES');const done=await WOS.Store.watchJob((res.task||res).id);if(done.state!=='completed')throw new Error(done.error||done.state);await WOS.Store.loadClustersMeta();await WOS.Store.loadAnalytics();WOS.navigate(WOS.current);WOS.toast('Clusters updated');}catch(e){WOS.toast('Clustering failed: '+(e.message||e));}}},
+      {icon:'refresh',title:'Recompute Topics',sub:'Queue a topic-clustering run in CTES',action:async()=>{this.close();try{const res=await WOS.Store.recomputeClusters();WOS.toast('Clustering queued in CTES');const done=await WOS.Store.watchJob((res.task||res).id);if(done.state!=='completed')throw new Error(done.error||done.state);await WOS.Store.loadClustersMeta();await WOS.Store.loadAnalytics();WOS.navigate(WOS.current);WOS.toast('Topics updated');}catch(e){WOS.toast('Clustering failed: '+(e.message||e));}}},
       {icon:'book-open',title:'Documentation',sub:'About this dashboard',action:()=>{this.close();WOS.navigate('documentation');}},
       {icon:'search',title:'Focus Search',sub:'Filter the stream from the header',action:()=>{this.close();document.getElementById('globalSearch')?.focus();}},
       ...navCmds,

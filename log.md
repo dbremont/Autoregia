@@ -29,6 +29,90 @@ TODO:
 
 ## Index
 
+### 2026 — WOS tests own their database, and refuse to run otherwise
+
+**Question.** A single-file run of ``test_briefs.py`` imported ``wos.server``
+before any suite had set ``COUCHDB_DB_PREFIX``. The module-level ``Store``
+bound to the live ``wos`` database, the fixture wiped it, and the observation
+corpus fell from ~9,000 documents to 386 plus 22,700 tombstones. How should a
+shared pytest process be arranged so that no WOS suite can ever bind — let
+alone wipe — a non-test database?
+
+**Decision.**
+1. ``app/module/wos/conftest.py`` owns the environment: it sets
+   ``COUCHDB_DB_PREFIX=wos_test_``, inserts the import paths and drops a stale
+   ``wos_test_wos`` before any test module is imported. Single-file runs are
+   therefore as safe as ``make test``.
+2. Earlier suites (CTES, CSS, GCAL) import the shared storage layer first, and
+   ``couchdb_store.DB_PREFIX`` is frozen at import. ``pytest_collection_finish``
+   rebinds ``wos.server.store`` to a ``wos_test_``-prefixed store once every
+   suite has imported its own, then restores the constant and the environment
+   so GIS/ACSMS/PKS keep their prefixes.
+3. The ``client`` fixture asserts ``srv.store.db_name.startswith("wos_test_")``
+   and refuses to wipe anything else — a hard stop, not a warning.
+4. The fixture imports the server lazily, so the offline content suite still
+   runs without CouchDB; the DB-bound suites keep their module-level skip.
+
+**Rationale.** Prefix discipline set per test module is not enough when one
+process shares module state: whichever suite imports the storage layer first
+decides the prefix for everyone. Centralising the lifecycle in the directory's
+``conftest.py`` puts the invariant where pytest cannot miss it, and the
+assertion turns a silent catastrophe into a failing test.
+
+**Trade-offs accepted.** The conftest reaches into ``wos.server``'s module
+globals to rebind the store and re-run ``_ensure_search_layer``; a future
+refactor that makes the store a per-request dependency would remove that.
+Suites that need the shared storage layer before WOS still run under their own
+prefix, which is the intended behaviour.
+
+**Implements.** `app/module/wos/conftest.py`, `app/module/wos/test_wos.py`,
+`app/module/wos/test_briefs.py`, `app/module/wos/test_summaries.py`.
+
+### 2026 — WOS: the model reading as a validated contract, presented by Summary
+
+**Question.** "Take it to a model" was a page column: export, prompt and
+paste-back sat next to the findings, and the pasted answer was archived as an
+opaque text blob rendered as markdown. How should the model's reading become a
+first-class surface object — presentable, traceable, and honest about where it
+came from — without WOS ever calling an LLM?
+
+**Decision.**
+
+1. The loop moves into a modal (`model-loop.js`): export, editable prompt and
+   paste-back live in one dialog built on the shared `AUTOREGIA.dialog`. The
+   Summary page presents only readings.
+2. The model must answer in a pinned JSON contract, `wos.brief.v1`:
+   four fixed question sections (`new`, `changed`, `implications`, `takeaways`),
+   each claim carrying `refs` (observation ids it rests on) and `certainty`
+   (the model's own 0-1 confidence that the sentence is correct).
+3. The pasted answer is validated twice — structurally in the modal for live
+   feedback, authoritatively by `wos/brief.py` on the server. Over-length text
+   is clamped; structural garbage is refused with a path-naming error.
+4. Refs are classified once at save time against the store: `in_window`,
+   `outside_window`, `missing`. The classification is stored with the brief,
+   so the UI never re-verifies and never implies a live lookup.
+5. Briefs persist in the `BRIEFS` document (cap 40), separate from the legacy
+   free-text `SUMMARIES` archive, which remains for plain readings.
+6. The four cards follow the §2.4 tone budget: one `--oxford-tint` focal card
+   (What's new?), one `--gold-tint` editorial card (Key takeaways), the rest
+   white. Certainty renders as a neutral mono meter, never a status colour;
+   `--warning` is reserved for refs the store cannot find.
+
+**Rationale.** A reading the human can act on needs provenance and trust
+markers, not chat scrollback. Traceability chips make every claim checkable in
+one click; the certainty field makes the model's confidence visible while
+naming it as an estimate, not a measurement. Validation at the boundary keeps
+the archive clean without trusting the model's formatting discipline.
+
+**Trade-offs accepted.** The contract is strict — four sections, capped
+claims, plain text only — so richer model outputs must fit it or be saved as
+plain readings. Ref classification is a snapshot; an observation deleted later
+keeps its stored class. Certainty is never aggregated into a verdict.
+
+**Implements.** `app/module/wos/brief.py`,
+`app/module/wos/static/js/model-loop.js`, `app/module/wos/static/js/summary.js`,
+`/api/briefs` in `app/module/wos/server.py`.
+
 ### 2026 — WOS: asynchronous observation massage as a bounded batch projection
 
 **Question.** Observation bodies arrive with ragged blank lines and raw URLs,

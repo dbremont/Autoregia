@@ -25,6 +25,7 @@ Run:   python3 app.py                       (unified dispatcher, port 8080)
 Open:  http://localhost:8080/wos/
 """
 import json
+import secrets
 import logging
 import os
 import re
@@ -38,7 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from support.storage import Store, StoreError
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wos import analytics, clustering, embedding
+from wos import analytics, brief as brief_mod, clustering, embedding
 from wos import ctes_client, enrich_projection, ivs_projection, rollup
 from wos.ivs_const import BAND_BY_SLUG
 from wos.links import open_url
@@ -403,6 +404,192 @@ def get_source_audit():
         limit = 50
     entries.reverse()
     return jsonify({"entries": entries[:limit], "total": len(entries)})
+
+
+# ── summaries: the human-in-the-loop reading of a time window ────────────────
+# The Summary view exports a window's observations as JSON with a prompt; a
+# free LLM tool summarises them; the answer is pasted back and stored here, so
+# the reading becomes part of the archive instead of a chat scrollback.
+_SUMMARIES_ID = "SUMMARIES"
+_SUMMARIES_MAX = 50
+_SUMMARY_TEXT_MAX = 200_000
+
+
+def _summaries_doc() -> dict:
+    try:
+        doc = store.get(_SUMMARIES_ID) or {}
+    except Exception:  # unreachable DB / missing doc both read as empty
+        doc = {}
+    entries = doc.get("entries")
+    return {"id": _SUMMARIES_ID, "doc_type": "summary-index",
+            "entries": entries if isinstance(entries, list) else []}
+
+
+@app.route("/api/summaries", methods=["GET"])
+def get_summaries():
+    """Saved window summaries, newest first."""
+    entries = list(_summaries_doc().get("entries"))
+    entries.reverse()
+    return jsonify({"entries": entries, "total": len(entries)})
+
+
+@app.route("/api/summaries", methods=["POST"])
+def post_summary():
+    """Store one pasted model reading of a window."""
+    body = request.get_json(silent=True) or {}
+    text = str(body.get("text") or "").strip()
+    if not text:
+        return jsonify({"error": "text is required"}), 400
+    if len(text) > _SUMMARY_TEXT_MAX:
+        return jsonify({"error": "text too long"}), 400
+
+    def _int(name):
+        try:
+            return int(body.get(name))
+        except (TypeError, ValueError):
+            return None
+
+    entry = {
+        "id": f"SUMMARY-{now_ms()}-{secrets.token_hex(2)}",
+        "at": now_iso(),
+        "at_ms": now_ms(),
+        "window_hours": _int("window_hours"),
+        "from_ms": _int("from_ms"),
+        "to_ms": _int("to_ms"),
+        "count": _int("count") or 0,
+        "text": text,
+    }
+    doc = _summaries_doc()
+    entries = doc.get("entries")
+    entries.append(entry)
+    doc["entries"] = entries[-_SUMMARIES_MAX:]
+    try:
+        store.put(doc)
+    except StoreError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify(entry), 201
+
+
+@app.route("/api/summaries/<summary_id>", methods=["DELETE"])
+def delete_summary(summary_id):
+    doc = _summaries_doc()
+    entries = doc.get("entries")
+    kept = [e for e in entries if e.get("id") != summary_id]
+    if len(kept) == len(entries):
+        return jsonify({"error": "summary not found"}), 404
+    doc["entries"] = kept
+    try:
+        store.put(doc)
+    except StoreError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify({"deleted": summary_id}), 200
+
+
+# ── briefs: the structured model reading of a window (wos.brief.v1) ─────────
+# The model loop exports a window's observations with a prompt that demands a
+# JSON brief; the pasted answer is validated here (brief.py), its observation
+# refs are classified against the store, and the result is stored so the
+# Summary page can present it as the window's reading — not a chat scrollback.
+_BRIEFS_ID = "BRIEFS"
+_BRIEFS_MAX = 40
+
+
+def _briefs_doc() -> dict:
+    try:
+        doc = store.get(_BRIEFS_ID) or {}
+    except Exception:  # unreachable DB / missing doc both read as empty
+        doc = {}
+    entries = doc.get("entries")
+    return {"id": _BRIEFS_ID, "doc_type": "brief-index",
+            "entries": entries if isinstance(entries, list) else []}
+
+
+def _brief_entry_shape(e: dict) -> dict:
+    """The wire shape of one stored brief (drop nothing, add nothing)."""
+    keys = ("id", "at", "at_ms", "window_hours", "from_ms", "to_ms",
+            "count", "brief", "stats", "ref_classes")
+    return {k: e.get(k) for k in keys}
+
+
+def _lookup_observation(obs_id: str):
+    doc = store.get(obs_id)
+    return doc if doc and doc.get("doc_type") == "observation" else None
+
+
+@app.route("/api/briefs", methods=["GET"])
+def get_briefs():
+    """Stored briefs, newest first, plus the latest brief per window."""
+    entries = [_brief_entry_shape(e) for e in _briefs_doc().get("entries")]
+    entries.reverse()
+    by_window: dict[str, str] = {}
+    for e in entries:  # entries are newest-first, so the first hit wins
+        key = str(e.get("window_hours") or "all")
+        by_window.setdefault(key, e.get("id"))
+    return jsonify({"entries": entries, "total": len(entries), "by_window": by_window})
+
+
+@app.route("/api/briefs", methods=["POST"])
+def post_brief():
+    """Validate and store one structured model reading of a window."""
+    body = request.get_json(silent=True) or {}
+    raw = body.get("brief")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            return jsonify({"error": f"brief is not valid JSON: {exc}"}), 400
+
+    def _int(name):
+        try:
+            return int(body.get(name))
+        except (TypeError, ValueError):
+            return None
+
+    try:
+        brief = brief_mod.normalize(raw)
+    except brief_mod.BriefError as exc:
+        return jsonify({"error": str(exc)}), 400
+    from_ms, to_ms = _int("from_ms"), _int("to_ms")
+    ref_classes = brief_mod.classify_refs(
+        brief, _lookup_observation,
+        from_ms if from_ms and to_ms else None,
+        to_ms if from_ms and to_ms else None)
+    entry = {
+        "id": f"BRIEF-{now_ms()}-{secrets.token_hex(2)}",
+        "at": now_iso(),
+        "at_ms": now_ms(),
+        "window_hours": _int("window_hours"),
+        "from_ms": from_ms,
+        "to_ms": to_ms,
+        "count": _int("count") or 0,
+        "brief": brief,
+        "stats": brief_mod.stats(brief, ref_classes),
+        "ref_classes": ref_classes,
+    }
+    doc = _briefs_doc()
+    entries = doc.get("entries")
+    entries.append(entry)
+    doc["entries"] = entries[-_BRIEFS_MAX:]
+    try:
+        store.put(doc)
+    except StoreError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify(_brief_entry_shape(entry)), 201
+
+
+@app.route("/api/briefs/<brief_id>", methods=["DELETE"])
+def delete_brief(brief_id):
+    doc = _briefs_doc()
+    entries = doc.get("entries")
+    kept = [e for e in entries if e.get("id") != brief_id]
+    if len(kept) == len(entries):
+        return jsonify({"error": "brief not found"}), 404
+    doc["entries"] = kept
+    try:
+        store.put(doc)
+    except StoreError as exc:
+        return jsonify({"error": str(exc)}), 503
+    return jsonify({"deleted": brief_id}), 200
 
 
 @app.route("/api/sources", methods=["GET"])
@@ -803,6 +990,19 @@ def _reader_items(docs: list[dict]) -> list[dict]:
 
 
 # ── observations: read ───────────────────────────────────────────────────────
+@app.route("/api/observations/<obs_id>", methods=["GET"])
+def get_observation(obs_id):
+    """One observation, projected exactly as the reader list projects it.
+
+    The reading's ref chips can point at an observation outside the sheet's
+    current page (or outside the window); the dialog must still open it.
+    """
+    doc = store.get(obs_id)
+    if not doc or doc.get("doc_type") != "observation":
+        return jsonify({"error": "observation not found"}), 404
+    return jsonify(_reader_items([doc])[0])
+
+
 @app.route("/api/observations", methods=["GET"])
 def get_observations():
     source = request.args.get("source")
@@ -1687,19 +1887,29 @@ def _self_execution_blob() -> dict:
         mins = max(0, (now - int(ms)) // 60000)
         return f"{mins}m ago" if mins < 60 else f"{mins // 60}h ago"
 
+    def coverage_entry(label, used, total, pending):
+        return {
+            "label": label,
+            "value": f"{used:,} / {total:,}",
+            "note": f"{pending:,} pending",
+            "pct": round(used / total * 100) if total else 100,
+            "state": "ok" if not pending else "warn",
+        }
+
+    specs_total = enabled + disabled
     readiness = [
-        {"label": "IVS coverage", "value": f"{ivs['scored']:,} / {ivs['observations']:,}",
-         "note": f"{ivs['pending']:,} pending", "state": "ok" if not ivs["pending"] else "warn"},
-        {"label": "Enrichment coverage", "value": f"{enrich['enriched']:,} / {enrich['observations']:,}",
-         "note": f"{enrich['pending']:,} pending", "state": "ok" if not enrich["pending"] else "warn"},
-        {"label": "Clusters", "value": f"{int(cd.get('n') or 0):,} obs",
+        coverage_entry("IVS Coverage", ivs["scored"], ivs["observations"], ivs["pending"]),
+        coverage_entry("Enrichment Coverage", enrich["enriched"], enrich["observations"], enrich["pending"]),
+        {"label": "Cluster", "value": f"{int(cd.get('n') or 0):,} obs",
          "note": age_note(cd.get("updated_at_ms")), "state": _readiness_state(cd.get("updated_at_ms"), now)},
-        {"label": "Semantic atlas", "value": f"{int(sd.get('n') or 0):,} obs",
+        {"label": "Semantic Atlas", "value": f"{int(sd.get('n') or 0):,} obs",
          "note": age_note(sd.get("updated_at_ms")), "state": _readiness_state(sd.get("updated_at_ms"), now)},
-        {"label": "Rollups", "value": "current",
+        {"label": "Rollup", "value": "Current",
          "note": age_note(rd.get("updated_ms")), "state": _readiness_state(rd.get("updated_ms"), now)},
-        {"label": "Sources", "value": f"{enabled:,} enabled",
-         "note": f"{disabled:,} disabled", "state": "ok" if not disabled else "warn"},
+        {"label": "Source", "value": f"{enabled:,} enabled",
+         "note": f"{disabled:,} disabled",
+         "pct": round(enabled / specs_total * 100) if specs_total else 100,
+         "state": "ok" if not disabled else "warn"},
     ]
 
     return {

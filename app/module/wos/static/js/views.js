@@ -135,13 +135,36 @@ const WOS_VIEW = (() => {
     return Math.round(h / 24) + ' days';
   }
 
+  // Absolute stamp, for archive entries: 2026-12-13 · 14:02.
+  function date(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  function clock(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toISOString().slice(11, 16);
+  }
+
+  // Observation URLs are data: a body or feed may carry file://, javascript:
+  // or any other scheme, and an anchor would hand it straight to the browser
+  // (the reported "may not load or link to file:///" error). Only http(s) is
+  // ever a link; everything else renders as plain text.
+  function webUrl(url) {
+    try {
+      const u = new URL(String(url || ''), window.location.href);
+      return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+    } catch { return null; }
+  }
+
   return {
     masthead, stat, statRow, panel, reading, quote, toolbar,
     header, chartCard, statCard, pill, windowSeg, windowLabel,
+    date, clock, webUrl,
   };
 })();
 
 WOS.view = WOS_VIEW;
+WOS.webUrl = WOS_VIEW.webUrl;
 
 // ── source colours ───────────────────────────────────────────
 // Fixed per adapter type, so a dot, a pill, a donut slice and a

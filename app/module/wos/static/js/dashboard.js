@@ -130,7 +130,7 @@ WOS.Dashboard = (() => {
         <section class="panel ov-panel ov-c-insights animate-in delay-4">${phead('Key Insights')}
           <div class="ov-pbody" id="ovInsights">${skeletonRows(3)}</div></section>
 
-        <section class="panel ov-panel ov-c-comp animate-in delay-4">${phead('Source Composition')}
+        <section class="panel ov-panel ov-c-comp animate-in delay-4">${phead('Source share')}
           <div class="ov-pbody">
             <div class="ov-comp-total" id="ovCompTotal">—</div>
             <div class="ov-comp-list" id="ovCompList">${skeletonRows(3)}</div>
@@ -740,7 +740,7 @@ WOS.Dashboard = (() => {
   function feedItem(o, withUnflag) {
     const title = (o.title || o.body || '').replace(/\s+/g, ' ').trim();
     const short = esc(title.length > 140 ? title.slice(0, 140) + '…' : title) || 'Untitled';
-    const open = o.open_url || o.native_url || '';
+    const open = WOS.webUrl(o.open_url || o.native_url || '');
     const link = open
       ? `<a class="ov-feed-x" href="${esc(open)}" target="_blank" rel="noopener" title="${esc(title)}">${short}</a>`
       : `<span class="ov-feed-x" title="${esc(title)}">${short}</span>`;

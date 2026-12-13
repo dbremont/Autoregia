@@ -13,7 +13,7 @@ WOS.VIEWS = [
   // one repeated its own label and read as broken layout.
   { id:'dashboard',      label:'Dashboard',      icon:'home',    group:'Observation', order:1, desc:'volume, tone, what is hot now' },
   { id:'observation',    label:'Observation',    icon:'radio',   group:'Observation', order:2, desc:'everything collected, newest first' },
-  { id:'representation', label:'Representation', icon:'compass', group:'Observation', order:3, desc:'the stream read many ways, clustered into topics, and mapped semantically' },
+  { id:'representation', label:'Representation', icon:'compass', group:'Observation', order:3, desc:'the brief, what the corpus is about, and how it changes' },
 
   // System is an operational group, ordered by the workflow, not by label
   // length: what is watched → how it is configured → the system checking
@@ -27,25 +27,31 @@ WOS.VIEWS = [
 
 // Pre-rename hashes, kept as aliases so old bookmarks keep working. The
 // Overview was folded into the Dashboard; Anomalies was retired; the four
-// cluster sub-views were folded into Clusters, Emerging and Composition.
+// cluster sub-views were folded into Topic, Emerging and Source.
 WOS._ALIASES = {
   pulse:'dashboard', search:'observation', reading:'observation', topics:'sources',
   overview:'dashboard',
   landscape:'representation/wordcloud',
   'cluster-analysis':'representation/clusters',
 };
-['trends','emerging','evolution','wordcloud','flow','composition','clusters','semantic']
+// Two families, seven views. Flow was removed; its volume reading lives in
+// Summary. Semantic and Clusters merged into Topic; Composition became Source.
+['trends','emerging','evolution','wordcloud']
   .forEach(t => { WOS._ALIASES[t] = 'representation/'+t; });
+WOS._ALIASES['flow'] = WOS._ALIASES['representation/flow'] = 'representation/summary';
+WOS._ALIASES['composition'] = WOS._ALIASES['representation/composition'] = 'representation/source';
+WOS._ALIASES['clusters'] = WOS._ALIASES['representation/clusters'] = 'representation/topic';
+WOS._ALIASES['semantic'] = WOS._ALIASES['representation/semantic'] = 'representation/topic';
 // Removed tabs keep their old links alive: land on Trends instead of a blank.
 ['spatiotemporal','recent','geo','anomalies','representation/anomalies','representation/overview']
   .forEach(t => { WOS._ALIASES[t] = 'representation/trends'; });
-// Treemap merged into Composition — the source share lives there now.
-WOS._ALIASES['treemap'] = 'representation/composition';
+// Treemap merged into Source — the share reading lives there now.
+WOS._ALIASES['treemap'] = 'representation/source';
 // Cluster sub-views: profiles and similarity live in Clusters; growth lives in
-// Emerging; the per-cluster source reading lives in Composition.
+// Emerging; the per-topic source reading lives in Source.
 ['profiles','cluster-similarity'].forEach(t => {
-  WOS._ALIASES[t] = 'representation/clusters';
-  WOS._ALIASES['representation/'+t] = 'representation/clusters';
+  WOS._ALIASES[t] = 'representation/topic';
+  WOS._ALIASES['representation/'+t] = 'representation/topic';
 });
 WOS._ALIASES['cluster-trends'] = 'representation/emerging';
 WOS._ALIASES['representation/cluster-trends'] = 'representation/emerging';
@@ -58,11 +64,11 @@ WOS._ALIASES['representation/clustering/profiles'] = 'representation/clusters';
 WOS._ALIASES['representation/clustering/cluster-similarity'] = 'representation/clusters';
 ['profiles','similarity'].forEach(t => { WOS._ALIASES['cluster-analysis/'+t] = 'representation/clusters'; });
 WOS._ALIASES['cluster-analysis/trends'] = 'representation/emerging';
-WOS._ALIASES['cluster-analysis/composition'] = 'representation/composition';
-WOS._ALIASES['semantic-embedding'] = 'representation/semantic';
+WOS._ALIASES['cluster-analysis/composition'] = 'representation/source';
+WOS._ALIASES['semantic-embedding'] = 'representation/topic';
 // Projection was folded into the Semantic map: old links land on the atlas.
 ['projection','cluster-projection','cluster-analysis/projection','representation/projection']
-  .forEach(t => { WOS._ALIASES[t] = 'representation/semantic'; });
+  .forEach(t => { WOS._ALIASES[t] = 'representation/topic'; });
 
 // Overview was folded into the Dashboard; its old tab paths still resolve to
 // the matching Representation tab (and then through the alias table).
@@ -227,125 +233,253 @@ WOS.About = {
   afterRender() { WOS.bindDoc(); },
 };
 
-// One shell for both reference pages: a sticky in-page index and a
-// single reading column. Sections come from the array, so the index
-// and the page can never disagree.
+// ── reference pages (Documentation, About) ─────────────────────
+// One shell: a two-level in-page index and a single reading column
+// grouped into chapters. Sections come from the array, so the index
+// and the page cannot disagree. Chapter labels are spans, not
+// headings: these pages stay h1 → h2 only.
+
+// The nine IVS dimensions, mirrored from the scorer (wos/ivs.py).
+// `test_wos_content` fails if this literal and the scorer disagree.
+const IVS_WEIGHTS = {"novelty": 15, "specificity": 10, "factual_density": 15, "evidence": 15, "explanatory_depth": 10, "predictive_content": 10, "surprise": 10, "analytical_contribution": 10, "uniqueness": 5};
+const IVS_DIMENSIONS = [
+  ["Novelty", "novelty", "How much of the item is new to the corpus."],
+  ["Specificity", "specificity", "Numbers, dates, entities and quantities."],
+  ["Factual density", "factual_density", "How many independently meaningful claims it contains."],
+  ["Evidence", "evidence", "Links, documents, named sources and attribution."],
+  ["Explanatory depth", "explanatory_depth", "Mechanisms and causal explanations."],
+  ["Predictive content", "predictive_content", "Forecasts, probabilities and conditional expectations."],
+  ["Surprise", "surprise", "Deviation from the expected or the consensus."],
+  ["Analytical contribution", "analytical_contribution", "Inference, comparison, decomposition and new interpretations."],
+  ["Uniqueness", "uniqueness", "How little it repeats what is already known."],
+];
+// Band edges, mirrored from wos/ivs_const.py (and served live by /api/ivs).
+const IVS_BANDS = [[0, 10, "Empty", "empty"], [11, 25, "Minimal", "minimal"], [26, 40, "Low", "low"], [41, 60, "Moderate", "moderate"], [61, 75, "High", "high"], [76, 90, "Very high", "very_high"], [91, 100, "Exceptional", "exceptional"]];
+
+function ivsBands() {
+  const live = WOS.Store && WOS.Store.ivs ? WOS.Store.ivs() : null;
+  if (live && Array.isArray(live.bands) && live.bands.length) return live.bands;
+  return IVS_BANDS.map(([min, max, label, slug]) => ({ min, max, label, slug }));
+}
+
+const docDefs = (items) => `<dl class="doc-defs">${items.map(([k, v]) =>
+  `<div class="doc-def"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+
+const docKeys = (items) => `<div class="doc-keys">${items.map(([k, v]) =>
+  `<div class="doc-key-row"><span>${k}</span><span class="doc-key-hint">${v.map(x => `<kbd class="kbd">${x}</kbd>`).join(' ')}</span></div>`).join('')}</div>`;
+
+const docKicker = (text) => `<span class="doc-kicker">${text}</span>`;
+
+const docTable = (head, rows) => `<figure class="doc-figure"><div class="doc-table-wrap">
+  <table class="doc-table">
+    <thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table>
+</div></figure>`;
+
+// The score anatomy: weights are proportions, so they are drawn as
+// lengths. The nine definitions stay readable at 13px; the table that
+// used to carry them spelled the weight in 10px caps and wrapped.
+function ivsAnatomy() {
+  const total = Object.values(IVS_WEIGHTS).reduce((n, w) => n + w, 0);
+  const max = Math.max(...Object.values(IVS_WEIGHTS));
+  return `<figure class="doc-figure doc-anatomy">
+    <div class="doc-metrics">
+      ${IVS_DIMENSIONS.map(([label, key, definition]) => {
+        const weight = IVS_WEIGHTS[key] || 0;
+        return `<div class="doc-metric">
+          <span class="doc-metric-name">${label}</span>
+          <span class="doc-metric-def">${definition}</span>
+          <span class="doc-metric-bar" aria-hidden="true"><i style="width:${Math.round(weight / max * 100)}%"></i></span>
+          <b class="doc-metric-n">${weight}</b>
+        </div>`;
+      }).join('')}
+      <div class="doc-metric is-total">
+        <span class="doc-metric-name">Total</span>
+        <span class="doc-metric-def"></span>
+        <span class="doc-metric-bar" aria-hidden="true"></span>
+        <b class="doc-metric-n">${total}</b>
+      </div>
+    </div>
+    <figcaption>Weighted to ${total}. Proportions, not gates: a single strong signal can still lift the composite.</figcaption>
+  </figure>`;
+}
+
+// The bands are intervals on one 0–100 scale, not seven separate facts.
+function ivsScale() {
+  const bands = ivsBands();
+  const label = bands.map(b => `${b.label} ${b.min}–${b.max}`).join(', ');
+  return `<figure class="doc-figure doc-scale">
+    <div class="doc-scale-bar" role="img" aria-label="Information value bands from 0 to 100: ${label}.">
+      ${bands.map(b => `<span class="doc-scale-seg ivs-band-${b.slug}" style="flex-grow:${b.max - b.min + 1}"></span>`).join('')}
+    </div>
+    <ul class="doc-scale-legend">
+      ${bands.map(b => `<li><i class="ivs-band-${b.slug}" aria-hidden="true"></i><b>${b.label}</b><span>${b.min}–${b.max}</span></li>`).join('')}
+    </ul>
+    <figcaption>Bands label the score for reading. Nothing is hidden, ranked or gated by its band.</figcaption>
+  </figure>`;
+}
+
+function ivsCaps() {
+  const rules = [
+    ['Pure reaction', 'capped at 10'],
+    ['Opinion without support', 'capped at 15'],
+    ['Generic assertion', 'capped at 25'],
+    ['Quantity without evidence or analysis', 'capped at 35'],
+    ['Specific but already known', 'capped at 60'],
+  ];
+  return `<ul class="doc-rules">${rules.map(([what, cap]) =>
+    `<li><span>${what}</span><b>${cap}</b></li>`).join('')}</ul>`;
+}
+
 WOS.docPage = function (sections) {
+  const groups = [];
+  sections.forEach(s => {
+    const last = groups[groups.length - 1];
+    if (!s.chapter) { groups.push({ flat: true, sections: [s] }); return; }
+    if (!last || last.flat || last.title !== s.chapter) {
+      groups.push({ title: s.chapter, sections: [s] });
+    } else {
+      last.sections.push(s);
+    }
+  });
+  const section = (s) => `<section class="doc-section" id="${s.id}" tabindex="-1" aria-labelledby="${s.id}-h">
+    <h2 id="${s.id}-h">${s.title}</h2>
+    ${s.body}
+  </section>`;
+  const tocBtn = (s) => `<button type="button" class="doc-toc-link" data-goto="${s.id}">${s.title}</button>`;
+  const toc = groups.map(g => g.flat
+    ? g.sections.map(tocBtn).join('')
+    : `<div class="doc-toc-chapter">
+        <span class="doc-toc-chapter-k">${g.title}</span>
+        ${g.sections.map(tocBtn).join('')}
+      </div>`).join('');
+  let chapterN = 0;
+  const body = groups.map(g => {
+    if (g.flat) return g.sections.map(section).join('');
+    chapterN += 1;
+    const id = `doc-ch-${chapterN}`;
+    return `<section class="doc-chapter" aria-labelledby="${id}">
+      <div class="doc-chapter-head">
+        <span class="doc-chapter-title" id="${id}">${WOS.esc(g.title)}</span>
+      </div>
+      ${g.sections.map(section).join('')}
+    </section>`;
+  }).join('');
   return `<div class="doc-page">
     <nav class="doc-toc" aria-label="On this page">
       <span class="doc-toc-label">On this page</span>
-      ${sections.map(s => `<button type="button" class="doc-toc-link" data-goto="${s.id}">${s.title}</button>`).join('')}
+      ${toc}
     </nav>
-    <article class="doc-body">
-      ${sections.map(s => `<section class="doc-section" id="${s.id}" aria-labelledby="${s.id}-h">
-        <h2 id="${s.id}-h">${s.title}</h2>
-        ${s.body}
-      </section>`).join('')}
-    </article>
+    <article class="doc-body">${body}</article>
   </div>`;
 };
 
 WOS.bindDoc = function () {
   const links = [...document.querySelectorAll('.doc-toc-link')];
   if (!links.length) return;
-  links.forEach(a => a.addEventListener('click', () => {
-    document.getElementById(a.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const jump = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.focus) el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  };
+  links.forEach(a => a.addEventListener('click', () => jump(a.dataset.goto)));
+  document.querySelectorAll('.doc-link[data-goto]').forEach(b =>
+    b.addEventListener('click', () => jump(b.dataset.goto)));
   if (WOS._docIO) WOS._docIO.disconnect();
   WOS._docIO = new IntersectionObserver((entries) => {
     entries.forEach(e => {
       if (!e.isIntersecting) return;
-      links.forEach(l => l.classList.toggle('active', l.dataset.goto === e.target.id));
+      links.forEach(l => {
+        const on = l.dataset.goto === e.target.id;
+        l.classList.toggle('active', on);
+        if (on) l.setAttribute('aria-current', 'location'); else l.removeAttribute('aria-current');
+      });
     });
   }, { rootMargin: '-15% 0px -70% 0px' });
   links.forEach(l => { const el = document.getElementById(l.dataset.goto); if (el) WOS._docIO.observe(el); });
 };
 
 WOS.docsHTML = function () {
-  const rows = (items) => `<div class="doc-rows">${items.map(([k, v]) =>
-    `<div class="doc-row"><span class="doc-row-k">${k}</span><span class="doc-row-v">${v}</span></div>`).join('')}</div>`;
-  const keys = (items) => `<div class="doc-keys">${items.map(([k, v]) =>
-    `<div class="doc-key-row"><span>${k}</span><span class="doc-key-hint">${v.map(x => `<kbd class="kbd">${x}</kbd>`).join(' ')}</span></div>`).join('')}</div>`;
-
   return WOS.docPage([
     {
       id: 'doc-start', title: 'Start here',
+      chapter: 'Orientation',
       body: `<p class="doc-lede">This is a perception instrument: it reads what other people publish — posts, preprints, papers, feeds — and turns that stream into orientation.</p>
       <p>Three moves cover almost everything you will do here. <strong>See what changed</strong> on the Dashboard. <strong>Understand why</strong> in Representation, where the same corpus is read from different angles. <strong>Narrow to what matters</strong> in Observation, which holds every item behind every chart.</p>`,
     },
     {
       id: 'doc-surfaces', title: 'The five surfaces',
-      body: rows([
-        ['Dashboard', '<b>Is anything happening right now?</b> Volume, tone, and where in the world the stream is active.'],
-        ['Representation', '<b>What is the stream about?</b> Many readings of one corpus — trends, emerging words, flow, composition, semantic clusters, and the embedding map.'],
-        ['Observation', '<b>What exactly was collected?</b> Every item, newest first, one screen at a time. The ground truth behind every chart.'],
-        ['Sources', '<b>Is collection healthy?</b> What is watched, when it last arrived, and what is failing.'],
-        ['Settings', '<b>What should it watch, and how often?</b> Add, pause, re-time or remove a source.'],
+      chapter: 'Orientation',
+      body: docDefs([
+        ['Dashboard', 'What changed right now: volume, tone, geography.'],
+        ['Representation', 'What the stream is about: trends, emerging terms, clusters, the semantic atlas.'],
+        ['Observation', 'What exactly was collected: every item, newest first, one screen at a time.'],
+        ['Sources', 'Whether collection is healthy, and when each source last arrived.'],
+        ['Settings', 'What should be watched, and how often.'],
       ]),
     },
     {
       id: 'doc-ivs', title: 'Information value',
-      body: `<p>Every observation carries an <strong>Information Value Score</strong> — a 0–100 reading of how much new, specific, supported and analytically useful information it contains. It is a projection, not a field in the raw record; a missing score means the projection has not run yet, not that the item is worthless.</p>
-      ${rows([
-        ['Novelty · 15', 'How much of the item is new to the corpus.'],
-        ['Specificity · 10', 'Numbers, dates, entities and quantities.'],
-        ['Factual density · 15', 'How many independently meaningful claims it contains.'],
-        ['Evidence · 15', 'Links, documents, named sources and attribution.'],
-        ['Explanatory depth · 10', 'Mechanisms and causal explanations.'],
-        ['Predictive content · 10', 'Forecasts, probabilities and conditional expectations.'],
-        ['Surprise · 10', 'Deviation from the expected or the consensus.'],
-        ['Analytical contribution · 10', 'Inference, comparison, decomposition and new interpretations.'],
-        ['Uniqueness · 5', 'How little it repeats what is already known.'],
-      ])}
-      <div class="src-table-wrap"><table class="src-table">
-        <thead><tr><th>Band</th><th>Score</th><th>Meaning</th></tr></thead>
-        <tbody>
-          <tr><td><b>Empty</b></td><td>0–10</td><td>Reaction, noise, or no substantive information.</td></tr>
-          <tr><td><b>Minimal</b></td><td>11–25</td><td>Very little new or useful content.</td></tr>
-          <tr><td><b>Low</b></td><td>26–40</td><td>Some signal, mostly generic.</td></tr>
-          <tr><td><b>Moderate</b></td><td>41–60</td><td>Useful, but not exceptional.</td></tr>
-          <tr><td><b>High</b></td><td>61–75</td><td>Strong evidence, explanation, or novelty.</td></tr>
-          <tr><td><b>Very high</b></td><td>76–90</td><td>Dense, original, or highly explanatory.</td></tr>
-          <tr><td><b>Exceptional</b></td><td>91–100</td><td>Outstanding information value.</td></tr>
-        </tbody>
-      </table></div>
-      <p>The composite adds a strong-signal bonus and applies caps: a pure reaction is capped at 10, a generic assertion at 25, quantity without evidence or analysis at 35, and specific but already-known information at 60.</p>
-      <p>The score is computed in the execution service by <code>WosIvs</code> and stored in <code>IVS-current</code>. Ingest sends the exact observation IDs to the task. The CSS <code>WosIvs</code> feeder supplies missing IDs in bounded chunks, one active projection at a time; it does not recompute the archive. The row shows <code>IVS 72</code> when scored and <code>IVS —</code> while pending; the detail decomposition stays out of the observation modal. Use the <b>IVS</b> control in the stream to order by information value instead of arrival. <code>POST /api/ivs/recompute</code> is the explicit full-rebuild path.</p>`,
+      chapter: 'Reading the stream',
+      body: `<p class="doc-lede">Every observation carries an <strong>Information Value Score</strong> — a 0–100 reading of how much new, specific, supported and analytically useful information it contains. It is a projection computed after ingest, not a field in the raw record.</p>
+      <div class="doc-note"><p>A missing score means the projection has not reached that item yet — not a zero, not a verdict.</p></div>
+      ${ivsAnatomy()}
+      <p>The composite is not a plain weighted average: the two strongest dimensions also earn a bonus, and caps keep quantity from impersonating understanding.</p>
+      ${docKicker('Caps')}
+      ${ivsCaps()}
+      <p class="doc-fine">These are the rule families; the scorer ships the full set.</p>
+      ${ivsScale()}
+      ${docKicker('Where you see it')}
+      <p>In the stream a scored item reads <code>IVS 72</code>; an unscored one reads <code>IVS —</code>. The <b>IVS</b> control orders by value instead of arrival, and the band filter narrows the stream to one band. The detail dialog stays a brief and does not repeat the decomposition. <button type="button" class="doc-link" data-goto="doc-ctes">How the projection runs →</button></p>`,
     },
     {
-      id: 'doc-enrich', title: 'Observation massage',
-      body: `<p>Raw observations are immutable. The scheduler sends observation IDs in bounded batches to the execution service, which massages whitespace and extracts links into one small sidecar per observation. A metadata-only index tracks coverage. The modal reads the sidecar; it does not clean or parse text itself.</p>
-      ${rows([
-        ['Whitespace', 'Trim, collapse repeated blank lines, preserve paragraphs.'],
-        ['Links', 'Extract URLs into proper link elements with host and label.'],
-        ['Original', 'Never modified; every derived field is separate.'],
-        ['Fallback', 'Until a batch runs, the modal shows the raw body.'],
-      ])}`,
-    },
-    {
-      id: 'doc-ctes', title: 'Delegated computations',
-      body: `<p>Several jobs leave WOS and run as tasks in the execution service; they are durable and visible in both systems.</p>
-      ${rows([
-        ['Topic clusters', '<b>Clusters → Recompute</b> · <code>POST /api/cluster</code><br>Reads all observations, writes <code>CLUSTERS-current</code>.'],
-        ['Semantic atlas', '<b>Semantic → Recompute</b> · <code>POST /api/semantic/recompute</code><br>Reads all observations, writes <code>SEMANTIC-current</code>.'],
-        ['Rollup rebuild', '<b>Automatic when buckets are missing or versioned</b> · <code>POST /api/rollups/recompute</code><br>Reads all observations, rewrites <code>ROLL-*</code> buckets.'],
-        ['Information value', '<b>WosIvs</b> · ingest IDs + CSS chunk feeder<br>Scores only the new or missing observations into <code>IVS-current</code>; <code>POST /api/ivs/recompute</code> is the explicit rebuild.'],
-        ['Observation massage', '<b>WosEnrich</b> · CSS chunk feeder<br>Massages pending bodies and extracts links into per-observation <code>ENRICH-&lt;OBS-id&gt;</code> sidecars; the raw observation is untouched.'],
-        ['Source poll', '<b>CSS sweep</b> · one task per due source<br>Fetches and parses one feed, then writes observations back to WOS.'],
-      ])}
-      <p>They run with emitter <code>wos</code>. <a href="#self-monitoring">Self Monitoring</a> shows their handle projection and derived-data readiness; raw task history lives in the <a href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Execution Queue</a>. The recompute always reads the full corpus; the 24h / 7d / 30d controls only clip what is displayed from the stored result.</p>
-      <p>Source polling is scheduled by CSS but executed as a task in the execution service. Word clouds and trends remain cheap reads over rollup buckets in WOS.</p>` ,
+      id: 'doc-tone', title: 'Tone',
+      chapter: 'Reading the stream',
+      body: `<p>Tone is a rough lexicon score over the title and body — positive, neutral or negative, read per item rather than per source. It is a hint about language, not a judgement about the claim, and it is never used to filter or rank the stream.</p>`,
     },
     {
       id: 'doc-filter', title: 'Filtering by clicking',
+      chapter: 'Reading the stream',
       body: `<p>Almost every chart is also a control. Click a wedge in a composition donut, a word in the cloud, a cluster card or a region on the map, and Observation opens filtered to exactly that.</p>
       <p>Filters stack. Each one appears as a chip above the stream, with an × to remove it and one control to clear them all — the unfiltered stream is never more than a click away.</p>
       <p>A page holds as many items as the window can show, so turning the page always moves you one screen. Opening an item shows its full text and the actions that belong to it: the original, its read state, its link.</p>`,
     },
     {
+      id: 'doc-enrich', title: 'Observation massage',
+      chapter: 'Under the hood',
+      body: `<p>Raw observations are immutable. The scheduler sends observation IDs in bounded batches to the execution service, which massages whitespace and extracts links into one small sidecar per observation. A metadata-only index tracks coverage. The reader view reads the sidecar; it does not clean or parse text itself.</p>
+      ${docDefs([
+        ['Whitespace', 'Trim, collapse repeated blank lines, preserve paragraphs.'],
+        ['Links', 'Extract URLs into proper link elements with host and label.'],
+        ['Original', 'Never modified; every derived field is separate.'],
+        ['Fallback', 'Until a batch runs, the reader view shows the raw body.'],
+      ])}`,
+    },
+    {
+      id: 'doc-ctes', title: 'Delegated computations',
+      chapter: 'Under the hood',
+      body: `<p>Several jobs leave WOS and run as tasks in the execution service; they are durable and visible in both systems.</p>
+      ${docTable(['Job', 'Trigger', 'Writes'], [
+        ['<span class="doc-table-job">Topic cluster</span>', '<b>Clusters → Recompute</b><br><code>POST /api/cluster</code>', 'All observations → <code>CLUSTERS-current</code>'],
+        ['<span class="doc-table-job">Semantic atlas</span>', '<b>Semantic → Recompute</b><br><code>POST /api/semantic/recompute</code>', 'All observations → <code>SEMANTIC-current</code>'],
+        ['<span class="doc-table-job">Rollup rebuild</span>', '<b>Automatic</b> when buckets are missing or versioned<br><code>POST /api/rollups/recompute</code>', '<code>ROLL-*</code> buckets, rewritten'],
+        ['<span class="doc-table-job">Information value</span>', '<b>WosIvs</b> · ingest IDs + chunk feeder', 'New or missing observations → <code>IVS-current</code>'],
+        ['<span class="doc-table-job">Observation massage</span>', '<b>WosEnrich</b> · chunk feeder', 'One sidecar per observation → <code>ENRICH-&lt;OBS-id&gt;</code>'],
+        ['<span class="doc-table-job">Source poll</span>', '<b>CSS sweep</b> · one task per due source', 'Fetched items → observations'],
+      ])}
+      ${docKicker('Information value projection')}
+      <p>The scorer runs in the execution service because it needs a corpus baseline. Ingest sends the exact observation IDs; the feeder supplies the missing ones in bounded chunks, one active projection at a time, and the archive is never recomputed. <code>POST /api/ivs/recompute</code> is the explicit full rebuild.</p>
+      <p>Every task runs with emitter <code>wos</code>. <a href="#self-monitoring">Self Monitoring</a> shows the handle projection and derived-data readiness; raw task history lives in the <a href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Execution Queue</a>. A recompute always reads the full corpus; the 24h / 7d / 30d controls only clip what is displayed from the stored result.</p>
+      <p>Source polling is scheduled by CSS but executed as a task in the execution service. Word clouds and trends remain cheap reads over rollup buckets in WOS.</p>`,
+    },
+    {
       id: 'doc-sources', title: 'Sources and cadence',
+      chapter: 'Working with it',
       body: `<p>Each source declares its own cadence and is read only when it is due. What is watched, and how often, is edited in <a href="#settings">Settings</a>; <a href="#sources">Sources</a> shows whether it is working. Reddit is read through a local Redlib container, so the browser never talks to Reddit directly.</p>
-      ${rows([
+      ${docDefs([
         ['<i class="doc-dot ok"></i>Healthy', 'Read within the last day.'],
         ['<i class="doc-dot warn"></i>Degraded', 'A day or more since the last successful read.'],
         ['<i class="doc-dot bad"></i>Failing', 'The last attempt returned an error.'],
@@ -355,8 +489,10 @@ WOS.docsHTML = function () {
     },
     {
       id: 'doc-keys', title: 'Finding your way',
+      chapter: 'Working with it',
       body: `<p>The command palette reaches every surface without touching the sidebar. The stream search box filters by title, body and author.</p>
-      ${keys([
+      ${docKicker('In the stream')}
+      ${docKeys([
         ['Command palette', ['Ctrl', 'K']],
         ['Quick capture', ['Ctrl', '⇧', 'N']],
         ['Jump to the stream search', ['/']],
@@ -365,23 +501,24 @@ WOS.docsHTML = function () {
         ['Mark read / unread', ['M']],
         ['Highlight / unhighlight', ['F']],
         ['Turn the page', ['←', '→']],
-        ['Close overlays', ['Esc']],
+        ['Close overlays and dialogs', ['Esc']],
+      ])}
+      ${docKicker('In an open item')}
+      ${docKeys([
+        ['Next / previous item — turns the page at the ends', ['←', '→']],
       ])}`,
     },
     {
       id: 'doc-limits', title: 'Limits',
+      chapter: 'Limits',
       body: `<div class="doc-note">
         <p>Freshness means the last successful read, not the clock. Public feeds go quiet without warning, so a source can be Healthy and still return nothing.</p>
-        <p>Tone is a rough lexicon score over short text — a hint, not a verdict. Information value is a heuristic reading too: it is corpus-relative, English-lexicon biased, and a pending score is not a zero. Self Monitoring projects the execution-service handles that do WOS work and the readiness of their derived data; the raw task journal stays in the Execution Queue.</p>
       </div>`,
     },
   ]);
 };
 
 WOS.aboutHTML = function () {
-  const rows = (items) => `<div class="doc-rows">${items.map(([k, v]) =>
-    `<div class="doc-row"><span class="doc-row-k">${k}</span><span class="doc-row-v">${v}</span></div>`).join('')}</div>`;
-
   return WOS.docPage([
     {
       id: 'doc-what', title: 'What this is',
@@ -390,8 +527,8 @@ WOS.aboutHTML = function () {
     },
     {
       id: 'doc-ivs', title: 'What each reading is worth',
-      body: `<p>Every observation can carry an <b>Information Value Score</b> — a compact 0–100 reading of novelty, specificity, factual density, evidence, explanation, prediction, surprise, analysis and uniqueness. It is shown in the stream and broken down in the detail dialog.</p>
-      <p>The score is a projection computed by the execution service, not a judgement written into the archive. A missing score means the projection has not reached that item yet; a high score is an invitation to read, not a verdict.</p>`,
+      body: `<p>Every observation can carry an <b>Information Value Score</b> — a compact 0–100 reading of novelty, specificity, evidence, explanation and surprise. It is a projection, not a judgement written into the archive.</p>
+      <p>The score, its nine dimensions and its bands are documented once, in <a href="#documentation">Documentation → Information value</a>.</p>`,
     },
     {
       id: 'doc-where-from', title: 'Where the stream comes from',
@@ -400,7 +537,7 @@ WOS.aboutHTML = function () {
     },
     {
       id: 'doc-not', title: 'What it deliberately does not do',
-      body: rows([
+      body: docDefs([
         ['No topics at intake', 'Items are stored exactly as collected. Topics are computed afterwards, so they can be recomputed without touching the original.'],
         ['No popularity ranking', 'Newest first by default. A platform score is shown where one exists, but nothing is ordered by it unless you ask.'],
         ['No paywalled text', 'Only what a feed or an API actually returns — abstracts and metadata, not articles.'],

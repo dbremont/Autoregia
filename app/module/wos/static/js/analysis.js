@@ -7,17 +7,22 @@
 window.WOS = window.WOS || {};
 WOS.Representation = (() => {
   const v = WOS.view;
+  // Two epistemic families, per the mockup navigator: Content reads what the
+  // corpus IS; Dynamics reads how it CHANGES. The tab strip renders one pill
+  // group per family, family label above.
+  const FAMILIES = ['Content', 'Dynamics'];
   const TABS = [
-    { id:'trends',      label:'Trends',      mod:'Trends' },
-    { id:'emerging',    label:'Emerging',    mod:'Emerging' },
-    { id:'evolution',   label:'Evolution',   mod:'Evolution' },
-    { id:'clusters',    label:'Clusters',    mod:'Clusters' },
-    { id:'composition', label:'Composition', mod:'Composition' },
-    { id:'flow',        label:'Flow',        mod:'Flow' },
-    { id:'wordcloud',   label:'Word Cloud',  mod:'Wordcloud' },
-    { id:'semantic',    label:'Semantic',    mod:'Semantic' },
+    { id:'summary',   label:'Summary View',    mod:'Summary',   family:'Content' },
+    { id:'topic',     label:'Topic View',      mod:'Topic',     family:'Content' },
+    { id:'source',    label:'Source View',     mod:'Source',    family:'Content' },
+    { id:'wordcloud', label:'Word Cloud View', mod:'Wordcloud', family:'Content' },
+    { id:'trends',    label:'Trend View',      mod:'Trends',    family:'Dynamics' },
+    { id:'emerging',  label:'Emerging View',   mod:'Emerging',  family:'Dynamics' },
+    { id:'evolution', label:'Evolution View',  mod:'Evolution', family:'Dynamics' },
   ];
-  let active = 'trends';
+  let active = 'summary';
+  // Old tab names keep working: the hash is rewritten in place.
+  const LEGACY = { flow: 'summary', semantic: 'topic', clusters: 'topic', composition: 'source' };
   const modFor = (id) => WOS[(TABS.find(t=>t.id===id)||TABS[0]).mod];
 
   function split(sub){
@@ -29,33 +34,39 @@ WOS.Representation = (() => {
   }
 
   function tabStrip(){
-    return `<div class="rep-tabstrip animate-in">
-      <div class="seg ov-tabs" id="ovTabStrip" role="tablist">${TABS.map(t=>
-        `<button class="seg-btn${t.id===active?' active':''}" data-tab="${t.id}" role="tab" aria-selected="${t.id===active}">${t.label}</button>`).join('')}</div>
-    </div>`;
+    return `<div class="rep-tabstrip animate-in" id="ovTabStrip">
+      ${FAMILIES.map(fam => {
+        const tabs = TABS.filter(t => t.family === fam);
+        const lid = `repNav-${fam}`;
+        return `<div class="rep-nav-group" role="presentation">
+          <span class="rep-nav-label" id="${lid}">${fam}</span>
+          <div class="seg ov-tabs rep-nav-tabs" role="tablist" aria-labelledby="${lid}">${tabs.map(t=>
+            `<button class="seg-btn${t.id===active?' active':''}" data-tab="${t.id}" role="tab" aria-selected="${t.id===active}" aria-controls="ovTabHost" tabindex="${t.id===active?0:-1}">${t.label}</button>`).join('')}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <hr class="rep-nav-divider">`;
   }
 
   // On a narrow screen the strip scrolls; bring the selected tab into view so
   // a deep link to Semantic does not look like the page is stuck on Trends.
   function centerActive(){
-    const strip = document.getElementById('ovTabStrip');
-    const act = strip && strip.querySelector('.seg-btn.active');
-    if (!strip || !act) return;
-    const sr = strip.getBoundingClientRect(), ar = act.getBoundingClientRect();
-    strip.scrollLeft += (ar.left - sr.left) - (strip.clientWidth - ar.width) / 2;
+    const act = document.querySelector('.rep-nav-tabs .seg-btn.active');
+    if (!act) return;
+    act.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
   }
 
   function render(sub){
     const { tab, leaf } = split(sub);
     if (tab && TABS.some(t=>t.id===tab)) active = tab;
-    return `<div class="ov-page animate-in">
+    return `<div class="ov-page is-representation animate-in">
       ${v.masthead({
         eyebrow:'Observation · Instruments',
         title:'Representation',
-        sub:'The same stream read many ways — each tab answers one question about the corpus.',
+        sub:'The window\'s brief; its topics, sources and words; then what is rising, emerging and shifting.',
       })}
       ${tabStrip()}
-      <div id="ovTabHost">${modFor(active).render(leaf)}</div>
+      <div id="ovTabHost" role="tabpanel" aria-labelledby="repNav-${TABS.find(t => t.id === active).family}">${modFor(active).render(leaf)}</div>
     </div>`;
   }
 
@@ -85,14 +96,14 @@ WOS.Representation = (() => {
       return { lead: `${esc(t.name)} is the fastest riser.`,
         sub: `${t.d >= 0 ? '+' : ''}${t.d} net in window · ${series.length} terms tracked · ${(tv.buckets||[]).length} days.` };
     }
-    if (id === 'clusters'){
+    if (id === 'topic'){
       const cl = ((a.clusters && a.clusters.clusters) || []).slice().sort((x,y)=>y.count-x.count);
       if (!cl.length) return null;
       const t = cl[0], meta = a.clusters || {};
       return { lead: `${esc(t.label)} is the largest topic.`,
-        sub: `${n(t.count)} items · ${meta.k || cl.length} clusters · ${n(meta.unassigned)} unassigned.` };
+        sub: `${n(t.count)} items · ${meta.k || cl.length} topics · ${n(meta.unassigned)} unassigned.` };
     }
-    if (id === 'composition'){
+    if (id === 'source'){
       const items = Object.entries(a.sources || {}).sort((x,y)=>y[1]-x[1]);
       if (!items.length) return null;
       const total = items.reduce((s,[,v])=>s+v,0) || 1;
@@ -100,26 +111,22 @@ WOS.Representation = (() => {
       return { lead: `${esc(name)} supplies ${Math.round(value/total*100)}% of the stream.`,
         sub: `${n(total)} observations · ${items.length} active sources · ${items.length-1} others.` };
     }
-    if (id === 'flow'){
-      const vol = a.volume || {}, total = vol.total || [];
-      if (!total.length) return null;
-      const peak = total.reduce((m,v,i)=>v>m.v?{v,i}:m,{v:-1,i:0});
-      if (peak.v <= 0) return null;
-      return { lead: `Volume peaked on ${esc(vol.buckets[peak.i])}.`,
-        sub: `${n(peak.v)} items at peak · ${n(total.reduce((s,v)=>s+v,0))} in window · ${(vol.series||[]).length} sources.` };
+    if (id === 'summary'){
+      const cl = ((a.clusters && a.clusters.clusters) || []).slice().sort((x,y)=>y.count-x.count);
+      const t = (a.trending || [])[0];
+      const total = ((a.volume || {}).total || []).reduce((s,v)=>s+(v||0),0);
+      if (!total && !cl.length) return null;
+      const bits = [];
+      if (cl.length) bits.push(`${esc(cl[0].label)} leads the topics`);
+      if (t) bits.push(`${esc(t.name)} is rising fastest`);
+      return { lead: `The window holds ${n(total)} observations.`,
+        sub: bits.length ? `${bits.join(' · ')}.` : 'Export it, or wait for the next polls.' };
     }
     if (id === 'wordcloud'){
       const terms = a.top_terms || [], bigrams = a.top_bigrams || [];
       if (!terms.length) return null;
       return { lead: `${esc(terms[0].name)} dominates the vocabulary.`,
         sub: `${n(terms[0].value)} mentions · ${terms.length} terms · ${bigrams.length} bigrams.` };
-    }
-    if (id === 'semantic'){
-      const cl = ((a.clusters && a.clusters.clusters) || []).slice().sort((x,y)=>y.count-x.count);
-      if (!cl.length) return null;
-      const t = cl[0], meta = a.clusters || {};
-      return { lead: `${esc(t.label)} is the stable core.`,
-        sub: `${n(t.count)} observations · ${meta.k || cl.length} regions in the atlas.` };
     }
     return null;
   }
@@ -170,10 +177,14 @@ WOS.Representation = (() => {
       const on = x.dataset.tab===id;
       x.classList.toggle('active', on);
       x.setAttribute('aria-selected', on);
+      x.setAttribute('tabindex', on ? '0' : '-1');   // roving tabindex per family group
     });
     centerActive();
     const m = modFor(id);
-    document.getElementById('ovTabHost').innerHTML = m.render();
+    const host = document.getElementById('ovTabHost');
+    host.setAttribute('role', 'tabpanel');
+    host.setAttribute('aria-labelledby', `repNav-${TABS.find(t => t.id === id).family}`);
+    host.innerHTML = m.render();
     mountChapter(id);
     m.afterRender();
     if (WOS.setupWindow) WOS.setupWindow();
@@ -181,11 +192,35 @@ WOS.Representation = (() => {
     window.scrollTo(0, 0);
   }
 
+  // Arrow keys walk one family's pills (mockup behaviour); the other
+  // family is one Tab stop away.
+  function bindNavKeys(){
+    const nav = document.querySelector('.rep-tabstrip');
+    if (!nav || nav.dataset.navkeys) return;
+    nav.dataset.navkeys = '1';
+    nav.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      const group = [...btn.parentElement.querySelectorAll('.seg-btn')];
+      const i = group.indexOf(btn);
+      const next = group[(i + (e.key === 'ArrowRight' ? 1 : -1) + group.length) % group.length];
+      e.preventDefault();
+      showTab(next.dataset.tab);
+      next.focus();
+    });
+  }
+
   function afterRender(sub){
-    const { tab, leaf } = split(sub);
+    let { tab, leaf } = split(sub);
+    if (LEGACY[tab]) {
+      tab = LEGACY[tab];
+      history.replaceState(null, '', '#representation/' + tab);
+    }
     if (tab && TABS.some(t=>t.id===tab)) active = tab;
     document.querySelectorAll('#ovTabStrip .seg-btn').forEach(b=>
       b.addEventListener('click', ()=>{ if(b.dataset.tab!==active) showTab(b.dataset.tab); }));
+    bindNavKeys();
     centerActive();
     mountChapter(active);
     modFor(active).afterRender(leaf);

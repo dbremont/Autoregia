@@ -1,16 +1,18 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Composition — how the stream is made up. The source share
+   WOS Source — how the stream is made up. The source share
    lives here (treemap + ranked list + concentration stats), then
-   the same question one level down: which feeds make each cluster,
+   the same question one level down: which feeds make each topic,
    and which feed leads it. Every source reading filters Search.
+   The per-topic mix lives in the Topic profile; this page stays
+   one reading wide.
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
-WOS.Composition = (() => {
+WOS.Source = (() => {
   const v = WOS.view;
 
   function render(){
     return `<div class="rep-tab">
-      ${v.quote('<strong>Where does the stream come from, and how does it group?</strong> Source share as area, concentration at a glance, the corpus split by semantic cluster, and the feeds inside each topic.')}
+      ${v.quote('<strong>Where does the stream come from?</strong> Source share as area and concentration at a glance; then one level down — the feeds inside each topic, and the feed that leads it.')}
       ${v.toolbar(v.windowSeg())}
       <div class="ov-stats is-ledger animate-in" id="compStats"></div>
       <div class="duo-grid is-balanced animate-in">
@@ -23,17 +25,13 @@ WOS.Composition = (() => {
           body:'<div id="compList" class="comp-src-list"></div>',
         })}
       </div>
-      ${v.panel({
-        title:'By cluster', cap:'semantics',
-        body:'<div id="chartCluster" class="ov-chart ov-chart--md"></div>',
-      })}
       <div class="duo-grid animate-in">
         ${v.panel({
-          title:'Source mix per cluster', cap:'per topic',
-          body:'<div id="chartClusterMix" class="ov-chart ov-chart--md"></div>',
+          title:'The corpus by topic', cap:'semantics',
+          body:'<div id="chartCluster" class="ov-chart ov-chart--md"></div>',
         })}
         ${v.panel({
-          title:'Per-cluster leader', cap:'dominant source',
+          title:'Topic leaders', cap:'the feed that leads each topic',
           body:'<div id="compClusterLeaders" style="min-height:120px"></div>',
         })}
       </div>
@@ -75,26 +73,15 @@ WOS.Composition = (() => {
 
     const clusters = (a.clusters&&a.clusters.clusters)||[];
     const clusterHost = document.getElementById('chartCluster');
-    const mixHost = document.getElementById('chartClusterMix');
     const leaderHost = document.getElementById('compClusterLeaders');
     if (!clusters.length) {
       if (clusterHost) clusterHost.innerHTML = '<div class="empty-state">no clustered topics yet</div>';
-      if (mixHost) mixHost.innerHTML = '<div class="empty-state">no clustered topics yet</div>';
       if (leaderHost) leaderHost.innerHTML = '';
       return;
     }
 
     C.hbar('chartCluster', clusters.slice(0,10).map(c=>({label:c.label, value:c.count,
       color:WOS.view.clusterColor(c.cluster_id)})));
-
-    const totals = {};
-    clusters.forEach(c=>Object.entries(c.sources||{}).forEach(([k,n])=>{ totals[k]=(totals[k]||0)+n; }));
-    const srcs = Object.keys(totals).sort();
-    C.stackedBar('chartClusterMix',
-      clusters.map(c=>c.label||c.cluster_id),
-      srcs.map(s=>({ name:s, color:WOS.view.sourceColor(s),
-        data: clusters.map(c=>(c.sources||{})[s]||0) })),
-      { yName:'items' });
 
     const leaders = clusters.map(c=>{
       const entries = Object.entries(c.sources||{}).sort((x,y)=>y[1]-x[1]);

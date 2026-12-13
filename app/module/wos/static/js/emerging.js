@@ -2,7 +2,7 @@
    WOS Emerging Topic Detection — "Which topics are newly
    gaining members?" Cluster membership last 24h vs the 7-day
    baseline, plus the emerging clusters isolated on the time
-   axis. Requires clusters (Recompute on Profiles).
+   axis. Requires clustered data (Recompute in Topic View).
    ════════════════════════════════════════════════════════════ */
 window.WOS = window.WOS || {};
 WOS.Emerging = (() => {
@@ -10,7 +10,7 @@ WOS.Emerging = (() => {
 
   function render(){
     return `<div class="rep-tab">
-      ${v.quote('<strong>Which topics are newly gaining members?</strong> Cluster assignments in the last 24 hours against the preceding week — small topics suddenly gathering items. Needs clustered data.')}
+      ${v.quote('<strong>Which topics are newly gaining members?</strong> Topic assignments in the last 24 hours against the preceding week — small topics suddenly gathering items. Needs clustered data.')}
       <div class="ov-stats is-ledger animate-in" id="emergingStats"></div>
       <div class="animate-in">
         ${v.panel({
@@ -36,7 +36,7 @@ WOS.Emerging = (() => {
 
     const host = document.getElementById('emergingList');
     if(!rows.length){
-      host.innerHTML = `<div class="empty-state"><h3>No emerging topics yet</h3><p>Either the stream is quiet, or nothing is clustered yet — run Recompute on Cluster Profiles.</p></div>`;
+      host.innerHTML = `<div class="empty-state"><h3>No emerging topics yet</h3><p>Either the stream is quiet, or nothing is clustered yet — run Recompute in Topic View.</p></div>`;
       document.getElementById('chartEmerging').innerHTML = '';
       return;
     }
