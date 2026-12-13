@@ -140,7 +140,6 @@ WOS.Representation = (() => {
   function mountChapter(id){
     const host = document.getElementById('ovTabHost');
     if (!host) return;
-    const def = TABS.find(t => t.id === id) || TABS[0];
     const quote = host.querySelector('.rep-quote');
     if (quote && !document.getElementById('repChapter')){
       quote.insertAdjacentHTML('afterend', `<div class="rep-chapter" id="repChapter">
@@ -168,14 +167,6 @@ WOS.Representation = (() => {
       }
     }
     if (chapter) chapter.hidden = !r;
-    if (!document.getElementById('repEnd')){
-      const a = WOS.Store.analytics() || {};
-      const total = (a.volume && a.volume.total) ? a.volume.total.reduce((s,x)=>s+(x||0),0) : 0;
-      host.insertAdjacentHTML('beforeend', `<div class="rep-end" id="repEnd">
-        <span>${def.label}</span>
-        <span>WOS · ${v.windowLabel()} · ${n(total)} observations</span>
-      </div>`);
-    }
   }
 
   function showTab(id){

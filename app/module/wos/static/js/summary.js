@@ -70,7 +70,6 @@ WOS.Summary = (() => {
   }
 
   // ── the reading ──────────────────────────────────────────────
-  const FOLIO = ['I', 'II', 'III', 'IV'];
   // The deliverable's shape, shown before a brief exists: the same four
   // questions in the same order, so the page says "generate this" instead
   // of hiding it. Wording mirrors brief.py and the loop prompt.
@@ -124,7 +123,7 @@ WOS.Summary = (() => {
       <p class="brief-provenance">${bits.map(x => `<span>${x}</span>`).join('<i>·</i>')}</p>
       <p class="brief-head">${esc(b.headline || '')}</p>
       <div class="brief-grid">
-        ${(b.sections || []).map((s, i) => drawSection(s, i, entry)).join('')}
+        ${(b.sections || []).map(s => drawSection(s, entry)).join('')}
       </div>
       <p class="brief-cert-note">Certainty is the model's own estimate that a sentence is correct given the window's export — not a measured probability. Observation refs open the observation; a ref the store cannot find is flagged.</p>`;
     el('sumDeleteBtn').addEventListener('click', () => deleteBrief(entry));
@@ -142,9 +141,9 @@ WOS.Summary = (() => {
       </div>
       <p class="brief-empty-note">No brief for this window yet. Use <b>Generate brief</b> in the reading above — four questions, every claim traced to its observations.</p>
       <div class="brief-grid">
-        ${SECTION_TEMPLATE.map((s, i) => `
+        ${SECTION_TEMPLATE.map(s => `
           <article class="brief-card brief-card--empty">
-            <span class="brief-eyebrow">${FOLIO[i] || i + 1} · ${esc(s.question)}</span>
+            <span class="brief-question">${esc(s.question)}</span>
             <p class="brief-gloss">${esc(s.gloss)}</p>
             <div class="brief-ph" aria-hidden="true">
               <span class="brief-ph-bar" style="width:92%"></span>
@@ -157,14 +156,13 @@ WOS.Summary = (() => {
       </div>`;
   }
 
-  function drawSection(s, i, entry) {
+  function drawSection(s, entry) {
     const tone = s.id === 'new' ? ' brief-card--focal' : s.id === 'takeaways' ? ' brief-card--editorial' : '';
-    const classes = s.id === 'new' ? ' brief-eyebrow--focal' : s.id === 'takeaways' ? ' brief-eyebrow--editorial' : '';
     const claims = (s.claims || []);
     const withRefs = claims.filter(c => (c.refs || []).length).length;
     const refClasses = entry.ref_classes || {};
     return `<article class="brief-card${tone}">
-      <span class="brief-eyebrow${classes}">${FOLIO[i] || i + 1} · ${esc(s.question || s.id)}</span>
+      <span class="brief-question">${esc(s.question || s.id)}</span>
       ${s.gloss ? `<p class="brief-gloss">${esc(s.gloss)}</p>` : ''}
       ${s.id === 'takeaways' ? `<p class="brief-takeaway">${esc((entry.brief || {}).takeaway || '')}</p>` : ''}
       ${claims.length ? `<ol class="brief-claims">${claims.map((c, j) => drawClaim(c, j, refClasses)).join('')}</ol>`

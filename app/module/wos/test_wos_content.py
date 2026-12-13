@@ -277,10 +277,11 @@ def test_anomalies_is_gone_from_the_ui_and_the_api():
     assert "Anomalies" not in _js(ANALYSIS_JS)
 
 
-def test_representation_opens_with_a_reading_and_closes_on_a_rule():
+def test_representation_opens_with_a_reading_and_ends_on_its_content():
     src = _js(ANALYSIS_JS)
     assert "function readingFor" in src and "function mountChapter" in src
-    assert "repChapter" in src and "repEnd" in src
+    assert "repChapter" in src
+    assert "repEnd" not in src            # no per-tab footer repeating the tab/window/count
     assert "window.scrollTo(0, 0)" in src
     assert "ov-toolbar" in src                 # controls move into the chapter bar
 
@@ -471,6 +472,10 @@ def test_summary_has_one_generate_action_and_the_brief_at_the_foot():
     # no brief yet: the four cards are drawn empty and inert, not hidden
     assert "brief-card--empty" in src and "not generated" in src
     assert "awaiting the model" in src and "brief-status" in src
+    # the card heading is the question itself, not a roman ordinal, and the
+    # question keeps its sentence case (brief-question carries no uppercase)
+    assert "brief-question" in src and "FOLIO" not in src
+    assert ".brief-question" in _js(WOS_CSS)
     for q in ("What's new?", "What changed?", "What are the implications?",
               "What are the key takeaways?"):
         assert q in src, q
