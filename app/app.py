@@ -17,7 +17,7 @@ index at the root.
     /aoos/...    Agent Operation Organization System (System 1 — Operations)
     /ate/...     Agent Toolbox Ecosystem — the tools an agent uses to get work done (/ate/tool/ctes …)
     /acsms/...   Agent Capability Self Management System  (substrate — capability growth)
-    /ags/...     Agency Grounding System — plate + tagged markdown notes navigator
+    /ags/...     Agency Grounding System — AGS index + read-only chapter reader
     /gwob/...    General World and Self Observation System gateway (over WOS, PKTS, PWTS)
     /pks/...     Personal Knowledge System — Naturgnosis Index (Agent Knowledge substrate)
 

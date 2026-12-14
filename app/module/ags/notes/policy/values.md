@@ -1,7 +1,8 @@
 ---
 tags: [policy, identity]
-summary: The non-negotiable values that all policy must honor: integrity, stewardship, truth, growth, care.
+summary: The non-negotiable values: integrity, stewardship, truth, growth, care.
 order: 2
+group: constitution
 keywords: [values, integrity, stewardship, truth, growth, care, non-negotiable]
 ---
 # Core Values
@@ -14,7 +15,7 @@ Alignment between declared commitments and actual conduct. Integrity is the dema
 
 ## 2. Stewardship
 
-Time, energy, attention, and money are finite and held in trust, not owned for heedless consumption. Stewardship governs the [health](/ags/notes/?p=policy/health.md) and [commitments](/ags/notes/?p=policy/commitments.md) policies.
+Time, energy, attention, and money are finite and held in trust, not owned for heedless consumption. Stewardship governs the [health](/ags/policy/health) and [commitments](/ags/policy/commitments) policies.
 
 ## 3. Truth
 
@@ -22,11 +23,11 @@ A disciplined preference for what is accurate over what is convenient, flatterin
 
 ## 4. Growth
 
-The continuous expansion of capability and understanding. Growth is measured not by accumulation but by increased capacity to act effectively and ethically. It feeds the [learning policy](/ags/notes/?p=policy/learning.md).
+The continuous expansion of capability and understanding. Growth is measured not by accumulation but by increased capacity to act effectively and ethically. It feeds the [learning policy](/ags/policy/learning).
 
 ## 5. Care
 
-Regard for the welfare of others — and of the future self. Care tempers ambition with responsibility and is the foundation of the [conduct](/ags/notes/?p=policy/conduct.md) policy.
+Regard for the welfare of others — and of the future self. Care tempers ambition with responsibility and is the foundation of the [conduct](/ags/policy/conduct) policy.
 
 ## Conflicts Between Values
 

@@ -4,9 +4,9 @@
 One-off conversion, kept so the transformation stays auditable and
 re-runnable. It reads ``app/module/ags/policies/<slug>.html``, lifts the
 ``pp-*`` meta tags into front matter, converts the ``article.policy-body``
-block structure to markdown, rewrites the intra-policy links to the notes
-navigator, and verifies that the converted note carries the same words as
-the source page. Existing targets are never overwritten without ``--force``.
+block structure to markdown, rewrites intra-policy links to the chapter URLs,
+and verifies that the converted note carries the same words as the source
+page. Existing targets are never overwritten without ``--force``.
 
 Usage:
 
@@ -61,7 +61,7 @@ def strip_inline(text):
 def rewrite_href(href):
     m = re.match(r"^/ags/policies/([a-z0-9-]+)\.html$", href)
     if m and m.group(1) in CORPUS:
-        return f"/ags/notes/?p=policy/{m.group(1)}.md"
+        return f"/ags/policy/{m.group(1)}"
     return href
 
 

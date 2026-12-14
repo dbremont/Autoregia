@@ -3,127 +3,78 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AGS — Agency Grounding System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
-<style>
-
-  
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:var(--serif);background:var(--paper);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1112px;margin:0 auto;padding:0 28px}
-  nav.topnav{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--rule)}
-  nav.topnav .topnav-in{max-width:1112px;margin:0 auto;padding:0 28px;display:flex;align-items:center;height:60px;gap:18px}
-  nav.topnav .lockup{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
-  nav.topnav .links{margin-left:auto;display:flex;gap:26px}
-  nav.topnav .links a{font-family:var(--sans);font-size:var(--text-sm);color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
-  nav.topnav .links a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-  header.masthead{padding:72px 0 0;text-align:center}
-  .eyebrow{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.22em;text-transform:uppercase;color: var(--gold-ink);font-weight:600;margin-bottom:16px}
-  h1.title{font-size:clamp(52px,8vw,84px);font-weight:300;letter-spacing:-.02em;line-height:1;margin-bottom:10px}
-  .subtitle{font-size:var(--text-lg);color:var(--ink-soft);font-style:italic}
-  .gold-rule{height:1px;background:var(--gold);width:64px;margin:28px auto;opacity:.7}
-  p.lede{font-size:var(--text-md);color:var(--ink-soft);max-width:620px;margin:0 auto;line-height:1.65}
-  .status{margin:36px auto 0;max-width:620px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 20px;font-family:var(--sans);font-size:var(--text-sm);color:var(--muted);display:flex;gap:14px;align-items:baseline;text-align:left}
-  .status .tag{font-family:var(--mono);font-size:var(--text-2xs);letter-spacing:.1em;text-transform:uppercase;color: var(--gold-ink);border:1px solid var(--gold);border-radius:4px;padding:2px 7px;white-space:nowrap}
-  .status a{color:var(--accent);text-decoration:none}
-  .status a:hover{text-decoration:underline}
-  .corpus-eyebrow{margin:48px auto 0;max-width:880px;text-align:left;font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.22em;text-transform:uppercase;color: var(--gold-ink);font-weight:600}
-  .sub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px auto 0}
-  a.sub-card{display:block;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;text-decoration:none;color:inherit;transition:transform .16s,box-shadow .16s,border-color .16s}
-  a.sub-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(28,25,22,.4);border-color:var(--gold)}
-  .sc-code{font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.14em;color:var(--accent);font-weight:600}
-  .sc-name{font-family:var(--sans);font-size:var(--text-sm);font-weight:600;color:var(--ink);margin-top:3px}
-  .sc-desc{font-size:var(--text-base);color:var(--ink-soft);font-style:italic;margin-top:8px;line-height:1.55}
-  .sc-open{font-family:var(--sans);font-size:var(--text-2sm);color:var(--accent);margin-top:10px}
-  footer{border-top:1px solid var(--rule);margin-top:72px;padding:32px 0 56px;text-align:center}
-  footer .mono{font-family:var(--mono);font-size:var(--text-2sm);color:var(--muted)}
-</style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
+<title>Agency Grounding System — Autoregia</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214f">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214f">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214f">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214f">
+  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214f">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
-<nav class="topnav">
+<nav class="topnav" aria-label="Primary">
   <div class="topnav-in">
     <a class="lockup" href="/index.html">Autoregia</a>
-    <div class="links">
-      <a href="/#loop">Systems</a>
-      <a href="/#situation">Situation</a>
-      <a href="/about.html">About</a>
-      <a href="/docs.html">Docs</a>
-    </div>
   </div>
 </nav>
-  <main>
 
-<div class="wrap">
-  <header class="masthead">
-    <div class="eyebrow">Substrate · Grounding</div>
-    <h1 class="title">AGS</h1>
-    <div class="subtitle">Agency Grounding System</div>
-    <div class="gold-rule"></div>
-    <p class="lede">Grounds the agent in one coherent stance — binds the World boundary, the Self Model, and Policy into a single structure: who the agent is, where it stands, and what it may commit to; checks over-allocation, constraint violation, and value drift.</p>
-    <div class="status">
-      <span class="tag">notes live</span>
-      <span>The grounding engine is still in the model — see <a href="/about.html#elements">the Element Set</a>.
-        Its <strong>policy corpus is live as tagged markdown</strong>, browsable and searchable in the
-        <a href="/ags/notes/">AGS notes navigator</a>.</span>
+<main class="policy-main">
+  <div class="wrap">
+    <header class="policy-masthead">
+      <div class="eyebrow">The Grounding Substrate</div>
+      <h1>Agency Grounding System</h1>
+      <div class="gold-rule" aria-hidden="true"></div>
+      <p class="lede">AGS binds the World boundary, the Self Model, and Policy into one stance: who the agent is, where it stands, and what it may commit to. The written policy corpus is the part implemented here.</p>
+    </header>
+
+    <div class="policy-grid">
+      {% for note in notes %}
+      <a class="policy-card" href="/ags/policy/{{ note.slug }}">
+        <div class="policy-card-head">
+          <svg class="policy-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 3v5h5"></path>
+            <path d="M9 13h6"></path>
+            <path d="M9 17h6"></path>
+          </svg>
+          <h2 class="policy-card-title">{{ note.title }}</h2>
+        </div>
+        <p class="policy-card-summary">{{ note.summary }}</p>
+      </a>
+      {% endfor %}
     </div>
-  </header>
 
-  <div class="corpus-eyebrow">Policy Corpus · 7 notes · <a href="/ags/notes/">browse all →</a></div>
-  <div class="sub-grid">
-    <a class="sub-card" href="/ags/notes/?p=policy/charter.md">
-      <div class="sc-code">CHARTER</div>
-      <div class="sc-name">Personal Charter — AGS</div>
-      <div class="sc-desc">Identity and purpose — the apex document; start here.</div>
-      <div class="sc-open">Open →</div>
-    </a>
-    <a class="sub-card" href="/ags/notes/?p=policy/principles.md">
-      <div class="sc-code">PRINCIPLES</div>
-      <div class="sc-name">Operating Principles — AGS</div>
-      <div class="sc-desc">How the agent works — standing operating rules.</div>
-      <div class="sc-open">Open →</div>
-    </a>
-    <a class="sub-card" href="/ags/notes/?p=policy/values.md">
-      <div class="sc-code">VALUES</div>
-      <div class="sc-name">Core Values — AGS</div>
-      <div class="sc-desc">What matters, and in what order.</div>
-      <div class="sc-open">Open →</div>
-    </a>
-    <a class="sub-card" href="/ags/notes/?p=policy/commitments.md">
-      <div class="sc-code">COMMITMENTS</div>
-      <div class="sc-name">Commitments — AGS</div>
-      <div class="sc-desc">What the agent has pledged — to itself and to others.</div>
-      <div class="sc-open">Open →</div>
-    </a>
-    <a class="sub-card" href="/ags/notes/?p=policy/health.md">
-      <div class="sc-code">HEALTH</div>
-      <div class="sc-name">Health Policy — AGS</div>
-      <div class="sc-desc">Domain policy — baselines and constraints for the body.</div>
-      <div class="sc-open">Open →</div>
-    </a>
-    <a class="sub-card" href="/ags/notes/?p=policy/learning.md">
-      <div class="sc-code">LEARNING</div>
-      <div class="sc-name">Learning Policy — AGS</div>
-      <div class="sc-desc">Domain policy — study, practice, and skill growth.</div>
-      <div class="sc-open">Open →</div>
-    </a>
-    <a class="sub-card" href="/ags/notes/?p=policy/conduct.md">
-      <div class="sc-code">CONDUCT</div>
-      <div class="sc-name">Conduct &amp; Ethics — AGS</div>
-      <div class="sc-desc">Domain policy — how the agent behaves with others.</div>
-      <div class="sc-open">Open →</div>
-    </a>
+    {% if notes|length == 0 %}
+    <p class="policy-empty">The corpus has no policy chapters yet.</p>
+    {% endif %}
+
+    {% if pages > 1 %}
+    <nav class="policy-pagination" aria-label="Policy pages">
+      {% if page > 1 %}
+      <a class="policy-page-link" href="/ags/?page={{ page - 1 }}" rel="prev">← Previous</a>
+      {% else %}<span></span>{% endif %}
+      <span class="policy-page-status">Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}
+      <a class="policy-page-link" href="/ags/?page={{ page + 1 }}" rel="next">Next →</a>
+      {% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
   </div>
-</div>
+</main>
 
-  </main>
-  <footer class="plate-footer">
-  <div class="wrap"><span class="mono">Autoregia · AGS — grounding · policy corpus · notes</span></div>
+<footer class="plate-footer">
+  <div class="wrap">
+    <span class="mono">AGS · Grounding</span>
+    <span class="f-links">
+      <a href="/ags/">Index</a>
+      <a href="/ags/policy/charter">Charter</a>
+      <a href="/about.html#elements">The Element Set</a>
+      <a href="/docs.html">Docs</a>
+    </span>
+    <span class="mono">Read-only · repository edition</span>
+  </div>
 </footer>
 
 </body>

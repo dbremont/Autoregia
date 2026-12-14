@@ -83,7 +83,7 @@ font-sizes use the tokens — raw px only inside fluid `clamp()`
 - **Eyebrow** — small-caps sans label, wide tracking (`.2em+`), `--gold` or `--muted`.
 - **Editorial tables** — thin sans uppercase headers with a `2px` ink bottom
   border; row hairlines `--rule`; code cells in `--mono` + `--oxford`.
-- **Footer colophon** — mono micro-text, e.g. `AGS · VSM System 5 — Policy`.
+- **Footer colophon** — mono micro-text, e.g. `AGS · VSM System 5 — Grounding`.
 
 ### 2.4 Surface tones
 
@@ -166,7 +166,7 @@ navbar copies the root landing's `topnav` styling; its links are contextual
 to the page's own project.
 
 Users of this archetype: `ags` (policy pages), `pras` (deliberations),
-`ags`, `acsms`, root plates (`index.html`, `about.html`, `docs.html`).
+`acsms`, root plates (`index.html`, `about.html`, `docs.html`).
 
 ---
 
@@ -200,9 +200,9 @@ Users of this archetype: `ags` (policy pages), `pras` (deliberations),
 | ---------------------------------- | --------- | ------ |
 | `mad`, `pkts`, `pwts`, `aias`, `ate` — toolbox index, `ctes`, `gcal`, `sarl` | app shell / standalone | ✅ conforms (token set; aias dialect noted, motion+focus guards added 2026-09) |
 | `wos`, `gis`, `aoos`, `loop` | app shell | ✅ conforms (paper-on-accent token, Lucide icons, contrast — 2026-09; WOS dashboard hierarchy 2026-12) |
-| `ags` — policy pages               | standalone | ✅ conforms |
+| `ags` — policy pages               | standalone | ✅ conforms (note-card index + chapter reader 2026-12) |
 | `pras` — deliberations             | standalone | ✅ conforms |
-| `ags`, `gwob`, `pks` — landing plates | standalone | ✅ conforms (canonical tokens 2026-09) |
+| `gwob`, `pks` — landing plates     | standalone | ✅ conforms (canonical tokens 2026-09) |
 | `pks/learn/lebrija` — Lebrija (Spanish-grammar trainer) | standalone + embedded-app | ✅ conforms (vendored 2026-09, migrated onto `/ui/` tokens: class names frozen, dark mode removed, §12 chrome, minimal §7.6 palette; corrector backend deferred) |
 | `acsms` — landing                  | standalone | ✅ conforms (canonical tokens 2026-09) |
 | `index.html`, `about.html`, `docs.html` (root plates) | standalone | ✅ conforms (self-hosted fonts, canonical tokens 2026-09) |
@@ -338,5 +338,8 @@ self-clear when their cards leave the DOM.
   typography, §7 component catalog, §11 implementation conventions).
 - [`app/support/ui/css/tokens.css`](app/support/ui/css/tokens.css) — canonical
   token file (single source of truth; the shared `/ui/` layer).
-- [`app/module/ags/static/css/policy.css`](app/module/ags/static/css/policy.css) — canonical
-  standalone token block.
+- [`app/support/ui/css/standalone.css`](app/support/ui/css/standalone.css) —
+  standalone alias layer (short ink/surface/accent aliases, plate footer).
+- [`app/module/ags/static/css/policy.css`](app/module/ags/static/css/policy.css) —
+  AGS index and chapter layer (uses the shared tokens; not a token
+  source).

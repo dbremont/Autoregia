@@ -1,12 +1,13 @@
 ---
 tags: [policy, learning]
-summary: How knowledge is acquired, consolidated, and maintained — including the difference between reading, practice, and mastery.
+summary: How knowledge is acquired, consolidated, and maintained.
 order: 5
+group: domain
 keywords: [learning, knowledge, practice, mastery, reading, skills, consolidation]
 ---
 # Learning Policy
 
-> Learning is the operationalization of the [value of growth](/ags/notes/?p=policy/values.md). This policy distinguishes acquisition from consolidation and defines when a skill counts as held.
+> Learning is the operationalization of the [value of growth](/ags/policy/values). This policy distinguishes acquisition from consolidation and defines when a skill counts as held.
 
 ## 1. Acquisition vs. Consolidation
 

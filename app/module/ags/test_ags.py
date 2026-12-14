@@ -1,17 +1,16 @@
-"""Tests for AGS — the plate and the read-only notes corpus.
+"""Tests for AGS — the policy note index and the read-only chapter corpus.
 
-No CouchDB and no writes: the corpus is files on disk, and these tests pin the
-navigator's contract — the index describes every note, raw serving is limited
-to markdown inside the root, the old policy URLs still redirect, and every
-relative link in a note resolves.
-
-Run:  env/bin/python -m pytest app/module/ags/test_ags.py
+No CouchDB and no writes: the corpus is files on disk. These tests pin the
+simple index contract — a paginated note-card index, clean chapter URLs, an
+ordered pager, markdown source limited to the corpus root, and legacy URLs
+redirected.
 """
 import importlib.util
 import os
 import re
 import sys
-from urllib.parse import parse_qs, urlparse
+from html import escape
+from urllib.parse import urlparse
 
 import pytest
 
@@ -37,95 +36,166 @@ def index():
     return notes_index.build_index()
 
 
-def test_plate_links_to_notes(client):
+@pytest.fixture(scope="module")
+def policies(index):
+    return notes_index.policy_files(index)
+
+
+def test_contents_is_a_note_card_index(client, policies):
     r = client.get("/")
     assert r.status_code == 200
     body = r.get_data(as_text=True)
-    assert "/ags/notes/" in body
-    assert "/ags/policies/charter.html" not in body
+    assert "The Grounding Substrate" in body
+    assert "<h1>Agency Grounding System</h1>" in body
+    assert 'class="links"' not in body
+    assert body.count('class="policy-card"') == 4
+    assert body.count('class="policy-card-icon"') == 4
+    for note in policies[:4]:
+        assert f'/ags/policy/{note["slug"]}' in body
+    assert "Page 1 of 2" in body
+    assert 'href="/ags/?page=2"' in body
+    assert "The Constitution" not in body
+    assert "Domain Policy" not in body
+    assert "Start here" not in body
+    assert "policy-row" not in body
+    assert "policy-lead" not in body
+    assert "/ags/notes/" not in body
+    assert "notes live" not in body
+    assert "Open →" not in body
 
 
-def test_navigator_and_index(client, index):
-    assert client.get("/notes/").status_code == 200
-    r = client.get("/notes/api/index")
+def test_contents_paginates(client, policies):
+    body = client.get("/?page=2").get_data(as_text=True)
+    assert body.count('class="policy-card"') == 3
+    for note in policies[4:]:
+        assert f'/ags/policy/{note["slug"]}' in body
+    assert "Page 2 of 2" in body
+    assert 'href="/ags/?page=1"' in body
+
+    clamped = client.get("/?page=99")
+    assert clamped.status_code == 200
+    assert "Page 2 of 2" in clamped.get_data(as_text=True)
+
+    fallback = client.get("/?page=nope")
+    assert fallback.status_code == 200
+    assert "Page 1 of 2" in fallback.get_data(as_text=True)
+
+
+def test_contents_uses_front_matter_summaries(client, policies):
+    body = ""
+    for page in (1, 2):
+        body += client.get(f"/?page={page}").get_data(as_text=True)
+    for note in policies:
+        assert escape(note["summary"]) in body
+
+
+def test_policy_index_is_clean_and_grouped(index, policies):
+    assert index["count"] == len(policies) == 7
+    assert index["tags"]["policy"] == 7
+    assert "index.md" not in [f["path"] for f in index["files"]]
+    groups = {f["group"] for f in policies}
+    assert groups == {"constitution", "domain"}
+    for note in policies:
+        assert note["slug"]
+        assert note["path"].startswith("policy/")
+        assert note["tags"][0] == "policy"
+    assert [f["slug"] for f in policies] == [
+        "charter", "principles", "values", "commitments",
+        "health", "learning", "conduct",
+    ]
+
+
+def test_index_api(client, index):
+    r = client.get("/api/index")
     assert r.status_code == 200
     payload = r.get_json()
-    assert payload["count"] == index["count"] >= 8
+    assert payload["count"] == index["count"] == 7
     assert payload["tags"]["policy"] == 7
-    assert payload["dirs"][""]["dirs"] == ["policy"]
-    assert payload["dirs"]["policy"]["count"] == 7
+    assert all("slug" in f and "group" in f for f in payload["files"])
     assert "no-cache" in r.headers.get("Cache-Control", "")
 
 
-def test_notes_carry_tags_title_and_order(index):
-    paths = [f["path"] for f in index["files"]]
-    assert "index.md" in paths
-    for f in index["files"]:
-        assert f["path"].endswith(".md")
-        assert f["title"]
-        assert f["tags"], f["path"]
-        assert f["words"] > 0
-        assert isinstance(f["order"], int)
-    policy = [f for f in index["files"] if "policy" in f["tags"]]
-    assert len(policy) == 7
-    for f in policy:
-        assert f["tags"][0] == "policy"
-        assert f["path"].startswith("policy/")
+def test_every_chapter_is_a_page(client, policies):
+    for note in policies:
+        r = client.get(f'/policy/{note["slug"]}')
+        assert r.status_code == 200, note["slug"]
+        body = r.get_data(as_text=True)
+        assert escape(note["title"]) in body
+        assert escape(note["summary"]) in body
+        assert 'id="agsNoteData"' in body
+        assert f'/ags/policy/{note["slug"]}/source' in body
+        assert "?p=" not in body
+        assert "raw .md" not in body
+        assert "@policy" not in body
 
 
-def test_raw_serves_markdown_only(client):
-    r = client.get("/notes/raw/policy/charter.md")
+def test_chapter_pager_follows_order(client):
+    charter = client.get("/policy/charter").get_data(as_text=True)
+    assert '/ags/policy/principles' in charter
+    assert "Previous" not in charter
+
+    conduct = client.get("/policy/conduct").get_data(as_text=True)
+    assert '/ags/policy/learning' in conduct
+    assert "Next" not in conduct
+
+
+def test_chapter_source_is_markdown_only(client):
+    r = client.get("/policy/charter/source")
     assert r.status_code == 200
     assert r.headers["Content-Type"].startswith("text/markdown")
     assert b"# Personal Charter" in r.data
 
     for bad in (
-        "/notes/raw/policy/charter.html",
-        "/notes/raw/policy",
-        "/notes/raw/nope.md",
-        "/notes/raw/../server.py",
-        "/notes/raw/%2e%2e/server.py",
-        "/notes/raw/..%2f..%2fserver.py",
+        "/policy/nope/source",
+        "/policy/charter/source/../server.py",
+        "/assets/server.py",
     ):
-        assert client.get(bad).status_code in (400, 404), bad
+        assert client.get(bad).status_code == 404, bad
 
 
-def test_assets_are_images_only(client):
-    assert client.get("/notes/assets/nope.png").status_code == 404
-    assert client.get("/notes/assets/notes.css").status_code == 404
+def test_legacy_urls_redirect(client):
+    assert client.get("/notes/").headers["Location"].endswith("/ags/")
+    assert client.get("/notes/?p=policy/charter.md").headers["Location"].endswith(
+        "/ags/policy/charter")
+    assert client.get("/notes/?p=index.md").headers["Location"].endswith("/ags/")
+    assert client.get("/notes/?dir=policy").headers["Location"].endswith("/ags/")
+    assert client.get("/notes/api/index").headers["Location"].endswith(
+        "/ags/api/index")
+    assert client.get("/notes/raw/policy/charter.md").headers["Location"].endswith(
+        "/ags/policy/charter/source")
+    assert client.get("/notes/assets/nope.png").headers["Location"].endswith(
+        "/ags/assets/nope.png")
 
-
-def test_legacy_policy_urls_redirect(client):
     for slug in srv.POLICY_SLUGS:
         r = client.get(f"/policies/{slug}.html")
         assert r.status_code == 301
-        loc = r.headers["Location"]
-        assert loc.endswith(f"/ags/notes/?p=policy/{slug}.md")
-    assert client.get("/policies/").headers["Location"].endswith(
-        "/ags/notes/?dir=policy")
+        assert r.headers["Location"].endswith(f"/ags/policy/{slug}")
+    assert client.get("/policies/").headers["Location"].endswith("/ags/")
     assert client.get("/policies/nope.html").status_code == 404
     assert client.get("/policies/thresholds.json").status_code == 404
 
 
-def test_every_note_is_reachable(client, index):
-    for f in index["files"]:
-        r = client.get(f"/notes/raw/{f['path']}")
-        assert r.status_code == 200, f["path"]
+def test_unknown_chapter_has_a_book_404(client):
+    r = client.get("/policy/not-a-policy")
+    assert r.status_code == 404
+    assert "Chapter not found" in r.get_data(as_text=True)
 
 
-def test_note_links_resolve(index):
+def test_note_links_resolve(index, policies):
+    slugs = {f["slug"] for f in policies}
     paths = {f["path"] for f in index["files"]}
     link_re = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
-    for f in index["files"]:
-        raw = notes_index.read_note(f["path"])
+    for note in policies:
+        raw = notes_index.read_note(note["path"])
         assert raw is not None
-        base = f["dir"]
+        base = note["dir"]
         for href in link_re.findall(raw):
             if href.startswith(("http://", "https://", "mailto:", "#")):
                 continue
             parsed = urlparse(href)
-            if parsed.path == "/ags/notes/" and "p" in parse_qs(parsed.query):
-                target = parse_qs(parsed.query)["p"][0]
+            if parsed.path.startswith("/ags/policy/"):
+                assert parsed.path[len("/ags/policy/"):] in slugs, (
+                    f"{note['path']} -> {href}")
             elif parsed.path.endswith(".md"):
                 parts = ([p for p in base.split("/") if p] +
                          [p for p in parsed.path.split("/") if p])
@@ -138,15 +208,20 @@ def test_note_links_resolve(index):
                     else:
                         out.append(seg)
                 target = "/".join(out)
-            else:
-                continue
-            assert target in paths, f"{f['path']} -> {href}"
+                assert target in paths, f"{note['path']} -> {href}"
 
 
-def test_navigator_assets_exist():
+def test_assets_are_images_only(client):
+    assert client.get("/assets/nope.png").status_code == 404
+    assert client.get("/assets/policy.css").status_code == 404
+
+
+def test_book_assets_exist():
     for rel in (
-        os.path.join("static", "css", "notes.css"),
-        os.path.join("static", "js", "notes.js"),
-        "notes.html",
+        os.path.join("static", "css", "policy.css"),
+        os.path.join("static", "js", "chapter.js"),
+        "index.html",
+        "chapter.html",
+        "404.html",
     ):
         assert os.path.isfile(os.path.join(HERE, rel)), rel

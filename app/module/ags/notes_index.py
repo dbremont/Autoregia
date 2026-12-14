@@ -1,8 +1,8 @@
 """
-AGS notes index — scan, describe, and safely resolve the markdown corpus.
+AGS corpus index — scan, describe, and safely resolve the markdown corpus.
 
 The corpus is a directory of tag-front-mattered markdown files. This module
-owns the read-only model the navigator renders:
+owns the read-only model the index and reader render:
 
     build_index()      one JSON-able index (tree + file metadata + plain text)
     resolve_note(rel)  the on-disk path for a note address, or None
@@ -17,6 +17,7 @@ Front matter is ``---`` fenced and supports the subset the corpus uses::
     tags: [policy, health]      inline list; required, first tag is the corpus
     summary: one line           optional reading
     order: 4                    optional position among siblings
+    group: domain               optional editorial group (constitution, domain)
     keywords: [sleep, energy]   optional search words (not facet tags)
 
 The title is the first ``# `` heading; the file name is the address.
@@ -255,10 +256,12 @@ def build_index():
             "path": rel,
             "dir": dir_path,
             "name": path.name,
+            "slug": path.stem,
             "title": title,
             "tags": tags,
             "keywords": _keywords(meta),
             "order": _order(meta),
+            "group": str(meta.get("group", "")),
             "summary": str(meta.get("summary", "")),
             "words": len(WORD_RE.findall(text_plain.lower())),
             "headings": headings_of(content),
@@ -285,3 +288,36 @@ def build_index():
     _cache["signature"] = signature
     _cache["index"] = index
     return index
+
+
+# ── policy model ──────────────────────────────────────────────
+GROUP_LABELS = {
+    "constitution": "The Constitution",
+    "domain": "Domain Policy",
+}
+
+
+def policy_files(index=None):
+    """The ordered policy chapters (the ``policy`` corpus tag), in reading order."""
+    index = index or build_index()
+    notes = [f for f in index["files"] if "policy" in f["tags"]]
+    return sorted(notes, key=lambda f: (f["order"], f["title"].lower()))
+
+
+def group_of(note):
+    """Editorial group for a policy note, with an order fallback."""
+    group = note.get("group")
+    if group in GROUP_LABELS:
+        return group
+    return "constitution" if note["order"] <= 3 else "domain"
+
+
+def group_label(group):
+    return GROUP_LABELS.get(group, "Policy")
+
+
+def find_policy(slug, index=None):
+    for note in policy_files(index):
+        if note["slug"] == slug:
+            return note
+    return None

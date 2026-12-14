@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ note.title }} — AGS</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214e">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214e">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214e">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214e">
+  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214e">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+</head>
+<body>
+
+<a class="skip-link" href="#agsBody">Skip to the policy</a>
+
+<nav class="topnav" aria-label="Primary">
+  <div class="topnav-in">
+    <a class="lockup" href="/index.html">Autoregia</a>
+  </div>
+</nav>
+
+<main class="policy-main">
+  <div class="wrap">
+    <nav class="policy-crumbs" aria-label="Breadcrumb">
+      <a href="/ags/">AGS</a>
+      <span class="sep" aria-hidden="true">/</span>
+      <span aria-current="page">{{ note.title }}</span>
+    </nav>
+
+    <article class="policy-doc">
+      <header class="policy-chapter-head">
+        <div class="eyebrow">{{ group_label }} · {{ "%02d"|format(note.order + 1) }}</div>
+        <h1 class="policy-chapter-title" id="agsTitle">{{ note.title }}</h1>
+        {% if note.summary %}
+        <p class="policy-chapter-summary">{{ note.summary }}</p>
+        {% endif %}
+        {% if display_tags %}
+        <div class="policy-meta" aria-label="Policy facets">
+          {% for tag in display_tags %}
+          <span class="policy-tag">{{ tag.replace('-', ' ')|title }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </header>
+
+      <details class="policy-toc" id="agsToc" hidden>
+        <summary>Contents</summary>
+        <nav id="agsTocNav" aria-label="Chapter contents"></nav>
+      </details>
+
+      <div class="policy-body" id="agsBody" tabindex="-1"></div>
+      <noscript>
+        <p class="policy-noscript">This chapter is rendered from markdown. <a href="/ags/policy/{{ note.slug }}/source">Read the source</a>.</p>
+      </noscript>
+
+      <nav class="policy-pager" aria-label="Chapter navigation">
+        {% if prev %}
+        <a class="policy-pager-link is-prev" href="/ags/policy/{{ prev.slug }}">
+          <span class="policy-pager-label">Previous</span>
+          <span class="policy-pager-title">{{ prev.title }}</span>
+        </a>
+        {% else %}<span></span>{% endif %}
+        {% if next %}
+        <a class="policy-pager-link is-next" href="/ags/policy/{{ next.slug }}">
+          <span class="policy-pager-label">Next</span>
+          <span class="policy-pager-title">{{ next.title }}</span>
+        </a>
+        {% else %}<span></span>{% endif %}
+      </nav>
+    </article>
+  </div>
+</main>
+
+<footer class="plate-footer">
+  <div class="wrap">
+    <span class="mono">AGS · Grounding</span>
+    <span class="f-links">
+      <a href="/ags/">Index</a>
+      <a href="/ags/policy/charter">Charter</a>
+      <a href="/ags/policy/{{ note.slug }}/source" target="_blank" rel="noopener noreferrer">Source <span aria-hidden="true">↗</span></a>
+      <a href="/docs.html">Docs</a>
+    </span>
+    <span class="mono">Read-only · repository edition</span>
+  </div>
+</footer>
+
+<script id="agsNoteData" type="application/json">{{ note_data|tojson }}</script>
+<script src="/ui/js/md.js?v=20261214e"></script>
+<script src="/ui/vendor/katex/katex.min.js"></script>
+<script src="/ags/static/js/chapter.js?v=20261214e"></script>
+
+</body>
+</html>

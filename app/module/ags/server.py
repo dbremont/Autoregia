@@ -1,27 +1,27 @@
 """
 Agency Grounding System (AGS) — the grounding substrate.
 
-Mounted at ``/ags/`` by the unified server. This module serves the AGS plate
-and its written corpus: tagged markdown notes displayed by a read-only
-navigator. The grounding engine itself is still a model; the policy corpus it
-declares is live here.
+Mounted at ``/ags/`` by the unified server. The written corpus is a small
+library: a paginated index of note cards, then one page per policy. The
+grounding engine itself is still a model; the policy corpus it declares is here.
 
-    GET /ags/                         the AGS plate
-    GET /ags/notes/                   the notes navigator (tree + reader)
-                                      ?p=policy/charter.md  ?dir=policy  ?q=…
-    GET /ags/notes/raw/<path>         a note's markdown source
-    GET /ags/notes/api/index          the corpus index (tree + metadata + text)
-    GET /ags/notes/assets/<path>      images referenced by notes
-    GET /ags/policies/<name>.html     301 → /ags/notes/?p=policy/<name>.md
-    GET /ags/policies/                301 → /ags/notes/?dir=policy
+    GET /ags/                         the AGS index (paginated policy note cards)
+    GET /ags/policy/<slug>            a policy chapter (standalone document)
+    GET /ags/policy/<slug>/source     the chapter's markdown source
+    GET /ags/api/index                the corpus index (metadata + plain text)
+    GET /ags/assets/<path>            images referenced by a chapter
+    GET /ags/policies/<name>.html     301 → /ags/policy/<name>
+    GET /ags/notes/…                  301 → the canonical chapter or index
 
 The notes are files on disk (``notes/``) and are never written by this server:
-the navigator displays and searches them, the repository owns their history.
+the reader displays them, the repository owns their history.
 """
 import os
 import sys
 
-from flask import Flask, jsonify, redirect, send_file, send_from_directory
+from flask import (
+    Flask, abort, jsonify, redirect, render_template, request, send_file,
+)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -33,6 +33,7 @@ app = Flask(
     __name__,
     static_folder=os.path.join(HERE, "static"),
     static_url_path="/static",
+    template_folder=HERE,
 )
 
 # Every policy page that existed before the markdown corpus; old links and
@@ -43,33 +44,74 @@ POLICY_SLUGS = (
 )
 
 
+POLICY_PER_PAGE = 4
+
+
+def _policies():
+    return notes_index.policy_files()
+
+
 @app.route("/")
-def plate():
-    return send_from_directory(HERE, "index.html")
+def ags_index():
+    policies = _policies()
+    pages = max(1, (len(policies) + POLICY_PER_PAGE - 1) // POLICY_PER_PAGE)
+    try:
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 1
+    page = min(max(page, 1), pages)
+    start = (page - 1) * POLICY_PER_PAGE
+    return render_template(
+        "index.html",
+        notes=policies[start:start + POLICY_PER_PAGE],
+        page=page,
+        pages=pages,
+        total=len(policies),
+    )
 
 
-@app.route("/notes")
-def notes_bare():
-    return redirect("/ags/notes/", code=301)
+@app.route("/policy/")
+def policy_root():
+    return redirect("/ags/", code=301)
 
 
-@app.route("/notes/")
-def notes():
-    return send_from_directory(HERE, "notes.html")
+@app.route("/policy/<slug>")
+def policy_chapter(slug):
+    policies = _policies()
+    note = next((n for n in policies if n["slug"] == slug), None)
+    if note is None:
+        abort(404)
+
+    source = notes_index.read_note(note["path"])
+    if source is None:
+        abort(404)
+    _meta, body = notes_index.parse_front_matter(source)
+    body = notes_index.body_without_title(body)
+
+    position = policies.index(note)
+    prev_note = policies[position - 1] if position > 0 else None
+    next_note = policies[position + 1] if position + 1 < len(policies) else None
+    display_tags = [tag for tag in note["tags"] if tag != "policy"]
+
+    return render_template(
+        "chapter.html",
+        note=note,
+        note_data={"body": body},
+        group_label=notes_index.group_label(notes_index.group_of(note)),
+        display_tags=display_tags,
+        prev=prev_note,
+        next=next_note,
+    )
 
 
-@app.route("/notes/api/index")
-def notes_index_json():
-    response = jsonify(notes_index.build_index())
-    response.headers["Cache-Control"] = "no-cache"
-    return response
-
-
-@app.route("/notes/raw/<path:rel>")
-def notes_raw(rel):
-    path = notes_index.resolve_note(rel)
+@app.route("/policy/<slug>/source")
+def policy_source(slug):
+    note = notes_index.find_policy(slug)
+    if note is None:
+        abort(404)
+    path = notes_index.resolve_note(note["path"])
     if path is None:
-        return jsonify({"error": "not found"}), 404
+        abort(404)
     return send_file(
         path,
         mimetype="text/markdown",
@@ -78,26 +120,71 @@ def notes_raw(rel):
     )
 
 
-@app.route("/notes/assets/<path:rel>")
-def notes_asset(rel):
+@app.route("/api/index")
+def corpus_index():
+    response = jsonify(notes_index.build_index())
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
+@app.route("/assets/<path:rel>")
+def corpus_asset(rel):
     path = notes_index.resolve_asset(rel)
     if path is None:
-        return jsonify({"error": "not found"}), 404
+        abort(404)
     return send_file(path, conditional=True, max_age=300)
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    return render_template("404.html"), 404
+
+
+# ── legacy URLs ───────────────────────────────────────────────
+@app.route("/notes")
+@app.route("/notes/")
+def notes_legacy():
+    path = request.args.get("p", "")
+    if path == "index.md":
+        return redirect("/ags/", code=301)
+    if path.startswith("policy/") and path.endswith(".md"):
+        slug = path[len("policy/"):-3]
+        if slug in POLICY_SLUGS:
+            return redirect(f"/ags/policy/{slug}", code=301)
+    return redirect("/ags/", code=301)
+
+
+@app.route("/notes/api/index")
+def notes_index_legacy():
+    return redirect("/ags/api/index", code=301)
+
+
+@app.route("/notes/raw/<path:rel>")
+def notes_raw_legacy(rel):
+    if rel.startswith("policy/") and rel.endswith(".md"):
+        slug = rel[len("policy/"):-3]
+        if slug in POLICY_SLUGS:
+            return redirect(f"/ags/policy/{slug}/source", code=301)
+    abort(404)
+
+
+@app.route("/notes/assets/<path:rel>")
+def notes_asset_legacy(rel):
+    return redirect(f"/ags/assets/{rel}", code=301)
 
 
 @app.route("/policies")
 @app.route("/policies/")
 def policies_root():
-    return redirect("/ags/notes/?dir=policy", code=301)
+    return redirect("/ags/", code=301)
 
 
 @app.route("/policies/<path:name>")
 def policies_legacy(name):
     slug = name[:-5] if name.endswith(".html") else None
     if slug in POLICY_SLUGS:
-        return redirect(f"/ags/notes/?p=policy/{slug}.md", code=301)
-    return jsonify({"error": "not found"}), 404
+        return redirect(f"/ags/policy/{slug}", code=301)
+    abort(404)
 
 
 if __name__ == "__main__":

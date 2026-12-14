@@ -19,8 +19,8 @@ app/                 the application
 │                    mad, pkts, pwts, wos, gis, ags, aoos, ate,
 │                    acsms, loop, pks
 │   └── <sys>/       server.py (Flask app) + static/ + data/ + tests
-│       ags/         Agency Grounding System — plate + read-only tagged
-│                    markdown notes navigator (`notes/` corpus) — spec/ags/
+│       ags/         Agency Grounding System — AGS index + read-only
+│                    chapter reader (`notes/` corpus) — spec/ags/
 │       gwob/        plate-only (index.html): served by a root route in
 │                    app.py, NOT SUBSYSTEMS
 │       asrs/ pais/ peos/ …    husks — __pycache__ only, deleted modules
@@ -146,14 +146,18 @@ everything else runs out-of-band:
   in `app/app.py`, not a `SUBSYSTEMS` mount. A real mount with the same
   prefix shadows the plate route. (AGS used to be here; it is now a mounted
   subsystem.)
-- **AGS notes navigator** — `/ags/notes/` reads the read-only markdown corpus
-  under `app/module/ags/notes/` (front matter `tags`, `order`, `summary`,
-  `keywords`; title from the first `#`). The index is rebuilt in-process when
-  a file's mtime/size changes — no build step, no generated index, no writes.
-  `/ags/notes/raw/<path>` serves `.md` only and `/ags/notes/assets/<path>`
-  images only; both resolve inside the corpus root. The old
-  `/ags/policies/<name>.html` URLs 301 to `/ags/notes/?p=policy/<name>.md`.
-  See `spec/ags/notes.md`.
+- **AGS index** — `/ags/` is a server-rendered, four-up note-card index
+  generated from the read-only markdown corpus under `app/module/ags/notes/`
+  (front matter `tags`, `order`, `group`, `summary`, `keywords`; title from the
+  first `#`). Four cards per page, with previous/next pagination; each card is
+  the note icon, title, and summary. Policy is the document type implemented
+  today; the system is broader than the corpus. `/ags/policy/<slug>` is a
+  standalone chapter (the `group` front matter supplies its eyebrow);
+  `/ags/policy/<slug>/source` serves `.md` only; `/ags/assets/<path>` serves
+  images only. The index is rebuilt in-process when a file's mtime/size
+  changes — no build step, no generated index, no writes. The old
+  `/ags/policies/<name>.html` URLs and `/ags/notes/…` query addresses 301 to
+  the canonical chapters. See `spec/ags/policy.md`.
 - **The Situation** — `GET /api/situation` composes a read-only brief about
   the agent from the mounted sub-systems (`app/support/situation.py`;
   `?format=text` for a plain-text brief). It reads MAD intents, AOOS
@@ -188,7 +192,7 @@ everything else runs out-of-band:
   |---|---|
   | mad | `mad` (migrated from `pbs` — old DB kept as backup) |
   | gis | `ptocs` + `ptocs_activity` |
-  | ags | none — notes are read-only files in `app/module/ags/notes/`; `data/thresholds.json` is read directly |
+  | ags | none — policy chapters are read-only files in `app/module/ags/notes/`; `data/thresholds.json` is read directly |
   | aoos | `aoos` (falls back to `data/*.json` files when CouchDB is down) |
   | wos | `wos` |
   | pkts | `pkts_raw` + `pkts` |

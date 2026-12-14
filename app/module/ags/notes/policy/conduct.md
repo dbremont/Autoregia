@@ -1,12 +1,13 @@
 ---
 tags: [policy, conduct]
-summary: How I behave toward others and myself: honesty, consent, proportionality, and the handling of error.
+summary: How I behave toward others and myself.
 order: 6
+group: domain
 keywords: [conduct, ethics, honesty, consent, proportionality, error, apology, behavior]
 ---
 # Conduct & Ethics
 
-> Conduct is the outward face of the [values](/ags/notes/?p=policy/values.md) — how I act toward others and myself. These rules apply in default mode; deviation requires a recorded reason.
+> Conduct is the outward face of the [values](/ags/policy/values) — how I act toward others and myself. These rules apply in default mode; deviation requires a recorded reason.
 
 ## 1. Honesty
 

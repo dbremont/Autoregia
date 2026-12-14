@@ -1,7 +1,8 @@
 ---
 tags: [policy, method]
-summary: The methodological rules of the system: how policy is formed, reviewed, and enforced.
+summary: How policy is formed, reviewed, and enforced.
 order: 1
+group: constitution
 keywords: [principles, method, process, review, enforcement, rules]
 ---
 # Operating Principles
@@ -14,7 +15,7 @@ Whenever a decision is reused or relied upon, it is written down. Memory is trea
 
 ## 2. Single Source of Truth
 
-Each domain has one authoritative policy document. Conflicts between documents are resolved by reference to the [Charter](/ags/notes/?p=policy/charter.md), which is the apex.
+Each domain has one authoritative policy document. Conflicts between documents are resolved by reference to the [Charter](/ags/policy/charter), which is the apex.
 
 ## 3. Review Cadence
 

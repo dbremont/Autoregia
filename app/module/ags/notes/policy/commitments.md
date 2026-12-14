@@ -1,7 +1,8 @@
 ---
 tags: [policy, obligations]
-summary: Standing obligations taken on — to people, projects, and recurring duties — and how they are changed.
+summary: Standing obligations to people, projects, and recurring duties.
 order: 3
+group: constitution
 keywords: [commitments, obligations, duties, promises, schedule, recurring]
 ---
 # Commitments
@@ -10,7 +11,7 @@ keywords: [commitments, obligations, duties, promises, schedule, recurring]
 
 ## The Binding Principle
 
-Per the [Charter](/ags/notes/?p=policy/charter.md), commitment is binding. A new obligation does not silently displace an old one; capacity must be accounted for before a commitment is accepted.
+Per the [Charter](/ags/policy/charter), commitment is binding. A new obligation does not silently displace an old one; capacity must be accounted for before a commitment is accepted.
 
 ## Classes of Commitment
 
@@ -28,7 +29,7 @@ Standing routines — reviews, maintenance, reporting. These are scheduled and p
 
 ## Capacity Rule
 
-No commitment is accepted without confirming capacity. The current load is visible in the MAD (Accounting) and the task system; over-commitment is treated as a policy violation of [stewardship](/ags/notes/?p=policy/values.md).
+No commitment is accepted without confirming capacity. The current load is visible in the MAD (Accounting) and the task system; over-commitment is treated as a policy violation of [stewardship](/ags/policy/values).
 
 ## Revision
 

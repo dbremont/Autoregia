@@ -29,6 +29,50 @@ TODO:
 
 ## Index
 
+### 2026 — AGS is an index of grounding notes, not a file browser
+
+**Question.** The AGS notes navigator copied a file-tree/search model the
+corpus did not need, and the `/ags/` plate framed the whole system as
+“Policy.” The agent needs a compact AGS index and a readable policy chapter,
+not a second file manager or a book-contents treatment.
+
+**Decision.**
+1. `/ags/` is the **AGS index**, not a “Policy” page: the masthead names the
+   grounding system; policy is the document type implemented today.
+2. The corpus renders as compact note cards — note icon, title, short
+   summary — four per page, with previous/next pagination. No tree, folder
+   view, search UI, `@tag` syntax, word counts, or raw `.md` links.
+3. Chapters move to clean URLs at `/ags/policy/<slug>`; the chapter shell
+   keeps the article measure, TOC, focus, print, and previous/next pager.
+   `/ags/policy/<slug>/source` is the only raw view, linked from the footer.
+4. The index is server-rendered from front matter `order`, `summary`, `group`
+   and `tags`; one summary per note. The chapter body still uses the shared
+   `/ui/js/md.js` renderer.
+5. Old `/ags/notes/…` and `/ags/policies/*.html` URLs 301. `index.md` is
+   removed; seven policy chapters are the corpus.
+6. Navbar chrome is the brand only; the right-side global links are removed
+   on this surface.
+
+**Rationale.** Seven documents do not need a file browser. The four-up card
+index makes each note legible at a glance and keeps `/ags/` about the
+grounding system, while the chapter reader remains a proper document. The
+old navigator's tree, search, and per-file chrome were scale machinery
+imported from Epistecnica, not requirements of this corpus.
+
+**Trade-offs accepted.** Search is removed (seven cards; it can return if the
+corpus grows); four cards per page splits seven notes across two pages; the
+chapter body remains client-rendered by the shared markdown renderer, so a
+no-JS reader gets a source link instead of the body.
+
+**Implements.** [`app/module/ags/server.py`](app/module/ags/server.py) ·
+[`index.html`](app/module/ags/index.html) ·
+[`chapter.html`](app/module/ags/chapter.html) ·
+[`static/css/policy.css`](app/module/ags/static/css/policy.css) ·
+[`static/js/chapter.js`](app/module/ags/static/js/chapter.js) ·
+[`notes_index.py`](app/module/ags/notes_index.py) ·
+[`spec/ags/policy.md`](spec/ags/policy.md) ·
+[`test_ags.py`](app/module/ags/test_ags.py)
+
 ### 2026 — AGS notes: a read-only markdown navigator, copied as a model
 
 **Question.** The AGS policy corpus was seven standalone HTML pages served

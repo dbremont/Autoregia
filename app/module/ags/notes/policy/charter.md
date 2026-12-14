@@ -1,7 +1,8 @@
 ---
 tags: [policy, identity, apex]
-summary: The apex policy document: identity, purpose, and the constitution from which all other policies derive.
+summary: Identity, purpose, and the constitution all other policies derive from.
 order: 0
+group: constitution
 keywords: [charter, identity, purpose, constitution, mission, apex, main]
 ---
 # Personal Charter
@@ -20,21 +21,21 @@ The purpose of this system is to **externalize** perception, ideation, and refle
 
 The following principles govern all subordinate policies:
 
-1. [**Explicit over implicit.**](/ags/notes/?p=policy/principles.md) Make the implicit explicit; record before relying on memory.
-2. [**Coherence over volume.**](/ags/notes/?p=policy/values.md) Align action with declared values; reject what contradicts them.
-3. [**Commitment is binding.**](/ags/notes/?p=policy/commitments.md) A commitment, once made, is altered only through deliberate review.
+1. [**Explicit over implicit.**](/ags/policy/principles) Make the implicit explicit; record before relying on memory.
+2. [**Coherence over volume.**](/ags/policy/values) Align action with declared values; reject what contradicts them.
+3. [**Commitment is binding.**](/ags/policy/commitments) A commitment, once made, is altered only through deliberate review.
 4. **Stewardship.** Resources — time, energy, attention, money — are to be stewarded, not consumed heedlessly.
 
 ## 4. The Policy Set
 
 The charter governs the following policy documents. They operationalize identity and values into concrete commitments, constraints, and directives:
 
-- [Operating Principles](/ags/notes/?p=policy/principles.md) — the rules of the method itself.
-- [Core Values](/ags/notes/?p=policy/values.md) — what is non-negotiably honored.
-- [Commitments](/ags/notes/?p=policy/commitments.md) — standing obligations I have taken on.
-- [Health Policy](/ags/notes/?p=policy/health.md) — how the body is stewarded.
-- [Learning Policy](/ags/notes/?p=policy/learning.md) — how knowledge is acquired and maintained.
-- [Conduct & Ethics](/ags/notes/?p=policy/conduct.md) — how I behave toward others and myself.
+- [Operating Principles](/ags/policy/principles) — the rules of the method itself.
+- [Core Values](/ags/policy/values) — what is non-negotiably honored.
+- [Commitments](/ags/policy/commitments) — standing obligations I have taken on.
+- [Health Policy](/ags/policy/health) — how the body is stewarded.
+- [Learning Policy](/ags/policy/learning) — how knowledge is acquired and maintained.
+- [Conduct & Ethics](/ags/policy/conduct) — how I behave toward others and myself.
 
 ## 5. Amendment
 

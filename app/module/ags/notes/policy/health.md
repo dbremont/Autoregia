@@ -1,12 +1,13 @@
 ---
 tags: [policy, health]
-summary: How the body and energy are stewarded: sleep, movement, nutrition, recovery, and the thresholds for action.
+summary: How body and energy are stewarded: sleep, movement, nutrition, recovery.
 order: 4
+group: domain
 keywords: [health, sleep, exercise, nutrition, recovery, energy, body, thresholds]
 ---
 # Health Policy
 
-> The body is the substrate of all agency. This policy governs how sleep, movement, nutrition, and recovery are maintained so that capacity is protected — in service of the [value of stewardship](/ags/notes/?p=policy/values.md).
+> The body is the substrate of all agency. This policy governs how sleep, movement, nutrition, and recovery are maintained so that capacity is protected — in service of the [value of stewardship](/ags/policy/values).
 
 ## 1. Sleep
 
@@ -22,7 +23,7 @@ Eating supports energy and cognition, not mood. Meals are planned around the day
 
 ## 4. Recovery
 
-Recovery is scheduled, not residual. Periods of rest are commitments under the [commitments](/ags/notes/?p=policy/commitments.md) policy, not the absence of work.
+Recovery is scheduled, not residual. Periods of rest are commitments under the [commitments](/ags/policy/commitments) policy, not the absence of work.
 
 ## 5. Action Thresholds
 

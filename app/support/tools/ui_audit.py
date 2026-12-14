@@ -59,7 +59,6 @@ SURFACES = [
     ("acsms", "/acsms/"),
     ("pks", "/pks/"),
     ("ags", "/ags/"),
-    ("ags-notes", "/ags/notes/"),
     ("gwob", "/gwob/"),
     ("ctes", "/ate/tool/ctes/"),
     ("gcal", "/ate/tool/gcal/"),
@@ -74,10 +73,9 @@ SURFACES = [
 # fragment is navigated to directly and the render is awaited by selector.
 # (id, path-with-fragment, wait-for selector)
 VIEWS = [
-    ("ags#notes", "/ags/notes/", ".ags-title"),
-    ("ags#note", "/ags/notes/?p=policy/charter.md", ".ags-title"),
-    ("ags#search", "/ags/notes/?q=@health", ".ags-result"),
-    ("ags#folder", "/ags/notes/?dir=policy", ".ags-folder-list"),
+    ("ags#contents", "/ags/", ".policy-card"),
+    ("ags#charter", "/ags/policy/charter", ".policy-body h2"),
+    ("ags#health", "/ags/policy/health", ".policy-body h2"),
     ("wos#self-monitoring", "/wos/#self-monitoring", "#smStats"),
     ("wos#sources", "/wos/#sources", ".src-table, #sourcesTable"),
     ("wos#source-detail", "/wos/#sources/arxiv-cat-cs-ai", ".src-detail-page .ov-masthead h1"),
