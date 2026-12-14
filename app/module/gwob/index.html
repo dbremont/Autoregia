@@ -4,106 +4,254 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GWOB — General World and Self Observation System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214">
 <style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
-  
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:var(--serif);background:var(--paper);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1112px;margin:0 auto;padding:0 28px}
-  nav.topnav{position:sticky;top:0;z-index:30;background:var(--paper);border-bottom:1px solid var(--rule)}
-  nav.topnav .topnav-in{max-width:1112px;margin:0 auto;padding:0 28px;display:flex;align-items:center;height:60px;gap:18px}
-  nav.topnav .lockup{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
-  nav.topnav .links{margin-left:auto;display:flex;gap:26px}
-  nav.topnav .links a{font-family:var(--sans);font-size:var(--text-sm);color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
-  nav.topnav .links a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-  header.masthead{padding:72px 0 0;text-align:center}
-  .eyebrow{font-family:var(--sans);font-size:var(--text-xs);letter-spacing:.22em;text-transform:uppercase;color: var(--gold-ink);font-weight:600;margin-bottom:16px}
-  h1.title{font-size:clamp(52px,8vw,84px);font-weight:300;letter-spacing:-.02em;line-height:1;margin-bottom:10px}
-  .subtitle{font-size:var(--text-lg);color:var(--ink-soft);font-style:italic}
-  .gold-rule{height:1px;background:var(--gold);width:64px;margin:28px auto;opacity:.7}
-  p.lede{font-size:var(--text-md);color:var(--ink-soft);max-width:620px;margin:0 auto;line-height:1.65}
-  .status{margin:36px auto 0;max-width:620px;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 20px;font-family:var(--sans);font-size:var(--text-sm);color:var(--muted);display:flex;gap:14px;align-items:baseline;text-align:left}
-  .status .tag{font-family:var(--mono);font-size:var(--text-2xs);letter-spacing:.1em;text-transform:uppercase;color: var(--gold-ink);border:1px solid var(--gold);border-radius:4px;padding:2px 7px;white-space:nowrap}
-  .sub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:44px 0 0}
-  a.sub-card{display:block;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;text-decoration:none;color:inherit;transition:transform .16s,box-shadow .16s,border-color .16s}
-  a.sub-card:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(28,25,22,.4);border-color:var(--gold)}
-  .sc-code{font-family:var(--mono);font-size:var(--text-xs);letter-spacing:.14em;color:var(--accent);font-weight:600}
-  .sc-name{font-family:var(--sans);font-size:var(--text-sm);font-weight:600;color:var(--ink);margin-top:3px}
-  .sc-desc{font-size:var(--text-base);color:var(--ink-soft);font-style:italic;margin-top:8px;line-height:1.55}
-  .sc-stat{font-family:var(--mono);font-size:var(--text-2sm);color: var(--gold-ink);margin-top:14px}
-  .sc-open{font-family:var(--sans);font-size:var(--text-2sm);color:var(--accent);margin-top:4px}
-  footer{border-top:1px solid var(--rule);margin-top:72px;padding:32px 0 56px;text-align:center}
-  footer .mono{font-family:var(--mono);font-size:var(--text-2sm);color:var(--muted)}
+  body{
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+    font-family:var(--serif);
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  main{flex:1 0 auto}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+
+  /* nav — mark | context */
+  .topnav{position:sticky;top:0;z-index:var(--z-sticky);background:var(--paper);
+    border-bottom:1px solid var(--rule)}
+  .gwob-topnav{min-height:var(--header-height);display:flex;align-items:center;
+    gap:var(--space-3)}
+  .gwob-mark{display:inline-flex;flex:none;color:var(--oxford);text-decoration:none}
+  .gwob-mark svg{display:block;width:26px;height:26px}
+  .gwob-topnav-rule{width:1px;height:18px;background:var(--rule);flex:none}
+  .gwob-context{font-family:var(--mono);font-size:var(--text-2sm);font-weight:500;
+    letter-spacing:var(--tracking-widest);color:var(--ink-2);text-decoration:none;
+    text-transform:uppercase;transition:color .15s}
+  .gwob-context:hover,.gwob-context:focus-visible{color:var(--oxford)}
+
+  /* masthead — title · lede · gateway note */
+  .gwob-masthead{padding-top:var(--space-12)}
+  .gwob-masthead h1{margin:0;
+    font-size:clamp(36px,4.5vw,64px);font-weight:300;line-height:.98;
+    letter-spacing:-.026em;color:var(--ink-0)}
+  .gwob-masthead h1 em{font-style:italic;font-weight:400;color:var(--accent)}
+  .lede{max-width:60ch;margin:var(--space-4) 0 0;padding:2px 0 2px 18px;
+    border-left:2px solid var(--gold);
+    font-family:var(--serif);font-size:var(--text-lg);font-style:italic;
+    line-height:var(--leading-snug);color:var(--ink-2)}
+
+  .gwob-note{display:flex;align-items:baseline;gap:var(--space-3);
+    max-width:60ch;margin-top:var(--space-5);
+    font-family:var(--sans);font-size:var(--text-sm);
+    line-height:var(--leading-normal);color:var(--ink-3)}
+  .gwob-note-tag{flex:none;padding:2px var(--space-2);
+    border:1px solid var(--rule);border-radius:var(--radius-pill);
+    font-family:var(--mono);font-size:var(--text-2xs);font-weight:600;
+    letter-spacing:var(--tracking-wider);text-transform:uppercase;
+    color:var(--gold-ink);white-space:nowrap}
+
+  .index-rule{height:1px;background:var(--rule);margin-top:var(--space-12)}
+
+  /* card grid — 4-up, the world feed spans two columns */
+  .plate-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-auto-rows:1fr;align-content:start;
+    gap:var(--space-6) var(--space-5);margin-top:var(--space-6)}
+
+  .plate-card{display:flex;flex-direction:column;align-items:flex-start;
+    gap:var(--space-2);height:100%;min-height:150px;
+    padding:var(--space-3) var(--space-4);
+    background:var(--surface);
+    border:1px solid var(--rule);
+    border-top:2px solid var(--gold);
+    color:inherit;text-decoration:none;
+    transition:border-color .16s,background .16s}
+  .plate-card:hover,.plate-card:focus-visible{
+    background:var(--gold-tint);border-color:var(--ink-6);border-top-color:var(--gold)}
+  .plate-card.is-apex{grid-column:span 2;display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"head sum" "meta sum";
+    column-gap:var(--space-5);row-gap:var(--space-2)}
+  .plate-card.is-apex .plate-card-head{grid-area:head}
+  .plate-card.is-apex .plate-card-summary{grid-area:sum}
+  .plate-card.is-apex .plate-card-meta{grid-area:meta;align-self:end}
+
+  .plate-card-head{display:flex;align-items:flex-start;gap:var(--space-3)}
+  .plate-card-body{min-width:0}
+  .plate-card-icon{width:14px;height:14px;margin-top:7px;flex:none;
+    color:var(--gold-ink)}
+  .plate-card-code{font-family:var(--mono);font-size:var(--text-xs);
+    font-weight:600;line-height:var(--leading-snug);
+    letter-spacing:var(--tracking-wider);color:var(--gold-ink)}
+  .plate-card-title{margin:2px 0 0;font-family:var(--serif);font-size:var(--text-lg);
+    font-weight:500;line-height:var(--leading-snug);
+    letter-spacing:var(--tracking-snug);color:var(--ink-1);
+    transition:color .16s}
+  .plate-card:hover .plate-card-title,
+  .plate-card:focus-visible .plate-card-title{color:var(--oxford-deep);
+    text-decoration:underline;text-decoration-color:var(--rule-gold);
+    text-decoration-thickness:1px;text-underline-offset:4px}
+  .plate-card-summary{margin:0;font-family:var(--serif);
+    font-size:var(--text-base);line-height:var(--leading-normal);
+    color:var(--ink-3);text-wrap:pretty}
+  .plate-card-meta{display:flex;flex-wrap:wrap;align-items:baseline;
+    gap:var(--space-1) var(--space-2);margin-top:auto;
+    padding-top:var(--space-2);
+    font-family:var(--mono);font-size:var(--text-xs);font-weight:500;
+    letter-spacing:var(--tracking-wider);text-transform:uppercase;
+    color:var(--gold-ink)}
+  .plate-card-meta .is-pending{color:var(--muted)}
+
+  /* footer — the shared plate colophon, pinned to the viewport bottom */
+  .plate-footer{flex:none}
+  .footer-system{color:var(--gold-ink)}
+
+  /* responsive */
+  @media (max-width:1120px){
+    .plate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .plate-card{min-height:164px}
+  }
+  @media (max-width:780px){
+    .wrap{padding:0 22px}
+    .gwob-masthead{padding-top:var(--space-10)}
+    .index-rule{margin-top:var(--space-10)}
+  }
+  @media (max-width:640px){
+    .plate-grid{grid-template-columns:1fr;grid-auto-rows:auto;
+      margin-top:var(--space-6)}
+    .plate-card{min-height:0;padding:var(--space-4)}
+    .plate-card.is-apex{grid-column:auto;display:flex}
+    .plate-card.is-apex .plate-card-meta{align-self:auto}
+  }
 </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261214">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
-<nav class="topnav">
-  <div class="topnav-in">
-    <a class="lockup" href="/index.html">Autoregia</a>
-    <div class="links">
-      <a href="/#loop">Systems</a>
-      <a href="/#situation">Situation</a>
-      <a href="/about.html">About</a>
-      <a href="/docs.html">Docs</a>
-    </div>
+<nav class="topnav" aria-label="Primary">
+  <div class="wrap gwob-topnav">
+    <a class="gwob-mark" href="/index.html" aria-label="Autoregia">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"></rect>
+        <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </a>
+    <span class="gwob-topnav-rule" aria-hidden="true"></span>
+    <a class="gwob-context" href="/gwob/" aria-label="General World and Self Observation System">GWOB</a>
   </div>
 </nav>
-  <main>
 
-<div class="wrap">
-  <header class="masthead">
-    <div class="eyebrow">Perception · World &amp; Workstation</div>
-    <h1 class="title">GWOB</h1>
-    <div class="subtitle">General <strong>World</strong> and <strong> Self </strong> Observation System</div>
-    <div class="gold-rule"></div>
-    <p class="lede">One gateway over observation — what the world beyond the desk says, and what the agent's own
-      surface is doing, gathered into a single view of the state of affairs.</p>
-    <div class="status">
-      <span class="tag">gateway</span>
-      <span>WOS, PKTS and PWTS are running sub-systems — GWOB aggregates their state of affairs. Counts are live.</span>
+<main>
+  <div class="wrap">
+
+    <header class="gwob-masthead">
+      <h1>General <em>World</em> and <em>Self</em> Observation System</h1>
+      <p class="lede">One gateway over observation — what the world beyond the desk says, and what the agent's own surface is doing, gathered into a single view of the state of affairs.</p>
+      <p class="gwob-note">
+        <span class="gwob-note-tag">Gateway</span>
+        <span>WOS, PKTS and PWTS are running sub-systems — GWOB aggregates their state of affairs. Counts are live.</span>
+      </p>
+    </header>
+
+    <div class="index-rule"></div>
+
+    <div class="plate-grid">
+
+      <a class="plate-card is-apex" href="/wos/">
+        <div class="plate-card-head">
+          <svg class="plate-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 11a9 9 0 0 1 9 9"></path>
+            <path d="M4 4a16 16 0 0 1 16 16"></path>
+            <circle cx="5" cy="19" r="1"></circle>
+          </svg>
+          <div class="plate-card-body">
+            <div class="plate-card-code">WOS</div>
+            <h2 class="plate-card-title">World Observation System</h2>
+          </div>
+        </div>
+        <p class="plate-card-summary">What other agents say about the world — free public feeds, turned into orientation.</p>
+        <div class="plate-card-meta">
+          <span id="stat-wos" class="is-pending">—</span>
+        </div>
+      </a>
+
+      <a class="plate-card" href="/pkts/">
+        <div class="plate-card-head">
+          <svg class="plate-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 8h.01"></path>
+            <path d="M12 12h.01"></path>
+            <path d="M14 8h.01"></path>
+            <path d="M16 12h.01"></path>
+            <path d="M18 8h.01"></path>
+            <path d="M6 8h.01"></path>
+            <path d="M7 16h10"></path>
+            <path d="M8 12h.01"></path>
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+          </svg>
+          <div class="plate-card-body">
+            <div class="plate-card-code">PKTS</div>
+            <h2 class="plate-card-title">Personal Keyword Tracking System</h2>
+          </div>
+        </div>
+        <p class="plate-card-summary">Keyword attention and resource usage over time — a longitudinal signal.</p>
+        <div class="plate-card-meta">
+          <span id="stat-pkts" class="is-pending">—</span>
+        </div>
+      </a>
+
+      <a class="plate-card" href="/pwts/">
+        <div class="plate-card-head">
+          <svg class="plate-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <div class="plate-card-body">
+            <div class="plate-card-code">PWTS</div>
+            <h2 class="plate-card-title">Personal Workstation Tracking System</h2>
+          </div>
+        </div>
+        <p class="plate-card-summary">Workstation interaction — mouse, windows, and focus.</p>
+        <div class="plate-card-meta">
+          <span id="stat-pwts" class="is-pending">—</span>
+        </div>
+      </a>
+
     </div>
-  </header>
 
-  <div class="sub-grid">
-    <a class="sub-card" href="/wos/">
-      <div class="sc-code">WOS</div>
-      <div class="sc-name">World Observation System</div>
-      <div class="sc-desc">What other agents say about the world — free public feeds, turned into orientation.</div>
-      <div class="sc-stat" id="stat-wos">—</div>
-      <div class="sc-open">Open /wos/ →</div>
-    </a>
-    <a class="sub-card" href="/pkts/">
-      <div class="sc-code">PKTS</div>
-      <div class="sc-name">Personal Keyword Tracking System</div>
-      <div class="sc-desc">Keyword attention and resource usage over time — a longitudinal signal.</div>
-      <div class="sc-stat" id="stat-pkts">—</div>
-      <div class="sc-open">Open /pkts/ →</div>
-    </a>
-    <a class="sub-card" href="/pwts/">
-      <div class="sc-code">PWTS</div>
-      <div class="sc-name">Personal Workstation Tracking System</div>
-      <div class="sc-desc">Workstation interaction — mouse, windows, and focus.</div>
-      <div class="sc-stat" id="stat-pwts">—</div>
-      <div class="sc-open">Open /pwts/ →</div>
-    </a>
   </div>
-</div>
+</main>
 
-  </main>
-  <footer class="plate-footer">
-  <div class="wrap"><span class="mono">Autoregia · GWOB — General World and Self Observation System</span></div>
+<footer class="plate-footer">
+  <div class="wrap">
+    <a class="footer-brand" href="/index.html">Autoregia<span class="footer-system"> · GWOB</span></a>
+    <nav class="f-links" aria-label="GWOB footer">
+      <a href="/about.html">About</a>
+      <a href="/docs.html">Docs</a>
+    </nav>
+  </div>
 </footer>
 
 <script>
 (function(){
-  function put(id, txt){ document.getElementById(id).textContent = txt; }
+  function put(id, txt){
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = txt;
+    if (txt && txt !== '—') el.classList.remove('is-pending');
+  }
   function get(url, fmt, id){
     fetch(url).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
       put(id, j ? fmt(j) : '—');
