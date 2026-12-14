@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AGS Notes — Agency Grounding System</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/components.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/views.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261214a">
+  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/ags/static/css/notes.css?v=20261214c">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+</head>
+<body>
+
+<a class="skip-link" href="#agsContent">Skip to the note</a>
+<div id="agsAnnounce" class="sr-only" aria-live="polite"></div>
+
+<div class="app-shell">
+
+  <!-- ═══ Header ═══ -->
+  <header class="app-header">
+    <a class="header-brand" href="/ags/">
+      <span class="header-monogram" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v5c0 5 3.5 8 8 9 4.5-1 8-4 8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span class="brand-wordmark">
+        <span class="brand-name">AGS <em>Notes</em></span>
+        <span class="brand-kind">Agency Grounding System</span>
+      </span>
+    </a>
+    <div class="header-search">
+      <span class="search-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+      <input type="search" id="agsSearch" placeholder="Search the corpus…  ( / )" aria-label="Search the AGS notes" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn ags-browse-btn" id="agsBrowse" aria-controls="agsSidebar" aria-expanded="false">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Browse
+      </button>
+      <a class="btn ags-plate-link" href="/ags/">AGS plate</a>
+    </div>
+  </header>
+
+  <!-- ═══ Sidebar: the corpus tree ═══ -->
+  <aside class="app-sidebar" id="agsSidebar">
+    <div class="sidebar-label">Corpus</div>
+    <nav class="sidebar-nav ags-tree" id="agsTree" aria-label="AGS note tree">
+      <div class="ags-tree-loading">Loading the corpus…</div>
+    </nav>
+    <div class="sidebar-colophon">
+      <div class="colophon-rule"></div>
+      <div class="colophon-title">“Policy is the standard the other systems are judged by.”</div>
+      <div class="colophon-meta">AGS · Autoregia</div>
+    </div>
+  </aside>
+  <div class="ags-scrim" id="agsScrim" hidden></div>
+
+  <!-- ═══ Main: reader / folder / search results ═══ -->
+  <main class="app-main ags-main" id="agsContent" tabindex="-1"></main>
+
+  <!-- ═══ Footer ═══ -->
+  <footer class="app-footer">
+    <div class="footer-rule"></div>
+    <div class="footer-title">AGS Notes — the grounding corpus, kept as markdown</div>
+    <div class="footer-meta"><span id="agsFooterCount">—</span> · read-only · <a href="/ags/">AGS</a></div>
+  </footer>
+
+</div>
+
+<script src="/ui/js/md.js?v=20261214a"></script>
+<script src="/ui/vendor/katex/katex.min.js"></script>
+<script src="/ags/static/js/notes.js?v=20261214d"></script>
+
+</body>
+</html>

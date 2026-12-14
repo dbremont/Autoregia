@@ -28,8 +28,14 @@ Autoregia/
     ├── index.html       # project landing / index page
     ├── about.html       # the system described in full
     ├── docs.html        # documentation plate
-    ├── ags/, gwob/       # landing plates: AGS + policies, GWOB gateway
     ├── module/          # all materialized sub-systems
+    │   ├── ags/         # Agency Grounding System — plate + tagged markdown notes navigator
+    │   │   ├── server.py      # plate, /notes/ navigator, corpus index, legacy 301s
+    │   │   ├── notes_index.py # front matter, tree, search text, safe paths
+    │   │   ├── notes/         # the corpus (index.md + policy/*.md + assets/)
+    │   │   ├── data/thresholds.json  # declared numbers read by the Situation
+    │   │   ├── static/        # notes.css + notes.js
+    │   │   └── test_ags.py
     │   ├── pks/         # Personal Knowledge System — landing plate, Lebrija trainer,
     │   │                #   Naturgnosis Index (universal snapshot + node overlay)
     │   │   ├── server.py
@@ -115,7 +121,7 @@ The sub-systems developed within this workspace:
 - **[Personal Workstation Tracking System (PWTS)](app/module/pwts/README.md)** — a sibling accounting component recording mouse/focus interaction and joining it with PKTS keystrokes to surface application-interaction analytics (time-per-app, click-rate, app-switch frequency, focus fragmentation). Shares [`app/support/shared/focus_watcher.py`](app/support/shared/) as the single source of truth for the focused window with PKTS.
 - **[World Observation System (WOS)](app/module/wos/README.md)** — the **Perception** sub-system (VSM System 4 – Intelligence): polls a configured set of free, no-auth public feeds (Nitter/X, Hacker News, Lobsters, Reddit, Mastodon, GDELT, paper feeds) and persists each item as an unclassified `observational` event in CouchDB (topic assignment happens downstream), with batch semantic clustering and a sense-making analytics overlay (volume, trending, tone). The external-world complement of MAD. Aggregated, with PKTS and PWTS, under the **[General World and Self Observation System (GWOB)](/gwob/)** gateway. See the WOS [specification](spec/wos/spec.md) and [implementation](app/module/wos/README.md#run).
 - **[General Index System (GIS)](app/module/gis/README.md)** — the Intelligence System component; a general index of everything the agent knows and uses — each entry a point → element pair pointing into the systems or out to the world (GitHub projects, documents, services). The entry point to everything.
-- **[Agency Grounding System (AGS)](app/ags/index.html)** — the grounding substrate (in the model, not yet built): binds the World boundary, the Self Model, and Policy into one coherent stance. Its **policy corpus** is live — [charter](app/ags/policies/charter.html), principles, values, commitments, and domain policies (health, learning, conduct) under `app/ags/policies/`, served at `/ags/policies/…`.
+- **[Agency Grounding System (AGS)](app/module/ags/index.html)** — the grounding substrate (the grounding engine is still in the model): binds the World boundary, the Self Model, and Policy into one coherent stance. Its **policy corpus** is live as tagged markdown under [`app/module/ags/notes/`](app/module/ags/notes/), browsable and searchable at [`/ags/notes/`](app/module/ags/notes.html) — [charter](app/module/ags/notes/policy/charter.md), principles, values, commitments, and domain policies (health, learning, conduct).
 - **[Agent Operation Organization System (AOOS)](app/module/aoos/README.md)** — the Operations System component (VSM System 1); organizes action constructs (tasks, projects, routines, commitments) over MAD records, with a dependency graph, calendarization (conflict detection, workload), and Google Calendar two-way sync. Includes a working prototype.
 - **[General Scratchpad System (GSS)](spec/gss/README.md)** — the toolbox's working surface: a list of persistent markdown + LaTeX scratchpads with write/split/preview, drag-to-reorder, metrics, and per-page permissioned share links. Extracted from AOOS Component [S]; records live in MAD, knowledge in PKS, action in AOOS.
 

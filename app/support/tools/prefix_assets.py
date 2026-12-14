@@ -25,7 +25,7 @@ TOOLS = {
     "pkts": ["module/pkts/static"],
     "pwts": ["module/pwts/static"],
     "gis": ["module/gis/static"],
-    "ags": ["app/ags/policies"],
+    "ags": ["module/ags/static"],
     "aoos": ["module/aoos/static"],
     "ate/tool/gss": ["module/ate/tool/gss/static"],
     "pks": ["module/pks/static"],

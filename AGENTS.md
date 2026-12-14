@@ -15,12 +15,14 @@ app/                 the application
 ├── app.py           unified server (SUBSYSTEMS registry, WSGI prefix
 │                    dispatcher, plate-only routes)
 ├── index.html       landing plate     (about.html and docs.html beside it)
-├── module/          the sub-systems — 10 mounted in SUBSYSTEMS:
-│                    mad, pkts, pwts, wos, gis, aoos, ate,
+├── module/          the sub-systems — 11 mounted in SUBSYSTEMS:
+│                    mad, pkts, pwts, wos, gis, ags, aoos, ate,
 │                    acsms, loop, pks
 │   └── <sys>/       server.py (Flask app) + static/ + data/ + tests
-│       ags/ gwob/             plate-only (index.html; ags adds policies/):
-│                             served by root routes in app.py, NOT SUBSYSTEMS
+│       ags/         Agency Grounding System — plate + read-only tagged
+│                    markdown notes navigator (`notes/` corpus) — spec/ags/
+│       gwob/        plate-only (index.html): served by a root route in
+│                    app.py, NOT SUBSYSTEMS
 │       asrs/ pais/ peos/ …    husks — __pycache__ only, deleted modules
 │       pks/         Personal Knowledge System: landing plate + Lebrija
 │                    trainer + Naturgnosis Index (universal snapshot +
@@ -140,14 +142,23 @@ everything else runs out-of-band:
   `app/module/aoos/config/client_secret.json` (or `AOOS_GC_CLIENT_SECRET`),
   writes `config/token.json` on connect; status machine
   mock → authorized_pending → connected.
-- **Plate-only routes** — `/ags/` (+ `/ags/policies/…`) and `/gwob/` are
-  static plates served by root routes in `app/app.py`, not `SUBSYSTEMS`
-  mounts. A real mount with the same prefix shadows the plate route.
+- **Plate-only routes** — `/gwob/` is a static plate served by a root route
+  in `app/app.py`, not a `SUBSYSTEMS` mount. A real mount with the same
+  prefix shadows the plate route. (AGS used to be here; it is now a mounted
+  subsystem.)
+- **AGS notes navigator** — `/ags/notes/` reads the read-only markdown corpus
+  under `app/module/ags/notes/` (front matter `tags`, `order`, `summary`,
+  `keywords`; title from the first `#`). The index is rebuilt in-process when
+  a file's mtime/size changes — no build step, no generated index, no writes.
+  `/ags/notes/raw/<path>` serves `.md` only and `/ags/notes/assets/<path>`
+  images only; both resolve inside the corpus root. The old
+  `/ags/policies/<name>.html` URLs 301 to `/ags/notes/?p=policy/<name>.md`.
+  See `spec/ags/notes.md`.
 - **The Situation** — `GET /api/situation` composes a read-only brief about
   the agent from the mounted sub-systems (`app/support/situation.py`;
   `?format=text` for a plain-text brief). It reads MAD intents, AOOS
   work, GWOB's observation rows (WOS · PKTS · PWTS), ACSMS, GIS and PKS, and
-  qualifies them against `app/module/ags/policies/thresholds.json` — the AGS
+  qualifies them against `app/module/ags/data/thresholds.json` — the AGS
   corpus's declared numbers. Never add a claim the sources did not answer:
   a missing subsystem renders `no reading`, and tensions are built only from
   facts that were read.
@@ -177,6 +188,7 @@ everything else runs out-of-band:
   |---|---|
   | mad | `mad` (migrated from `pbs` — old DB kept as backup) |
   | gis | `ptocs` + `ptocs_activity` |
+  | ags | none — notes are read-only files in `app/module/ags/notes/`; `data/thresholds.json` is read directly |
   | aoos | `aoos` (falls back to `data/*.json` files when CouchDB is down) |
   | wos | `wos` |
   | pkts | `pkts_raw` + `pkts` |
@@ -187,9 +199,9 @@ everything else runs out-of-band:
   | acms | `acms` (nodes, checks, probes, incidents, availability, hourly metric rollups, audit) |
 
 - Local-file only (no CouchDB): `loop` (read-only `data/mock_loop.json`),
-  `ces` (in-memory sessions + read-only mock environments). PKS is hybrid: the
-  Naturgnosis snapshot is local JSON, the editable node overlay lives in `pks`
-  CouchDB.
+  `ces` (in-memory sessions + read-only mock environments), and `ags` (the
+  read-only markdown notes corpus). PKS is hybrid: the Naturgnosis snapshot
+  is local JSON, the editable node overlay lives in `pks` CouchDB.
 
 ## Invariants (do not break silently)
 
@@ -201,8 +213,8 @@ everything else runs out-of-band:
   prefix in `.html/.js/.css` under its `TOOLS` dirs. The `href="/"` rewrite
   is why `/index.html` exists as a root alias — link the landing page as
   `/index.html`, never bare `/`, inside tool assets. Tools that use relative
-  URLs (`wos`, `ces`) don't need a `TOOLS` entry; the `ags` entry points at
-  a nonexistent directory and silently no-ops.
+  URLs (`wos`, `ces`) don't need a `TOOLS` entry; AGS owns only
+  `module/ags/static` (the markdown corpus is never rewritten).
 - **URL prefixes are independent of repo layout.** Moving files must not
   change any `/<prefix>/` URL.
 - **Sub-system servers** expose a Flask `app` and are loaded by `app/app.py`
@@ -356,7 +368,9 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` (with the `env/` venv active) → currently **527 passed**.
+2. `make test` (with the `env/` venv active) → currently **541 passed**, 2 skipped
+   (two ACMS tests are host/date dependent: the rollup-window fixture and the
+   Docker disk view).
 3. `make deploy-local` → curl the mount matrix on the container port
    (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for
    tracebacks.

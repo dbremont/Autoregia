@@ -29,6 +29,77 @@ TODO:
 
 ## Index
 
+### 2026 — AGS notes: a read-only markdown navigator, copied as a model
+
+**Question.** The AGS policy corpus was seven standalone HTML pages served
+statically. The agent needed to browse, read, and search the grounding notes
+as files — the Epistecnica file display system — without importing its
+scale machinery, its theme, or a second markdown renderer.
+
+**Decision.**
+1. AGS becomes a mounted subsystem (`app/module/ags/server.py` in
+   `SUBSYSTEMS`); the root `/ags/` plate routes are removed.
+2. The corpus moves to `app/module/ags/notes/` as tagged markdown: front
+   matter `tags` (controlled facets + first corpus tag), `summary`, `order`,
+   `keywords`; title from the first `#`. The seven policy pages are converted
+   once by a text-parity-checked tool and their legacy URLs 301 to the notes.
+3. The navigator at `/ags/notes/` is read-only: a tree, `?p` / `?dir` / `?q`
+   state, `@tag` filters, full-text search over one in-process index, and the
+   shared `/ui/js/md.js` renderer. No build step, no generated index, no DB.
+4. Search and rendering stay client-side; the server owns only the index,
+   raw markdown, images, and safe path resolution.
+5. The design follows `design.md` and the `/ui` shell — no foreign theme,
+   no vendored marked/MathJax, no pins/changelog/QA surfaces from the source.
+6. `thresholds.json` moves to `app/module/ags/data/` (machine data, not a
+   note) and the Situation reads it there.
+
+**Rationale.** The source system's useful core is its model — files as truth,
+an index over them, URL-addressable navigation, tags in front matter, one
+reader — not its 47 MB of generated indexes or its dark ambient theme.
+Autoregia already owns a safe markdown renderer and a design system; copying
+the model into ~600 lines keeps the corpus auditable and the surface
+consistent with every other sub-system.
+
+**Trade-offs accepted.** No in-browser editing (the repository is the
+editor); no per-file changelog or pins; search is client-side, which is right
+for a corpus this size and would need revisiting only if it grew by orders of
+magnitude. Old policy bookmarks take one redirect hop.
+
+**Implements.** [`app/module/ags/server.py`](app/module/ags/server.py) ·
+[`notes_index.py`](app/module/ags/notes_index.py) ·
+[`notes/`](app/module/ags/notes/) ·
+[`notes.html`](app/module/ags/notes.html) ·
+[`static/js/notes.js`](app/module/ags/static/js/notes.js) ·
+[`spec/ags/notes.md`](spec/ags/notes.md) ·
+[`ags_policies_to_md.py`](app/support/tools/ags_policies_to_md.py) ·
+[`app/app.py`](app/app.py) · [`situation.py`](app/support/situation.py)
+
+### 2026 — AGS is drawn once, in Grounding System
+
+**Question.** The Forma plate carried AGS twice: the Grounding System tile
+was clickable as a whole and showed no chip, while the Feedback card carried
+the `AGS` chip. Every other system appears once, as a named chip inside its
+card. Which card owns AGS?
+
+**Decision.**
+1. Grounding System keeps AGS: the card becomes a normal card (no tile-wide
+   link) with an `AGS` chip at `translate(0,31)`, matching MAD · GWOB · PKS ·
+   GIS · ACSMS · AOOS · ATE.
+2. Feedback loses the `AGS` chip and becomes an unlinked stage card
+   (`observe · adapt`) — outcome assessment, not a system surface.
+3. The plate's `aria-label` stops attributing Feedback to AGS; Grounding
+   System remains the one AGS chip.
+
+**Rationale.** One system, one chip: the diagram should show where a system
+lives, not link the same tool from two cards. Grounding is the agent's
+substrate (identity · stance); feedback is a stage the loop passes through.
+
+**Trade-offs accepted.** Feedback is no longer a click target — the `/ags/`
+entry point moves from the right-hand card to the grounding card. The earlier
+"AGS owns Feedback" entry stays as history; some stages stay unexternalized.
+
+**Implements.** [`app/index.html`](app/index.html) (Forma SVG)
+
 ### 2026 — The Situation is a brief about the agent, not a mock dashboard
 
 **Question.** The landing plate carried a "Situation" card of invented state —

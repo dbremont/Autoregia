@@ -17,7 +17,7 @@ index at the root.
     /aoos/...    Agent Operation Organization System (System 1 — Operations)
     /ate/...     Agent Toolbox Ecosystem — the tools an agent uses to get work done (/ate/tool/ctes …)
     /acsms/...   Agent Capability Self Management System  (substrate — capability growth)
-    /ags/...     Agency Grounding System (in the model, not yet built — policies at /ags/policies/…)
+    /ags/...     Agency Grounding System — plate + tagged markdown notes navigator
     /gwob/...    General World and Self Observation System gateway (over WOS, PKTS, PWTS)
     /pks/...     Personal Knowledge System — Naturgnosis Index (Agent Knowledge substrate)
 
@@ -74,6 +74,7 @@ SUBSYSTEMS = [
     ("pwts", "Personal Workstation Tracking System", "module/pwts/server.py"),
     ("wos", "World Observation System", "module/wos/server.py"),
     ("gis", "General Index System", "module/gis/server.py"),
+    ("ags", "Agency Grounding System", "module/ags/server.py"),
     ("aoos", "Agent Operation Organization System", "module/aoos/server.py"),
     ("ate", "Agent Toolbox Ecosystem", "module/ate/server.py"),
     ("acsms", "Agent Capability Self Management System", "module/acsms/server.py"),
@@ -131,26 +132,6 @@ def index_html():
 @app.route("/about.html")
 def about():
     return send_from_directory(ROOT, "about.html")
-
-
-@app.route("/ags/")
-def ags():
-    # Landing plate for a system defined in the model but not yet built.
-    # When AGS is implemented (module/ags + SUBSYSTEMS), that mount
-    # shadows this route.
-    return send_from_directory(ROOT, "module/ags/index.html")
-
-
-@app.route("/ags")
-def ags_redirect():
-    return redirect("/ags/")
-
-
-@app.route("/ags/policies/<path:name>")
-def ags_policies(name):
-    # Policy corpus (charter, principles, values, commitments, domain policies)
-    # served statically under the AGS mount until AGS is a real sub-system.
-    return send_from_directory(os.path.join(ROOT, "module", "ags", "policies"), name)
 
 
 @app.route("/gwob/")

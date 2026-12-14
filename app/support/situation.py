@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))       # app/support
 APP = os.path.dirname(HERE)                              # app
-POLICY_DIR = os.path.join(APP, "module", "ags", "policies")
+POLICY_DIR = os.path.join(APP, "module", "ags", "data")
 THRESHOLDS_PATH = os.path.join(POLICY_DIR, "thresholds.json")
 
 DEFAULT_THRESHOLDS = {
