@@ -60,7 +60,13 @@ def test_contents_is_a_notes_index(client, policies):
         assert f'/ags/policy/{note["slug"]}' in body
     assert 'class="ags-footer"' in body
     assert 'class="ags-footer-brand" href="/index.html"' in body
+    assert 'class="ags-footer-links"' in body
+    assert 'href="/about.html">About</a>' in body
+    assert 'href="/docs.html">Docs</a>' in body
     assert "plate-footer" not in body
+    assert body.index('class="ags-masthead"') < body.index('class="ags-search"') < body.index('class="note-grid"')
+    assert 'name="q"' in body
+    assert '/ags/static/js/search.js' in body
     assert "The Constitution" not in body
     assert "Domain Policy" not in body
     assert "Start here" not in body
@@ -85,6 +91,35 @@ def test_index_paginates_in_the_browser_not_on_the_server(client):
     same = client.get("/?page=2")
     assert same.status_code == 200
     assert same.get_data(as_text=True).count('class="note-card"') == 7
+
+
+def test_search_matches_body_text(client):
+    body = client.get("/?q=sleep").get_data(as_text=True)
+    assert body.count('class="note-card"') == 1
+    assert "note for" in body
+    assert "Health Policy" in body
+    assert "<mark>sleep</mark>" in body
+
+
+def test_search_matches_tags(client):
+    body = client.get("/?q=@health").get_data(as_text=True)
+    assert body.count('class="note-card"') == 1
+    assert "Health Policy" in body
+    assert 'value="@health"' in body
+
+
+def test_search_highlights_titles(client):
+    body = client.get("/?q=health").get_data(as_text=True)
+    assert "<mark>Health</mark> Policy" in body
+    assert "notes for" in body
+
+
+def test_search_empty_state(client):
+    body = client.get("/?q=zzzz").get_data(as_text=True)
+    assert 'class="note-card"' not in body
+    assert "No notes match" in body
+    assert "notes for" in body
+    assert 'href="/ags/">Clear search</a>' in body
 
 
 def test_contents_uses_front_matter_summaries(client, policies):
@@ -127,7 +162,8 @@ def test_every_chapter_is_a_page(client, policies):
         assert escape(note["title"]) in body
         assert escape(note["summary"]) in body
         assert 'id="agsNoteData"' in body
-        assert f'/ags/policy/{note["slug"]}/source' in body
+        assert 'href="/about.html">About</a>' in body
+        assert 'href="/docs.html">Docs</a>' in body
         assert "?p=" not in body
         assert "raw .md" not in body
         assert "@policy" not in body
@@ -225,6 +261,7 @@ def test_ags_assets_exist():
         os.path.join("static", "css", "policy.css"),
         os.path.join("static", "js", "chapter.js"),
         os.path.join("static", "js", "index.js"),
+        os.path.join("static", "js", "search.js"),
         "index.html",
         "chapter.html",
         "404.html",

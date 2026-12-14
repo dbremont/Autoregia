@@ -321,3 +321,84 @@ def find_policy(slug, index=None):
         if note["slug"] == slug:
             return note
     return None
+
+
+def search_terms(query):
+    """The free-text terms in a query (``@tag`` filters are not marked)."""
+    terms = [t for t in re.split(r"\s+", str(query or "").strip().lower()) if t]
+    return [t for t in terms if not t.startswith("@")]
+
+
+def _snippet(text, word, radius=64):
+    flat = re.sub(r"\s+", " ", str(text or "")).strip()
+    at = flat.lower().find(word)
+    if at < 0:
+        return ""
+    start = max(0, at - radius)
+    if start:
+        space = flat.find(" ", start)
+        if space != -1 and space < at:
+            start = space + 1
+    end = min(len(flat), at + len(word) + radius)
+    if end < len(flat):
+        space = flat.rfind(" ", at + len(word), end)
+        if space != -1:
+            end = space
+    piece = flat[start:end].strip()
+    if start:
+        piece = "… " + piece
+    if end < len(flat):
+        piece += " …"
+    return piece
+
+
+def search_policies(query, index=None):
+    """Search the policy files: title, summary, tags, keywords, and body.
+
+    All free-text terms must occur somewhere; ``@tag`` terms filter the tag
+    facet. Results are ranked by where the match landed and then by the
+    corpus reading order. Returns ``[(note, match_snippet), …]``.
+    """
+    raw = str(query or "").strip().lower()
+    if not raw:
+        return [(note, "") for note in policy_files(index)]
+
+    terms = [t for t in re.split(r"\s+", raw) if t]
+    tags = [t[1:] for t in terms if t.startswith("@") and len(t) > 1]
+    words = [t for t in terms if not t.startswith("@")]
+
+    hits = []
+    for note in policy_files(index):
+        tag_text = " ".join(note["tags"]).lower()
+        haystack = " ".join([
+            note["title"],
+            note["summary"],
+            tag_text,
+            " ".join(note["keywords"]),
+            note["text"],
+        ]).lower()
+        if tags and not all(tag in tag_text for tag in tags):
+            continue
+        if words and not all(word in haystack for word in words):
+            continue
+
+        score = 0
+        match = note["summary"]
+        body = note["text"].lower()
+        for word in words:
+            if word in note["title"].lower():
+                score += 10
+            if word in note["summary"].lower():
+                score += 4
+            if word in tag_text:
+                score += 6
+            if any(word in keyword.lower() for keyword in note["keywords"]):
+                score += 3
+            if word in body:
+                score += 1
+                if match == note["summary"]:
+                    match = _snippet(note["text"], word) or match
+        hits.append((score, note["order"], note["title"].lower(), note, match))
+
+    hits.sort(key=lambda hit: (-hit[0], hit[1], hit[2]))
+    return [(hit[3], hit[4]) for hit in hits]

@@ -17,21 +17,23 @@ document type implemented today; the system itself is broader than the corpus.
 | URL | What it is |
 |---|---|
 | `/ags/` | the AGS index: policy note cards (icon, title, summary), four across |
+| `/ags/?q=…` | search title, summary, tags, and body; `@tag` filters; gold marks |
 | `/ags/policy/<slug>` | a policy chapter (standalone document) |
 | `/ags/policy/<slug>/source` | the chapter's markdown source, `text/markdown` |
 | `/ags/api/index` | index JSON (metadata, groups, plain text) |
 | `/ags/policies/<name>.html` | legacy URL → **301** to the matching chapter |
 | `/ags/notes/…` | legacy URL → **301** to the chapter or the AGS index |
 
-There is no tree, folder view, or search UI. The note index is the only
-browse surface; it measures the viewport and shows as many rows as fit (at
-least one), paginating the rest in the browser. Chapters are ordinary pages
-with a previous/next pager.
+There is no tree or folder view. Search is one form under the masthead:
+title, summary, tags, and body text, with `@tag` filters and gold term marks.
+The index is the only browse surface; it measures the viewport and shows as
+many rows as fit (at least one), paginating the rest in the browser. Chapters
+are ordinary pages with a previous/next pager.
 
 The chrome is AGS-led: the Autoregia mark and the `AGS` context sit in the
-navbar (no right-side global links), and the footer is a one-line colophon
-carrying Autoregia, the system name, and the read-only note. Autoregia is a
-footer wordmark, not a navbar label.
+navbar (no right-side global links), and the footer holds the Autoregia
+wordmark with `About` and `Docs` on the right. Autoregia is a footer wordmark,
+not a navbar label.
 
 ## Code
 
@@ -47,6 +49,7 @@ app/module/ags/
 ├── static/
 │   ├── css/policy.css the AGS chrome + note-index + reader layer
 │   ├── js/index.js    viewport-fit pagination for the note index
+│   ├── js/search.js   `/` focuses the masthead search field
 │   └── js/chapter.js  renders one chapter's markdown and TOC
 └── test_ags.py
 ```

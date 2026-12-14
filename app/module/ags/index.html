@@ -37,6 +37,25 @@
       <p class="lede">AGS binds the World boundary, the Self Model, and Policy into one stance. The written policy corpus is the part implemented here.</p>
     </header>
 
+    <form class="ags-search" role="search" action="/ags/" method="get">
+      <label class="sr-only" for="agsSearch">Search the corpus</label>
+      <svg class="ags-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.2-3.2"></path>
+      </svg>
+      <input id="agsSearch" name="q" type="search" value="{{ query|default('') }}" placeholder="Search the corpus…" maxlength="80" autocomplete="off" spellcheck="false">
+      <kbd class="ags-search-kbd" aria-hidden="true">/</kbd>
+      <button class="sr-only" type="submit">Search</button>
+    </form>
+
+    {% if query %}
+    <div class="note-search-state" role="status">
+      <span class="note-search-count"><strong>{{ notes|length }}</strong> note{% if notes|length != 1 %}s{% endif %} for <em>“{{ query }}”</em></span>
+      <a class="note-search-clear" href="/ags/">Clear search</a>
+    </div>
+    {% endif %}
+
+    {% if notes %}
     <div class="note-grid" data-note-grid>
       {% for note in notes %}
       <a class="note-card" href="/ags/policy/{{ note.slug }}">
@@ -47,14 +66,15 @@
             <path d="M9 13h6"></path>
             <path d="M9 17h6"></path>
           </svg>
-          <h2 class="note-card-title">{{ note.title }}</h2>
+          <h2 class="note-card-title">{{ note.title|mark_terms(search_terms) }}</h2>
         </div>
-        <p class="note-card-summary">{{ note.summary }}</p>
+        <p class="note-card-summary">{% if query and note.match %}{{ note.match|mark_terms(search_terms) }}{% else %}{{ note.summary|mark_terms(search_terms) }}{% endif %}</p>
       </a>
       {% endfor %}
     </div>
-
-    {% if notes|length == 0 %}
+    {% elif query %}
+    <p class="note-empty">No notes match <em>“{{ query }}”</em>. Try a shorter word or a tag such as <code>@health</code>.</p>
+    {% else %}
     <p class="note-empty">The corpus has no policy chapters yet.</p>
     {% endif %}
 
@@ -68,18 +88,16 @@
 
 <footer class="ags-footer">
   <div class="wrap ags-footer-in">
-    <div class="ags-footer-left">
-      <a class="ags-footer-brand" href="/index.html">Autoregia</a>
-      <span class="ags-footer-sep" aria-hidden="true">/</span>
-      <span class="ags-footer-context">Agency Grounding System</span>
-    </div>
-    <div class="ags-footer-right">
-      <span class="ags-footer-meta">Read-only · repository edition</span>
-    </div>
+    <a class="ags-footer-brand" href="/index.html">Autoregia</a>
+    <nav class="ags-footer-links" aria-label="AGS footer">
+      <a href="/about.html">About</a>
+      <a href="/docs.html">Docs</a>
+    </nav>
   </div>
 </footer>
 
-<script src="/ags/static/js/index.js?v=20261214g"></script>
+<script src="/ags/static/js/search.js?v=20261214h"></script>
+<script src="/ags/static/js/index.js?v=20261214h"></script>
 
 </body>
 </html>

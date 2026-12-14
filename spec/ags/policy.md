@@ -47,7 +47,8 @@ anchors line up with the shared renderer's `h-<n>` ids.
 
 | Route | Behaviour |
 |---|---|
-| `GET /ags/` | the note-card index, generated from the ordered policy files; rows fit the viewport (minimum one) |
+| `GET /ags/` | the note-card index; rows fit the viewport (minimum one) |
+| `GET /ags/?q=…` | search title, summary, tags, keywords, and body; `@tag` filters |
 | `GET /ags/policy/<slug>` | the chapter shell; the markdown body is rendered client-side |
 | `GET /ags/policy/<slug>/source` | the `.md` source as `text/markdown`; `.md` only |
 | `GET /ags/api/index` | index JSON (metadata, groups, plain text), rebuilt when a file's mtime/size changes |
@@ -67,16 +68,24 @@ legacy redirects only.
   paginates the rest. No group headings, counts, status badges, or duplicate
   “browse all” links. Without JavaScript every card is visible and the pager
   stays hidden. The `group` front matter is retained for the chapter eyebrow.
+- Search is a GET form under the masthead, not in the navbar. All free-text
+  terms must occur in title, summary, tags, keywords, or body; `@health` is a
+  tag filter. Results are ranked (title > tags > summary > keywords > body),
+  matching terms are marked in gold, the card shows a body snippet when the
+  body matched, and the result count has a `Clear search` action. The query is
+  in the URL, so a search result is addressable and works without JavaScript.
 - The chapter page is a standalone document: contextual navbar, breadcrumb,
-  title, summary, facet tags, TOC, body, previous/next pager, and a minimal
-  colophon footer with a `Source` link.
+  title, summary, facet tags, TOC, body, previous/next pager, and a colophon
+  footer with `About` and `Docs`. The raw source endpoint remains at
+  `/ags/policy/<slug>/source` for provenance.
 - Markdown is rendered by `/ui/js/md.js`: escape-then-render, URL whitelisting,
   no raw HTML. Internal chapter links stay in the tab; external links keep the
   new-tab marker.
 - The TOC is a sticky right rail on wide screens and a collapsed `<details>`
   on narrow screens. Print hides the chrome and prints the chapter cleanly.
-- No search, tree, folder view, file paths, `@tag` syntax, word count, or raw
-  `.md` link in the reading chrome.
+- No tree, folder view, file paths, word count, or raw `.md` link in the
+  reading chrome. Search uses `@tag` only as a query shorthand, not as a tag
+  vocabulary on the cards.
 
 ## Safety and continuity
 

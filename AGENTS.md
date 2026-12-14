@@ -151,8 +151,10 @@ everything else runs out-of-band:
   (front matter `tags`, `order`, `group`, `summary`, `keywords`; title from the
   first `#`). Four cards across; the browser measures the viewport and shows
   as many rows as fit (minimum one), paginating the rest client-side. Each
-  card is the note icon, title, and summary. The navbar carries the Autoregia
-  mark and the AGS context; the footer carries Autoregia and the colophon.
+  card is the note icon, title, and summary. Search sits under the masthead
+  (title, summary, tags, body; `@tag` filters; gold term marks). The navbar
+  carries the Autoregia mark and the AGS context; the footer is Autoregia with
+  `About` and `Docs`.
   Policy is the document type implemented today; the system is broader than
   the corpus. `/ags/policy/<slug>` is a
   standalone chapter (the `group` front matter supplies its eyebrow);

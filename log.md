@@ -41,38 +41,44 @@ not a second file manager or a book-contents treatment.
    grounding system; policy is the document type implemented today.
 2. The corpus renders as compact note cards — note icon, title, short
    summary — four across. The browser measures the viewport, keeps at least
-   one full row, and paginates the rest client-side. No tree, folder view,
-   search UI, `@tag` syntax, word counts, or raw `.md` links.
+   one full row, and paginates the rest client-side. Search is a GET form
+   under the masthead, over title, summary, tags, keywords, and body, with
+   `@tag` filters and gold term marks. No tree, folder view, word counts, or
+   raw `.md` links.
 3. Chapters move to clean URLs at `/ags/policy/<slug>`; the chapter shell
    keeps the article measure, TOC, focus, print, and previous/next pager.
-   `/ags/policy/<slug>/source` is the only raw view, linked from the footer.
+   `/ags/policy/<slug>/source` is the only raw view; the chapter footer
+   carries `About` and `Docs`, not raw markdown.
 4. The index is server-rendered from front matter `order`, `summary`, `group`
    and `tags`; one summary per note. The chapter body still uses the shared
    `/ui/js/md.js` renderer.
 5. Old `/ags/notes/…` and `/ags/policies/*.html` URLs 301. `index.md` is
    removed; seven policy chapters are the corpus.
 6. The navbar carries the Autoregia mark and the AGS context; the footer is
-   a minimal colophon with Autoregia, the AGS name, and the read-only note.
-   The right-side global links are removed on this surface.
+   Autoregia on the left with `About` and `Docs` on the right. The
+   right-side global links are removed from the navbar.
 
 **Rationale.** Seven documents do not need a file browser. The four-up card
 index makes each note legible at a glance, and viewport-fit rows keep the
 index composed on a laptop or phone instead of leaving a fixed page size
 half-empty. The mark carries the global identity without turning the navbar
 into a second menu; the footer is a quiet colophon. The chapter reader remains
-a proper document. The old navigator's tree, search, and per-file chrome were
-scale machinery imported from Epistecnica, not requirements of this corpus.
+a proper document. The old navigator's tree, folder view, and per-file
+chrome were scale machinery imported from Epistecnica, not requirements of
+this corpus; search survives as one quiet field under the masthead.
 
-**Trade-offs accepted.** Search is removed (seven cards; it can return if the
-corpus grows); pagination is client-side, so a no-JS reader sees every card
-and no pager; the chapter body remains client-rendered by the shared markdown
-renderer, so a no-JS reader gets a source link instead of the body.
+**Trade-offs accepted.** Search is server-side GET rather than instant
+filtering, so it is addressable and works without JavaScript; pagination is
+client-side, so a no-JS reader sees every card and no pager; the chapter body
+remains client-rendered by the shared markdown renderer, so a no-JS reader
+gets the source endpoint instead of the body.
 
 **Implements.** [`app/module/ags/server.py`](app/module/ags/server.py) ·
 [`index.html`](app/module/ags/index.html) ·
 [`chapter.html`](app/module/ags/chapter.html) ·
 [`static/css/policy.css`](app/module/ags/static/css/policy.css) ·
 [`static/js/index.js`](app/module/ags/static/js/index.js) ·
+[`static/js/search.js`](app/module/ags/static/js/search.js) ·
 [`static/js/chapter.js`](app/module/ags/static/js/chapter.js) ·
 [`notes_index.py`](app/module/ags/notes_index.py) ·
 [`spec/ags/policy.md`](spec/ags/policy.md) ·

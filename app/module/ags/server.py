@@ -5,7 +5,8 @@ Mounted at ``/ags/`` by the unified server. The written corpus is a small
 library: a paginated index of note cards, then one page per policy. The
 grounding engine itself is still a model; the policy corpus it declares is here.
 
-    GET /ags/                         the AGS index (paginated policy note cards)
+    GET /ags/                         the AGS index (note cards; viewport-fit)
+    GET /ags/?q=…                     search titles, summaries, tags, and text
     GET /ags/policy/<slug>            a policy chapter (standalone document)
     GET /ags/policy/<slug>/source     the chapter's markdown source
     GET /ags/api/index                the corpus index (metadata + plain text)
@@ -17,11 +18,13 @@ The notes are files on disk (``notes/``) and are never written by this server:
 the reader displays them, the repository owns their history.
 """
 import os
+import re
 import sys
 
 from flask import (
     Flask, abort, jsonify, redirect, render_template, request, send_file,
 )
+from markupsafe import Markup, escape as markup_escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -48,9 +51,36 @@ def _policies():
     return notes_index.policy_files()
 
 
+@app.template_filter("mark_terms")
+def mark_terms(value, terms):
+    """Escape text and mark search terms in gold (search results only)."""
+    escaped = str(markup_escape(str(value or "")))
+    terms = [term for term in (terms or []) if term]
+    if not terms:
+        return Markup(escaped)
+    pattern = re.compile(
+        "(" + "|".join(re.escape(term) for term in terms) + ")",
+        re.IGNORECASE,
+    )
+    return Markup(pattern.sub(r"<mark>\1</mark>", escaped))
+
+
 @app.route("/")
 def ags_index():
-    return render_template("index.html", notes=_policies())
+    query = (request.args.get("q") or "").strip()[:80]
+    if query:
+        notes = [
+            dict(note, match=match)
+            for note, match in notes_index.search_policies(query)
+        ]
+    else:
+        notes = _policies()
+    return render_template(
+        "index.html",
+        notes=notes,
+        query=query,
+        search_terms=notes_index.search_terms(query),
+    )
 
 
 @app.route("/policy/")

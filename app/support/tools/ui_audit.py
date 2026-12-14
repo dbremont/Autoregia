@@ -74,6 +74,7 @@ SURFACES = [
 # (id, path-with-fragment, wait-for selector)
 VIEWS = [
     ("ags#contents", "/ags/", ".note-card"),
+    ("ags#search", "/ags/?q=health", ".note-card"),
     ("ags#charter", "/ags/policy/charter", ".policy-body h2"),
     ("ags#health", "/ags/policy/health", ".policy-body h2"),
     ("wos#self-monitoring", "/wos/#self-monitoring", "#smStats"),
