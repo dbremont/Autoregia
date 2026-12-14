@@ -47,7 +47,7 @@ anchors line up with the shared renderer's `h-<n>` ids.
 
 | Route | Behaviour |
 |---|---|
-| `GET /ags/` | the note-card index, generated from the ordered policy files |
+| `GET /ags/` | the note-card index, generated from the ordered policy files; rows fit the viewport (minimum one) |
 | `GET /ags/policy/<slug>` | the chapter shell; the markdown body is rendered client-side |
 | `GET /ags/policy/<slug>/source` | the `.md` source as `text/markdown`; `.md` only |
 | `GET /ags/api/index` | index JSON (metadata, groups, plain text), rebuilt when a file's mtime/size changes |
@@ -61,13 +61,15 @@ legacy redirects only.
 
 ## Reader
 
-- The index page is server-rendered. Each policy is a card with a note icon,
-  title, and one-line summary; four cards per page with previous/next
-  pagination. No group headings, counts, status badges, or duplicate “browse
-  all” links. The `group` front matter is retained for the chapter eyebrow.
+- The index page is server-rendered with every card. Each policy is a card
+  with a note icon, title, and one-line summary, four across on desktop. The
+  browser measures the grid and footer, keeps at least one full row, and
+  paginates the rest. No group headings, counts, status badges, or duplicate
+  “browse all” links. Without JavaScript every card is visible and the pager
+  stays hidden. The `group` front matter is retained for the chapter eyebrow.
 - The chapter page is a standalone document: contextual navbar, breadcrumb,
-  title, summary, facet tags, TOC, body, previous/next pager, and a plate
-  footer with a `Source` link.
+  title, summary, facet tags, TOC, body, previous/next pager, and a minimal
+  colophon footer with a `Source` link.
 - Markdown is rendered by `/ui/js/md.js`: escape-then-render, URL whitelisting,
   no raw HTML. Internal chapter links stay in the tab; external links keep the
   new-tab marker.

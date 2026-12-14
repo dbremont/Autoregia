@@ -149,9 +149,12 @@ everything else runs out-of-band:
 - **AGS index** — `/ags/` is a server-rendered, four-up note-card index
   generated from the read-only markdown corpus under `app/module/ags/notes/`
   (front matter `tags`, `order`, `group`, `summary`, `keywords`; title from the
-  first `#`). Four cards per page, with previous/next pagination; each card is
-  the note icon, title, and summary. Policy is the document type implemented
-  today; the system is broader than the corpus. `/ags/policy/<slug>` is a
+  first `#`). Four cards across; the browser measures the viewport and shows
+  as many rows as fit (minimum one), paginating the rest client-side. Each
+  card is the note icon, title, and summary. The navbar carries the Autoregia
+  mark and the AGS context; the footer carries Autoregia and the colophon.
+  Policy is the document type implemented today; the system is broader than
+  the corpus. `/ags/policy/<slug>` is a
   standalone chapter (the `group` front matter supplies its eyebrow);
   `/ags/policy/<slug>/source` serves `.md` only; `/ags/assets/<path>` serves
   images only. The index is rebuilt in-process when a file's mtime/size

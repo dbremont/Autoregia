@@ -1,9 +1,9 @@
 """Tests for AGS — the policy note index and the read-only chapter corpus.
 
 No CouchDB and no writes: the corpus is files on disk. These tests pin the
-simple index contract — a paginated note-card index, clean chapter URLs, an
-ordered pager, markdown source limited to the corpus root, and legacy URLs
-redirected.
+simple index contract — a viewport-fit note-card index, clean chapter URLs,
+an ordered chapter pager, markdown source limited to the corpus root, and
+legacy URLs redirected.
 """
 import importlib.util
 import os
@@ -41,19 +41,26 @@ def policies(index):
     return notes_index.policy_files(index)
 
 
-def test_contents_is_a_note_card_index(client, policies):
+def test_contents_is_a_notes_index(client, policies):
     r = client.get("/")
     assert r.status_code == 200
     body = r.get_data(as_text=True)
     assert "The Grounding Substrate" in body
     assert "<h1>Agency Grounding System</h1>" in body
+    assert 'class="ags-masthead"' in body
+    assert "policy-masthead" not in body
+    assert "ags-topnav" in body
+    assert 'class="ags-mark"' in body
+    assert 'class="ags-context"' in body
+    assert '>AGS</a>' in body
     assert 'class="links"' not in body
-    assert body.count('class="policy-card"') == 4
-    assert body.count('class="policy-card-icon"') == 4
-    for note in policies[:4]:
+    assert body.count('class="note-card"') == len(policies) == 7
+    assert body.count('class="note-card-icon"') == len(policies)
+    for note in policies:
         assert f'/ags/policy/{note["slug"]}' in body
-    assert "Page 1 of 2" in body
-    assert 'href="/ags/?page=2"' in body
+    assert 'class="ags-footer"' in body
+    assert 'class="ags-footer-brand" href="/index.html"' in body
+    assert "plate-footer" not in body
     assert "The Constitution" not in body
     assert "Domain Policy" not in body
     assert "Start here" not in body
@@ -64,27 +71,24 @@ def test_contents_is_a_note_card_index(client, policies):
     assert "Open →" not in body
 
 
-def test_contents_paginates(client, policies):
-    body = client.get("/?page=2").get_data(as_text=True)
-    assert body.count('class="policy-card"') == 3
-    for note in policies[4:]:
-        assert f'/ags/policy/{note["slug"]}' in body
-    assert "Page 2 of 2" in body
-    assert 'href="/ags/?page=1"' in body
+def test_index_paginates_in_the_browser_not_on_the_server(client):
+    body = client.get("/").get_data(as_text=True)
+    assert 'data-note-grid' in body
+    assert 'data-note-pager' in body
+    assert 'data-page-prev' in body
+    assert 'data-page-next' in body
+    assert 'data-page-status' in body
+    assert '/ags/static/js/index.js' in body
+    assert "Page 1 of" not in body
+    assert "?page=" not in body
 
-    clamped = client.get("/?page=99")
-    assert clamped.status_code == 200
-    assert "Page 2 of 2" in clamped.get_data(as_text=True)
-
-    fallback = client.get("/?page=nope")
-    assert fallback.status_code == 200
-    assert "Page 1 of 2" in fallback.get_data(as_text=True)
+    same = client.get("/?page=2")
+    assert same.status_code == 200
+    assert same.get_data(as_text=True).count('class="note-card"') == 7
 
 
 def test_contents_uses_front_matter_summaries(client, policies):
-    body = ""
-    for page in (1, 2):
-        body += client.get(f"/?page={page}").get_data(as_text=True)
+    body = client.get("/").get_data(as_text=True)
     for note in policies:
         assert escape(note["summary"]) in body
 
@@ -175,7 +179,7 @@ def test_legacy_urls_redirect(client):
     assert client.get("/policies/thresholds.json").status_code == 404
 
 
-def test_unknown_chapter_has_a_book_404(client):
+def test_unknown_chapter_has_a_policy_404(client):
     r = client.get("/policy/not-a-policy")
     assert r.status_code == 404
     assert "Chapter not found" in r.get_data(as_text=True)
@@ -216,10 +220,11 @@ def test_assets_are_images_only(client):
     assert client.get("/assets/policy.css").status_code == 404
 
 
-def test_book_assets_exist():
+def test_ags_assets_exist():
     for rel in (
         os.path.join("static", "css", "policy.css"),
         os.path.join("static", "js", "chapter.js"),
+        os.path.join("static", "js", "index.js"),
         "index.html",
         "chapter.html",
         "404.html",

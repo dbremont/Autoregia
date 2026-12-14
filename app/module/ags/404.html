@@ -4,39 +4,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chapter not found — AGS</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214e">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214e">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261214e">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214e">
-  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214e">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214g">
+  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214g">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
 <nav class="topnav" aria-label="Primary">
-  <div class="topnav-in">
-    <a class="lockup" href="/index.html">Autoregia</a>
+  <div class="wrap ags-topnav">
+    <a class="ags-mark" href="/index.html" aria-label="Autoregia">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"></rect>
+        <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </a>
+    <span class="ags-topnav-rule" aria-hidden="true"></span>
+    <a class="ags-context" href="/ags/" aria-label="Agency Grounding System">AGS</a>
   </div>
 </nav>
 
-<main class="policy-main">
+<main class="ags-main">
   <div class="wrap">
-    <header class="policy-masthead">
+    <header class="ags-masthead">
       <div class="eyebrow">AGS · Grounding</div>
       <h1>Chapter not found</h1>
       <div class="gold-rule" aria-hidden="true"></div>
       <p class="lede">That address is not part of the policy corpus.</p>
-      <p class="policy-return"><a href="/ags/">Open the AGS index</a></p>
+      <p class="ags-return"><a href="/ags/">Open the AGS index</a></p>
     </header>
   </div>
 </main>
 
-<footer class="plate-footer">
-  <div class="wrap">
-    <span class="mono">AGS · Grounding</span>
-    <span class="f-links"><a href="/ags/">Index</a><a href="/docs.html">Docs</a></span>
-    <span class="mono">Read-only · repository edition</span>
+<footer class="ags-footer">
+  <div class="wrap ags-footer-in">
+    <div class="ags-footer-left">
+      <a class="ags-footer-brand" href="/index.html">Autoregia</a>
+      <span class="ags-footer-sep" aria-hidden="true">/</span>
+      <span class="ags-footer-context">Agency Grounding System</span>
+    </div>
+    <div class="ags-footer-right">
+      <span class="ags-footer-meta">Read-only · repository edition</span>
+    </div>
   </div>
 </footer>
 

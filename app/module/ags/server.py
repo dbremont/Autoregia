@@ -44,30 +44,13 @@ POLICY_SLUGS = (
 )
 
 
-POLICY_PER_PAGE = 4
-
-
 def _policies():
     return notes_index.policy_files()
 
 
 @app.route("/")
 def ags_index():
-    policies = _policies()
-    pages = max(1, (len(policies) + POLICY_PER_PAGE - 1) // POLICY_PER_PAGE)
-    try:
-        page = int(request.args.get("page", "1"))
-    except (TypeError, ValueError):
-        page = 1
-    page = min(max(page, 1), pages)
-    start = (page - 1) * POLICY_PER_PAGE
-    return render_template(
-        "index.html",
-        notes=policies[start:start + POLICY_PER_PAGE],
-        page=page,
-        pages=pages,
-        total=len(policies),
-    )
+    return render_template("index.html", notes=_policies())
 
 
 @app.route("/policy/")

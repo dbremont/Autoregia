@@ -3,79 +3,83 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agency Grounding System — Autoregia</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214f">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214f">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261214f">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214f">
-  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214f">
+<title>Agency Grounding System</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214g">
+  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214g">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
 <nav class="topnav" aria-label="Primary">
-  <div class="topnav-in">
-    <a class="lockup" href="/index.html">Autoregia</a>
+  <div class="wrap ags-topnav">
+    <a class="ags-mark" href="/index.html" aria-label="Autoregia">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"></rect>
+        <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </a>
+    <span class="ags-topnav-rule" aria-hidden="true"></span>
+    <a class="ags-context" href="/ags/" aria-label="Agency Grounding System">AGS</a>
   </div>
 </nav>
 
-<main class="policy-main">
+<main class="ags-main ags-index">
   <div class="wrap">
-    <header class="policy-masthead">
+    <header class="ags-masthead">
       <div class="eyebrow">The Grounding Substrate</div>
       <h1>Agency Grounding System</h1>
       <div class="gold-rule" aria-hidden="true"></div>
-      <p class="lede">AGS binds the World boundary, the Self Model, and Policy into one stance: who the agent is, where it stands, and what it may commit to. The written policy corpus is the part implemented here.</p>
+      <p class="lede">AGS binds the World boundary, the Self Model, and Policy into one stance. The written policy corpus is the part implemented here.</p>
     </header>
 
-    <div class="policy-grid">
+    <div class="note-grid" data-note-grid>
       {% for note in notes %}
-      <a class="policy-card" href="/ags/policy/{{ note.slug }}">
-        <div class="policy-card-head">
-          <svg class="policy-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <a class="note-card" href="/ags/policy/{{ note.slug }}">
+        <div class="note-card-head">
+          <svg class="note-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
             <path d="M14 3v5h5"></path>
             <path d="M9 13h6"></path>
             <path d="M9 17h6"></path>
           </svg>
-          <h2 class="policy-card-title">{{ note.title }}</h2>
+          <h2 class="note-card-title">{{ note.title }}</h2>
         </div>
-        <p class="policy-card-summary">{{ note.summary }}</p>
+        <p class="note-card-summary">{{ note.summary }}</p>
       </a>
       {% endfor %}
     </div>
 
     {% if notes|length == 0 %}
-    <p class="policy-empty">The corpus has no policy chapters yet.</p>
+    <p class="note-empty">The corpus has no policy chapters yet.</p>
     {% endif %}
 
-    {% if pages > 1 %}
-    <nav class="policy-pagination" aria-label="Policy pages">
-      {% if page > 1 %}
-      <a class="policy-page-link" href="/ags/?page={{ page - 1 }}" rel="prev">← Previous</a>
-      {% else %}<span></span>{% endif %}
-      <span class="policy-page-status">Page {{ page }} of {{ pages }}</span>
-      {% if page < pages %}
-      <a class="policy-page-link" href="/ags/?page={{ page + 1 }}" rel="next">Next →</a>
-      {% else %}<span></span>{% endif %}
+    <nav class="note-pagination" data-note-pager aria-label="Index pages" hidden>
+      <button class="note-page-link" type="button" data-page-prev disabled>← Previous</button>
+      <span class="note-page-status" data-page-status aria-live="polite"></span>
+      <button class="note-page-link" type="button" data-page-next disabled>Next →</button>
     </nav>
-    {% endif %}
   </div>
 </main>
 
-<footer class="plate-footer">
-  <div class="wrap">
-    <span class="mono">AGS · Grounding</span>
-    <span class="f-links">
-      <a href="/ags/">Index</a>
-      <a href="/ags/policy/charter">Charter</a>
-      <a href="/about.html#elements">The Element Set</a>
-      <a href="/docs.html">Docs</a>
-    </span>
-    <span class="mono">Read-only · repository edition</span>
+<footer class="ags-footer">
+  <div class="wrap ags-footer-in">
+    <div class="ags-footer-left">
+      <a class="ags-footer-brand" href="/index.html">Autoregia</a>
+      <span class="ags-footer-sep" aria-hidden="true">/</span>
+      <span class="ags-footer-context">Agency Grounding System</span>
+    </div>
+    <div class="ags-footer-right">
+      <span class="ags-footer-meta">Read-only · repository edition</span>
+    </div>
   </div>
 </footer>
+
+<script src="/ags/static/js/index.js?v=20261214g"></script>
 
 </body>
 </html>

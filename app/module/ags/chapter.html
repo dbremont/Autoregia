@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ note.title }} — AGS</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214e">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214e">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261214e">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214e">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261214g">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214g">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214e">
+  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214g">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -18,14 +18,22 @@
 <a class="skip-link" href="#agsBody">Skip to the policy</a>
 
 <nav class="topnav" aria-label="Primary">
-  <div class="topnav-in">
-    <a class="lockup" href="/index.html">Autoregia</a>
+  <div class="wrap ags-topnav">
+    <a class="ags-mark" href="/index.html" aria-label="Autoregia">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"></rect>
+        <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </a>
+    <span class="ags-topnav-rule" aria-hidden="true"></span>
+    <a class="ags-context" href="/ags/" aria-label="Agency Grounding System">AGS</a>
   </div>
 </nav>
 
-<main class="policy-main">
+<main class="ags-main">
   <div class="wrap">
-    <nav class="policy-crumbs" aria-label="Breadcrumb">
+    <nav class="ags-crumbs" aria-label="Breadcrumb">
       <a href="/ags/">AGS</a>
       <span class="sep" aria-hidden="true">/</span>
       <span aria-current="page">{{ note.title }}</span>
@@ -75,23 +83,24 @@
   </div>
 </main>
 
-<footer class="plate-footer">
-  <div class="wrap">
-    <span class="mono">AGS · Grounding</span>
-    <span class="f-links">
-      <a href="/ags/">Index</a>
-      <a href="/ags/policy/charter">Charter</a>
-      <a href="/ags/policy/{{ note.slug }}/source" target="_blank" rel="noopener noreferrer">Source <span aria-hidden="true">↗</span></a>
-      <a href="/docs.html">Docs</a>
-    </span>
-    <span class="mono">Read-only · repository edition</span>
+<footer class="ags-footer">
+  <div class="wrap ags-footer-in">
+    <div class="ags-footer-left">
+      <a class="ags-footer-brand" href="/index.html">Autoregia</a>
+      <span class="ags-footer-sep" aria-hidden="true">/</span>
+      <span class="ags-footer-context">Agency Grounding System</span>
+    </div>
+    <div class="ags-footer-right">
+      <a class="ags-footer-source" href="/ags/policy/{{ note.slug }}/source" target="_blank" rel="noopener noreferrer">Source <span aria-hidden="true">↗</span></a>
+      <span class="ags-footer-meta">Read-only · repository edition</span>
+    </div>
   </div>
 </footer>
 
 <script id="agsNoteData" type="application/json">{{ note_data|tojson }}</script>
-<script src="/ui/js/md.js?v=20261214e"></script>
+<script src="/ui/js/md.js?v=20261214g"></script>
 <script src="/ui/vendor/katex/katex.min.js"></script>
-<script src="/ags/static/js/chapter.js?v=20261214e"></script>
+<script src="/ags/static/js/chapter.js?v=20261214g"></script>
 
 </body>
 </html>

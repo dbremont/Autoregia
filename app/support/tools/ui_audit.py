@@ -73,7 +73,7 @@ SURFACES = [
 # fragment is navigated to directly and the render is awaited by selector.
 # (id, path-with-fragment, wait-for selector)
 VIEWS = [
-    ("ags#contents", "/ags/", ".policy-card"),
+    ("ags#contents", "/ags/", ".note-card"),
     ("ags#charter", "/ags/policy/charter", ".policy-body h2"),
     ("ags#health", "/ags/policy/health", ".policy-body h2"),
     ("wos#self-monitoring", "/wos/#self-monitoring", "#smStats"),
