@@ -15,8 +15,7 @@ index at the root.
     /wos/...   World Observation System  (Perception — external world)
     /gis/...     General Index (Situation Model)
     /aoos/...    Agent Operation Organization System (System 1 — Operations)
-    /ate/...     Agent Toolbox Ecosystem — the tools an agent uses to get work done (/ate/tool/ces …)
-    /pras/...    Personal Reflection & Adaptation  (System 4 — Intelligence / Feedback)
+    /ate/...     Agent Toolbox Ecosystem — the tools an agent uses to get work done (/ate/tool/ctes …)
     /acsms/...   Agent Capability Self Management System  (substrate — capability growth)
     /ags/...     Agency Grounding System (in the model, not yet built — policies at /ags/policies/…)
     /gwob/...    General World and Self Observation System gateway (over WOS, PKTS, PWTS)
@@ -33,7 +32,7 @@ import os
 import sys
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(ROOT)  # repository root: docs, spec, img/ live here
@@ -75,10 +74,8 @@ SUBSYSTEMS = [
     ("pwts", "Personal Workstation Tracking System", "module/pwts/server.py"),
     ("wos", "World Observation System", "module/wos/server.py"),
     ("gis", "General Index System", "module/gis/server.py"),
-    ("aias", "Agent Intent Aid System", "module/aias/server.py"),
     ("aoos", "Agent Operation Organization System", "module/aoos/server.py"),
     ("ate", "Agent Toolbox Ecosystem", "module/ate/server.py"),
-    ("pras", "Personal Reflection & Adaptation System", "module/pras/server.py"),
     ("acsms", "Agent Capability Self Management System", "module/acsms/server.py"),
     ("loop", "The Loop — Control-Loop Dashboard", "module/loop/server.py"),
     ("pks", "Personal Knowledge System", "module/pks/server.py"),
@@ -86,6 +83,11 @@ SUBSYSTEMS = [
 
 MOUNTS = {prefix: _load_app(f"{prefix}_server", rel)
           for prefix, _, rel in SUBSYSTEMS}
+
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)  # for ``from support...``
+from support.situation import compose as compose_situation  # noqa: E402
+from support.situation import compose_from_mounts, render_text  # noqa: E402
 
 
 # ── root routes ─────────────────────────────────────────────────────────────
@@ -100,6 +102,18 @@ def api_index():
             for prefix, name, _ in SUBSYSTEMS
         ],
     })
+
+
+@app.route("/api/situation")
+def api_situation():
+    """The Situation — a read-only brief about the agent, composed in-process
+    from the sub-systems that hold information about it. ``?format=text``
+    returns the same brief as plain text for an agent to read directly."""
+    brief = compose_situation(compose_from_mounts(MOUNTS))
+    if request.args.get("format") == "text":
+        return Response(render_text(brief),
+                        mimetype="text/plain; charset=utf-8")
+    return jsonify(brief)
 
 
 @app.route("/")

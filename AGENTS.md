@@ -15,8 +15,8 @@ app/                 the application
 ├── app.py           unified server (SUBSYSTEMS registry, WSGI prefix
 │                    dispatcher, plate-only routes)
 ├── index.html       landing plate     (about.html and docs.html beside it)
-├── module/          the sub-systems — 12 mounted in SUBSYSTEMS:
-│                    mad, pkts, pwts, wos, gis, aias, aoos, ate, pras,
+├── module/          the sub-systems — 10 mounted in SUBSYSTEMS:
+│                    mad, pkts, pwts, wos, gis, aoos, ate,
 │                    acsms, loop, pks
 │   └── <sys>/       server.py (Flask app) + static/ + data/ + tests
 │       ags/ gwob/             plate-only (index.html; ags adds policies/):
@@ -26,11 +26,13 @@ app/                 the application
 │                    trainer + Naturgnosis Index (universal snapshot +
 │                    CouchDB `pks` node overlay) — spec/pks/
 │       ate/         Agent Toolbox Ecosystem: hosts tools under tool/<id>/
-│         └── ces/  a tool (own Flask app, mounted at /ate/tool/ces/)
 │         └── ctes/  a tool — WOS-style app shell: handle register + task specs + runs + audit (spec/ctes/)
 │         └── gcal/  a tool — wave 1 live: 6 connectors (http, rss, github, couchdb, files, smtp), connection lifecycle, execution gateway (spec/gcal/)
 │         └── sarl/  a tool — design plate only, unimplemented (spec/sarl/)
 │         └── css/  Computation Scheduling System — jobs, runs, audit, WOS sweep target
+│         └── acms/ Cluster monitor — declared nodes (autoregia, couchdb,
+│                    redis, nitter + its redis, redlib): Docker state +
+│                    service checks, root-cause incidents (spec/acms/)
 └── support/         shared code: storage/ (CouchDB Store), shared/
                      (focus_watcher), tools/ (prefix_assets.py), bin/,
                      ui/ (the shared design-system layer served at /ui/)
@@ -68,7 +70,7 @@ make deploy-server     # pull the GHCR image CI publishes and run it — product
 # also: make build | logs | stop
 
 # tests (WOS + GIS + ACSMS + PKS tests need CouchDB running on 127.0.0.1:5984)
-make test              # = python3 -m pytest app/module/ate/tool/ces/test_ces.py \
+make test              # = python3 -m pytest app/module/ate/tool/ctes/test_ctes.py \
                        #    app/module/wos/test_wos.py app/module/gis/test_gis.py \
                        #    app/module/acsms/test_acsms.py app/module/pks/test_pks.py
 
@@ -86,6 +88,32 @@ No linter is configured.
 `app/app.py` is the only process that the Makefile or Dockerfile start;
 everything else runs out-of-band:
 
+- **ACMS monitoring** — a tool-local background trio of threads (sampler +
+  checker + cluster) in `app/module/ate/tool/acms/engine.py`, started at
+  import inside the server process. The sampler reads `/proc`/psutil every
+  `sample_interval_s`; the checker probes declared checks on their own
+  intervals; the cluster loop evaluates each declared node every
+  `node_interval_s`. Disable with `ACMS_MONITOR=0`; always off under pytest.
+  Checks resolve relative probe URLs against `ACMS_BASE_URL`, else
+  `http://127.0.0.1:$AUTOREGIA_PORT` (the container is `--network host`, so
+  the mounts answer on that port). Storage is bounded: an in-memory hour,
+  hourly rollups, and per-entity probe pruning — it must never be the reason
+  the disk fills.
+- **ACMS Docker plane** — `docker_view.py` reads container state and stats
+  through `ACMS_DOCKER_SOCKET` (default `/var/run/docker.sock`, mounted
+  **read-only** by `run_container` in the Makefile). Two invariants: only
+  whitelisted fields are read (`Config.Env` must never be — it carries the
+  CouchDB password and the Google OAuth secret), and there are no mutating
+  calls (no start/stop/restart/exec). Without the socket the cluster falls
+  back to service checks and reports `container view unavailable`.
+- **ACMS cluster model** — every node declares a `container`, `required`,
+  and `depends_on`; every check carries a `node`. Node incidents follow the
+  node's *own* health (container + dependencies), and child incidents are
+  collapsed under them with `caused_by`/`suppressed`. A down dependency
+  degrades its dependents, never fails them. Unrelated containers on the host
+  are ignored by design.
+- **ACMS disk threshold** — seeded at warn 85% / alert 92%; the alert is a
+  `down` status by design, so a nearly-full disk is visible as an incident.
 - **WOS polling** — the CSS scheduler (`app/module/ate/tool/css/`) runs
   the seeded `wos-sweep` job every 60s. It submits due WOS sources directly to
   CTES as `wos-poll` tasks. There is no host collector in the normal path;
@@ -108,8 +136,6 @@ everything else runs out-of-band:
   `pwts`). **Redis is optional**: ingest persists the raw batch to CouchDB
   first, enqueue failures are caught, and a worker drains all unprocessed
   batches on its next run.
-- **CES result feed** — fire-and-forget POSTs to `CES_AOOS_URL` /
-  `CES_MAD_URL` (falls back to the legacy `CES_PBS_URL`; defaults are stale standalone ports, :5005/:5000).
 - **AOOS Google Calendar sync** — optional; needs an OAuth client secret at
   `app/module/aoos/config/client_secret.json` (or `AOOS_GC_CLIENT_SECRET`),
   writes `config/token.json` on connect; status machine
@@ -117,6 +143,14 @@ everything else runs out-of-band:
 - **Plate-only routes** — `/ags/` (+ `/ags/policies/…`) and `/gwob/` are
   static plates served by root routes in `app/app.py`, not `SUBSYSTEMS`
   mounts. A real mount with the same prefix shadows the plate route.
+- **The Situation** — `GET /api/situation` composes a read-only brief about
+  the agent from the mounted sub-systems (`app/support/situation.py`;
+  `?format=text` for a plain-text brief). It reads MAD intents, AOOS
+  work, GWOB's observation rows (WOS · PKTS · PWTS), ACSMS, GIS and PKS, and
+  qualifies them against `app/module/ags/policies/thresholds.json` — the AGS
+  corpus's declared numbers. Never add a claim the sources did not answer:
+  a missing subsystem renders `no reading`, and tensions are built only from
+  facts that were read.
 - **Naturgnosis snapshot** — `/pks/naturgnosis/` reads the committed
   `app/module/pks/data/naturgnosis-index.json` + `naturgnosis-layout.json`
   (16,165 nodes from Naturgnosis's five graph spaces). The snapshot is built
@@ -143,7 +177,6 @@ everything else runs out-of-band:
   |---|---|
   | mad | `mad` (migrated from `pbs` — old DB kept as backup) |
   | gis | `ptocs` + `ptocs_activity` |
-  | aias | `aias` |
   | aoos | `aoos` (falls back to `data/*.json` files when CouchDB is down) |
   | wos | `wos` |
   | pkts | `pkts_raw` + `pkts` |
@@ -151,10 +184,10 @@ everything else runs out-of-band:
   | acsms | `acsms` |
   | pks | `pks` (node overlay + legacy notes; the snapshot is a committed JSON file) |
   | css | `css` |
+  | acms | `acms` (nodes, checks, probes, incidents, availability, hourly metric rollups, audit) |
 
 - Local-file only (no CouchDB): `loop` (read-only `data/mock_loop.json`),
-  `ces` (in-memory sessions + read-only mock environments), `pras`
-  (`deliberations/*.html` files *are* the data). PKS is hybrid: the
+  `ces` (in-memory sessions + read-only mock environments). PKS is hybrid: the
   Naturgnosis snapshot is local JSON, the editable node overlay lives in `pks`
   CouchDB.
 
@@ -187,7 +220,7 @@ everything else runs out-of-band:
 - **Tests are listed explicitly in `make test`** — there is no pytest config
   and no auto-discovery, so a new suite does not run until added to the
   Makefile. WOS/GIS/ACSMS/PKS suites module-level-skip when CouchDB is
-  unreachable; CES needs nothing (in-memory). PKS additionally tests the
+  unreachable. PKS additionally tests the
   committed snapshot offline (completeness, layout, dangling edges).
 - **Design standard:** `design.md` governs every plate and sub-system UI,
   including the semantic surface tones in §2.4 (oxford-tint = focal/now,
@@ -219,12 +252,6 @@ everything else runs out-of-band:
   always a `--text-*` step (incl. `--text-2sm` 12px); raw px only inside
   fluid `clamp()` (`spec/ui.spec` §4.2). Shell css spacing uses `--space-*`
   only (`spec/ui.spec` §5.1).
-- **CES DOM contract:** `app/module/ate/tool/ces/static/js/exec.js` addresses the
-  page by fixed IDs (`env-grid`, `env-select`, `work-type`, `payload`,
-  `run-btn`, `run-status`, `session-list`), classes (`env-card`, `session`,
-  `badge badge-<status>`) and the CSS vars `--text-dim`, `--red`. Restyling
-  CES must keep all of these defined.
-
 ## Infrastructure
 
 - Container `autoregia` (`ghcr.io/dbremont/autoregia:latest`, `--network
@@ -329,7 +356,7 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` (with the `env/` venv active) → currently **446 passed**.
+2. `make test` (with the `env/` venv active) → currently **527 passed**.
 3. `make deploy-local` → curl the mount matrix on the container port
    (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for
    tracebacks.

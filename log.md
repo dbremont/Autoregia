@@ -29,6 +29,408 @@ TODO:
 
 ## Index
 
+### 2026 — The Situation is a brief about the agent, not a mock dashboard
+
+**Question.** The landing plate carried a "Situation" card of invented state —
+`Thu 4 Jul`, `117/112 h`, `62/100 energy`, `1.4k/2.4k EUR`, two AGS policy
+violations, and the note *"no system implements this stage yet"*. Meanwhile
+MAD, AOOS, WOS, PKTS, PWTS, GIS, ACSMS and PKS held exactly that state behind
+working APIs. Should the card stay a vision, or become a reading?
+
+**Decision.**
+1. **The Situation is composed, never written.** `app/support/situation.py`
+   reads the mounted sub-systems in-process (`compose_from_mounts`) and returns
+   one brief: posture, reading, seven sections, up to four tensions, and the
+   sources that answered. Served at `GET /api/situation` (`?format=text` for a
+   plain-text brief an agent can read without a browser).
+2. **The subject is the agent, not the services.** Sections are faculties —
+   what you noticed (WOS), what you want (MAD intents), what you took on and did
+   (AOOS), how you are attending (PKTS · PWTS), what you know (GIS · PKS), what
+   you are becoming (ACSMS). GWOB is the observation gateway; it labels the
+   two observation rows rather than being a system in its own right.
+3. **Tensions only where the data supports them**, in the order a person needs
+   them: acting without stated intent, a committed intent with no action, a
+   declared capacity ceiling exceeded, neglect (`target_per_week` vs
+   `last_practiced`), blocked actions, stale instruments, stale world, aging
+   work. The card carries three; the rest stay in the reading and sections.
+5. **Presentation is a note, not a dashboard.** The card keeps the same
+   information — three tensions, seven readings, sources — and changes only
+   how it is set. Two families with jobs: **sans states** (answers, evidence,
+   captions, 14/12 px), **serif judges** (title 20, claims 16, questions 14),
+   **mono cites** (11 px). Claims carry severity by colour (ink-0 for the
+   sharpest, ink-3 for the rest), not by size. The seven readings sit on a
+   `216px / 1fr / 64px` grid — question · answer · source — and the header is
+   fixed while only the body scrolls, with a bottom fade when it does. The
+   ledger stacks at 860 px (not 640), source links carry a 28 px target, and
+   the bands are `h3` over a `ul`. No uppercase, no pills, no boxed table;
+   three rules: the header hairline, the band's left rule, the gold colophon.
+   The card is 880 px wide and fits a 900 px-tall window.
+6. **The card is a modal**, summoned from the action rail or `/#situation`;
+   the inline-vs-modal viewport heuristic (and its `sit-inline` body class)
+   is gone, and so is the nav twin. The Forma plate's Situation Model chip is
+   no longer dashed with "no dedicated system yet": it is a solid card
+   reading `this view`.
+7. **Absence is reported.** A subsystem that does not answer yields
+   `no reading`, a lower `reporting n/6`, and no tension built from it.
+
+**Rationale.** The old card asserted an over-commitment and a sleep-floor
+breach no system ever measured. A brief is only worth reading if every claim
+can be traced and withheld when unread — and Autoregia already held the facts.
+
+**Trade-offs accepted.** The brief speaks in the agent's voice from template
+rules, not interpretation: no model writes the reading, so it cannot explain
+*why*. `capacity_hours_week` stays null until declared in policy, so capacity
+appears as a statement rather than a violation. The modal caches for 60 s.
+
+**Implements.** [`app/support/situation.py`](app/support/situation.py) ·
+[`app/support/test_situation.py`](app/support/test_situation.py) ·
+[`app/app.py`](app/app.py) (`/api/situation`) ·
+[`app/module/ags/policies/thresholds.json`](app/module/ags/policies/thresholds.json) ·
+[`app/index.html`](app/index.html) · [`Makefile`](Makefile)
+
+### 2026 — Forma: equal bands, feedback observes the World
+
+**Question.** The new three-band Forma still read slightly wrong: the Feedback
+line left Execution while the observation target is the World, the Adaptation
+& Improvement band was narrower than the Deliberative Cycle, and the perceive
+and reads returns crossed each other.
+
+**Decision.**
+1. **Feedback observes the World**: the dashed `observe` edge now runs World →
+   Feedback, in the same right-hand column as `act` (Execution → World). One
+   vertical chain: Execution → World → Feedback.
+2. The **Adaptation & Improvement Cycle band** is now the same width as the
+   Deliberative Cycle (948), shares the same label position (x=60) and the same
+   `cyc-lbl` treatment; its three cards are spread across it, and Feedback sits
+   outside it on the right, mirroring Execution above.
+3. **No crossings**: `reads` is a clean route from Agent Knowledge to the
+   Situation Model; `perceive` is the outer frame return (World right → around
+   the plate → Perception left); `act` and `observe` share the right column;
+   `adaptations` is a short horizontal inside the band's right edge.
+4. ViewBox grows to 1400×860 to hold the outer return, with legend and folio
+   moved below it.
+
+**Rationale.** The picture now states the loop in three clean readings: the
+Deliberative Cycle acts on the World, the World feeds Feedback, and the bottom
+band adapts. Equal band widths make the two cycles read as peers rather than a
+primary panel and an afterthought.
+
+**Trade-offs accepted.** The perceive return is long (an outer frame), and the
+plate is taller.
+
+**Implements.** [`app/index.html`](app/index.html) (Forma SVG)
+
+### 2026 — Forma reads as three bands
+
+**Question.** The Forma plate packed the World, the agent band and Feedback
+into one lower row; the World sat at the far left while Execution acted on it
+from the far right, and the band caption (“The Agent · what the agent is,
+knows, and can do”) floated above the cards instead of naming a cycle.
+
+**Decision.**
+1. Split the lower half into **three bands**: Deliberative Cycle (row 1),
+   **World alone** (row 2, under Execution), and the **Adaptation & Improvement
+   Cycle** (row 3: Grounding System · Agent Knowledge · Capability Growth ·
+   Feedback).
+2. Rename the band to **Adaptation & Improvement Cycle** and style its label
+   like “Deliberative Cycle” — inside the band, top-left, uppercase gold —
+   instead of the centered register caption.
+3. Reroute the edges for clarity: `act` is now a short Execution → World
+   vertical; `perceive` is the long World → Perception return; `observe` runs
+   around the World on the right; `reads` leaves Agent Knowledge for the
+   Situation Model; `adaptations` stays a short Feedback → Growth arrow.
+   Rounded joins and consistent stroke caps throughout.
+4. Grow the viewBox to 1400×800; legend and folio move down with the band.
+
+**Rationale.** The plate now reads top-to-bottom as loop → world → adaptive
+capacity. The World is neither an agent nor a cycle, so it gets its own line;
+the band label states what the four cards actually form.
+
+**Trade-offs accepted.** The perceive return crosses the reads line once
+(unavoidable in a closed loop with World on the right). Row 2 is sparse by
+design — one card and the return line.
+
+**Implements.** [`app/index.html`](app/index.html) (Forma SVG)
+
+### 2026 — Intent Management moves into MAD; AOOS shows intents read-only
+
+**Question.** AIAS was a separate subsystem with its own database, a mutable
+`status` field and a scheduler, while MAD already provided immutable records,
+append-only annotations, tags and typed links. If Intent Management is a
+record discipline, why is it a second system?
+
+**Decision.**
+1. Remove AIAS: module, spec, database, subsystem mount, landing chip, search
+   source, docs rows and every cross-reference. `/aias/` 404s.
+2. An intent is a **MAD record**: `record_type: "Intent"`, content/detail/tags
+   immutable, lifecycle as `kind:"lifecycle"` annotations
+   (`Generated → Selected → Committed → Fulfilled/Dropped`), status **derived**
+   from the latest one.
+3. MAD serves the **Active Intent Set** at `/api/intents/active-set` — counts
+   and grouped intents, computed, no scheduler. The Forma Intent Management
+   chip points at **MAD**.
+4. **AOOS gains a read-only Intents view**: it fetches MAD, groups Triage /
+   Active / History, shows tags and linked actions. It writes nothing.
+5. The intent→action link is **manual metadata**: `committed-to` /
+   `fulfilled-by` on the MAD record, pointing at an `ACT-…` id. MAD's relation
+   composer now accepts an external action id, so the link is one user edit,
+   not an integration.
+6. ACMS retires its `/aias/` mount check; existing databases drop
+   `t-mount-aias` at startup.
+
+**Rationale.** A second store for commitments duplicates the record system and
+drifts from it. Treating intent as a record type keeps the audit trail natural
+(annotations) and lets AOOS read the commitments without owning them.
+
+**Trade-offs accepted.** No scheduler and no scoring — the Active Intent Set is
+the set of records whose latest lifecycle annotation is Selected/Committed.
+Lifecycle annotation text is the state (validated by convention, not a schema).
+The AOOS view is deliberately read-only; creating, selecting and dropping stay
+in MAD.
+
+**Implements.** `app/module/mad/intents.py` · `app/module/mad/server.py` ·
+`app/module/aoos/static/js/intents.js` · `app/module/mad/static/js/record.js` ·
+`app/index.html` · `spec/`
+
+### 2026 — PRAS is removed; AGS owns Feedback; the Forma band is retitled
+
+**Question.** The control loop carried a Feedback subsystem (PRAS) that wrote
+deliberations about intention–outcome gaps. The Landing's Forma diagram still
+drew an "Agent" card with AGS and GIS inside, a PRAS chip in Feedback, and
+uppercase eyebrow labels (`WORLD`, `AGENT`) that no other card used. Which of
+these still describe the model?
+
+**Decision.**
+1. Remove PRAS entirely: module, spec, subsystem mount, deliberations, search
+   source, in-app links, AIAS/AOOS/ACSMS copy, loop mock organ, and every
+   cross-reference. `/pras/` 404s; the subsystem list drops to 11.
+2. **AGS owns the Feedback stage**: the Feedback card shows AGS, and the specs
+   describe feedback as grounding — comparing the observed outcome against
+   intention and detecting drift — rather than a deliberation corpus.
+3. The Forma lower band retitles its first card **Grounding System**
+   (`identity · stance`) and links the whole tile to `/ags/`; **GIS moves to
+   Agent Knowledge** beside PKS; the Feedback chip becomes AGS.
+4. Remove the `num-sub` eyebrow labels (`WORLD`, `AGENT`) and their
+   `card-top-sub` divider; every lower-band card now uses the same gold top
+   rule as the upper band.
+5. The ACMS seed drops its `/pras/` mount check; existing databases retire
+   `t-mount-pras` at startup so no probe chases a 404.
+
+**Rationale.** A feedback *tool* that no interface calls is a concept, not a
+system; grounding already compares outcome with intention, so the stage keeps
+its meaning with AGS. The diagram now states one thing per card and one accent
+per band.
+
+**Trade-offs accepted.** The PRAS deliberations are deleted, not archived
+(confirmed). Historical log entries still mention PRAS. The loop's mock
+feedback events are attributed to AGS, so the dashboard keeps a Feedback stage
+without a dedicated tool.
+
+**Implements.** `app/module/ate/tool/acms/` (seed + retirement migration) ·
+`app/index.html` (Forma SVG) · `app/about.html` · `app/docs.html` ·
+`spec/` · `app/module/loop/data/` · `AGENTS.md`
+
+### 2026 — CES is removed; CTES is the execution tool
+
+**Question.** The toolbox carried two execution surfaces: the Computation
+Execution System (CES, an environments/sessions runner) and CTES (task
+lifecycle, queue, runs, audit). CTES had absorbed the work, WOS already
+delegates to it, and CES's plate, API and DOM contract were maintenance
+without a consumer. What should the toolbox keep?
+
+**Decision.**
+1. Delete the CES tool (`app/module/ate/tool/ces/`), its static assets, data,
+   tests and its conceptual spec (`spec/ces/`).
+2. Remove it from the ATE registry, `make test`, `prefix_assets`, the UI audit
+   surfaces and the docs plates. `/ate/tool/ces/` now 404s.
+3. Re-point every cross-reference to CTES (specs for CTES, GCAL, SARL, SOPCS,
+   AIAS, ACSMS; the loop's mock organs; tool copy), rather than leaving
+   dangling links or CES-shaped prose.
+
+**Rationale.** A toolbox with two execution tools splits the mental model and
+the maintenance. CTES is the one that runs, journals and audits work; keeping
+CES meant documenting an environment broker nobody calls. Removing the tool
+also removes the confusing "who executes?" question from every sibling spec.
+
+**Trade-offs accepted.** No compatibility redirect: the tool is gone, not
+renamed, so old CES links 404 by design. Historical log/design entries still
+mention CES as history.
+
+**Implements.** `app/module/ate/server.py` · `Makefile` ·
+`app/support/tools/{prefix_assets,ui_audit}.py` · `spec/` ·
+`app/about.html` · `app/module/loop/data/`
+
+### 2026 — ATE is a toolbox of cards, not a table
+
+**Question.** The toolbox plate listed every tool as a full-width row — a
+table of contents that read like a spreadsheet. Nine tools, each with an icon,
+a name and a sentence, were presented as prose rows that had to be read one by
+one, and the chrome (tool links in the navbar, a breadcrumb) repeated what the
+page itself was for.
+
+**Decision.**
+1. Render each tool as a **compact card** — icon, id, name, three-line
+   summary, category — in a four-up grid (three at 1024, two at 780, one at
+   520). The card is the index; scanning replaces reading.
+2. Give the registry an `icon` and a `category` per tool; icons come from the
+   shared `/ui/js/icons.js` registry, categories drive the filter.
+3. Add a **filter**: free-text search (id, name, summary) plus category chips,
+   live count, empty state, `/` focuses the search. Client-side only.
+4. Left-align the masthead: eyebrow, `h1` with the real name, then a
+   blockquote description on a 2px gold rule. No centered lockup, no divider.
+5. Trim the chrome: navbar is brand + About/Docs only; the tool links and the
+   `← Index` breadcrumb go away. `/` serves the static plate again — the
+   registry-driven navbar generator is deleted with the links.
+
+**Rationale.** Nine tools fit in two rows of cards; recognition beats
+sequential reading, and the page’s own content is the index. Repeating the
+tool list in the navbar made the plate a second navbar plus a table.
+
+**Trade-offs accepted.** This departs from `ui.spec` §12’s “siblings in the
+navbar”: the cards *are* the index, the navbar keeps the parent (Autoregia)
+and About/Docs. A tool with no destination stays a non-link card.
+
+**Implements.** [`app/module/ate/static/index.html`](app/module/ate/static/index.html) ·
+[`app/module/ate/server.py`](app/module/ate/server.py) (icon + category per tool)
+
+### 2026 — ACMS: the cluster monitor takes its real name (and the plate gets audited)
+
+**Question.** ACIMS described itself as "Computation Infrastructure
+Monitoring" while the thing it observes is a **cluster** of containers and
+services. The acronym also collided with the existing ACSMS. At the same
+time, a design audit of the ATE plate (`/ate/`) found the toolbox's own
+front door had drifted: `/ate/index.html` 404s, the navbar listed six of nine
+tools, the footer missed the shared rails, and one card linked to `#`.
+
+**Decision.**
+1. Rename the tool to **ACMS — Autoregia Cluster Monitoring System**: id,
+   folder, CSS prefix, JS global, test module, database, spec and docs.
+2. Keep the shipped URL alive: `/ate/tool/acims/*` 302s to
+   `/ate/tool/acms/*`. Legacy environment variable names (`ACIMS_*`) remain
+   accepted for one release, with `ACMS_*` winning when both are set.
+3. Replicate the `acims` database into `acms` with CouchDB `_replicate` and
+   leave `acims` untouched as an archive (same precedent as `mad` from `pbs`).
+4. Fix the plate at its root cause rather than its symptoms: the navbar is
+   **generated from the tool registry** by the server, so it cannot drift;
+   `/ate/index.html` becomes a canonical alias; the footer adopts
+   `.plate-footer` on the navbar rails; cards use real heading levels; a
+   registry entry with no destination renders as a non-link "link pending"
+   card; the fetch has an error state and escapes its data.
+5. Retone interaction to oxford (hover, affordance) and keep gold for the
+   editorial eyebrow/rule, per `design.md` §2.4. Restore the `← Index`
+   breadcrumb the dead `.back` styles were written for.
+
+**Rationale.** A name is a claim: "computation infrastructure" describes a
+host, "cluster" describes what ACMS actually models — nodes, dependencies and
+root causes. And a plate whose chrome is a hand-maintained copy of the
+registry is a plate that will be wrong; generating the navbar from the same
+registry the cards read removes the class of defect, not just this instance.
+
+**Trade-offs accepted.** The full internal rename touches every selector and
+package name (mechanical, covered by tests and the UI audit). A rename with a
+one-letter neighbour (ACMS ↔ ACSMS) needs the expansion spelled out in cards
+and docs. The plate's navbar now depends on the server rendering the page
+rather than serving the file raw — a deliberate exchange of "static file" for
+"cannot drift".
+
+**Implements.** [`spec/acms/`](spec/acms/) ·
+[`app/module/ate/tool/acms/`](app/module/ate/tool/acms/) ·
+[`app/module/ate/static/index.html`](app/module/ate/static/index.html) ·
+[`app/module/ate/server.py`](app/module/ate/server.py)
+
+### 2026 — ACIMS models the cluster, not the host
+
+**Question.** ACIMS phase 1 observed a machine: resource gauges plus a register
+of checks. But the Autoregia substrate is not a machine, it is a **cluster of
+cooperating nodes** — the application container, the document store, the
+cache, the mirrors that feed WOS. How should the monitor be re-centred so that
+"is the cluster working?" has one answer instead of twenty check verdicts?
+
+**Decision.**
+1. Make the **node** the unit of observation. A node declares a `container`,
+   a set of child checks and the nodes it `depends_on`; the seed declares
+   Autoregia, CouchDB, Redis, Nitter, Nitter's Redis and Redlib. Membership is
+   explicit — other containers on the host are named as unmanaged, never
+   absorbed.
+2. Add a **Docker plane** (`docker_view.py`) behind a read-only socket mount:
+   container state, health, restarts, uptime, and per-node CPU/memory/net
+   stats. Whitelisted fields only; `Config.Env` is never read. No mutating
+   call exists anywhere in ACIMS.
+3. Split the verdict: `own = worst(container, dependencies)` and
+   `reported = worst(own, child checks)`. Incidents follow **own**, so a
+   failing check cannot keep its own symptom suppressed, while a container
+   that takes the node down collapses its children with `caused_by`.
+4. **One root cause, one incident.** A node incident suppresses its child
+   incidents from the register; a down dependency degrades its dependents
+   (nitter without its Redis is degraded, not failed). Recovery releases the
+   children and resolves the node incident.
+5. Rebuild the plate around it: **Cluster** is the landing surface (node
+   cards, dependency strip, root-cause queue, Docker state), with a node
+   detail page; Targets becomes **Checks**, scoped by node; incidents gain a
+   `Caused by` column and hide suppressed rows unless viewing *all*.
+
+**Rationale.** Cluster monitoring is not "more checks"; it is a different
+unit of accounting. The observer must know which container the checks belong
+to, and which failure explains which. Otherwise a restart produces an alarm
+storm that describes symptoms and hides the cause.
+
+**Trade-offs accepted.** The socket is read-only but still broad read access
+in principle; the whitelist and the no-env rule contain it, and a
+socket-proxy can be substituted later. Nodes without a container (a host
+Redis, Nitter's own cache) are judged on thinner evidence — stated in their
+descriptions rather than faked. Unrelated containers are invisible until
+declared.
+
+**Implements.** [`spec/acims/spec.md`](spec/acims/spec.md) ·
+[`docker_view.py`](app/module/ate/tool/acims/docker_view.py) ·
+[`nodes.py`](app/module/ate/tool/acims/nodes.py) ·
+[`engine.py`](app/module/ate/tool/acims/engine.py) ·
+[`data/seed.json`](app/module/ate/tool/acims/data/seed.json)
+
+### 2026 — ACIMS: the substrate gets an observability surface
+
+**Question.** Every organ reports on its own substance, and none of them is
+responsible for the ground they all stand on. When the disk fills, CouchDB
+stops answering or a scheduler thread dies, the failure is noticed in passing
+or not at all. Where should the machine's own state become a durable,
+inspectable object?
+
+**Decision.**
+1. Build **ACIMS** as an ATE tool (`app/module/ate/tool/acims/`, mounted at
+   `/ate/tool/acims/`) — the toolbox is where instruments live, and a new
+   tool needs no `SUBSYSTEMS` or `prefix_assets` change.
+2. Split the reading into two planes: continuous **resource gauges** (CPU,
+   load, memory, swap, disks and inodes, I/O, cgroup footprint) and declared
+   **checks** (http / system / tcp / couchdb / redis / filesystem), joined by
+   a `gauge` probe kind so a disk or memory threshold opens an incident.
+3. Label **scope** on every container reading: `/proc` describes the host,
+   the cgroup describes the process. Never conflate them.
+4. Keep history **in memory for an hour** and fold each completed minute into
+   one CouchDB document per metric per hour (`[avg, min, max]`, 7 days); prune
+   raw probes per target. Retention is bounded, not sample-driven, because
+   the monitor shares the disk it watches.
+5. Damp flapping with `failure_threshold` / `recovery_threshold`; a missing
+   reading is **unknown** and holds the previous verdict. One open incident
+   per target, deduplicated by severity, resolved with a duration.
+6. Never write outside the `acims` database: read-only with respect to every
+   system it watches.
+
+**Rationale.** Observability must be cheap, honest and durable. A
+per-sample document store would make the monitor a disk-growth problem; a
+threshold without damping turns a restart into an incident storm; and an
+observer that mutates its subjects cannot be trusted to report on them.
+
+**Trade-offs accepted.** A restart loses up to a minute of fine-grained
+history (rollups survive). Container per-process metrics and other
+containers' internals are out of reach without a Docker socket, so dependencies
+are observed through their published ports and APIs. The seeded disk
+thresholds make a nearly-full disk a red dashboard, by design.
+
+**Implements.** [`spec/acims/spec.md`](spec/acims/spec.md) ·
+[`app/module/ate/tool/acims/`](app/module/ate/tool/acims/) ·
+[`test_acims.py`](app/module/ate/tool/acims/test_acims.py) ·
+registry entry in [`app/module/ate/server.py`](app/module/ate/server.py)
+
 ### 2026 — WOS tests own their database, and refuse to run otherwise
 
 **Question.** A single-file run of ``test_briefs.py`` imported ``wos.server``

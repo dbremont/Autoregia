@@ -1,0 +1,14 @@
+{
+  "_note": "Machine-readable statement of the numbers the policy corpus declares. The prose policy is normative; this file only lets the Situation read it. `declared: null` means the corpus states a rule but names no number — the Situation then reports the fact and cites the rule instead of inventing a ceiling.",
+  "declared": {
+    "capacity_hours_week": null,
+    "sleep_floor_hours": null,
+    "inactivity_review_days": 2,
+    "commitment_review_days": 7
+  },
+  "operational": {
+    "world_stale_hours": 24,
+    "attention_stale_days": 3,
+    "aging_action_days": 21
+  }
+}
