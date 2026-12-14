@@ -4,7 +4,7 @@
 
 > Its purpose is **standardization and consistency**: a single visual language, a single design-token vocabulary, and a single component grammar shared across all surfaces, so that any Autoregia tool is instantly recognizable and behaves predictably.
 
-> The reference implementation is the **Personal Binnacle System (PBS)** prototype. Its design tokens (`pbs/static/css/variables.css`), typography, layout, and component library are normative: every value, name, and pattern below is lifted from that implementation. PBS is the source of truth; all other sub-projects must converge on it.
+> The reference implementation is **MAD** (`app/module/mad/static/`); its predecessor, the Personal Binnacle System (PBS) prototype, no longer exists in the tree. The canonical token file is `app/support/ui/css/tokens.css` (§11.2): every value, name, and pattern below is lifted from that implementation. MAD is the source of truth; all other sub-projects must converge on it.
 
 > **Relation to other specs:** This is the *project-wide* UI layer. Sub-project conceptual/architectural specs live alongside it: [`spec/pbs/`](pbs/) (PBS foundations & functionality) and [`spec/pkts/`](pkts/) (PKTS client behavior). Where a sub-project spec describes *what* a screen must do, this document specifies *how every screen must look and feel*.
 
@@ -16,7 +16,7 @@
 
 > The interface follows an elegant, timeless, **Oxford-inspired aesthetic** — `academic journal × private study × fine print craft` — characterized by clarity, restraint, refined typography, balanced composition, and the absence of unnecessary ornamentation.
 
-The Autoregia interface is a **scholarly substrate**, not an application dashboard. It reads as premium print matter brought to the screen: warm parchment, deep binding red, a signature gold hairline, hairline borders, and editorial small-caps labels. Beauty is achieved through *typography, spacing, and composition* — never through ornamentation, gradients-as-decoration, or gratuitous color.
+The Autoregia interface is a **scholarly substrate**, not an application dashboard. It reads as premium print matter brought to the screen: warm parchment, deep binding red, a signature gold hairline, hairline borders, and editorial uppercase labels. Beauty is achieved through *typography, spacing, and composition* — never through ornamentation, gradients-as-decoration, or gratuitous color.
 
 This register is mandatory across all sub-projects. A dark neon telemetry theme, a saturated marketing palette, or a generic dashboard look are all **out of scope** for Autoregia tools.
 
@@ -47,7 +47,7 @@ This register is mandatory across all sub-projects. A dark neon telemetry theme,
 
 ## 3. Design Tokens
 
-All tokens are CSS custom properties defined once per project in a `variables.css` file. **Names below are normative** — every Autoregia sub-project must adopt the same token names so components and views are portable. Token *values* are normative for the default (light) theme.
+All tokens are CSS custom properties defined once in `/ui/css/tokens.css` (§11.2); there are no per-project copies. **Names below are normative** — every Autoregia sub-project must adopt the same token names so components and views are portable. Token *values* are normative for the default (light) theme.
 
 ### 3.1 Warm Neutral Ink Ramp
 
@@ -171,6 +171,36 @@ These encode record/model semantics. They are **semantic, not decorative** — a
 **Z-index layers:**
 `--z-dropdown` `100` · `--z-sticky` `200` · `--z-overlay` `300` · `--z-modal` `400` · `--z-palette` `500` · `--z-toast` `600`.
 
+### 3.10 Theming
+
+The system is **light-only by design** — the register is paper, and a dark
+theme would be an alien theme (§11.4). Two consequences are normative:
+
+- `html { color-scheme: light; }` on every surface, so form controls,
+  scrollbars and carets do not follow the OS into dark mode.
+- No surface branches on `prefers-color-scheme`. A future theme would be a
+  token-set swap under `[data-theme]`, never a per-surface override.
+
+### 3.11 Token tiers
+
+Four tiers, one direction of reference:
+
+| Tier | Example | May reference |
+| --- | --- | --- |
+| primitive | `--ink-4`, `--gold`, `--space-4`, `--text-lg` | nothing |
+| semantic | `--color-text-muted`, `--color-border`, `--color-surface` | primitives |
+| alias (plates) | `--muted`, `--rule`, `--surface`, `--serif` | semantic |
+| component | `--card-pad`, `--control-h`, `--icon-md` | semantic |
+
+Rules: a component token never references another component token; a surface
+never hard-codes a primitive where a semantic token exists; aliases live only
+in `standalone.css`; a component token is declared beside the component that
+owns it. Component tokens are introduced when a value recurs across
+components and no semantic token expresses it — not speculatively. A
+machine-readable export in the W3C Design Tokens format (`$value` / `$type`)
+is optional and may be generated from `tokens.css`; the css file remains the
+source of truth.
+
 ---
 
 ## 4. Typography
@@ -181,7 +211,7 @@ These encode record/model semantics. They are **semantic, not decorative** — a
 
 | Token             | Stack                                                            | Role                                  |
 | ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| `--font-display`  | `'Spectral', 'Georgia', 'Times New Roman', serif`                | Headlines, titles, prose body, editorial IDs |
+| `--font-display`  | `'Spectral', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif` | Headlines, titles, prose body, editorial IDs |
 | `--font-body`     | `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` | UI chrome, labels, controls, metadata |
 | `--font-mono`     | `'IBM Plex Mono', 'SF Mono', 'Consolas', monospace`              | Identifiers, timestamps, keyboard hints, numeric data |
 
@@ -228,20 +258,31 @@ Nothing readable is set below 10px.
 - Headings use `--font-display`, weight 600, `--leading-tight`, `--tracking-tight`, color `--ink-0`.
 - Body uses `--font-body`, `--leading-normal`.
 - **Tabular figures everywhere data appears** — `font-variant-numeric: tabular-nums` on `.stat-value`, `.stat-card`, `code`, `.detail-id`, `.folio`, `.data-num`, `.text-mono`, and all timestamp/ID displays.
-- **Editorial eyebrow** — `.eyebrow`: small-caps, uppercase, `--tracking-wider`, `--gold`. Used as a section label above titles.
+- **Editorial eyebrow** — `.eyebrow`: uppercase (never synthesized small-caps — none of the three families ships an `smcp` feature), `--text-xs`, `--tracking-widest`, `--gold-ink`. Used as a section label above titles.
 - OpenType features enabled globally: `kern`, `liga`, `calt`, `common-ligatures`.
 - Selection: `::selection { background: --oxford-tint; color: --oxford-deep; }`.
+- **Wrapping** — headings `text-wrap: balance`; prose and card summaries
+  `text-wrap: pretty`. Never `nowrap` on text that can wrap.
+- **Optical sizing** — left at the default (`auto`); no surface pins it. If a
+  variable optical-size face is adopted, it is enabled here, not per surface.
+- **Numerals** — tabular figures on data (above); old-style figures only on
+  running prose numbers, never in a table or a stat.
 
 ---
 
 ## 5. Spacing & Layout
 
-### 5.1 Spacing — 4/8 Baseline Grid
+### 5.1 Spacing — 4/8 Spacing Scale
 
 **Rule:** app-shell css uses the `--space-*` scale exclusively — raw px
 padding/margin is a conformance error (hairlines, 1–2px optical tweaks,
 and border widths excepted). Document plates keep their layout px and
 snap 4/8-multiples opportunistically.
+
+This is a **spacing scale, not a typographic baseline grid**: the leadings in
+§4.3 are ratios and are not snapped to a baseline. A prose surface that wants
+a true baseline sets `line-height` to a multiple of `4px` (e.g. `24px` on
+16px prose) and aligns block spacing to it.
 
 | Token        | rem       | px |
 | ------------ | --------- | -- |
@@ -309,7 +350,30 @@ rather than clipping; no surface may exceed the viewport width at
 320/390/768/1024/1280/1440. The shared layer for this is
 `/ui/css/responsive.css`, loaded last.
 
-### 5.3 Content Grids & Breakpoints
+### 5.3 Rails, Content Grids & Breakpoints
+
+**Rails.** A surface's content column uses one of three rails; an ad-hoc
+`max-width` is a conformance error.
+
+| Token           | Value    | Use                                              |
+| --------------- | -------- | ------------------------------------------------ |
+| `--rail-narrow` | `680px`  | manuscript / detail columns, prose-only surfaces |
+| `--rail`        | `960px`  | module default — readers, indexes                |
+| `--rail-wide`   | `1200px` | app shells (`--content-max`), instrument dashboards |
+
+Historic plate rails (760 / 880 / 1120px) are grandfathered until those
+plates are re-laid; a new surface picks a token. A page has **one left edge
+and one right edge**: if one region widens (an index, a dashboard band), nav,
+main and footer widen together. The three rail tokens are to be declared in
+`tokens.css`; until they are, surfaces keep their current px values (tracked
+debt).
+
+**Breakpoints.** A closed list — no other value may appear in first-party css:
+`360 · 480 · 640 · 900 · 980 · 1100`. (CSS custom properties cannot be used
+in media queries, so this is enforced by lint, not by tokens.) `900` collapses
+content grids, `980` collapses the app shell, `640` is the phone floor.
+Legacy values still in the shared layer — `560 · 650 · 700 · 720` — are
+tracked debt to be migrated onto the list.
 
 Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 650px). Detail/reading views center within `max-width: 760px` (manuscript column). Content padding scales down at 980px; below 650px the sidebar hides and grids collapse to a single column.
 
@@ -320,6 +384,14 @@ Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px
 > Icons are drawn from the **Lucide** monoline set: 1.6px stroke, 24px grid, rounded line caps/joins. **No Unicode glyphs or emoji** may substitute for an icon.
 
 Icons are rendered via a per-project custom element (`<pbs-icon name="…">` in PBS; each tool defines an analogous `<*-icon>` element) backed by a self-hosted icon registry (`icons.js`). Icon color inherits `currentColor` so icons tint with their context; opacity sits at ~0.85 inside buttons and ~0.9 in nav.
+
+**Sizes.** Three tokens, to be declared in `tokens.css`: `--icon-sm` `15px`
+(inside controls, chips, table cells) · `--icon-md` `17px` (nav, buttons, card
+marks) · `--icon-lg` `19px` (standalone action tiles, empty-state marks). An
+icon's box is the token and the stroke stays 1.6 at every size; any other
+size is a conformance error. Until the tokens are declared, surfaces keep
+their current px values — tracked debt. Inline SVG is acceptable on
+document plates and read-only modules; app shells use the registry.
 
 ---
 
@@ -342,7 +414,7 @@ Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-seconda
 
 ### 7.3 Badges & Tags
 
-Status/priority/type pills (`--radius-pill`, small-caps or uppercase, tinted background + semantic text color, drawn from the §3.8 maps). Tags must **always** be colored by their semantic category, never chosen for decoration.
+Status/priority/type pills (`--radius-pill`, uppercase, tinted background + semantic text color, drawn from the §3.8 maps). Tags must **always** be colored by their semantic category, never chosen for decoration.
 
 ### 7.4 Form Controls
 
@@ -354,7 +426,7 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` small-caps headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application surface.**
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application surface.**
 
 ### 7.7 Scratchpad / Quick Capture
 
@@ -362,7 +434,7 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
 
 ### 7.8 Stat Cards & Empty States
 
-`.stat-card` — surface + hairline + a 2px `--rule-gold` left accent (`::after`); `.stat-value` in `--font-display` `--text-3xl`; `.stat-label` small-caps muted.
+`.stat-card` — surface + hairline + a 2px `--rule-gold` left accent (`::after`); `.stat-value` in `--font-display` `--text-3xl`; `.stat-label` uppercase muted.
 
 `.empty-state` — centered, muted, 48px faded icon, short headline + constrained paragraph. Every collection view must define its empty state.
 
@@ -374,7 +446,7 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
 
 ### 7.10 Editorial Details
 
-`.detail-header` uses a 2px `--rule-gold` bottom border. `.detail-section h4` labels are small-caps, `--gold`, `--tracking-widest`. `.sidebar-colophon` closes the sidebar with a gold rule + italic display title + mono meta line (e.g. version/state). These editorial flourishes are what distinguish the Autoregia register from generic dashboards and are mandatory.
+`.detail-header` uses a 2px `--rule-gold` bottom border. `.detail-section h4` labels are uppercase, `--gold-ink`, `--tracking-widest`. `.sidebar-colophon` closes the sidebar with a gold rule + italic display title + mono meta line (e.g. version/state). These editorial flourishes are what distinguish the Autoregia register from generic dashboards and are mandatory.
 
 ### 7.11 Editorial Composition (standard v2)
 
@@ -403,6 +475,24 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
   folded bar that can outrank the leader. Rings always pair with a legend;
   radial labels are retired. SVG charts carry `role="img"` and a data-bearing
   `aria-label`. Colour is bound through `data-*` CSS hooks, never hex in JS.
+
+### 7.12 Component state matrix
+
+Every interactive component declares all seven states; an undeclared state is
+an unstyled state.
+
+| State | Treatment |
+| --- | --- |
+| default | rest |
+| hover | border/ink one step deeper; never a layout shift |
+| focus-visible | 2px Oxford ring, 2px offset (§8.3) — always, never removed |
+| active | accent-deep border; no transform on reading surfaces |
+| disabled | `--ink-5` glyphs, `aria-disabled`, default cursor — never a lower-contrast readable label |
+| loading | in-place spinner or skeleton, `aria-busy`; the element keeps its width |
+| selected | accent or gold left rule + tint, per the §2.4 semantic tones |
+
+Cards-as-links carry hover and focus only. Reading surfaces never lift;
+instrument surfaces may (§9).
 
 ---
 
@@ -434,6 +524,22 @@ Essential metadata first; advanced sections collapse (`.meta-section` with chevr
 
 `:focus-visible` renders a 2px Oxford outline, `2px` offset, `--radius-xs`. Inputs additionally gain the `--ring-focus` glow. Focus is always visible and always Oxford-tinted.
 
+### 8.4 Widget patterns (APG)
+
+Beyond dialogs (§10.6), these patterns are in use and are specified here so
+no surface re-invents them:
+
+| Pattern | Contract |
+| --- | --- |
+| combobox (search fields) | input `role="combobox"`, `aria-expanded`, `aria-controls` → listbox; options `role="option"` + `aria-selected`; the active option is carried by `aria-activedescendant` while focus stays in the input; ↑/↓ move, Enter selects, Esc closes, Tab closes; the panel is dismissible, hoverable, persistent (§10.13) |
+| disclosure (contents rails, meta sections) | native `<details>`/`<summary>` preferred; the summary is a real button; a chevron icon, never a `+`/`−` glyph (§6); `open` may be set from the viewport at load only |
+| tabs | `role="tablist"` / `tab` / `tabpanel`; roving tabindex; ←/→ move, Home/End jump; only the selected tab is in the tab order |
+| listbox | single-select lists: `role="listbox"` + `role="option"`; selection follows focus only when the list is the primary control |
+| menu (overflow actions) | `role="menu"` + `menuitem`; ↑/↓ move, Esc closes and returns focus to the trigger; never used for navigation |
+
+A surface that implements one of these without its contract is
+non-conformant, however it looks.
+
 ---
 
 ## 9. Motion
@@ -443,6 +549,20 @@ Essential metadata first; advanced sections collapse (`.meta-section` with chevr
 - **Micro-interactions:** button hover lift (`translateY(-1px)`), card shadow growth, chevron rotate on disclosure — all `--transition-fast`.
 - **Guard:** all non-essential animation is disabled under `@media (prefers-reduced-motion: reduce)` (`.animate-in`, `.modal` → `animation: none`).
 
+**Principles.** (1) Motion explains a change — an element appearing, moving
+or changing state — and never runs for decoration. (2) Reading surfaces stay
+still: no entrance animation on prose or on an index of documents; instrument
+surfaces may stagger list entry (`.animate-in`, 50ms steps). (3) One easing
+per intent: `--ease-out-expo` for entrances, `--ease-out-soft` for state
+changes, `--ease-spring` only for a control being thrown. (4) Nothing travels
+more than ~24px and nothing lasts longer than `--transition-slow`.
+
+**Guard placement.** The reduced-motion guard lives in the shared layer
+(`base.css`, `components.css`) **and** in every file that declares an
+animation or a transform transition — `layout.css`, `views.css`, `shell.css`,
+`responsive.css` and tool css included. Today only `base.css` and
+`components.css` carry it; the rest is tracked debt, not an exemption.
+
 ---
 
 ## 10. Platform & Accessibility
@@ -451,6 +571,42 @@ Essential metadata first; advanced sections collapse (`.meta-section` with chevr
 > Guide (APG)** for the widget patterns in §7, and standard usability
 > heuristics (Nielsen). Conformance is judged per surface; deviations are
 > tracked under the §11.4 policy and in `design.md` §5.
+
+### 10.0 Conformance matrix (WCAG 2.2 AA)
+
+"WCAG 2.2 AA" is a checklist, not a slogan. Every A/AA criterion that applies
+to this system is listed with the rule that satisfies it and how it is
+checked. `lint` = `make audit-ui --lint` (or `ui_audit.py --lint`); `audit` =
+the browser pass (overflow, console errors, widths); `review` = human review
+at PR time, because no tool currently checks it.
+
+| Criterion | Rule | Check |
+| --- | --- | --- |
+| 1.1.1 Non-text content | §10.5 — icon-only controls `aria-label`; decorative icons `aria-hidden`; informative SVG `role="img"` + label | review |
+| 1.3.1 Info and relationships | §10.5 — landmarks, real heading order, `<label for>` | review |
+| 1.3.5 Identify input purpose | §10.16 — `autocomplete` on personal-data inputs | review |
+| 1.4.3 Contrast (minimum) | §10.1 — sanctioned pairs; gold text is `--gold-ink` | lint |
+| 1.4.4 Resize text | §10.7 — 200% zoom without loss | audit |
+| 1.4.10 Reflow | §10.7 — 320px, no page-level horizontal scroll | audit |
+| 1.4.11 Non-text contrast | §10.1 — UI boundaries ≥ 3:1 | lint |
+| 1.4.12 Text spacing | §10.12 — no fixed-height text containers | review |
+| 1.4.13 Content on hover or focus | §10.13 — dismissible, hoverable, persistent | review |
+| 2.1.1 Keyboard | §10.2 — every action operable | review |
+| 2.1.2 No keyboard trap | §10.2 — Tab and Esc always leave | review |
+| 2.1.4 Character shortcuts | §10.2 — inert in editable targets; never with Ctrl/Cmd/Alt/**Shift** | review |
+| 2.4.1 Bypass blocks | §10.10 — skip link on every page | review |
+| 2.4.2 Page titled | §10.5 — meaningful `<title>` | review |
+| 2.4.7 Focus visible | §8.3 / §10.3 — Oxford ring on every interactive element | review |
+| 2.4.11 Focus not obscured | §10.11 — `scroll-padding-top` wherever chrome is sticky | review |
+| 2.5.3 Label in name | §10.16 — visible label contained in the accessible name | review |
+| 2.5.8 Target size (minimum) | §10.4 — ≥ 24×24 | review |
+| 3.1.1 Language of page | §10.5 — `lang` | review |
+| 3.1.2 Language of parts | §10.16 — `lang` on passages in another language | review |
+| 3.2.6 Consistent help | §10.16 — About/Docs in one place per archetype | review |
+| 3.3.2 Labels or instructions | §10.5 — a placeholder is never the label | review |
+| 3.3.8 Accessible authentication | §10.16 — no cognitive test | review |
+| 4.1.2 Name, role, value | §10.5 — APG contracts (§7, §10.6) | review |
+| 4.1.3 Status messages | §10.14 — `role="status"` / `aria-live`, no focus steal | review |
 
 ### 10.1 Contrast (WCAG 1.4.3, 1.4.11)
 
@@ -539,6 +695,93 @@ visibly on failure.
   hidden under `@media (prefers-reduced-transparency: reduce)`.
 - **Data legibility:** tabular figures on all numeric data (§4.4); reading
   measure enforced on prose.
+
+### 10.10 Bypass blocks (WCAG 2.4.1)
+
+Every page's first focusable element is a skip link to its main region
+(`<a class="skip-link" href="#main">`), visually hidden until focused. The
+target carries `tabindex="-1"` so focus actually lands there.
+
+### 10.11 Focus not obscured (WCAG 2.4.11)
+
+Sticky chrome must never cover a focused element. Any surface with a sticky
+header, rail or bar sets
+
+```css
+html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
+```
+
+and anchored targets carry an equal `scroll-margin-top`. No surface in the
+tree does this today — tracked debt, not an exemption.
+
+### 10.12 Text spacing (WCAG 1.4.12)
+
+Layouts must survive the user overrides line-height 1.5, letter-spacing
+0.12em, word-spacing 0.16em, paragraph spacing 2em. Rule: text containers use
+`min-height`, never a fixed `height`; single-line controls (inputs, table rows,
+chips, keycaps) size to content plus padding.
+
+### 10.13 Content on hover or focus (WCAG 1.4.13)
+
+Hover- or focus-revealed content (tooltips, action labels, the search panel)
+is **dismissible** without moving the pointer (Esc), **hoverable** — the
+pointer can travel onto it without it closing — and **persistent** until
+dismissed or the trigger loses focus.
+
+### 10.14 Status messages (WCAG 4.1.3)
+
+Toasts, result counts, pager status, liveness lines ("updated Ns ago") are
+announced with `role="status"` / `aria-live="polite"` and never steal focus.
+
+### 10.15 Print
+
+*Fine print craft* includes paper. Every reading surface defines
+`@media print`: chrome (nav, footer, rails, search, pager, contents rail)
+hidden; background white, text black; prose at 11pt / 1.55; `break-after:
+avoid` on headings; external link URLs shown; tables and figures fit the page.
+The AGS print block is the reference implementation.
+
+### 10.16 Remaining AA criteria
+
+- **1.3.5** — personal-data inputs carry `autocomplete`.
+- **2.5.3** — the accessible name contains the visible label text.
+- **3.1.2** — passages in another language carry `lang` (Lebrija is Spanish).
+- **3.2.6** — About/Docs appear in one place per archetype (plate nav or
+  plate footer), never both, never neither.
+- **3.3.8** — authentication never requires a cognitive test: puzzle CAPTCHAs
+  are out; OAuth and password managers are the pattern.
+
+### 10.17 Internationalization
+
+- The interface language is English; a passage in another language carries
+  `lang` (WCAG 3.1.2) — Lebrija's Spanish content is the live case.
+- Dates, times, numbers and plurals are formatted with `Intl.DateTimeFormat`
+  / `Intl.NumberFormat` against the page's locale. Hand-rolled month or
+  plural arrays are a conformance error (the Situation modal's `MONTHS` /
+  `DAYS` arrays are tracked debt).
+- No text is assembled from fragments that assume English word order.
+- Right-to-left is out of scope until a surface needs it; then logical
+  properties (`margin-inline`, `padding-inline`) are the rule.
+
+### 10.18 Heuristic review rubric (Nielsen)
+
+Every surface review walks the ten heuristics and records a finding or an
+explicit "not applicable" — the 2026-09 pass did this informally; this is the
+standing form of it.
+
+| Heuristic | What to check on a surface |
+| --- | --- |
+| Visibility of system status | liveness lines, save/sync state, loading (§10.8) |
+| Match between system and the real world | labels use the domain's words, not internal ids |
+| User control and freedom | Esc closes; undo where a destructive act exists |
+| Consistency and standards | same component, same behaviour, every surface (§7, §8.4) |
+| Error prevention | destructive acts confirm (§10.6); disabled states are honest |
+| Recognition rather than recall | affordances visible (keycaps, `/` hints), not memorised |
+| Flexibility and efficiency | keyboard path for every action; shortcuts guarded (§8.1) |
+| Aesthetic and minimalist design | nothing on the page that does not carry meaning (§1) |
+| Help users recognise and recover from errors | every failure names what failed and what to do |
+| Help and documentation | About/Docs reachable from every page (§12) |
+
 ---
 
 ## 11. Implementation Conventions
@@ -604,7 +847,25 @@ and styles share, DOM ownership does not.
 
 ### 11.6 Reference Implementation
 
-The PBS prototype (`pbs/static/`) is the reference. When in doubt, the PBS implementation wins over prose in this document; contradictions should be filed against this spec, not the code.
+The MAD implementation (`app/module/mad/static/`) is the reference — PBS was
+its predecessor and no longer exists in the tree. When in doubt, the MAD
+implementation wins over prose in this document; contradictions should be
+filed against this spec, not the code.
+
+### 11.7 Performance budget
+
+- **Fonts** — self-hosted, `font-display: swap`, and only the weights a
+  surface actually sets are loaded (300/400/500/600 + 400 italic). Preload
+  the display and body faces a page uses; subsetting is optional.
+- **Third-party weight** — no render-blocking vendored css/js on a surface
+  that does not use it. A vendored library (KaTeX, ECharts) loads only where
+  it is needed; AGS loads KaTeX on every chapter and uses none — tracked debt.
+- **Layout stability** — fonts and images reserve their box; CLS target
+  < 0.1.
+- **Interaction** — no main-thread work over 50ms on navigation or keypress;
+  INP target < 200ms.
+- **Stylesheets** — one stylesheet per surface; inline `<style>` is for
+  document plates only (§11.2).
 
 ---
 
@@ -616,14 +877,23 @@ The PBS prototype (`pbs/static/`) is the reference. When in doubt, the PBS imple
 > and JS *behaviors* are the opposite: they share via `/ui/css/` and
 > `/ui/js/` (§11.2, §11.5).
 
+**Scope.** §12 binds root plates and standalone document pages, and is
+satisfied by the app shell (§5.2). A **read-only module** — a mounted
+sub-system whose surfaces only read (a reader, an index, a library) — has a
+smaller contract of its own: a context nav (the parent lockup + the module's
+own index) and a footer on the shared `.plate-footer` pattern (§7.11). The
+serif `Autoregia` lockup is **not** required in its nav. AGS is the reference.
+
 - **Landmarks:** the navbar is a `<nav>` element; the footer is a `<footer>`
   element.
 - **Navbar styling:** follows the root landing's `topnav` — sticky bar on
   paper with a hairline bottom border; serif `Autoregia` lockup linking to
-  `/`; sans-serif links with an accent hover-underline.
-- **Navbar content:** contextual to the page's own project — its index,
-  siblings, and parents, plus the About/Docs plates. A navbar that is a bare
-  list of all systems does **not** satisfy this rule.
+  `/` (optionally carrying the Autoregia mark); any right-hand links are
+  optional and set in sans-serif with an accent hover-underline.
+- **Navbar content:** left to the page author. A navbar may be lockup-only;
+  when right-hand links are present they are contextual to the page's own
+  project rather than a bare global list of systems. The About/Docs plates
+  remain reachable somewhere in the page chrome (§10.16).
 - **Standalone pages** (design.md §3.2): self-contained inline `<nav>` +
   `<footer>` in the page's own HTML/CSS (page rules only — tokens and fonts
   come from `/ui/css/`). A bare back-link breadcrumb alone does not satisfy
@@ -638,6 +908,37 @@ The PBS prototype (`pbs/static/`) is the reference. When in doubt, the PBS imple
   bare `#`.
 - **New-tab links** are visibly marked (e.g. `↗`) and carry an accessible
   name so the behavior is not a surprise (§10.5).
+
+---
+
+## 13. Design-System Governance
+
+**Versioning.** The standard is versioned with the repository; `design.md`
+carries the reconciliation stamp (date + the `spec/ui.spec` revision it was
+checked against). A breaking change — a token renamed or removed, a component
+contract changed — is recorded in `log.md` and keeps a deprecated alias for
+one release cycle.
+
+**Deprecation.** A token or class is deprecated by a comment at its
+declaration plus a row in `design.md` §5; it is removed only after every
+surface that used it has migrated. Nothing is deleted silently.
+
+**Change process.** A change to this spec is a change to the system's
+contract: propose it in the same commit as the surface that needs it, keep
+rule and implementation in one diff, and record an architectural decision in
+`log.md` when it alters a principle (§1–§2) or a token tier (§3.11).
+
+**Enforcement.** Three tiers, stated honestly:
+
+| Tier | What | How |
+| --- | --- | --- |
+| machine | contrast pairs, raw hex, raw px font-size, gold-as-text, shell duplication | `make audit-ui --lint` |
+| browser | overflow, console errors, failed fetches at 360–1440 | `ui_audit.py --check [--views]` |
+| review | everything marked `review` in §10.0 — semantics, keyboard, states, print | human, at PR time |
+
+CI runs none of these today; the first two are local commands. Adding
+`axe-core` to the browser pass and running the lint in CI are the two
+highest-value upgrades to this table.
 
 ---
 

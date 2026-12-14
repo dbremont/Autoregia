@@ -36,7 +36,7 @@ Autoregia/
     │   │   ├── chapter.html   # one chapter (header, TOC, pager, footer)
     │   │   ├── notes/         # the corpus (policy/*.md + assets/)
     │   │   ├── data/thresholds.json  # declared numbers read by the Situation
-    │   │   ├── static/        # policy.css + chapter.js
+    │   │   ├── static/        # ags.css + chapter.js
     │   │   └── test_ags.py
     │   ├── pks/         # Personal Knowledge System — landing plate, Lebrija trainer,
     │   │                #   Naturgnosis Index (universal snapshot + node overlay)

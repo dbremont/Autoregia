@@ -46,7 +46,7 @@ def test_contents_is_a_notes_index(client, policies):
     assert r.status_code == 200
     body = r.get_data(as_text=True)
     assert "The Grounding Substrate" in body
-    assert "<h1>Agency Grounding System</h1>" in body
+    assert "<h1>Agency <em>Grounding</em> System</h1>" in body
     assert 'class="ags-masthead"' in body
     assert "policy-masthead" not in body
     assert "ags-topnav" in body
@@ -54,7 +54,8 @@ def test_contents_is_a_notes_index(client, policies):
     assert 'class="ags-context"' in body
     assert '>AGS</a>' in body
     assert 'class="links"' not in body
-    assert body.count('class="note-card"') == len(policies) == 7
+    assert body.count('<a class="note-card') == len(policies) == 7
+    assert body.count('<a class="note-card is-apex"') == 1
     assert body.count('class="note-card-icon"') == len(policies)
     for note in policies:
         assert f'/ags/policy/{note["slug"]}' in body
@@ -65,8 +66,15 @@ def test_contents_is_a_notes_index(client, policies):
     assert 'href="/docs.html">Docs</a>' in body
     assert "plate-footer" not in body
     assert body.index('class="ags-masthead"') < body.index('class="ags-search"') < body.index('class="note-grid"')
+    titles = [note["title"] for note in sorted(
+        policies, key=lambda n: (n["title"].lower(), n["slug"]))]
+    positions = [body.index(escape(title)) for title in titles]
+    assert positions == sorted(positions)
     assert 'name="q"' in body
     assert '/ags/static/js/search.js' in body
+    assert 'id="agsDocsData"' in body
+    assert 'role="combobox"' in body
+    assert 'id="agsSearchList"' in body
     assert "The Constitution" not in body
     assert "Domain Policy" not in body
     assert "Start here" not in body
@@ -90,13 +98,13 @@ def test_index_paginates_in_the_browser_not_on_the_server(client):
 
     same = client.get("/?page=2")
     assert same.status_code == 200
-    assert same.get_data(as_text=True).count('class="note-card"') == 7
+    assert same.get_data(as_text=True).count('<a class="note-card') == 7
 
 
 def test_search_matches_body_text(client):
     body = client.get("/?q=sleep").get_data(as_text=True)
     assert body.count('class="note-card"') == 1
-    assert "note for" in body
+    assert "document for" in body
     assert "Health Policy" in body
     assert "<mark>sleep</mark>" in body
 
@@ -111,14 +119,14 @@ def test_search_matches_tags(client):
 def test_search_highlights_titles(client):
     body = client.get("/?q=health").get_data(as_text=True)
     assert "<mark>Health</mark> Policy" in body
-    assert "notes for" in body
+    assert "documents for" in body
 
 
 def test_search_empty_state(client):
     body = client.get("/?q=zzzz").get_data(as_text=True)
     assert 'class="note-card"' not in body
-    assert "No notes match" in body
-    assert "notes for" in body
+    assert "No documents match" in body
+    assert "documents for" in body
     assert 'href="/ags/">Clear search</a>' in body
 
 
@@ -253,12 +261,12 @@ def test_note_links_resolve(index, policies):
 
 def test_assets_are_images_only(client):
     assert client.get("/assets/nope.png").status_code == 404
-    assert client.get("/assets/policy.css").status_code == 404
+    assert client.get("/assets/ags.css").status_code == 404
 
 
 def test_ags_assets_exist():
     for rel in (
-        os.path.join("static", "css", "policy.css"),
+        os.path.join("static", "css", "ags.css"),
         os.path.join("static", "js", "chapter.js"),
         os.path.join("static", "js", "index.js"),
         os.path.join("static", "js", "search.js"),

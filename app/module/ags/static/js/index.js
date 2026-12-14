@@ -75,7 +75,10 @@
   }
 
   function pageSize() {
-    return Math.max(1, columns() * rowsThatFit());
+    var cols = columns();
+    var rows = rowsThatFit();
+    if (cols === 1) return Math.max(4, rows);
+    return cols * Math.max(1, rows);
   }
 
   function pageCount() {

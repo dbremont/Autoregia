@@ -21,55 +21,47 @@
   }
 
   body {
-    margin: 0 auto;
+    margin: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     background: var(--paper);
     color: var(--ink);
     font-family: var(--sans);
-    max-width: 1120px;
-    padding: var(--space-4) var(--space-6) 0;
     line-height: 1.55;
   }
   main { flex: 1; }
+  .wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 32px; }
 
   /* ── navbar ─────────────────────────────────────────────────────────── */
   nav.topnav {
     position: sticky; top: 0; z-index: var(--z-sticky);
     background: var(--paper);
-    border-bottom: 1px solid var(--rule-soft);
+    border-bottom: 1px solid var(--rule);
   }
   nav.topnav .topnav-in {
     display: flex; align-items: center; height: 60px; gap: var(--space-4);
   }
   nav.topnav .lockup {
+    display: flex; align-items: center; gap: 10px;
     font-family: var(--serif); font-size: var(--text-lg); font-weight: 500;
     letter-spacing: var(--tracking-snug); color: var(--ink); text-decoration: none;
     flex: none;
   }
-  nav.topnav .links {
-    margin-left: auto; display: flex; gap: var(--space-5); min-width: 0;
-  }
-  nav.topnav .links a {
-    font-family: var(--sans); font-size: var(--text-sm); color: var(--muted);
-    text-decoration: none; padding: 4px 0;
-    border-bottom: 1px solid transparent;
-    transition: color .15s, border-color .15s;
-  }
-  nav.topnav .links a:hover { color: var(--oxford); border-bottom-color: var(--oxford); }
+  nav.topnav .lockup-mark { display: block; flex: none; width: 26px; height: 26px; }
+  nav.topnav .lockup span { transition: color .15s; }
+  nav.topnav .lockup:hover span { color: var(--oxford); }
 
   /* ── masthead: left aligned, name then quoted description ───────────── */
-  header.masthead { padding: var(--space-6) 0 var(--space-2); }
+  header.masthead { padding: var(--space-8) 0 var(--space-3); }
   .eyebrow {
     font-family: var(--mono); font-size: var(--text-xs);
     letter-spacing: var(--tracking-widest); text-transform: uppercase;
     color: var(--gold-ink); font-weight: 600; margin-bottom: var(--space-2);
   }
   h1 {
-    font-family: var(--serif); font-size: var(--text-3xl); font-weight: 400;
-    letter-spacing: var(--tracking-tight); line-height: var(--leading-tight);
-    color: var(--ink);
+    font-family: var(--serif); font-size: clamp(36px, 4.5vw, 60px); font-weight: 300;
+    letter-spacing: -0.026em; line-height: 0.98; color: var(--ink);
   }
   blockquote.plate-lede {
     margin-top: var(--space-4);
@@ -136,7 +128,7 @@
   .search-field:focus-within .search-hint { opacity: 0; }
   .search-clear {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 18px; height: 18px; padding: 0;
+    width: 24px; height: 24px; padding: 0;
     border: 0; border-radius: 50%; background: transparent;
     color: var(--muted); font-size: var(--text-md); line-height: 1; cursor: pointer;
   }
@@ -168,7 +160,7 @@
   }
   a.tool-card, div.tool-card {
     display: flex; flex-direction: column; gap: var(--space-2);
-    min-height: 156px;
+    min-height: 168px;
     padding: var(--space-4);
     background: var(--surface);
     border: 1px solid var(--rule-soft);
@@ -194,7 +186,7 @@
   .tool-card .summary {
     flex: 1;
     font-size: var(--text-sm); color: var(--muted); line-height: 1.5;
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
     overflow: hidden;
   }
   .card-foot {
@@ -221,13 +213,15 @@
     margin-top: auto; padding-top: var(--space-8);
     border-top: 1px solid var(--rule-soft);
   }
+  footer.plate-footer { margin-top: auto; }
   footer.plate-footer .wrap {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
     gap: var(--space-3) var(--space-6); padding: var(--space-4) 0 var(--space-5);
     font-family: var(--mono); font-size: var(--text-2sm); color: var(--muted);
   }
-  .f-left { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+  .f-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
   footer .f-brand { color: var(--ink); letter-spacing: var(--tracking-wide); }
+  .f-right { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
   .f-links { display: flex; gap: var(--space-4); }
   .f-links a { color: var(--muted); text-decoration: none; }
   .f-links a:hover { color: var(--oxford); }
@@ -235,7 +229,7 @@
 
   @media (max-width: 1100px) { .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 780px) {
-    body { padding: var(--space-3) var(--space-4) 0; }
+    .wrap { padding: 0 22px; }
     .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .filter-bar {
       grid-template-columns: 1fr;
@@ -257,16 +251,20 @@
 </head>
 <body>
   <nav class="topnav" aria-label="Toolbox navigation">
-    <div class="topnav-in">
-      <a class="lockup" href="/index.html">Autoregia</a>
-      <div class="links">
-        <a href="/about.html">About</a>
-        <a href="/docs.html">Docs</a>
-      </div>
+    <div class="wrap topnav-in">
+      <a class="lockup" href="/index.html">
+        <svg class="lockup-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"/>
+          <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Autoregia</span>
+      </a>
     </div>
   </nav>
 
   <main>
+    <div class="wrap">
     <header class="masthead">
       <div class="eyebrow">ATE · Toolbox</div>
       <h1>Agent Toolbox Ecosystem</h1>
@@ -295,19 +293,22 @@
       <div class="tool-grid" id="tool-grid"></div>
       <p class="tools-empty" id="tool-empty" hidden>No tool matches that filter.</p>
     </section>
+    </div>
   </main>
 
   <footer class="plate-footer">
     <div class="wrap">
       <div class="f-left">
         <span><span class="f-brand">ATE</span> · Agent Toolbox Ecosystem</span>
+      </div>
+      <div class="f-right">
         <nav class="f-links" aria-label="Footer">
           <a href="/index.html">Autoregia</a>
           <a href="/about.html">About</a>
           <a href="/docs.html">Docs</a>
         </nav>
+        <span class="f-meta"><span id="tool-total">—</span> tools</span>
       </div>
-      <span class="f-meta"><span id="tool-total">—</span> tools</span>
     </div>
   </footer>
 

@@ -8,6 +8,11 @@
 components, interaction, deviation policy.
 **Reference implementation:** [`app/module/mad/static/`](app/module/mad/static/) — when in doubt,
 the MAD implementation wins over prose.
+**Reconciled:** 2026-12-14 against `spec/ui.spec` — §3.10–3.11 theming and
+token tiers, §5.1 spacing-scale rename, §5.3 rails and breakpoints, §6 icon
+sizes, §7.12 state matrix, §8.4 APG widget patterns, §9 motion principles,
+§10.0 WCAG 2.2 AA matrix, §10.10–10.18, §11.7 performance budget, §13
+governance.
 
 ---
 
@@ -15,7 +20,7 @@ the MAD implementation wins over prose.
 
 The interface is a **scholarly substrate**, not an application dashboard:
 `academic journal × private study × fine print craft`. Warm parchment, deep
-binding red, a signature gold hairline, hairline borders, editorial small-caps
+binding red, a signature gold hairline, hairline borders, editorial uppercase
 labels. Beauty comes from *typography, spacing, and composition* — never from
 decoration.
 
@@ -79,11 +84,18 @@ font-sizes use the tokens — raw px only inside fluid `clamp()`
 
 ### 2.3 Signature elements
 
-- **Gold rule** — `1px` horizontal hairline, `64px` wide, centered, `--gold`.
-- **Eyebrow** — small-caps sans label, wide tracking (`.2em+`), `--gold` or `--muted`.
+- **Gold rule** — `1px` horizontal hairline, `64px` wide, centered, `--gold`
+  (root plates). Also current: the `2px` gold left rule on a lede, the hairline
+  that extends a label to the rail's edge, and the `2px` gold top rule on a
+  plate's cards.
+- **Eyebrow** — uppercase sans label (never synthesized small-caps — none of
+  the three families ships `smcp`), `--tracking-widest`, `--gold-ink` or
+  `--muted`.
 - **Editorial tables** — thin sans uppercase headers with a `2px` ink bottom
   border; row hairlines `--rule`; code cells in `--mono` + `--oxford`.
-- **Footer colophon** — mono micro-text, e.g. `AGS · VSM System 5 — Grounding`.
+- **Footer colophon** — the shared `.plate-footer` (`spec/ui.spec` §7.11):
+  full-bleed hairline, content on the nav's rails, left context / right meta,
+  12px mono in `--muted`.
 
 ### 2.4 Surface tones
 
@@ -128,6 +140,8 @@ Link the shared layer, then the tool's own deltas:
 <link rel="stylesheet" href="/<tool>/css/layout.css">      <!-- optional delta -->
 <link rel="stylesheet" href="/<tool>/css/views.css">       <!-- tool views -->
 <link rel="stylesheet" href="/<tool>/css/command-palette.css">
+<link rel="stylesheet" href="/ui/css/responsive.css">  <!-- shared responsive contract -->
+<link rel="stylesheet" href="/ui/css/shell.css">      <!-- shared refinements — always last -->
 ```
 
 The shared layer lives in `app/support/ui/`, served at `/ui/` — there are
@@ -162,11 +176,27 @@ Parchment background, centered column (`max-width: ~880px`), breadcrumb
 
 Every standalone page must contain its own `<nav>` navbar and `<footer>`
 (Rule 7, context chrome) — self-contained markup, no shared include. The
-navbar copies the root landing's `topnav` styling; its links are contextual
-to the page's own project.
+navbar copies the root landing's `topnav` styling; any links it carries are
+left to the page author.
 
-Users of this archetype: `ags` (policy pages), `pras` (deliberations),
-`acsms`, root plates (`index.html`, `about.html`, `docs.html`).
+Users of this archetype: `pras` (deliberations), `acsms`, root plates
+(`index.html`, `about.html`, `docs.html`).
+
+### 3.3 Read-only module (mounted readers — AGS)
+
+A mounted sub-system whose surfaces only *read*: an index and a reader. It
+links the shared layer plus its own single stylesheet. Chrome is contextual
+and small — a nav with the parent lockup and the module's own index, and the
+shared `.plate-footer`. **The plate chrome of §3.2 does not apply**: no serif
+`Autoregia` lockup requirement, no About/Docs in the nav.
+
+Content sits on the `--rail` token (960px, `spec/ui.spec` §5.3); an index may
+widen to `--rail-wide` only if nav, main and footer widen together — one left
+and one right edge per page. Reading surfaces define a print block (§10.15),
+a skip link (§10.10) and `scroll-padding-top` for their sticky chrome
+(§10.11).
+
+Users of this archetype: `ags` (note-card index + chapter reader).
 
 ---
 
@@ -186,11 +216,15 @@ Users of this archetype: `ags` (policy pages), `pras` (deliberations),
 6. **Motion with purpose** — guarded by `prefers-reduced-motion`.
 7. **Context chrome** — every page must have a **navbar** and a **footer**.
    Both provide context. The navbar follows the root landing's `topnav`
-   styling (sticky bar, serif `Autoregia` lockup, sans links with accent
-   hover-underline); its **links are contextual** — the index, siblings, and
-   parents of the page's own project, plus About/Docs — never a bare global
-   list of systems. Each page implements its own markup; no shared include
-   (`spec/ui.spec` §12).
+   styling (sticky bar, serif `Autoregia` lockup, optionally the mark;
+   sans links with accent hover-underline when present). **Right-hand links
+   are optional and left to the page author** — a navbar may be lockup-only;
+   any links it carries should be contextual to the page's own project, not
+   a bare global list of systems. About/Docs must remain reachable in the
+   page chrome (`spec/ui.spec` §10.16). Each page implements its own markup;
+   no shared include (`spec/ui.spec` §12). A **read-only module** (§3.3)
+   satisfies this rule with its context nav and the shared `.plate-footer`;
+   the plate lockup is not required there.
 
 ---
 
@@ -200,7 +234,7 @@ Users of this archetype: `ags` (policy pages), `pras` (deliberations),
 | ---------------------------------- | --------- | ------ |
 | `mad`, `pkts`, `pwts`, `aias`, `ate` — toolbox index, `ctes`, `gcal`, `sarl` | app shell / standalone | ✅ conforms (token set; aias dialect noted, motion+focus guards added 2026-09) |
 | `wos`, `gis`, `aoos`, `loop` | app shell | ✅ conforms (paper-on-accent token, Lucide icons, contrast — 2026-09; WOS dashboard hierarchy 2026-12) |
-| `ags` — policy pages               | standalone | ✅ conforms (note-card index + chapter reader 2026-12) |
+| `ags` — policy index + chapter reader | read-only module (§3.3) | ✅ conforms to §3.3 chrome (note-card index + chapter reader 2026-12; WCAG 2.2 gaps tracked in `spec/ui.spec` §10.0) |
 | `pras` — deliberations             | standalone | ✅ conforms |
 | `gwob`, `pks` — landing plates     | standalone | ✅ conforms (canonical tokens 2026-09) |
 | `pks/learn/lebrija` — Lebrija (Spanish-grammar trainer) | standalone + embedded-app | ✅ conforms (vendored 2026-09, migrated onto `/ui/` tokens: class names frozen, dark mode removed, §12 chrome, minimal §7.6 palette; corrector backend deferred) |
@@ -332,6 +366,30 @@ self-clear when their cards leave the DOM.
 
 ---
 
+## 7. Standards coverage
+
+Which external standards this system answers to, and where the answer lives.
+
+| Standard | Where | State |
+| --- | --- | --- |
+| WCAG 2.2 AA | `spec/ui.spec` §10.0 matrix, §10.1–10.16 | every applicable criterion listed; most are `review` — no tool checks them |
+| ARIA APG | §10.6 dialogs, §8.4 widget patterns | contracts written; enforced by review |
+| Nielsen heuristics | §10.18 | standing rubric, walked per surface review |
+| Modular type scale | §4.2 | 1.250 from `--text-lg`; raw px is lint-checked |
+| W3C Design Tokens | §3.11 | tier rule; machine export optional |
+| Print | §10.15 | contract; AGS is the reference implementation |
+| Internationalization | §10.17 | policy; `Intl` migration is tracked debt |
+| Performance | §11.7 | budget; nothing measures it in CI |
+| Governance | §13 | versioning, deprecation, enforcement tiers |
+
+**Tracked debt from the 2026-12 upgrade** (rules now exist; the tree does
+not yet conform): rail and icon tokens not declared in `tokens.css`; legacy
+breakpoints `560/650/700/720` still in the shared layer; reduced-motion
+guards missing outside `base.css`/`components.css`; no `scroll-padding-top` on
+any sticky-chrome surface; KaTeX loaded on every AGS chapter with no math in
+the corpus; the Situation modal's hand-rolled date arrays; CI runs no lint
+and no audit.
+
 ## References
 
 - [`spec/ui.spec`](spec/ui.spec) — normative specification (§3 tokens, §4
@@ -340,6 +398,6 @@ self-clear when their cards leave the DOM.
   token file (single source of truth; the shared `/ui/` layer).
 - [`app/support/ui/css/standalone.css`](app/support/ui/css/standalone.css) —
   standalone alias layer (short ink/surface/accent aliases, plate footer).
-- [`app/module/ags/static/css/policy.css`](app/module/ags/static/css/policy.css) —
+- [`app/module/ags/static/css/ags.css`](app/module/ags/static/css/ags.css) —
   AGS index and chapter layer (uses the shared tokens; not a token
   source).

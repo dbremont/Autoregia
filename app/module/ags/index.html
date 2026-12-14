@@ -8,11 +8,13 @@
   <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214g">
   <link rel="stylesheet" href="/ui/css/base.css?v=20261214g">
   <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214g">
-  <link rel="stylesheet" href="/ags/static/css/policy.css?v=20261214g">
+  <link rel="stylesheet" href="/ags/static/css/ags.css?v=20261214zd">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
-<body>
+<body class="ags-page">
+
+<a class="skip-link" href="#agsIndex">Skip to the index</a>
 
 <nav class="topnav" aria-label="Primary">
   <div class="wrap ags-topnav">
@@ -32,50 +34,68 @@
   <div class="wrap">
     <header class="ags-masthead">
       <div class="eyebrow">The Grounding Substrate</div>
-      <h1>Agency Grounding System</h1>
-      <div class="gold-rule" aria-hidden="true"></div>
-      <p class="lede">AGS binds the World boundary, the Self Model, and Policy into one stance. The written policy corpus is the part implemented here.</p>
+      <h1>Agency <em>Grounding</em> System</h1>
+      <p class="lede">AGS grounds action in one coherent stance: the World boundary, the Self Model, and Policy.</p>
     </header>
 
-    <form class="ags-search" role="search" action="/ags/" method="get">
-      <label class="sr-only" for="agsSearch">Search the corpus</label>
-      <svg class="ags-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m20 20-3.2-3.2"></path>
-      </svg>
-      <input id="agsSearch" name="q" type="search" value="{{ query|default('') }}" placeholder="Search the corpus…" maxlength="80" autocomplete="off" spellcheck="false">
-      <kbd class="ags-search-kbd" aria-hidden="true">/</kbd>
-      <button class="sr-only" type="submit">Search</button>
-    </form>
+    <div class="ags-search-wrap">
+      <form class="ags-search" role="search" action="/ags/" method="get">
+        <label class="sr-only" for="agsSearch">Search the index</label>
+        <svg class="ags-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.2-3.2"></path>
+        </svg>
+        <input id="agsSearch" name="q" type="search" value="{{ query|default('') }}" placeholder="Search the index…" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="agsSearchHelp" role="combobox" aria-expanded="false" aria-controls="agsSearchList" aria-autocomplete="list" aria-haspopup="listbox">
+        <span class="sr-only" id="agsSearchHelp">Titles, summaries, tags, and text; all words must match. Use @tag to filter, for example @health.</span>
+        {% if query %}<a class="ags-search-reset" href="/ags/" aria-label="Clear search">×</a>{% endif %}
+        <kbd class="kbd ags-search-kbd" aria-hidden="true">/</kbd>
+      </form>
+      <div class="ags-search-panel" data-search-panel hidden>
+        <div class="ags-search-panel-head">
+          <span data-search-count aria-live="polite"></span>
+          <span class="ags-search-panel-hint" aria-hidden="true">↑↓ move · Enter open</span>
+        </div>
+        <ul class="ags-search-list" id="agsSearchList" role="listbox" aria-label="Documents"></ul>
+      </div>
+    </div>
 
     {% if query %}
     <div class="note-search-state" role="status">
-      <span class="note-search-count"><strong>{{ notes|length }}</strong> note{% if notes|length != 1 %}s{% endif %} for <em>“{{ query }}”</em></span>
+      <span class="note-search-count"><strong>{{ notes|length }}</strong> document{% if notes|length != 1 %}s{% endif %} for <em>“{{ query }}”</em></span>
       <a class="note-search-clear" href="/ags/">Clear search</a>
     </div>
     {% endif %}
 
     {% if notes %}
-    <div class="note-grid" data-note-grid>
+    <div class="note-grid{% if query %} is-search{% endif %}" data-note-grid id="agsIndex" tabindex="-1">
       {% for note in notes %}
-      <a class="note-card" href="/ags/policy/{{ note.slug }}">
+      <a class="note-card{% if 'apex' in note.tags %} is-apex{% endif %}" href="/ags/policy/{{ note.slug }}">
         <div class="note-card-head">
-          <svg class="note-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="note-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
             <path d="M14 3v5h5"></path>
             <path d="M9 13h6"></path>
-            <path d="M9 17h6"></path>
+            <path d="M9 17h4"></path>
           </svg>
           <h2 class="note-card-title">{{ note.title|mark_terms(search_terms) }}</h2>
         </div>
-        <p class="note-card-summary">{% if query and note.match %}{{ note.match|mark_terms(search_terms) }}{% else %}{{ note.summary|mark_terms(search_terms) }}{% endif %}</p>
+        <p class="note-card-summary">{{ note.summary|mark_terms(search_terms) }}</p>
+        {% if query and note.match and note.match != note.summary %}
+        <p class="note-card-excerpt">{{ note.match|mark_terms(search_terms) }}</p>
+        {% endif %}
+        {% if note.tags[1:] %}
+        <div class="note-card-meta">
+          {% for tag in note.tags[1:] %}<span>{{ tag.replace(' ', '-').replace('-', ' ')|title }}</span>{% endfor %}
+        </div>
+        {% endif %}
       </a>
       {% endfor %}
     </div>
+
     {% elif query %}
-    <p class="note-empty">No notes match <em>“{{ query }}”</em>. Try a shorter word or a tag such as <code>@health</code>.</p>
+    <p class="note-empty">No documents match <em>“{{ query }}”</em>. Try a shorter word or a tag such as <code>@health</code>.</p>
     {% else %}
-    <p class="note-empty">The corpus has no policy chapters yet.</p>
+    <p class="note-empty">The index has no documents yet.</p>
     {% endif %}
 
     <nav class="note-pagination" data-note-pager aria-label="Index pages" hidden>
@@ -88,7 +108,7 @@
 
 <footer class="ags-footer">
   <div class="wrap ags-footer-in">
-    <a class="ags-footer-brand" href="/index.html">Autoregia</a>
+    <a class="ags-footer-brand" href="/index.html">Autoregia<span class="ags-footer-system"> · AGS</span></a>
     <nav class="ags-footer-links" aria-label="AGS footer">
       <a href="/about.html">About</a>
       <a href="/docs.html">Docs</a>
@@ -96,8 +116,9 @@
   </div>
 </footer>
 
-<script src="/ags/static/js/search.js?v=20261214h"></script>
-<script src="/ags/static/js/index.js?v=20261214h"></script>
+<script id="agsDocsData" type="application/json">{{ autocomplete_documents|tojson }}</script>
+<script src="/ags/static/js/search.js?v=20261214i"></script>
+<script src="/ags/static/js/index.js?v=20261214k"></script>
 
 </body>
 </html>

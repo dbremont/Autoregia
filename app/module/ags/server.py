@@ -51,6 +51,23 @@ def _policies():
     return notes_index.policy_files()
 
 
+def _index_documents():
+    """The index lists documents lexicographically, independent of the
+    chapter reading order kept for the previous/next pager."""
+    return sorted(_policies(), key=lambda n: (n["title"].lower(), n["slug"]))
+
+
+def _autocomplete_documents():
+    """Metadata for the search autocomplete (the same set as the cards)."""
+    return [{
+        "slug": n["slug"],
+        "title": n["title"],
+        "summary": n["summary"],
+        "meta": [tag.replace("-", " ").title() for tag in n["tags"][1:]],
+        "keywords": n.get("keywords", []),
+    } for n in _index_documents()]
+
+
 @app.template_filter("mark_terms")
 def mark_terms(value, terms):
     """Escape text and mark search terms in gold (search results only)."""
@@ -74,12 +91,13 @@ def ags_index():
             for note, match in notes_index.search_policies(query)
         ]
     else:
-        notes = _policies()
+        notes = _index_documents()
     return render_template(
         "index.html",
         notes=notes,
         query=query,
         search_terms=notes_index.search_terms(query),
+        autocomplete_documents=_autocomplete_documents(),
     )
 
 

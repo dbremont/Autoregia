@@ -47,7 +47,7 @@ app/module/ags/
 ├── notes/             the corpus (policy/*.md + assets/)
 ├── data/              thresholds.json — declared numbers read by the Situation
 ├── static/
-│   ├── css/policy.css the AGS chrome + note-index + reader layer
+│   ├── css/ags.css the AGS chrome + note-index + reader layer
 │   ├── js/index.js    viewport-fit pagination for the note index
 │   ├── js/search.js   `/` focuses the masthead search field
 │   └── js/chapter.js  renders one chapter's markdown and TOC

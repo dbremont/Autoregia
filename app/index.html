@@ -20,20 +20,20 @@
   /* ── Nav bar — sticky, with the mark ── */
   nav.topnav{position:sticky;top:0;z-index:var(--z-sticky);background:var(--paper);border-bottom:1px solid var(--ink-9)}
   .topnav-in{display:flex;align-items:center;height:60px;gap:18px}
-  .lockup{display:flex;align-items:center;text-decoration:none;color:var(--ink-0)}
-  .lockup span{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:-.01em}
-  .links{margin-left:auto;display:flex;gap:26px}
-  .links a{font-family:var(--sans);font-size:var(--text-sm);color:var(--ink-3);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
-  .links a:hover{color:var(--accent);border-bottom-color:var(--accent)}
-  .wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+  .lockup{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink-0)}
+  .lockup-mark{display:block;flex:none;width:26px;height:26px}
+  .lockup span{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:-.01em;transition:color .15s}
+  .lockup:hover span{color:var(--accent)}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
   .page-col{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px;padding-bottom:12px}
 
   /* ── Masthead — title + lede left, quick actions right ── */
   header.masthead{display:grid;grid-template-columns:1fr auto;gap:12px 26px;align-items:start;padding:14px 0 var(--space-5)}
   .mh-copy{display:contents}
-  h1.title{grid-column:1;grid-row:1;font-size:clamp(40px,5vw,64px);font-weight:300;letter-spacing:-.026em;line-height:.98;margin:0}
+  .eyebrow{grid-column:1;grid-row:1;margin:0 0 2px;font-family:var(--mono);font-size:var(--text-2xs);letter-spacing:.18em;text-transform:uppercase;color:var(--gold-ink)}
+  h1.title{grid-column:1;grid-row:2;font-size:clamp(40px,5vw,64px);font-weight:300;letter-spacing:-.026em;line-height:.98;margin:0}
   h1.title em{font-style:italic;font-weight:400;color:var(--accent)}
-  .lede{grid-column:1;grid-row:2;font-size:var(--text-md);color:var(--ink-2);max-width:56ch;margin:0;font-style:italic;line-height:1.6;border-left:2px solid var(--gold);padding:2px 0 2px 18px}
+  .lede{grid-column:1;grid-row:3;font-size:var(--text-md);color:var(--ink-2);max-width:56ch;margin:0;font-style:italic;line-height:1.6;border-left:2px solid var(--gold);padding:2px 0 2px 18px}
   .lede strong{font-weight:600}
   .lede a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--rule)}
   .lede a:hover{border-color:var(--accent)}
@@ -41,7 +41,7 @@
   .lede .lede-more:hover{border-bottom-color:var(--accent)}
 
   /* ── Quick actions — icon rail, 3 × 3, names on hover ── */
-  .action-grid{grid-column:2;grid-row:1 / span 2;display:grid;grid-template-columns:repeat(3,44px);gap:8px;align-content:start;justify-content:end;padding-top:2px}
+  .action-grid{grid-column:2;grid-row:1 / span 3;display:grid;grid-template-columns:repeat(3,44px);gap:8px;align-content:start;justify-content:end;padding-top:2px}
   .action{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:10px;cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s}
   .action:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(28,25,22,.4);border-color:var(--gold)}
   .action svg{flex:0 0 auto;width:19px;height:19px;color: var(--gold-ink)}
@@ -54,7 +54,16 @@
   .section-head .sh-gloss{font-family:var(--mono);font-size:var(--text-xs);color:var(--muted);margin-left:auto;text-align:right}
   section.stage{display:flex;flex-direction:column;padding:var(--space-6) 0 0}
   .plate{flex:0 0 auto;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:10px 14px;margin-top:12px;box-shadow:0 24px 60px -44px rgba(60,50,30,.5)}
+  .plate-scroll{display:block}
   .plate svg{display:block;width:100%;height:auto}
+  .plate-hint{display:none}
+  @media(max-width:640px){
+    .plate{position:relative;padding:10px}
+    .plate-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .plate svg{min-width:860px}
+    .plate::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:36px;border-radius:0 13px 13px 0;background:linear-gradient(to left,var(--surface),rgba(255,255,255,0));pointer-events:none}
+    .plate-hint{display:block;margin-top:6px;font-family:var(--mono);font-size:var(--text-2xs);color:var(--muted);text-align:right}
+  }
 
   /* ── circulation ── */
   .edge{stroke-dasharray:7 9;animation:circ 7s linear infinite}
@@ -149,7 +158,7 @@
   @media(max-width:799px){
     .wrap{padding:0 22px}
     header.masthead{grid-template-columns:1fr}
-    h1.title,.lede,.action-grid{grid-column:1;grid-row:auto}
+    .eyebrow,h1.title,.lede,.action-grid{grid-column:1;grid-row:auto}
     .lede{margin-top:12px}
     .action-grid{justify-content:flex-start}
     footer{margin-top:28px;padding:14px 0 28px}
@@ -186,12 +195,14 @@
 <!-- ═══ Nav bar ═══ -->
 <nav class="topnav">
   <div class="wrap topnav-in">
-    <a class="lockup" href="/"><span>Autoregia</span></a>
-    <div class="links">
-      <a href="#loop">Systems</a>
-      <a href="about.html">About</a>
-      <a href="docs.html">Docs</a>
-    </div>
+    <a class="lockup" href="/">
+      <svg class="lockup-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"/>
+        <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span>Autoregia</span>
+    </a>
   </div>
 </nav>
   <main>
@@ -201,6 +212,7 @@
   <!-- ═══ Masthead — title + lede left, quick actions right ═══ -->
   <header class="masthead">
     <div class="mh-copy">
+      <p class="eyebrow">Personal Viable System Model</p>
       <h1 class="title">Autoregia</h1>
       <p class="lede">A <strong>forma</strong> for agency — structure that shapes, guides, and channels the <strong>exercise of agency</strong> without substituting for it; light enough to set down when it is not needed. <a class="lede-more" href="about.html">Open the reference architecture →</a></p>
     </div>
@@ -221,40 +233,42 @@
   <section class="stage" id="loop">
     <div class="section-head">
       <span class="sh-title">Forma</span>
+      <span class="sh-gloss">two cycles · one world</span>
     </div>
     <figure class="plate">
+      <div class="plate-scroll">
         <svg viewBox="0 0 1400 820" role="img" aria-label="The agent control loop. Top: the Deliberative Cycle — Perception (MAD; GWOB, the General World and Self Observation System, gateway to WOS, PKTS and PWTS) → Situation Model (the brief, read from MAD, AOOS, GWOB, AGS, ACSMS, GIS and PKS) → Intent Management (MAD) → Action Organization (AOOS) → commit → Execution (ATE, the Agent Toolbox Ecosystem, hosting its tools). Middle band: the World — the environment, perceived and acted upon. Bottom band, the Adaptation &amp; Improvement Cycle: Grounding System (AGS, the Agency Grounding System), Agent Knowledge (PKS, the Personal Knowledge System — home of the Naturgnosis Index; GIS, the general index), Capability Growth (ACSMS) and Feedback. Feedback compares the observed outcome against intention and returns it to the World; adaptations feed Capability Growth. Each chip opens its system.">
           <defs>
-            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#A8854A"/></marker>
-            <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7A1A2A"/></marker>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--gold)"/></marker>
+            <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--oxford)"/></marker>
             <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#3a342b" flood-opacity="0.07"/></filter>
           </defs>
           <style>
-            .cyc-lbl{font-family:var(--font-body);font-size:var(--text-xs);letter-spacing:.04em;fill:#A8854A;font-weight:600}
-            .lbl{font-family:var(--font-display);font-size:var(--text-md);fill:var(--ink-0)}
-            .cap{font-family:var(--font-mono);font-size:var(--text-2xs);fill:var(--ink-5);letter-spacing:.02em}
-            .note{font-family:var(--font-body);font-size:var(--text-xs);fill:var(--ink-6);font-style:italic}
-            .arc{font-family:var(--font-mono);font-size:var(--text-xs);fill:#A8854A;letter-spacing:.06em}
-            .fba{font-family:var(--font-mono);font-size:var(--text-xs);fill:#7A1A2A;letter-spacing:.04em}
-            .leg{font-family:var(--font-body);font-size:var(--text-xs);fill:var(--muted)}
+            .cyc-lbl{font-family:var(--font-body);font-size:15px;letter-spacing:.04em;fill:var(--gold-ink);font-weight:600}
+            .lbl{font-family:var(--font-display);font-size:18px;fill:var(--ink-0)}
+            .cap{font-family:var(--font-mono);font-size:13px;fill:var(--ink-4);letter-spacing:.02em}
+            .note{font-family:var(--font-body);font-size:15px;fill:var(--ink-4);font-style:italic}
+            .arc{font-family:var(--font-mono);font-size:15px;fill:var(--gold-ink);letter-spacing:.06em}
+            .fba{font-family:var(--font-mono);font-size:15px;fill:var(--oxford);letter-spacing:.04em}
+            .leg{font-family:var(--font-body);font-size:15px;fill:var(--muted)}
             .card{fill:var(--surface);stroke:var(--rule);stroke-width:0.7}
             .card-dashed{fill:var(--surface);stroke:var(--gold-soft);stroke-width:0.9;stroke-dasharray:3 3}
-            .arc,.fba,.leg,.cyc-lbl{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
-            .card-top{stroke:#A8854A;stroke-width:2;stroke-linecap:round}
-            .edge{stroke:#A8854A;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
-            .edge-sub{stroke:#A8854A;stroke-width:1.4;fill:none;stroke-dasharray:2 3;stroke-linecap:round;stroke-linejoin:round}
-            .edge-fb{stroke:#7A1A2A;stroke-width:1.5;fill:none;stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round}
-            .tap{fill:#7A1A2A}
-            .tool-bg{fill:var(--gold-tint);stroke:#A8854A;stroke-width:1;transition:fill .15s}
-            .tool-t{font-family:var(--font-mono);font-size:var(--text-xs);fill:#7A1A2A;font-weight:600;transition:fill .15s}
+            .arc,.fba,.leg,.cyc-lbl{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+            .card-top{stroke:var(--gold);stroke-width:2;stroke-linecap:round}
+            .edge{stroke:var(--gold);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+            .edge-sub{stroke:var(--gold);stroke-width:1.4;fill:none;stroke-dasharray:2 3;stroke-linecap:round;stroke-linejoin:round}
+            .edge-fb{stroke:var(--oxford);stroke-width:1.5;fill:none;stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round}
+            .tap{fill:var(--oxford)}
+            .tool-bg{fill:var(--gold-tint);stroke:var(--gold);stroke-width:1;transition:fill .15s}
+            .tool-t{font-family:var(--font-mono);font-size:13px;fill:var(--oxford);font-weight:600;transition:fill .15s}
             a{cursor:pointer}
-            a:hover .tool-bg{fill:#7A1A2A}
+            a:hover .tool-bg{fill:var(--oxford)}
             a:hover .tool-t{fill:var(--paper-on-accent)}
           </style>
 
           <g transform="translate(0,-92)">
           <!-- deliberative cycle panel -->
-          <rect x="36" y="132" width="948" height="176" rx="14" fill="var(--gold-tint)" fill-opacity="0.6" stroke="#A8854A" stroke-width="1.1" stroke-dasharray="6 5"/>
+          <rect x="36" y="132" width="948" height="176" rx="14" fill="var(--gold-tint)" fill-opacity="0.6" stroke="var(--gold)" stroke-width="1.1" stroke-dasharray="6 5"/>
           <text class="cyc-lbl" x="60" y="158">deliberative cycle</text>
 
           <!-- forward edges (cycle row) -->
@@ -283,7 +297,7 @@
           <text class="fba" x="983" y="642" text-anchor="middle">adaptations</text>
 
           <!-- agent foundation panel -->
-          <rect x="36" y="552" width="948" height="152" rx="14" fill="var(--gold-tint)" fill-opacity="0.6" stroke="#A8854A" stroke-width="1.1" stroke-dasharray="6 5"/>
+          <rect x="36" y="552" width="948" height="152" rx="14" fill="var(--gold-tint)" fill-opacity="0.6" stroke="var(--gold)" stroke-width="1.1" stroke-dasharray="6 5"/>
           <text class="cyc-lbl" x="60" y="580">adaptation &amp; improvement cycle</text>
 
           <!-- World -->
@@ -386,7 +400,7 @@
             <text class="leg" x="146" y="4">agent · read by the cycle</text>
             <line class="edge-fb" x1="334" y1="0" x2="358" y2="0" marker-end="url(#arrA)"/>
             <text class="leg" x="366" y="4">feedback · regulation</text>
-            <rect x="512" y="-6" width="24" height="12" rx="2" fill="none" stroke="#A8854A" stroke-width="1.1" stroke-dasharray="6 5"/>
+            <rect x="512" y="-6" width="24" height="12" rx="2" fill="none" stroke="var(--gold)" stroke-width="1.1" stroke-dasharray="6 5"/>
             <text class="leg" x="544" y="4">deliberative cycle</text>
           </g>
 
@@ -394,7 +408,9 @@
           <text class="note" x="660" y="800" text-anchor="middle">the structures that organize the exercise of agency</text>
           </g>
         </svg>
+      </div>
     </figure>
+    <p class="plate-hint">swipe the plate sideways to read every label →</p>
   </section>
 
   <!-- ═══ The Situation — summoned from the nav (and from /#situation).
@@ -432,7 +448,7 @@
 <!-- ═══ search float ═══ -->
 <div class="finder" id="finder">
   <div class="bar">
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A8854A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
     <input type="search" id="q" placeholder="find across records · policies · deliberations · catalog" aria-label="Search across systems" autocomplete="off">
     <span class="esc">esc</span>
   </div>
