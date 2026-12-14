@@ -17,4 +17,4 @@ toolbox orchestrates over. It is deliberately not a workflow engine.
     /ate/tool/gcal/
 
 - Full design: [spec.md](spec.md)
-- Sibling execution tool: [CES](../ces/)
+- Sibling task-execution tool: [CTES](../ctes/)

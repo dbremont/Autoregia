@@ -5,12 +5,9 @@
 > execution of specified tasks from submission to completion.
 
 > Within the Autoregia Personal Viable System Model (PVSM), CTES is a tool of
-> the **Agent Toolbox Ecosystem (ATE)** — VSM System 1 (Execution) alongside
-> [CES](../ces/). The division of labor: **CES provisions and executes in
-> computational environments; CTES manages the lifecycle of the tasks
-> themselves** — emission, storage, scheduling, dispatch, execution, results.
-> The two are complementary, not competing: a task executed by CES would be
-> *managed* by CTES.
+> the **Agent Toolbox Ecosystem (ATE)** — VSM System 1 (Execution): the
+> lifecycle of the tasks themselves — emission, storage, scheduling, dispatch,
+> execution, results.
 
 Status: **phase 3 async queue live.** The register of handles (full lifecycle),
 task specs, synchronous runs, audit, settings, self monitoring and a durable
@@ -206,9 +203,8 @@ between submission and terminal state**.
 
 ## Relation to Autoregia
 
-- **CES** (`/ate/tool/ces/`) — provisions execution environments, dispatches
-  work units, captures artifacts. CTES would manage the *lifecycle* of such
-  work units: who emitted them, what state they are in, what their results were.
+- **CSS** (`/ate/tool/css/`) — decides *when* recurring or manual work runs and
+  submits it here; CTES decides *how* and keeps the lifecycle of each task.
 - **Dependability** ([`../dependability.md`](../dependability.md)) — the
   continuity guarantees a real CTES must carry are already enumerated there:
   durable queue, at-least-once processing with reconciliation, deduplication,
@@ -297,7 +293,7 @@ Design-plate content lives in the spec and the
 
 ## References
 
-- Sibling tools: [CES](../ces/) · [GCAL](../gcal/) · [SARL](../sarl/)
+- Sibling tools: [GCAL](../gcal/) · [SARL](../sarl/) · [SOPCS](../sopcs/)
 - [Dependability — Fault Tolerance & Continuity](../dependability.md)
 - Temporal · Apache Airflow · Celery — workflow/job execution references
 - Agent System entry, Dependability case-study table (task/context state so the

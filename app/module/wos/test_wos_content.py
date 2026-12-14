@@ -37,7 +37,6 @@ FORBIDDEN = [
     "GWOB",
     "PKTS",
     "PWTS",
-    "CES",
     "CTES",
     # executor job codes
     "poll+persist",

@@ -50,9 +50,8 @@ app = Flask(__name__, static_folder="static")
 
 # A scoped logger writing straight to stdout, so the collector's actions are
 # visible in `docker logs autoregia`. It deliberately does not propagate: the
-# root logger is configured by the CES tool with its own ``[CES]`` format
-# (app/module/ate/tool/ces/server.py), and inheriting it would print WOS lines
-# as if they came from CES.
+# root logger is configured by another tool with its own prefix format, and
+# inheriting it would print WOS lines under a foreign name.
 log = logging.getLogger("wos")
 if not log.handlers:
     _handler = logging.StreamHandler(sys.stdout)

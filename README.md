@@ -61,11 +61,11 @@ Autoregia/
     │   ├── ate/         # Agent Toolbox Ecosystem — hosts tools under tool/
     │   │   ├── server.py    # toolbox registry + /ate/tool/<id>/ mounting
     │   │   └── tool/       # tools mounted at /ate/tool/<id>/
-    │   │       ├── ces/  #   Computation Execution System
     │   │       ├── ctes/  #   Computation Task Execution System (WOS-style shell: handle register, task specs, runs, audit)
     │   │       ├── sopcs/ #   Standard Operating Procedure Catalog System (markdown SOPs, full-text + semantic search, figures as CouchDB attachments)
     │   │       ├── gss/   #   General Scratchpad System (markdown + LaTeX scratchpads, drag-reorder, per-page share links)
     │   │       ├── gcal/  #   General Connector Abstraction Layer (wave 1 live: 6 connectors, lifecycle, gateway)
+    │   │       ├── acms/ #   Cluster monitor: declared nodes (autoregia, couchdb, redis, nitter + its redis, redlib) — Docker state + service checks, root-cause incidents
     │   │       └── sarl/  #   Sistema Asistencia de Revisión Lingüística (WOS-style shell: text edition tasks, rule packs, glossaries, phrase catalog, audit)
     │   ├── acsms/       # Agent Capability Self Management System
     │   │   ├── README.md
@@ -73,7 +73,7 @@ Autoregia/
     │   │   ├── data/           # seed skills + paths (applies only when the DB is empty)
     │   │   ├── static/         # WOS-style shell: dashboard, catalog + rail, skill detail, paths
     │   │   └── test_acsms.py
-    │   └── ...          # gis, aias, aoos, pras, loop, pwos
+    │   └── ...          # gis, aoos, loop, pwos
     └── support/         # everything that supports the modules
         ├── storage/     # shared CouchDB document store (Store)
         ├── shared/      # shared Python package (focus_watcher, …)
@@ -118,6 +118,8 @@ The sub-systems developed within this workspace:
 - **[Agency Grounding System (AGS)](app/ags/index.html)** — the grounding substrate (in the model, not yet built): binds the World boundary, the Self Model, and Policy into one coherent stance. Its **policy corpus** is live — [charter](app/ags/policies/charter.html), principles, values, commitments, and domain policies (health, learning, conduct) under `app/ags/policies/`, served at `/ags/policies/…`.
 - **[Agent Operation Organization System (AOOS)](app/module/aoos/README.md)** — the Operations System component (VSM System 1); organizes action constructs (tasks, projects, routines, commitments) over MAD records, with a dependency graph, calendarization (conflict detection, workload), and Google Calendar two-way sync. Includes a working prototype.
 - **[General Scratchpad System (GSS)](spec/gss/README.md)** — the toolbox's working surface: a list of persistent markdown + LaTeX scratchpads with write/split/preview, drag-to-reorder, metrics, and per-page permissioned share links. Extracted from AOOS Component [S]; records live in MAD, knowledge in PKS, action in AOOS.
+
+- **[Cluster Monitor (ACMS)](spec/acms/spec.md)** — the observability surface of the cluster the whole PVSM runs on: a declared set of nodes (Autoregia, CouchDB, Redis, Nitter + its Redis, Redlib) read through a read-only Docker socket and their own service APIs, with one root-cause incident per node, symptoms collapsed underneath, availability counters and an audit trail. Read-only with respect to everything it watches; the substrate counterpart of [The Loop](/loop/).
 
 > The design rationale and decision log live in [`log.md`](log.md).
 

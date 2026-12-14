@@ -14,8 +14,11 @@ import json, os, sys, uuid
 from datetime import datetime, timezone
 from flask import Flask, jsonify, request, send_from_directory, Response
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))  # app/
+sys.path.insert(0, HERE)  # mad/intents.py
 from support.storage import Store
+from intents import active_set
 
 app = Flask(__name__, static_folder="static")
 SEED_PATH = os.path.join(os.path.dirname(__file__), "data", "records.json")
@@ -89,6 +92,18 @@ def delete_record(record_id):
     return jsonify({"deleted": record_id})
 
 
+@app.route("/api/intents", methods=["GET"])
+def list_intents():
+    """Every Intent record, projected with its derived lifecycle status."""
+    return jsonify(active_set(load_records()))
+
+
+@app.route("/api/intents/active-set", methods=["GET"])
+def intents_active_set():
+    """The read-only Active Intent Set served to AOOS (and anything else)."""
+    return jsonify(active_set(load_records()))
+
+
 @app.route("/api/records/<record_id>/annotations", methods=["POST"])
 def add_annotation(record_id):
     record = store.get(record_id)
@@ -113,9 +128,10 @@ def add_link(record_id):
     target = data.get("target")
     if not target or target == record_id:
         return jsonify({"error": "A target record other than this one is required"}), 400
-    if store.get(target) is None:
-        return jsonify({"error": "Target record not found"}), 404
     kind = data.get("type") or "relates-to"
+    external = str(target).startswith("ACT-") and kind in ("committed-to", "fulfilled-by")
+    if store.get(target) is None and not external:
+        return jsonify({"error": "Target record not found"}), 404
     if any(l.get("target") == target and l.get("type") == kind for l in record.get("links", [])):
         return jsonify({"error": "That relation already exists"}), 409
     link = {"target": target, "type": kind, "created_at": now_iso()}

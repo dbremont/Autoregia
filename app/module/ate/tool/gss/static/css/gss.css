@@ -334,9 +334,13 @@
 .scratch-doc h2 { font-size: 1.25em; }
 .scratch-doc h3 { font-size: 1.1em; }
 .scratch-doc h4 { font-size: 1em; }
-.scratch-doc p { margin: .5em 0; }
+.scratch-doc p { margin: 1em 0; }
+.scratch-doc p + p { margin-top: 1.25em; }
 .scratch-doc ul, .scratch-doc ol { margin: .5em 0; padding-left: 1.5em; }
+.scratch-doc ul ul, .scratch-doc ul ol,
+.scratch-doc ol ul, .scratch-doc ol ol { margin: .15em 0 .2em; padding-left: 1.4em; }
 .scratch-doc li { margin: .2em 0; }
+.scratch-doc li > ul, .scratch-doc li > ol { margin-top: .15em; }
 .scratch-doc a { color: var(--oxford); text-decoration: underline; text-underline-offset: 2px; }
 .scratch-doc a:hover { color: var(--oxford-deep); }
 .scratch-doc code {
@@ -676,3 +680,6 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
   #editor, .preview { padding: 30px 18px; }
   .share-wrap { padding: 0 var(--share-gutter) var(--space-12); }
 }
+
+/* Full Preview uses the whole pane; Split keeps the reading measure. */
+.ed-area:not(.is-split) #previewPane .scratch-doc { max-width: none; width: 100%; }

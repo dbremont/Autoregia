@@ -539,6 +539,7 @@ MAD.record.detailHTML = function(r) {
             <option value="note">Note</option>
             <option value="reflection">Reflection</option>
             <option value="review">Review</option>
+            <option value="lifecycle">Lifecycle (Selected / Committed / Fulfilled / Dropped)</option>
           </select>
           <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.addNote('${r.id}')">Add note</button>
         </div>
@@ -596,7 +597,7 @@ MAD.record.detailHTML = function(r) {
 
 MAD.record.LINK_TYPES = ['relates-to', 'based-on', 'part-of', 'contains', 'depends-on',
   'supersedes', 'superseded-by', 'implements', 'advances', 'requires',
-  'constrains', 'motivates', 'aligned-with'];
+  'constrains', 'motivates', 'aligned-with', 'committed-to', 'fulfilled-by'];
 
 MAD.record.addNote = async function(id) {
   const input = document.getElementById('noteText');
@@ -666,18 +667,28 @@ MAD.record.relSearch = function(value, fromFocus) {
     if (!search || !list) return;
     if (fromFocus && hidden && hidden.value) return;
     const rows = this.relCandidates(search.value, picker.dataset.self);
-    this._relResults = rows;
+    const actionId = /^ACT-/i.test(search.value.trim()) ? search.value.trim().toUpperCase() : '';
+    this._relResults = actionId ? [...rows, { id: actionId }] : rows;
     if (hidden) hidden.value = '';
     const clear = document.getElementById('relClear');
     if (clear) clear.hidden = true;
-    list.innerHTML = rows.length ? rows.map((r, i) => `
+    const action = /^ACT-/i.test(search.value.trim()) ? search.value.trim().toUpperCase() : '';
+    const optionHTML = rows.map((r, i) => `
       <li class="rel-target-option" role="option" id="relOpt${i}" aria-selected="false" data-id="${r.id}"
           onmousedown="event.preventDefault();MAD.record.relPick(this.dataset.id)">
         <span class="rel-opt-type">${this.esc(r.record_type)}</span>
         <span class="rel-opt-title">${this.esc(r.content || '')}</span>
         <span class="rel-opt-domain">${this.esc(r.domain || '')}</span>
-      </li>`).join('')
-      : `<li class="rel-target-empty" role="option" aria-selected="false">No record matches</li>`;
+      </li>`).join('');
+    const actionHTML = action ? `
+      <li class="rel-target-option" role="option" aria-selected="false" data-id="${this.esc(action)}"
+          onmousedown="event.preventDefault();MAD.record.relPick(this.dataset.id)">
+        <span class="rel-opt-type">Action</span>
+        <span class="rel-opt-title">${this.esc(action)}</span>
+        <span class="rel-opt-domain">AOOS</span>
+      </li>` : '';
+    list.innerHTML = optionHTML + actionHTML ||
+      `<li class="rel-target-empty" role="option" aria-selected="false">No record matches — type an ACT-… id to link an action</li>`;
     list.hidden = false;
     search.setAttribute('aria-expanded', 'true');
     // Open upward when the field sits near the bottom of the viewport,
@@ -730,7 +741,17 @@ MAD.record.relPick = function(id) {
   const r = MAD.Store.getById(id);
   const input = document.getElementById('relTargetSearch');
   const hidden = document.getElementById('relTarget');
-  if (!r || !input || !hidden) return;
+  if (!input || !hidden) return;
+  if (!r) {
+    // An AOOS action is not a MAD record; intent links may point at one.
+    if (!/^ACT-/i.test(id)) return;
+    input.value = 'Action · ' + id;
+    hidden.value = id;
+    const clear = document.getElementById('relClear');
+    if (clear) clear.hidden = false;
+    this.relClose();
+    return;
+  }
   const label = `${r.record_type} · ${r.content || ''}`;
   input.value = label.length > 90 ? label.slice(0, 89) + '…' : label;
   hidden.value = r.id;

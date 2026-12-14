@@ -2,7 +2,7 @@
 
 A system connector, not an integration: it establishes the authenticated,
 metered channel to Google Translation and exposes its actions. Orchestrating
-what to translate stays in CES.
+what to translate stays in CTES.
 
 Auth is an API key sent in ``X-goog-api-key`` (never in the URL, so it cannot
 leak into execution logs). Basic v2 meters characters: the first 500k per

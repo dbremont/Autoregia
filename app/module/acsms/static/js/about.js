@@ -41,7 +41,7 @@ ACSMS.About = {
       <h4>The analogy</h4>
       <p>An <strong>athlete's training regime</strong> or an organization's <strong>R&amp;D function</strong>. Performance today is produced by the current capability set; the regime exists to change that set deliberately — identifying weaknesses, scheduling practice, demanding evidence, and retiring what no longer serves.</p>
       <h4>This build</h4>
-      <p>This dashboard materializes the <em>Practice → Evidence → Review → Cull</em> span of the improvement lifecycle: a skill catalog with per-skill detail views, a validated self-report practice stream (registered in place — quick capture, detail views, path steppers), skill paths, and the automated tracking layer that flags skills without practice. Upstream systems (PTOCS gap analysis, PRAS adaptations, AIAS commitments) will feed the Detect → Deliberate → Commit stages.</p>
+      <p>This dashboard materializes the <em>Practice → Evidence → Review → Cull</em> span of the improvement lifecycle: a skill catalog with per-skill detail views, a validated self-report practice stream (registered in place — quick capture, detail views, path steppers), skill paths, and the automated tracking layer that flags skills without practice. Upstream systems (PTOCS gap analysis, AGS grounding signals, committed intent records) will feed the Detect → Deliberate → Commit stages.</p>
       <h4>Storage</h4>
       <p>Skills, practices, and paths persist as documents in CouchDB (db <code class="text-mono">acsms</code>), seeded from <code class="text-mono">data/skills.json</code> and <code class="text-mono">data/paths.json</code> on first run.</p>
       <h4>Further reading</h4>

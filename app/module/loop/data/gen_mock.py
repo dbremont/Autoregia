@@ -4,7 +4,7 @@ Deterministic whole-loop mock dataset generator for the Autoregia
 Control-Loop Dashboard ("The Loop").
 
 It synthesizes the cooperating organs' substance — MAD records, AOOS
-action constructs + sessions, CES executions, PRAS deliberations, the
+action constructs + sessions, CTES runs, feedback deliberations, the
 PEB event stream, AGS consistency violations, and the agent's
 essential variables — woven into causally-linked chains so every
 whole-loop indicator (cycle-time, closed-loop ratio, cascade
@@ -12,7 +12,7 @@ traceability, coordination health, viability balance, …) has
 meaningful data.
 
 The shape mirrors the specs (spec/about.md control loop; spec/iscb
-event vocabulary & causal lineage; spec/pras lifecycle; spec/aoos
+event vocabulary & causal lineage; spec/aoos
 action/session model; spec/ags substrates). It is mock: the metrics
 are computed, not measured.
 
@@ -48,8 +48,8 @@ PEB_TYPES = ["RecordCreated", "ActionRegistered", "ActionScheduled", "ActionComp
              "ReactionFailed", "ReactionSuppressed", "BlockConflictDetected",
              "KeywordThresholdCrossed", "PolicyChanged"]
 ORG_ORIGIN = {"RecordCreated": "MAD", "ActionRegistered": "AOOS", "ActionScheduled": "AOOS",
-              "ActionCompleted": "AOOS", "ExecutionFinished": "CES",
-              "AdaptationEnacted": "PRAS", "ReactionFired": "PEB", "ReactionSucceeded": "PEB",
+              "ActionCompleted": "AOOS", "ExecutionFinished": "CTES",
+              "AdaptationEnacted": "AGS", "ReactionFired": "PEB", "ReactionSucceeded": "PEB",
               "ReactionFailed": "PEB", "ReactionSuppressed": "PEB",
               "BlockConflictDetected": "AOOS", "KeywordThresholdCrossed": "PKTS",
               "PolicyChanged": "AGS"}
@@ -239,14 +239,14 @@ def gen():
                     events.append({
                         "event_id": stable_id("EVT", evc),
                         "type": "ExecutionFinished",
-                        "origin": "CES" if random.random() < 0.3 else "AOOS",
+                        "origin": "CTES" if random.random() < 0.3 else "AOOS",
                         "occurred_at": iso(send),
                         "causal_id": act["_reg_event"],
                         "correlation_id": None,
                         "payload_type": "session",
                     })
                     sess["_exec_event"] = events[-1]["event_id"]
-                    # CES execution record (subset)
+                    # CTES run record (subset)
                     if random.random() < 0.3:
                         ec += 1
                         executions.append({
@@ -280,7 +280,7 @@ def gen():
                         "event_id": stable_id("EVT", evc),
                         "type": "AdaptationEnacted" if deliberation["del"]["status"] == "enacted"
                                 else "ReactionFired",
-                        "origin": "PRAS",
+                        "origin": "AGS",
                         "occurred_at": iso(deliberation_dt(deliberation["del"])),
                         "causal_id": sess["_exec_event"],
                         "correlation_id": corr,
@@ -294,10 +294,10 @@ def gen():
                         "decision": {"id": act["id"], "kind": act["kind"],
                                      "title": act["project"], "organ": "AOOS"},
                         "execution": {"id": sess["id"], "duration_min": sess["duration_min"],
-                                      "title": sess["description"], "organ": "AOOS/CES"},
+                                      "title": sess["description"], "organ": "AOOS/CTES"},
                         "feedback": {"id": deliberation["del"]["id"], "status": deliberation["del"]["status"],
                                      "type": deliberation["del"]["type"], "title": deliberation["del"]["title"],
-                                     "organ": "PRAS"},
+                                     "organ": "AGS"},
                         "closed": deliberation["del"]["status"] == "enacted",
                     })
 
@@ -505,18 +505,17 @@ ORGS = {
     "AGS":  {"name": "Agent Self-Representation",      "vsm": "S5", "stage": "Substrate",        "color": "#5C4E78"},
     "PTOCS": {"name": "Personal Technical Object Catalog","vsm":"S4","stage": "Situation Model",  "color": "#2D6A4F"},
     "AOOS":  {"name": "Personal Work Organization",     "vsm": "S1", "stage": "Decision/Action",  "color": "#7A1A2A"},
-    "CES":  {"name": "Computation Execution",       "vsm": "S1", "stage": "Execution",        "color": "#A8854A"},
-    "PRAS":  {"name": "Personal Reflection & Adaptation","vsm": "S4", "stage": "Feedback",         "color": "#3F6E50"},
+    "CTES":  {"name": "Computation Task Execution",       "vsm": "S1", "stage": "Execution",        "color": "#A8854A"},
     "AGS":   {"name": "Agency Grounding System",         "vsm": "S5", "stage": "Policy",           "color": "#641020"},
     "PEB":   {"name": "Personal Event Bus",             "vsm": "S2", "stage": "Coordination",     "color": "#C7A972"},
 }
 
 VSM_LEVELS = [
     {"code": "S5",  "name": "Policy",        "orgs": ["AGS", "AGS"]},
-    {"code": "S4",  "name": "Intelligence",  "orgs": ["PRAS", "PTOCS"]},
+    {"code": "S4",  "name": "Intelligence",  "orgs": ["PTOCS"]},
     {"code": "S3",  "name": "Control / Audit","orgs": ["MAD", "PKTS"]},
     {"code": "S2",  "name": "Coordination",  "orgs": ["PEB"]},
-    {"code": "S1",  "name": "Operations",    "orgs": ["AOOS", "CES"]},
+    {"code": "S1",  "name": "Operations",    "orgs": ["AOOS", "CTES"]},
 ]
 
 

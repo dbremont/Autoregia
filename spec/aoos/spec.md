@@ -31,8 +31,8 @@ the **action** relevant for effective agency. These include:
   that record what was actually done and for how long. A session stands on its
   own (a description + a time span); an action and a block are optional links.
   The gap between a planned *block* (intended) and the *sessions* (actual) is the
-  deviation signal that closes the loop and feeds Audit (S3\*) and Adaptation
-  (PRAS).
+  deviation signal that closes the loop and feeds Audit (S3\*) and Grounding
+  (AGS).
 
 By preserving these across time, a AOOS functions as an externalized **operative
 substrate**, reducing action blindness, improving throughput, and enabling more
@@ -305,7 +305,7 @@ Conversely, a construct should generally not be registered when it is:
 > *intended* time (blocks), [D] records *actual* time (work sessions). It is what
 > turns AOOS from an open-loop planner into a closed-loop operations system: the
 > gap between a block and the sessions that realize it is the deviation signal
-> that Audit (S3\*) reasons over and Adaptation (PRAS) reflects on.
+> that Audit (S3\*) reasons over and Grounding (AGS) reflects on.
 
 ### Work Session Model
 
@@ -540,7 +540,7 @@ is the *measured pursuit* of it.
 - **Execution & Actuals ([D])**
   - Work sessions: timer start/stop (one running session) and manual entry.
   - Actuals vs estimates per action; totals by day / action / project.
-  - Block↔session deviation (the feedback signal to S3\* / PRAS).
+  - Block↔session deviation (the feedback signal to S3\* / AGS).
   - Focus bar (live timer) in the header; session log grouped by day.
 - **Platforms Integration ([C])**
   - Google Calendar: OAuth consent, calendar listing/selection, two-way sync

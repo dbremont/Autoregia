@@ -6,9 +6,9 @@
 > queues, schedulers, workers, executors, and result channels.
 
 Within the Autoregia Personal Viable System Model (PVSM), CTES is a tool of
-the **Agent Toolbox Ecosystem (ATE)** — the task-lifecycle layer: where
-[CES](../ces/) provisions the environments work runs in, CTES is the discipline
-of the work itself. It is deliberately a design study, not a workflow engine.
+the **Agent Toolbox Ecosystem (ATE)** — the task-lifecycle layer: the
+discipline of the work itself, from emission to results. It is deliberately a
+design study, not a workflow engine.
 
 ## Status
 
@@ -24,5 +24,4 @@ Queues, scheduling, and retries remain future phases (see
 [spec.md](spec.md) → Implementation Status and the project decision log).
 
 - Full design: [spec.md](spec.md)
-- Sibling execution tool: [CES](../ces/)
 - Dependability context: [Dependability — Fault Tolerance & Continuity](../dependability.md)

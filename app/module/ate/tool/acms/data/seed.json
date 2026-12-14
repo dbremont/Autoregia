@@ -1,0 +1,590 @@
+[
+  {
+    "id": "t-api",
+    "type": "target",
+    "name": "Unified server",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "The root catalogue: every mounted sub-system listed once.",
+    "interval_s": 30,
+    "enabled": true,
+    "spec": {
+      "url": "/api/",
+      "expect_status": 200,
+      "expect_json": true,
+      "pointer": "/subsystems",
+      "exists": true,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 1500
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-mad",
+    "type": "target",
+    "name": "MAD mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Memory Aid System at /mad/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/mad/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-pkts",
+    "type": "target",
+    "name": "PKTS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Personal Keyword Tracking System at /pkts/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/pkts/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-pwts",
+    "type": "target",
+    "name": "PWTS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Personal Workstation Tracking System at /pwts/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/pwts/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-wos",
+    "type": "target",
+    "name": "WOS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "World Observation System at /wos/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/wos/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-gis",
+    "type": "target",
+    "name": "GIS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "General Index System at /gis/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/gis/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-aoos",
+    "type": "target",
+    "name": "AOOS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Agent Operation Organization System at /aoos/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/aoos/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-ate",
+    "type": "target",
+    "name": "ATE mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Agent Toolbox Ecosystem at /ate/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/ate/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-acsms",
+    "type": "target",
+    "name": "ACSMS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Agent Capability Self Management System at /acsms/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/acsms/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-loop",
+    "type": "target",
+    "name": "LOOP mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "The Loop — Control-Loop Dashboard at /loop/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/loop/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-mount-pks",
+    "type": "target",
+    "name": "PKS mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "Personal Knowledge System at /pks/",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/pks/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-couchdb",
+    "type": "target",
+    "name": "CouchDB",
+    "kind": "couchdb",
+    "group": "Data",
+    "description": "The document store every system writes through; doc count and on-disk size for the system databases.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "databases": [
+        "mad",
+        "wos",
+        "ptocs",
+        "ptocs_activity",
+        "pkts",
+        "pkts_raw",
+        "pwts",
+        "acsms",
+        "pks",
+        "css",
+        "acims"
+      ],
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 1500
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-couchdb"
+  },
+  {
+    "id": "t-redis",
+    "type": "target",
+    "name": "Redis",
+    "kind": "redis",
+    "group": "Data",
+    "description": "Optional queue broker for the PKTS/PWTS workers.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "queues": [
+        "pkts",
+        "pwts"
+      ],
+      "timeout_s": 3
+    },
+    "thresholds": {
+      "warn_queue": 500
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-redis"
+  },
+  {
+    "id": "t-nitter",
+    "type": "target",
+    "name": "Nitter",
+    "kind": "tcp",
+    "group": "Dependencies",
+    "description": "Local X/Twitter mirror used by WOS (ops/nitter). Enable when it runs on this host.",
+    "interval_s": 120,
+    "enabled": false,
+    "spec": {
+      "host": "127.0.0.1",
+      "port": 8095,
+      "timeout_s": 3
+    },
+    "thresholds": {},
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-nitter"
+  },
+  {
+    "id": "t-redlib",
+    "type": "target",
+    "name": "Redlib",
+    "kind": "tcp",
+    "group": "Dependencies",
+    "description": "Local Reddit mirror used by WOS (ops/redlib). Enable when it runs on this host.",
+    "interval_s": 120,
+    "enabled": false,
+    "spec": {
+      "host": "127.0.0.1",
+      "port": 8096,
+      "timeout_s": 3
+    },
+    "thresholds": {},
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-redlib"
+  },
+  {
+    "id": "t-disk-root",
+    "type": "target",
+    "name": "Disk /",
+    "kind": "gauge",
+    "group": "Resources",
+    "description": "Free space on the filesystem holding the container and the CouchDB volume.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "metric": "disk.root.percent",
+      "direction": "above"
+    },
+    "thresholds": {
+      "warn": 85,
+      "alert": 92
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-disk-repo",
+    "type": "target",
+    "name": "Disk repo",
+    "kind": "gauge",
+    "group": "Resources",
+    "description": "Free space on the filesystem holding the repository. Disabled by default: usually the same filesystem as /, so the root gauge already covers it. Enable when the checkout lives elsewhere.",
+    "interval_s": 120,
+    "enabled": false,
+    "spec": {
+      "metric": "disk.repo.percent",
+      "direction": "above"
+    },
+    "thresholds": {
+      "warn": 85,
+      "alert": 92
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-memory",
+    "type": "target",
+    "name": "Memory",
+    "kind": "gauge",
+    "group": "Resources",
+    "description": "Host memory pressure, as reported by /proc/meminfo.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "metric": "mem.percent",
+      "direction": "above"
+    },
+    "thresholds": {
+      "warn": 85,
+      "alert": 95
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 4,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-cpu",
+    "type": "target",
+    "name": "CPU",
+    "kind": "gauge",
+    "group": "Resources",
+    "description": "Instantaneous CPU utilisation across the host.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "metric": "cpu.percent",
+      "direction": "above"
+    },
+    "thresholds": {
+      "warn": 95,
+      "alert": 99
+    },
+    "failure_threshold": 3,
+    "recovery_threshold": 6,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-swap",
+    "type": "target",
+    "name": "Swap",
+    "kind": "gauge",
+    "group": "Resources",
+    "description": "Swap in use; sustained pressure shows here before the OOM killer.",
+    "interval_s": 120,
+    "enabled": true,
+    "spec": {
+      "metric": "swap.percent",
+      "direction": "above"
+    },
+    "thresholds": {
+      "warn": 50,
+      "alert": 80
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-css",
+    "type": "target",
+    "name": "Scheduler",
+    "kind": "system",
+    "group": "Pipeline",
+    "description": "CSS is ticking and no schedule is in a failed state.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/ate/tool/css/api/self",
+      "expect_status": 200,
+      "checks": [
+        {
+          "pointer": "/scheduler",
+          "equals": true
+        },
+        {
+          "pointer": "/failed",
+          "max": 0
+        }
+      ],
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 1500
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-ctes",
+    "type": "target",
+    "name": "Task queue",
+    "kind": "http",
+    "group": "Pipeline",
+    "description": "CTES answers: the task register and queue gateway (slow when the register is large).",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/ate/tool/ctes/api/self",
+      "expect_status": 200,
+      "timeout_s": 10
+    },
+    "thresholds": {
+      "warn_latency_ms": 4000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "t-wos-health",
+    "type": "target",
+    "name": "WOS health",
+    "kind": "http",
+    "group": "Pipeline",
+    "description": "WOS source registry and poll health endpoint.",
+    "interval_s": 60,
+    "enabled": true,
+    "spec": {
+      "url": "/wos/api/health",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-autoregia"
+  },
+  {
+    "id": "node-autoregia",
+    "type": "node",
+    "name": "Autoregia",
+    "role": "app",
+    "group": "Runtime",
+    "container": "autoregia",
+    "required": true,
+    "enabled": true,
+    "interval_s": 20,
+    "depends_on": [
+      "node-couchdb",
+      "node-redis"
+    ],
+    "description": "The unified server: the twelve mounted sub-systems, the ATE toolbox and the host resource gauges. Everything the agent reaches through one port runs here."
+  },
+  {
+    "id": "node-couchdb",
+    "type": "node",
+    "name": "CouchDB",
+    "role": "store",
+    "group": "Data",
+    "container": "couchdb",
+    "required": true,
+    "enabled": true,
+    "interval_s": 20,
+    "depends_on": [],
+    "description": "The document store behind every system. Its databases, doc counts and on-disk growth are the cluster's memory."
+  },
+  {
+    "id": "node-redis",
+    "type": "node",
+    "name": "Redis",
+    "role": "cache",
+    "group": "Data",
+    "container": "redis",
+    "required": false,
+    "enabled": true,
+    "interval_s": 30,
+    "depends_on": [],
+    "description": "The PKTS/PWTS queue broker. Optional by design — ingest persists before enqueueing — so it is excluded from the required cluster posture; its own incident still opens."
+  },
+  {
+    "id": "node-nitter",
+    "type": "node",
+    "name": "Nitter",
+    "role": "dependency",
+    "group": "Dependencies",
+    "container": "nitter",
+    "required": true,
+    "enabled": true,
+    "interval_s": 30,
+    "depends_on": [
+      "node-nitter-redis"
+    ],
+    "description": "The X/Twitter mirror WOS polls. Its health depends on its own Redis, which publishes no port: the container healthcheck is the evidence for that node."
+  },
+  {
+    "id": "node-nitter-redis",
+    "type": "node",
+    "name": "Nitter Redis",
+    "role": "cache",
+    "group": "Dependencies",
+    "container": "nitter-redis",
+    "required": true,
+    "enabled": true,
+    "interval_s": 30,
+    "depends_on": [],
+    "description": "Nitter's session and timeline cache (redis:6-alpine). Not published on the host, so only container health and the nitter node's own verdict describe it."
+  },
+  {
+    "id": "node-redlib",
+    "type": "node",
+    "name": "Redlib",
+    "role": "dependency",
+    "group": "Dependencies",
+    "container": "redlib",
+    "required": true,
+    "enabled": true,
+    "interval_s": 30,
+    "depends_on": [],
+    "description": "The Reddit mirror WOS polls. Independent of Nitter; both feed the observation pipeline."
+  }
+]

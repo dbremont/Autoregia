@@ -230,7 +230,7 @@ CTES.aboutHTML = function () {
     {
       id: 'doc-what', title: 'What this is',
       body: `<p class="doc-lede">A register of runnable code, an execution queue, and one journal of what actually ran.</p>
-      <p>CTES — the <strong>Computation Task Execution System</strong> — is the execution discipline inside Autoregia's Agent Toolbox Ecosystem. It does not provide the compute environment (that is <a href="/ate/tool/ces/" target="_blank" rel="noopener">CES</a>). It makes the work durable, inspectable and attributable.</p>`,
+      <p>CTES — the <strong>Computation Task Execution System</strong> — is the execution discipline inside Autoregia's Agent Toolbox Ecosystem. It makes the work durable, inspectable and attributable.</p>`,
     },
     {
       id: 'doc-model', title: 'Execution model',
@@ -243,7 +243,7 @@ CTES.aboutHTML = function () {
     },
     {
       id: 'doc-place', title: 'Where it sits',
-      body: `<p>CTES is VSM System 1 execution alongside CES. WOS delegates clustering and semantic jobs here and observes the tasks in its Self Monitoring view. PKTS/PWTS raw drops and workers are the older, domain-specific version of the same pattern.</p>`,
+      body: `<p>CTES is VSM System 1 execution. WOS delegates clustering and semantic jobs here and observes the tasks in its Self Monitoring view. PKTS/PWTS raw drops and workers are the older, domain-specific version of the same pattern.</p>`,
     },
     {
       id: 'doc-not', title: 'What it deliberately does not do',

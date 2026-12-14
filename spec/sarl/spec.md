@@ -13,7 +13,7 @@
 > of the control loop: it is a tool of the **Agent Toolbox Ecosystem (ATE)**,
 > mounted at `/ate/tool/sarl/`. It serves the quality of the agent's textual
 > outputs — documents, notes, READMEs, deliberations, reports — the texts
-> **Execution** (CES) produces and **Feedback** (PRAS) reads. It is
+> **Execution** (CTES) produces and **Feedback** (AGS) reads. It is
 > deliberately *not* a writer and *not* a translator: it composes nothing and
 > translates nothing — it verifies and corrects what already exists, and every
 > change it proposes is accepted or rejected by the agent.
@@ -286,6 +286,6 @@ mock LanguageTool run in `test_sarl.py` (listed in `make test`).
   `es` packs encode: <https://www.rae.es/ortografia/>
 - LanguageTool — the external engine, designed dormant:
   <https://languagetool.org/dev-reference>
-- The sibling tools this work complements: [CES](../ces/) (Execution) and
+- The sibling tools this work complements: [CTES](../ctes/) (Execution) and
   [GCAL](../gcal/) (Connectors) — the latter source of the dormant-adapter
   doctrine

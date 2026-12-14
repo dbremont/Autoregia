@@ -12,12 +12,12 @@
 > Within the Autoregia Personal Viable System Model (PVSM), GCAL is not an organ
 > of the control loop: it is a tool of the **Agent Toolbox Ecosystem (ATE)**,
 > mounted at `/ate/tool/gcal/`. It extends the reach of two stages at once —
-> **Execution** (where CES acts on the world through computational environments,
-> GCAL acts through the APIs of external systems) and **Perception** (external
+> **Execution** (where computational work and GCAL's calls to external systems
+> act on the world) and **Perception** (external
 > observations arrive through the same doors). It is deliberately *not* a
-> workflow engine: orchestration — chaining actions into sequences — is CES
-> territory. GCAL is the connection layer the rest of the toolbox orchestrates
-> over.
+> workflow engine: orchestration — chaining actions into sequences — belongs to
+> the execution tools. GCAL is the connection layer the rest of the toolbox
+> orchestrates over.
 
 Fundamentally, a GCAL exists to make *reaching an external system* a uniform,
 inspectable, repeatable operation. These include:
@@ -113,7 +113,7 @@ The detail payload carries usage alongside health: `last_used_at`,
 Every run is logged: connection, action, params, status (`ok | error`), HTTP
 status code, `duration_ms`, a request summary (method + URL), the response body
 **truncated to 4 KiB** with a selected header subset, and any error text.
-Executions are GCAL's evidence trail — the analogue of CES sessions and MAD
+Executions are GCAL's evidence trail — the analogue of CTES runs and MAD
 records.
 
 ## The handler contract
@@ -228,7 +228,7 @@ connection's `disconnected` state with setup copy, never as missing code.
 Explicitly out: chat-ops bots (no evidence; `http` covers the mechanics),
 IMAP (gmail covers), inbound webhooks/triggers (no scheduler — the kind stays
 reserved), WOS sources as actions (polling stays in the collectors), shell
-execution (CES territory), LLM APIs (harness-owned).
+execution (CTES territory), LLM APIs (harness-owned).
 
 ## API Surface
 
@@ -297,4 +297,4 @@ and golden texts per remaining connector.
   <https://zapier.com/apps/google-drive/integrations>
 - n8n — the workflow orchestrator GCAL deliberately is not:
   <https://docs.n8n.io>
-- The sibling execution tool this layer complements: [CES](../ces/)
+- The sibling task-execution tool this layer complements: [CTES](../ctes/)

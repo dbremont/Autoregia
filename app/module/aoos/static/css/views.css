@@ -686,3 +686,32 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
   #dashGrid > .stat-card:nth-child(2n) { border-right: 0; }
   #dashGrid > .stat-card-wide { grid-column: span 2; }
 }
+
+/* ── Intents — read-only view over MAD ─────────────────────────────────── */
+.intent-summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-2) var(--space-5);
+  margin-bottom:var(--space-5); font-family:var(--font-mono); font-size:var(--text-2sm);
+  color:var(--color-text-muted); }
+.intent-summary b { margin-right:var(--space-1); font-size:var(--text-md); font-weight:600; color:var(--color-text); }
+.intent-group { margin-bottom:var(--space-6); }
+.intent-group h2 { margin:0 0 var(--space-3); font-family:var(--font-display); font-size:var(--text-lg); }
+.intent-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:var(--space-4); }
+.intent-card { display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-4);
+  background:var(--color-surface); border:var(--hairline) solid var(--color-border);
+  border-radius:var(--radius-lg); }
+.intent-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
+.intent-content { margin:0; font-family:var(--font-display); font-size:var(--text-md);
+  font-weight:500; line-height:var(--leading-snug); }
+.intent-detail { margin:0; font-size:var(--text-sm); color:var(--color-text-secondary); }
+.intent-meta { font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }
+.intent-tags { display:flex; flex-wrap:wrap; gap:var(--space-1); }
+.intent-tag { font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }
+.intent-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:var(--space-2); margin-top:auto; padding-top:var(--space-2);
+  border-top:var(--hairline) solid var(--color-border-light); }
+.intent-actions { display:flex; flex-wrap:wrap; gap:var(--space-1); }
+.intent-status { padding:1px var(--space-2); border:1px solid var(--color-border);
+  border-radius:999px; font-family:var(--font-mono); font-size:var(--text-2xs);
+  text-transform:uppercase; letter-spacing:var(--tracking-wide); color:var(--color-text-muted); }
+.intent-status.selected, .intent-status.committed { color:var(--oxford); border-color:var(--oxford); background:var(--oxford-tint); }
+.intent-status.fulfilled { color:var(--color-success); border-color:var(--color-success); }
+.intent-status.dropped { color:var(--color-danger); border-color:var(--color-danger); }

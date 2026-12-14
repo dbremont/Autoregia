@@ -10,7 +10,6 @@ complete Flask sub-app that lives in ``tool/<id>/`` and is mounted here under
 
     /ate/               toolbox index (plate listing the tools)
     /ate/api/tools      machine-readable tool registry
-    /ate/tool/ces/...   Computation Execution System
     /ate/tool/gss/...   General Scratchpad System
 
 Adding a tool: create ``tool/<id>/`` with a ``server.py`` exposing a Flask
@@ -47,15 +46,6 @@ def _load_tool(module_name, rel_path):
 # URL under the unified server; ``vsm`` names the VSM role the tool serves.
 TOOLS = [
     {
-        "id": "ces",
-        "name": "Computation Execution System",
-        "summary": ("Provisions computational environments, dispatches work "
-                    "units, captures artifacts, and feeds results back into "
-                    "the loop."),
-        "vsm": "System 1 — Execution",
-        "href": "/ate/tool/ces/",
-    },
-    {
         "id": "ctes",
         "name": "Computation Task Execution System",
         "summary": ("The task register and its management: handles — "
@@ -64,16 +54,32 @@ TOOLS = [
                     "with per-run code provenance, audit, and settings. "
                     "Queues and scheduling pending."),
         "vsm": "Toolbox — Task Execution",
+        "icon": "workflow",
+        "category": "Tasks",
         "href": "/ate/tool/ctes/",
     },
     {
         "id": "css",
         "name": "Computation Scheduling System",
-        "summary": ("CSS — the scheduler and run ledger: recurring and manual "
+        "summary": ("The scheduler and run ledger: recurring and manual "
                     "schedules, leases and backoff, durable run history, and an "
                     "audit trail. WOS source sweeps and IVS reconciliation run here."),
         "vsm": "Toolbox — Scheduling",
+        "icon": "calendar",
+        "category": "Scheduling",
         "href": "/ate/tool/css/",
+    },
+    {
+        "id": "acms",
+        "name": "Cluster Monitoring System",
+        "summary": ("The observability surface of the cluster: Autoregia, "
+                    "CouchDB, Redis, Nitter and Redlib read through a read-only "
+                    "Docker socket and their own service APIs. One root-cause "
+                    "incident per node, symptoms collapsed underneath."),
+        "vsm": "Toolbox — Observability",
+        "icon": "network",
+        "category": "Observability",
+        "href": "/ate/tool/acms/",
     },
     {
         "id": "sopcs",
@@ -84,6 +90,8 @@ TOOLS = [
                     "figures stored as CouchDB attachments. Every mutation "
                     "audited."),
         "vsm": "Toolbox — Procedure Knowledge",
+        "icon": "book-open",
+        "category": "Procedure",
         "href": "/ate/tool/sopcs/",
     },
     {
@@ -95,6 +103,8 @@ TOOLS = [
                     "Not a record store: records live in MAD, knowledge in PKS, "
                     "action in AOOS."),
         "vsm": "Toolbox — Working Surface",
+        "icon": "pencil-line",
+        "category": "Surface",
         "href": "/ate/tool/gss/",
     },
     {
@@ -107,20 +117,22 @@ TOOLS = [
                     "connectors (http, rss, github, couchdb, files, smtp); "
                     "OAuth2 and notion pending."),
         "vsm": "Toolbox — Connectors",
+        "icon": "plug",
+        "category": "Connectors",
         "href": "/ate/tool/gcal/",
     },
     {
         "id": "sarl",
         "name": "Sistema Asistencia de Revisión Lingüística",
-        "summary": ("The Text Correction Tool: tasks are workflows — a "
-                    "markdown document under a declared set of criteria, "
-                    "carried through an explicit review step that raises "
-                    "evidence-cited findings from the deterministic packs, "
-                    "then dispositions and an Apply that compose the "
-                    "corrected text beside a change log. Glossaries and an "
-                    "editable phrase catalog are the authorities; the "
+        "summary": ("A design plate, not yet implemented: the intended "
+                    "workflow is a markdown document under declared criteria, "
+                    "an explicit review step raising evidence-cited findings "
+                    "from deterministic packs, dispositions, and an Apply that "
+                    "composes the corrected text beside a change log. The "
                     "LanguageTool engine stays dormant until configured."),
         "vsm": "Toolbox — Language Review",
+        "icon": "message-square",
+        "category": "Language",
         "href": "/ate/tool/sarl/",
     },
     {
@@ -133,6 +145,8 @@ TOOLS = [
                     "market research site: a price series goes in, "
                     "understanding comes out. Link target pending."),
         "vsm": "Toolbox — Market Study",
+        "icon": "trending-up",
+        "category": "Research",
         "href": "#",
     },
 ]
@@ -145,7 +159,7 @@ class _ToolMount:
     """Mount tool apps under ``/tool/<id>``.
 
     Same contract as app/app.py's ``_SubsystemMount``: a bare prefix
-    (``/tool/ces``) 302-redirects to the trailing-slash URL so relative
+    (``/tool/ctes``) 302-redirects to the trailing-slash URL so relative
     references inside the tool resolve against ``/tool/<id>/``.
     """
 
@@ -197,6 +211,20 @@ def api_tools():
 @app.route("/tool/jobs/<path:path>")
 def legacy_jobs(path=""):
     return redirect(request.script_root + "/tool/css/" + path, code=302)
+
+
+@app.route("/tool/acims")
+@app.route("/tool/acims/")
+@app.route("/tool/acims/<path:path>")
+def legacy_acms(path=""):
+    """ACIMS was renamed to ACMS; old tool links keep working."""
+    return redirect(request.script_root + "/tool/acms/" + path, code=302)
+
+
+@app.route("/index.html")
+def index_html():
+    """Canonical alias: /ate/index.html is what people type and bookmark."""
+    return redirect(request.script_root + "/", code=302)
 
 
 @app.route("/")

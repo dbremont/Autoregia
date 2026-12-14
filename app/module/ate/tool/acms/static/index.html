@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACMS — Cluster Monitoring System</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
+  <link rel="stylesheet" href="css/acms.css?v=20261213c">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+</head>
+<body>
+  <div class="acms-shell">
+    <aside class="acms-sidebar">
+      <a class="acms-brand header-brand" href="#cluster" aria-label="Cluster Monitoring System">
+        <span class="header-monogram" aria-hidden="true" data-icon="network" data-size="19"></span>
+        <span class="brand-wordmark">
+          <span class="brand-name">Cluster</span>
+          <span class="brand-kind">Monitor</span>
+        </span>
+      </a>
+      <nav class="acms-nav" id="acmsNav" aria-label="ACMS navigation">
+        <div class="acms-label">Overview</div>
+        <a href="#cluster" data-view="cluster"><span class="acms-nav-ic" data-icon="network"></span>Cluster</a>
+        <a href="#resources" data-view="resources"><span class="acms-nav-ic" data-icon="cpu"></span>Resources</a>
+        <div class="acms-label">Checks</div>
+        <a href="#targets" data-view="targets"><span class="acms-nav-ic" data-icon="target"></span>Checks</a>
+        <a href="#incidents" data-view="incidents"><span class="acms-nav-ic" data-icon="alert-triangle"></span>Incidents</a>
+        <div class="acms-label">System</div>
+        <a href="#audit" data-view="audit"><span class="acms-nav-ic" data-icon="history"></span>Audit</a>
+        <div class="acms-label">Help</div>
+        <a href="#documentation" data-view="documentation"><span class="acms-nav-ic" data-icon="book-open"></span>Documentation</a>
+        <a href="#about" data-view="about"><span class="acms-nav-ic" data-icon="info"></span>About</a>
+      </nav>
+      <div class="acms-side-foot"><a href="/ate/">← ATE Toolbox</a></div>
+    </aside>
+    <main class="acms-main" id="acmsContent"></main>
+  </div>
+
+  <div class="acms-palette" id="acmsPalette" hidden>
+    <div class="acms-palette-box" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input id="acmsPaletteInput" type="text" autocomplete="off" spellcheck="false" placeholder="Jump to a node, probe a check, acknowledge an incident…" aria-label="Command search">
+      <div class="acms-palette-list" id="acmsPaletteList"></div>
+      <div class="acms-palette-foot"><span>↑ ↓ move · ↵ run · esc close</span><span>Ctrl K</span></div>
+    </div>
+  </div>
+
+  <script src="/ui/js/ui.js?v=20260917"></script>
+  <script src="/ui/js/icons.js?v=20261215a"></script>
+  <script src="js/app.js?v=20261213c"></script>
+</body>
+</html>

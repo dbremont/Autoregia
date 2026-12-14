@@ -571,7 +571,7 @@ def hierarchy():
 # The actuals counterpart to Component B's intended time. A work session is the
 # atomic execution unit: start/stop timer or manual entry, linked to an action
 # (and optionally the block it realizes). The gap between a block and the
-# sessions that realize it is the deviation signal Analytics/PRAS consume.
+# sessions that realize it is the deviation signal Analytics/AGS consume.
 # Persisted in the same CouchDB store (SES-* prefix).
 # ============================================================================
 def _session_duration_ms(s):

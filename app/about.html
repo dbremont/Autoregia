@@ -1013,14 +1013,6 @@
             <td>Perception → Situation Model (State Estimation)</td>
           </tr>
           <tr>
-            <td class="code"><a href="/aias/">AIAS</a></td>
-            <td>Agent Intent Aid System</td>
-            <td>Realizes the Intent Management stage — maintains the Intent Store and Intent Scheduler; generates,
-              evaluates, commits, monitors, and revises intentions, yielding the <b>Active Intent Set</b> that directs
-              planning and execution.</td>
-            <td>Intent &amp; Commitment Management → Active Commitment Set</td>
-          </tr>
-          <tr>
             <td class="code"><a href="/aoos/">AOOS</a></td>
             <td>Agent Operation Organization System</td>
             <td>Organizes tasks, projects, and routines into a dependency-aware, capacity-checked, calendar-coordinated
@@ -1030,22 +1022,15 @@
           <tr>
             <td class="code"><a href="/ate/">ATE</a></td>
             <td>Agent Toolbox Ecosystem</td>
-            <td>The toolbox the agent opens when work must be done — hosts its tools: AOOS organizes the work, CES
-              executes it, GCAL connects external systems, SARL reviews the texts.</td>
+            <td>The toolbox the agent opens when work must be done — hosts its tools: AOOS organizes the work, CTES
+              manages its execution, GCAL connects external systems, SARL reviews the texts.</td>
             <td>Execution (Actuation) · Perform Tasks · Interact with Environment</td>
-          </tr>
-          <tr>
-            <td class="code"><a href="/pras/">PRAS</a></td>
-            <td>Personal Reflection &amp; Adaptation System</td>
-            <td>A corpus of deliberations observing outcomes, making sense of intention–outcome gaps, and maturing into
-              adaptations.</td>
-            <td>Self-Audit (Meta-Control) · Outcome Audit → Synthesis &amp; Learning</td>
           </tr>
           <tr>
             <td class="code"><a href="/acsms/">ACSMS</a></td>
             <td>Agent Capability Self Management System</td>
             <td>The agent's improvement engine — turns detected capability gaps (GIS, PKTS) and feedback adaptations
-              (PRAS) into committed improvement programs (AIAS), and consolidates demonstrated capability into the Self
+              (AGS) into committed improvement programs (MAD intents), and consolidates demonstrated capability into the Self
               Model (AGS) and the index (GIS).</td>
             <td>Self-Audit · Synthesis &amp; Learning → State Update (Capability → Procedural Memory)</td>
           </tr>
@@ -1066,10 +1051,8 @@
       <blockquote>The <strong>Agent Toolbox Ecosystem</strong> (ATE) is the toolbox the agent opens when work must
         actually be done. The work itself is organized by the <strong>Agent Operation Organization System</strong>
         (AOOS — the Action Organization stage, its own element in the table above). Within the toolbox: the
-        <strong>Computation Execution System</strong> (CES) provisions computational environments, dispatches work
-        units, captures artifacts, and feeds results back into the loop — the Execution stage; the <strong>Computation
-          Task Execution System</strong> (CTES) manages the lifecycle of tasks from submission to completion — designed,
-        plate only; the <strong>General
+        <strong>Computation Task Execution System</strong> (CTES) manages the lifecycle of tasks from submission to
+        completion; the <strong>General
           Connector Abstraction Layer</strong> (GCAL) gives the agent one abstraction for connecting to external
         systems — designed, plate only; the <strong>Sistema Asistencia de Revisión Lingüística</strong> (SARL)
         verifies and corrects the linguistic, stylistic, terminological, and orthotypographic aspects of a text —
@@ -1085,12 +1068,6 @@
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td class="code"><a href="/ate/tool/ces/">CES</a></td>
-            <td>Provisions computational environments, dispatches work units, captures artifacts, and feeds results back
-              into the loop.</td>
-            <td>Execution (Actuation) · Execute Plans</td>
-          </tr>
           <tr>
             <td class="code"><a href="/ate/tool/gss/">GSS</a></td>
             <td>The general working surface: a list of persistent markdown + LaTeX scratchpads — write/split/preview,
@@ -1468,7 +1445,7 @@
                     Mission → Strategy → Policy → Goal → Objective → Target → Desired State</b> runs from identity to
                   execution: each level lends the next its justification, and the next lends the former its
                   realization. In the framework these structures live in Policy (AGS) and feed Intent Management
-                  (AIAS).</span>
+                  (MAD records).</span>
               </div>
             </div>
           </div>
@@ -1915,20 +1892,12 @@
               information, deliberation, action, regulation, adaptation, and coordination.</td>
           </tr>
           <tr>
-            <td class="code">AIAS</td>
-            <td>Agent Intent Aid System.</td>
-          </tr>
-          <tr>
             <td class="code">AOOS</td>
             <td>Agent Operation Organization System.</td>
           </tr>
           <tr>
             <td class="code">ATE</td>
             <td>Agent Toolbox Ecosystem.</td>
-          </tr>
-          <tr>
-            <td class="code">CES</td>
-            <td>Computation Execution System.</td>
           </tr>
           <tr>
             <td class="code">Commitment</td>
@@ -2009,10 +1978,6 @@
             <td class="code">Policy</td>
             <td>The normative layer: principles, values, constraints, and enduring commitments that determine what the
               agent may, should, or must pursue. The framework holds values via policy; it does not supply them.</td>
-          </tr>
-          <tr>
-            <td class="code">PRAS</td>
-            <td>Personal Reflection &amp; Adaptation System.</td>
           </tr>
           <tr>
             <td class="code">PVSM</td>

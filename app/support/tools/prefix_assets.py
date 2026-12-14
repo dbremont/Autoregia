@@ -27,7 +27,6 @@ TOOLS = {
     "gis": ["module/gis/static"],
     "ags": ["app/ags/policies"],
     "aoos": ["module/aoos/static"],
-    "ate/tool/ces": ["module/ate/tool/ces/static"],
     "ate/tool/gss": ["module/ate/tool/gss/static"],
     "pks": ["module/pks/static"],
 }

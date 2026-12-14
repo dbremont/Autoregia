@@ -159,7 +159,7 @@ GCAL.About = {
 GCAL.aboutHTML = function () {
   return `<div class="docs-prose">
     <h4>What it is</h4>
-    <p><strong>GCAL — the General Connector Abstraction Layer</strong> — is the connector manager of Autoregia's <em>Agent Toolbox Ecosystem</em> (ATE): one uniform abstraction for reaching the services the world runs on. It is deliberately <em>not a workflow engine</em>: orchestration — chaining actions — is CES territory. GCAL is the connection layer the rest of the toolbox orchestrates over.</p>
+    <p><strong>GCAL — the General Connector Abstraction Layer</strong> — is the connector manager of Autoregia's <em>Agent Toolbox Ecosystem</em> (ATE): one uniform abstraction for reaching the services the world runs on. It is deliberately <em>not a workflow engine</em>: orchestration — chaining actions — is CTES territory. GCAL is the connection layer the rest of the toolbox orchestrates over.</p>
     <h4>The model</h4>
     <p>A <strong>connector</strong> is a definition — one Python adapter per external system, declaring its authentication scheme and its action set, discovered from the <code class="text-mono">connectors/</code> package. A <strong>connection</strong> is a live instance: settings plus vaulted credentials, carried through a use-driven lifecycle — <em>disconnected → connected ⇄ error</em> — where every run is gated on state, logged as evidence, and feeds the connection's health. <strong>Disconnect</strong> revokes and voids while keeping settings and history; <strong>reconnect</strong> re-uses them. Broken access answers with the reconnect path, never a bare failure.</p>
     <h4>General types</h4>

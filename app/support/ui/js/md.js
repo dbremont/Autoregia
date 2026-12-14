@@ -90,6 +90,20 @@ AUTOREGIA.Markdown._tableRows = function (line) {
 AUTOREGIA.Markdown._isTableSep = function (line) {
   return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
 };
+AUTOREGIA.Markdown._indentWidth = function (ws) {
+  let n = 0;
+  for (let i = 0; i < ws.length; i++) n += ws[i] === '\t' ? 4 : 1;
+  return n;
+};
+AUTOREGIA.Markdown._listMatch = function (line) {
+  const m = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+  if (!m) return null;
+  return {
+    indent: AUTOREGIA.Markdown._indentWidth(m[1]),
+    ordered: /^\d+\.$/.test(m[2]),
+    text: m[3],
+  };
+};
 
 AUTOREGIA.Markdown.render = function (body) {
   if (!body) return '<p class="md-empty">The document is empty.</p>';
@@ -104,6 +118,34 @@ AUTOREGIA.Markdown.render = function (body) {
   let para = [];
   function flush() { if (para.length) { out.push('<p>' + M._inline(para.join(' ')) + '</p>'); para = []; } }
   let i = 0;
+  function parseList(start, baseIndent, ordered) {
+    const items = [];
+    let j = start;
+    while (j < lines.length) {
+      const lm = M._listMatch(lines[j]);
+      if (!lm || lm.indent < baseIndent) break;
+      if (lm.indent > baseIndent) {
+        if (!items.length) break;
+        const child = parseList(j, lm.indent, lm.ordered);
+        items[items.length - 1] += child.html;
+        j = child.next;
+        continue;
+      }
+      if (lm.ordered !== ordered) break;
+      let item = M._inline(M._esc(lm.text));
+      j++;
+      while (j < lines.length) {
+        const nm = M._listMatch(lines[j]);
+        if (!nm || nm.indent <= baseIndent) break;
+        const child = parseList(j, nm.indent, nm.ordered);
+        item += child.html;
+        j = child.next;
+      }
+      items.push('<li>' + item + '</li>');
+    }
+    const tag = ordered ? 'ol' : 'ul';
+    return { html: '<' + tag + '>' + items.join('') + '</' + tag + '>', next: j };
+  }
   while (i < lines.length) {
     const line = lines[i];
     if (/^```/.test(line)) {                                              // fenced code
@@ -152,15 +194,13 @@ AUTOREGIA.Markdown.render = function (body) {
         (done ? ' checked' : '') + '> ' + M._inline(M._esc(tm[2])) + '</div>');
       i++; continue;
     }
-    if (/^\s*[-*]\s+/.test(line)) {                                       // unordered list
-      flush(); const items = [];
-      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) { items.push('<li>' + M._inline(M._esc(lines[i].replace(/^\s*[-*]\s+/, ''))) + '</li>'); i++; }
-      out.push('<ul>' + items.join('') + '</ul>'); continue;
-    }
-    if (/^\s*\d+\.\s+/.test(line)) {                                      // ordered list
-      flush(); const items = [];
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { items.push('<li>' + M._inline(M._esc(lines[i].replace(/^\s*\d+\.\s+/, ''))) + '</li>'); i++; }
-      out.push('<ol>' + items.join('') + '</ol>'); continue;
+    const lm = M._listMatch(line);
+    if (lm) {                                                             // (nested) list
+      flush();
+      const parsed = parseList(i, lm.indent, lm.ordered);
+      out.push(parsed.html);
+      i = parsed.next;
+      continue;
     }
     if (/^\s*>\s?/.test(line)) {                                          // blockquote
       flush(); const buf = [];

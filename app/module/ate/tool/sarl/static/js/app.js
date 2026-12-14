@@ -167,7 +167,7 @@ SARL.aboutHTML = function () {
     <h4>Determinism first</h4>
     <p>The live path is pure Python — regex, token matchers, and word lists. Same text, same packs, same findings: no network, no models. A LanguageTool adapter is designed <em>dormant</em>: it wakes only when a server URL is configured in Settings, and its findings carry <code class="text-mono">engine: languagetool</code> so their provenance stays distinct.</p>
     <h4>Place in the whole</h4>
-    <p>SARL serves the quality of the texts that <a href="/ate/tool/ces/" target="_blank" rel="noopener">CES</a> produces and <a href="/ate/tool/ctes/" target="_blank" rel="noopener">CTES</a> manages — documents, notes, READMEs, deliberations, reports. Its dispositions are the feedback surface: repeated rejections of one rule are the natural trigger to retire or retune it.</p>
+    <p>SARL serves the quality of the texts that <a href="/ate/tool/ctes/" target="_blank" rel="noopener">CTES</a> manages — documents, notes, READMEs, deliberations, reports. Its dispositions are the feedback surface: repeated rejections of one rule are the natural trigger to retire or retune it.</p>
     <h4>Further reading</h4>
     <div class="kbd-grid">
       <div class="kbd-row"><span>Specification</span><span><code class="text-mono text-xs">spec/sarl/spec.md</code></span></div>

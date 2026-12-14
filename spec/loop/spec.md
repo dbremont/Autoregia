@@ -162,4 +162,4 @@ thing on mock data.
 
 - [`spec/about.md`](../about.md) — the agent, the agent control loop, the environment & internal-environment reconceptions.
 - [`spec/ui.spec`](../ui.spec) — canonical UI standard.
-- [MAD spec](../mad/spec.md), [AOOS spec](../aoos/spec.md), [PKTS](../pkts/README.md), [PRAS spec](../pras/spec.md) — the organs whose data the dashboard reads.
+- [MAD spec](../mad/spec.md), [AOOS spec](../aoos/spec.md), [PKTS](../pkts/README.md), [AGS](/about.html#elements) — the organs whose data the dashboard reads.

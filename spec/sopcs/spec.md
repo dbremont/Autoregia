@@ -211,8 +211,7 @@ removes its embedding side-doc; its images are kept (they may be shared).
 ## 5. Relation to Autoregia
 
 - **ATE** hosts SOPCS at `/ate/tool/sopcs/`; the toolbox gains its
-  procedure-knowledge layer next to computation (CES) and task execution
-  (CTES).
+  procedure-knowledge layer next to task execution (CTES).
 - **WOS** contributes the search pattern (token view) and the
   embeddings-with-graceful-degradation convention (clustering).
 - **CTES** contributes the shell grammar and the audit convention.

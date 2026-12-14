@@ -54,19 +54,17 @@ SURFACES = [
     ("pwts", "/pwts/"),
     ("wos", "/wos/"),
     ("gis", "/gis/"),
-    ("aias", "/aias/"),
     ("aoos", "/aoos/"),
     ("loop", "/loop/"),
     ("acsms", "/acsms/"),
-    ("pras", "/pras/"),
     ("pks", "/pks/"),
     ("ags", "/ags/"),
     ("gwob", "/gwob/"),
-    ("ces", "/ate/tool/ces/"),
     ("ctes", "/ate/tool/ctes/"),
     ("gcal", "/ate/tool/gcal/"),
     ("sarl", "/ate/tool/sarl/"),
     ("sopcs", "/ate/tool/sopcs/"),
+    ("acms", "/ate/tool/acms/"),
 ]
 
 # Hash views inside a SPA surface. SURFACES only measures the page the server
@@ -104,6 +102,15 @@ VIEWS = [
     ("wos#observation", "/wos/#observation", ".obs-list, .empty-state"),
     ("wos#documentation", "/wos/#documentation", ".doc-section h2"),
     ("wos#about", "/wos/#about", ".doc-section h2"),
+    ("aoos#intents", "/aoos/#intents", "#intentsBoard"),
+    ("acms#cluster", "/ate/tool/acms/#cluster", "#acmsNow .acms-now"),
+    ("acms#node", "/ate/tool/acms/#nodes/node-autoregia", "#acmsDetail .acms-panel"),
+    ("acms#resources", "/ate/tool/acms/#resources", "#acmsDisks .acms-panel"),
+    ("acms#targets", "/ate/tool/acms/#targets", "#acmsTargetList"),
+    ("acms#target-detail", "/ate/tool/acms/#targets/t-api", "#acmsDetail .acms-panel"),
+    ("acms#incidents", "/ate/tool/acms/#incidents", "#acmsIncidents .acms-panel"),
+    ("acms#audit", "/ate/tool/acms/#audit", "#acmsAudit .acms-panel"),
+    ("acms#documentation", "/ate/tool/acms/#documentation", ".acms-doc"),
 ]
 
 # ── static lint ────────────────────────────────────────────────────────────
