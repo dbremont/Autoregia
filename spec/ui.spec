@@ -377,6 +377,56 @@ tracked debt to be migrated onto the list.
 
 Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 650px). Detail/reading views center within `max-width: 760px` (manuscript column). Content padding scales down at 980px; below 650px the sidebar hides and grids collapse to a single column.
 
+### 5.4 Right aside (minimap)
+
+The **minimap** is the right edge of the plate chrome: a 52px rail of mini
+apps — small, always-available windows onto running sub-systems — and a 320px
+panel that opens beside it. It belongs to the shared layer
+(`/ui/css/aside.css` + `/ui/js/aside.js`), never to a surface; a page opts in
+with one empty element.
+
+| Token           | Value   | Role                               |
+| --------------- | ------- | ---------------------------------- |
+| `--aside-strip` | `52px`  | Rail width, reserved on `<body>`   |
+| `--aside-panel` | `320px` | Panel width, overlays content      |
+
+```
+┌────────────────────────────────┬─────┬────┐
+│  page                           │panel│ ◉ │
+│  nav · content · footer stop    │ 320 │ ◎ │  z-sticky
+│  at the rail                    │     │ ✎ │
+└────────────────────────────────┴─────┴────┘
+```
+
+**Contract.**
+
+- The rail runs the full viewport height at the right edge; its left hairline
+  is the page's right edge. At ≥1100px `body.has-minimap` reserves
+  `--aside-strip`, so nav, content and footer stop at the rail — a page keeps
+  one left edge and one right edge (§5.3).
+- The panel **overlays** content and never reflows it. It starts below the
+  header (`--header-height`) so its head sits on the page's first content row,
+  and it is the only region allowed to cover the reading measure.
+- One tile is expanded at a time. The panel remembers the last mini app in
+  `sessionStorage` and reopens on the next plate within the session; Esc, the
+  close control, or a second click on the tile closes it, returning focus to
+  the tile.
+- A tile is a `button` with `aria-controls` + `aria-expanded`, its name in
+  `aria-label` and in a hairline tooltip on hover/focus — the rail is icon-only,
+  so the name must be reachable without a pointer.
+- A tile may carry **one** badge: a count (`99+` cap) in `--color-danger`,
+  mono tabular. A badge is attention, never a label or a status word.
+- Below 1100px the rail collapses to one floating button (`--shadow-md` pill,
+  bottom-right) and the panel becomes a full-height drawer over a scrim; the
+  mini apps render as a tab row across the drawer's top.
+
+**Mini apps.** Wave one: Situation (`/api/situation`), Actions (AOOS), Status
+(ACMS open incidents, badged), Capture (`POST /mad/api/records`). Each renders
+lazily on first open and keeps its own DOM, so a draft survives switching
+apps. A mini app is a window, not a second implementation: it shows the first
+screen and links out to the full surface for the rest. Every path lives in the
+shared JS — a plate under `prefix_assets.py` would have `"/api/…"` rewritten.
+
 ---
 
 ## 6. Iconography
@@ -493,6 +543,27 @@ an unstyled state.
 
 Cards-as-links carry hover and focus only. Reading surfaces never lift;
 instrument surfaces may (§9).
+
+### 7.13 Right aside (minimap)
+
+| Part | Class | Spec |
+| --- | --- | --- |
+| mount | `.minimap[data-minimap]` | empty `aside` with `aria-label`; the runtime builds the rest |
+| rail | `.minimap-strip` | 52px column, `--paper`, hairline `--rule` left, tiles from the header down |
+| tile | `.minimap-tile` | 36×36 button, `--icon-lg` registry glyph in `--ink-3`; hover `--oxford` on `--oxford-tint`; expanded `--oxford-deep` + `2px --gold` inset left rule |
+| tooltip | `.minimap-tile::after` | the tile's `data-label` in mono `--text-2xs`, paper + hairline, hover/focus only; never on the drawer's tab row |
+| badge | `.minimap-badge` | `--color-danger`, `--text-2xs`, tabular, pill, `99+` cap |
+| panel | `.minimap-panel` | `--aside-panel` wide, `--paper`, hairline left, `--shadow-lg`, offset by `--header-height` |
+| head | `.minimap-panel-head` | mini app name in mono `--text-2xs` `--tracking-widest` `--gold-ink`, close control right |
+| body | `.minimap-panel-body` | one per mini app, `--space-4` padding, scrolls, `overscroll-behavior: contain` |
+| row | `.mm-row` | serif title + mono `--text-2xs` `--color-text-muted` meta, hairline separated, links underline their title on hover |
+| empty | `.mm-empty` | italic `--color-text-muted` — a panel is never silently blank; the first paint says `Reading…` |
+| fab | `.minimap-fab` | ≤1100px only; 44px pill, `--paper`, `--shadow-md` |
+| scrim | `.minimap-scrim` | drawer only, `rgba(30,28,25,0.30)`, click to close |
+
+The rail is chrome, not content: it takes no surface tint, and the only gold it
+carries is the expanded tile's rule and the panel's eyebrow. States follow
+§7.12; the panel animates in under `prefers-reduced-motion` guard only.
 
 ---
 

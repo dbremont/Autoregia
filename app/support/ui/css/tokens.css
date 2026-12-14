@@ -158,6 +158,8 @@
   --sidebar-width: 268px;
   --header-height: 58px;
   --content-max: 1200px;
+  --aside-strip: 52px;   /* minimap rail — right edge */
+  --aside-panel: 320px;  /* minimap panel — opens beside the rail */
 
   /* Architectural radii (sharper = more classic) */
   --radius-xs:  2px;

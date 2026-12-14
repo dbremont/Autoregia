@@ -3601,6 +3601,65 @@ movement is coalesced (never raw kernel-rate) to keep CouchDB volume sane.
 + [`spec/pkts/schema.json`](../spec/pkts/schema.json) (additive: `window_title`,
 `focused_window_id` in `Context`).
 
+### 2026 — The Minimap: a right-edge rail of mini apps
+
+**Question.** The plates are read-only doors: the agent lands on one, reads
+its index, and must navigate away to learn whether anything needs attention
+(ACSMS incidents), what was committed (AOOS), what the composed situation says,
+or simply to capture a thought before it is lost. Every glance costs a page
+load and a context switch. How do the plates carry a *small* window onto the
+running systems without becoming dashboards, and without a subsystem
+re-implementing the same panel?
+
+**Decision.**
+
+1. **One shared right rail, four mini apps.** A 52px strip pinned to the
+   viewport's right edge (`--aside-strip`) holds one icon per mini app; a click
+   opens a 320px panel (`--aside-panel`) beside it. Wave one is **Situation**
+   (`/api/situation`), **Actions** (AOOS), **Status** (ACMS open incidents,
+   badged) and **Capture** (`POST /mad/api/records`). No task board, no tools
+   launcher — the rail is an instrument, not a second navigation.
+2. **The rail is shared chrome.** `/ui/css/aside.css` + `/ui/js/aside.js` are
+   the only implementation; a plate opts in with an empty
+   `<aside class="minimap" data-minimap>`. Every API path lives in the JS,
+   because plate assets under `prefix_assets.py` have `"/api/…"` rewritten.
+3. **The panel overlays, never reflows.** Opening it must not move the reading
+   measure. At ≥1100px `body.has-minimap` reserves the rail width, so nav,
+   content and footer stop at it and the page keeps one right edge; below
+   1100px the rail becomes a floating button and the panel a drawer over a
+   scrim, with the four apps as a tab row.
+4. **A mini app is a window, not a second surface.** It renders lazily on
+   first open, keeps its own DOM (a capture draft survives switching apps), and
+   links out to the full surface for anything past the first screen.
+
+**Rationale.** The plates already answer "what is this system"; the minimap
+answers "what is happening" without a second page load. Putting it in the
+shared layer means every future plate gets it from one mount and one CSS/JS
+pair, and the four fetch paths stay out of `prefix_assets.py`'s reach.
+Capture writes to MAD because a captured thought *is* a MAD record — the
+memory substrate — not a PKS note (which requires a Naturgnosis node).
+
+**Trade-offs accepted.**
+
+- A persistent rail costs 52px of content width on every plate at ≥1100px, and
+  the open panel covers the right of the reading measure (closing restores it).
+- The panel remembers its last app in `sessionStorage`, so navigating between
+  plates reopens it — Gmail-like and closable, but not silent.
+- Four fetches on first open only; the badge polls ACMS every 120s. A failing
+  subsystem renders an explicit empty state (`ACMS is not reporting`), never a
+  blank panel.
+- The rail is icon-only; names live in a hairline tooltip, `aria-label` and
+  `aria-expanded`, so the rail is not discoverable by icon alone.
+
+**Implements.** [`spec/ui.spec`](spec/ui.spec) §5.4/§7.13,
+[`design.md` §2.3](design.md), [`app/support/ui/css/aside.css`](../app/support/ui/css/aside.css),
+[`app/support/ui/js/aside.js`](../app/support/ui/js/aside.js),
+[`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css)
+(`--aside-strip`, `--aside-panel`); mounted in
+[`app/index.html`](../app/index.html),
+[`app/module/pks/static/index.html`](../app/module/pks/static/index.html),
+[`app/module/gwob/index.html`](../app/module/gwob/index.html).
+
 ## Terminology
 
 | **Word** | **Definition** |

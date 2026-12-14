@@ -96,6 +96,11 @@ font-sizes use the tokens — raw px only inside fluid `clamp()`
 - **Footer colophon** — the shared `.plate-footer` (`spec/ui.spec` §7.11):
   full-bleed hairline, content on the nav's rails, left context / right meta,
   12px mono in `--muted`.
+- **Right rail (minimap)** — the 52px strip at the viewport's right edge
+  (`spec/ui.spec` §5.4, §7.13): one 19px icon per mini app, its name in a
+  hairline tooltip, and the expanded tile marked by `--oxford-tint` plus a `2px`
+  `--gold` inset left rule. The panel it opens is white paper with a mono
+  `--gold-ink` eyebrow — the rail takes no other tint.
 
 ### 2.4 Surface tones
 
@@ -117,6 +122,9 @@ limited to a page's focal material:
   and term field are reading texture and may sit on the focal tint.
 - Status tints (`success` / `warning` / `danger`) remain reserved for status.
   A tinted card must mean something; if it does not, leave it white.
+- The minimap's expanded tile sits on `--oxford-tint` with a `2px` `--gold`
+  inset rule: it says *where you are*, which is the focal meaning, and it is
+  chrome rather than a fourth tone.
 
 The WOS dashboard is the reference implementation: `wos.css` carries the
 focal and editorial tones, and every other card on that surface is an

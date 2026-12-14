@@ -1,0 +1,370 @@
+/* ════════════════════════════════════════════════════════════
+   Autoregia Minimap — the right-edge rail of mini apps
+   (/ui/css/aside.css) · spec/ui.spec §5.4, §7.13
+
+   A 52px strip pinned to the right edge holding one tile per
+   mini app, and a 320px panel that opens beside it. The panel
+   overlays the page — opening never reflows the content. At
+   ≥1100px the strip's width is reserved on <body> so the page
+   rail and its full-bleed hairlines stop at the strip; below
+   that the strip becomes one floating button and the panel a
+   full-height drawer over a scrim.
+
+   Tokens and the standalone aliases come from /ui/. This file
+   owns the minimap only. Markup is built by /ui/js/aside.js.
+   ════════════════════════════════════════════════════════════ */
+
+.minimap {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  /* strip is first in the DOM (tab order); it paints on the right */
+  flex-direction: row-reverse;
+  align-items: stretch;
+  pointer-events: none;
+}
+.minimap > * { pointer-events: auto; }
+
+@media (min-width: 1100px) {
+  body.has-minimap { padding-right: var(--aside-strip); }
+}
+
+/* ── the strip ─────────────────────────────────────────── */
+.minimap-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: var(--aside-strip);
+  padding: calc(var(--header-height) + var(--space-3)) 0 var(--space-3);
+  background: var(--paper);
+  border-left: var(--hairline) solid var(--rule);
+}
+.minimap-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color var(--transition-fast),
+              background var(--transition-fast),
+              border-color var(--transition-fast);
+}
+.minimap-tile:hover { color: var(--oxford); background: var(--oxford-tint); }
+.minimap-tile[aria-expanded="true"] {
+  color: var(--oxford-deep);
+  background: var(--oxford-tint);
+  border-color: var(--rule);
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+.minimap-tile svg { display: block; }
+
+/* the tile's name appears on hover/focus, beside the rail */
+.minimap-tile::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--space-2));
+  transform: translateY(-50%);
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--rule);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+.minimap-tile:hover::after,
+.minimap-tile:focus-visible::after { opacity: 1; }
+
+.minimap-badge {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+  color: var(--paper-on-accent);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.minimap-badge[hidden] { display: none !important; }
+
+/* ── the panel ─────────────────────────────────────────── */
+.minimap-panel {
+  display: flex;
+  flex-direction: column;
+  width: var(--aside-panel);
+  margin-top: var(--header-height);
+  background: var(--paper);
+  border-left: var(--hairline) solid var(--rule);
+  box-shadow: var(--shadow-lg);
+}
+.minimap-panel[hidden] { display: none !important; }
+
+.minimap-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--hairline) solid var(--rule);
+}
+.minimap-panel-title {
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+.minimap-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: var(--sans);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+.minimap-close:hover { color: var(--oxford); }
+
+.minimap-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+}
+.minimap-panel-body[hidden] { display: none !important; }
+
+/* ── panel content ─────────────────────────────────────── */
+.mm-reading {
+  margin: 0 0 var(--space-4);
+  font-family: var(--serif);
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: var(--leading-snug);
+  color: var(--ink-2);
+}
+.mm-list { display: flex; flex-direction: column; }
+.mm-row {
+  display: block;
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--rule);
+  color: inherit;
+  text-decoration: none;
+}
+.mm-row:first-child { border-top: 0; padding-top: 0; }
+a.mm-row:hover .mm-row-title,
+a.mm-row:focus-visible .mm-row-title {
+  color: var(--oxford-deep);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-gold);
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 3px;
+}
+.mm-row-title {
+  font-family: var(--serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  color: var(--ink-1);
+}
+.mm-row-meta {
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.mm-row-meta .is-alert { color: var(--color-danger); }
+.mm-row-meta .is-warn { color: var(--color-warning-ink); }
+
+.mm-empty {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+.mm-foot {
+  margin: var(--space-4) 0 0;
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.mm-foot-link {
+  display: inline-block;
+  margin-top: var(--space-4);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--oxford);
+  text-decoration: none;
+}
+.mm-foot-link:hover { color: var(--oxford-deep); text-decoration: underline; text-underline-offset: 3px; }
+
+/* capture */
+.mm-capture { display: flex; flex-direction: column; gap: var(--space-2); }
+.mm-capture textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--rule);
+  background: var(--surface);
+  font-family: var(--serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--ink-0);
+}
+.mm-capture textarea::placeholder { color: var(--ink-4); font-style: italic; }
+.mm-capture textarea:focus {
+  outline: none;
+  border-color: var(--oxford);
+  box-shadow: var(--ring-focus);
+}
+.mm-capture-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.mm-capture-state {
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-success);
+}
+.mm-btn {
+  padding: var(--space-1) var(--space-3);
+  border: var(--hairline) solid var(--oxford);
+  background: var(--oxford);
+  color: var(--paper-on-accent);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.mm-btn:hover { background: var(--oxford-deep); border-color: var(--oxford-deep); }
+.mm-section-label {
+  margin: var(--space-5) 0 var(--space-3);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--gold-ink);
+}
+
+/* ── mobile: one button, one drawer ────────────────────── */
+.minimap-fab {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--oxford);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+.minimap-fab:hover { border-color: var(--oxford); }
+.minimap-scrim { display: none; }
+
+@media (max-width: 1100px) {
+  body.has-minimap { padding-right: 0; }
+
+  .minimap {
+    top: auto;
+    bottom: var(--space-4);
+    right: var(--space-4);
+    align-items: flex-end;
+  }
+  .minimap-strip {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(var(--aside-panel), 90vw);
+    height: var(--aside-strip);
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0 var(--space-2);
+    border-left: 0;
+    border-bottom: var(--hairline) solid var(--rule);
+    z-index: 3;
+  }
+  body.minimap-open .minimap-strip { display: flex; }
+  .minimap-tile::after { display: none; }
+  .minimap-fab { display: inline-flex; }
+  body.minimap-open .minimap-fab { display: none; }
+
+  .minimap-panel {
+    position: fixed;
+    top: var(--aside-strip);
+    right: 0;
+    bottom: 0;
+    width: min(var(--aside-panel), 90vw);
+    margin-top: 0;
+    border-left: 0;
+    border-top: 0;
+    z-index: 2;
+  }
+  .minimap-scrim:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(30, 28, 25, 0.30);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .minimap-panel { animation: mm-in var(--transition-normal) both; }
+  @keyframes mm-in {
+    from { transform: translateX(10px); opacity: 0.6; }
+    to { transform: none; opacity: 1; }
+  }
+}

@@ -273,6 +273,16 @@ everything else runs out-of-band:
   always a `--text-*` step (incl. `--text-2sm` 12px); raw px only inside
   fluid `clamp()` (`spec/ui.spec` §4.2). Shell css spacing uses `--space-*`
   only (`spec/ui.spec` §5.1).
+- **The minimap is shared chrome, not a plate widget.** `/ui/css/aside.css` +
+  `/ui/js/aside.js` own the right rail (52px) and its panel (320px); a plate
+  opts in with an empty `<aside class="minimap" data-minimap>` plus
+  `/ui/js/icons.js` before `/ui/js/aside.js` (after `</footer>`/`</main>`) —
+  never a second copy. The four mini apps and every API path live in the JS:
+  plates under `prefix_assets.py` `TOOLS` (`pks/static` among them) would have
+  `"/api/…"` rewritten. Widths come from `--aside-strip` / `--aside-panel` in
+  `tokens.css`; `body.has-minimap` reserves the rail at ≥1100px, and below
+  that the rail becomes a floating button and a drawer (`spec/ui.spec` §5.4,
+  §7.13).
 ## Infrastructure
 
 - Container `autoregia` (`ghcr.io/dbremont/autoregia:latest`, `--network
