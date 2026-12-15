@@ -53,7 +53,9 @@ log.md               decision & design log (entries under `## Index`)
 todo.md              project TODO
 env/                 git-ignored Python 3.12 venv — the only place the deps
                      live (see Commands)
-img/  requirements.txt  Dockerfile  Makefile  .env (git-ignored)
+ops/cluster/         light Compose stack (app + CouchDB, optional profiles)
+img/  requirements.txt  Dockerfile  Dockerfile.ctes-runtime  Makefile
+.env (git-ignored)
 ```
 
 Root plates (`index/about/docs.html`) are served from `app/`; `/img/…` is
@@ -73,6 +75,13 @@ make run               # also: make run DEV_PORT=8091
 make deploy-local      # build the local image (autoregia:local) and run it — dev/testing
 make deploy-server     # pull the GHCR image CI publishes and run it — production
 # also: make build | logs | stop
+
+# light stack (ops/cluster/compose.yml): app + CouchDB, optional profiles
+make light-up          # core stack
+make light-all         # + redis, nitter, redlib
+make light-worker      # + separate CTES queue worker
+make light-heavy       # + warm CTES heavy runtime
+make light-down
 
 # tests (WOS + GIS + ACSMS + PKS tests need CouchDB running on 127.0.0.1:5984)
 make test              # = python3 -m pytest app/module/ate/tool/ctes/test_ctes.py \
@@ -420,10 +429,10 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` (with the `env/` venv active) → currently **556 passed**, 2 skipped
-   (two ACMS tests are host/date dependent: the rollup-window fixture and the
-   Docker disk view; the three ATE static-mount tests skip without the
-   market-research submodule).
+2. `make test` (with the `env/` venv active) → currently **560 passed**
+   (the two host/date-dependent ACMS tests and the ATE static-mount tests are
+   skipped only in environments without Docker, the expected host state or
+   the market-research submodule).
 3. `make deploy-local` → curl the mount matrix on the container port
    (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for
    tracebacks.

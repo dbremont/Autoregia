@@ -282,11 +282,22 @@ phase 1 shell", "CTES phase 2 app shell"). What exists:
 - **Dependency policy** — a handle declares `dependencies` in its manifest
   (shown in the register detail). Installation is owned by the execution
   environment: the `subprocess` backend uses the shared Autoregia venv/image,
-  and the `docker` backend uses the handle's declared image. CTES does not pip
-  install per run; per-handle virtualenvs are future work.
+  the `docker` backend uses the handle's declared image, and a warm runtime
+  carries its own heavy dependency image. CTES does not pip install per run;
+  per-handle virtualenvs are future work.
+- **Execution profiles** — a handle also declares `runtime` (default
+  `light`). `light` runs through the worker subprocess; `heavy` may route to
+  a warm HTTP runtime agent configured in `CTES_RUNTIME_PROFILES`; `docker`
+  keeps the per-run disposable backend. An absent profile falls back to the
+  handle/default backend, so the light deployment keeps working without the
+  heavy runtime. See [`../cluster.md`](../cluster.md).
+- **Worker profile** — `worker.py` drains the durable queue without starting
+  Flask. The light path keeps workers in-process (`CTES_QUEUE_WORKER=1`);
+  the worker profile disables them in the app and runs the same image as a
+  separate service. Both share CouchDB and the handle packages directory.
 - **Not yet** (future phases): scheduled/future execution, retries/backoff,
-  dead-letter policy, dependency (DAG) execution, and worker heartbeats beyond
-  the current lease expiry.
+  dead-letter policy, dependency (DAG) execution, isolated per-run runner,
+  and worker heartbeats beyond the current lease expiry.
 
 Design-plate content lives in the spec and the
 [decision log](../../log.md); the tool plate is the working app.

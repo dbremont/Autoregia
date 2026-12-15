@@ -1,0 +1,35 @@
+# CTES heavy runtime — the optional warm profile.
+#
+# This image is deliberately separate from the light application image: it
+# carries the heavy derivation dependencies (numpy, model2vec, tokenizers) and
+# is only built/pulled when the `heavy` profile is deployed. The light stack
+# never downloads it.
+#
+# It runs `runtime_agent.py`: a long-lived HTTP task endpoint that executes
+# CTES handles in-process, reusing imported modules and models across tasks.
+FROM python:3.12-slim
+
+WORKDIR /srv
+
+# Only the requirement files enter this layer. A source change does not
+# reinstall the dependency set, and the light image is not affected.
+COPY requirements.txt /tmp/requirements.txt
+COPY app/module/wos/requirements.txt /tmp/wos-requirements.txt
+COPY app/module/wos/requirements-semantic.txt /tmp/wos-requirements-semantic.txt
+RUN pip install --no-cache-dir \
+        -r /tmp/requirements.txt \
+        -r /tmp/wos-requirements.txt \
+        -r /tmp/wos-requirements-semantic.txt
+
+# The handlers import the WOS/support modules by walking up from the package,
+# so the runtime needs the application tree (not just the package directory).
+COPY app /srv/app
+
+ENV PYTHONUNBUFFERED=1 \
+    CTES_PACKAGES_DIR=/srv/app/module/ate/tool/ctes/packages \
+    CTES_RUNTIME_PORT=8099 \
+    CTES_RUNTIME_NAME=heavy
+
+EXPOSE 8099
+
+CMD ["python", "/srv/app/module/ate/tool/ctes/runtime_agent.py"]

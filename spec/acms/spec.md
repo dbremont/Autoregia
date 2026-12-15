@@ -12,7 +12,8 @@
 > underneath it are doing their job.
 
 Status: **implemented — cluster model live.** The declared cluster
-(Autoregia, CouchDB, Redis, Nitter + Nitter's Redis, Redlib) is read through a
+(Autoregia, CouchDB, optional Redis, optional Nitter + Nitter's Redis, optional
+Redlib, and the no-container Market Research mount) is read through a
 read-only Docker socket and probed through each service's own API. Node
 verdicts aggregate container state, child checks and dependencies; one root
 cause opens one incident.
@@ -38,9 +39,14 @@ unreachable. ACMS observes all three and reports one verdict per node.
 
 The cluster is not "every container on the host". It is the explicit set in
 `data/seed.json`: `node-autoregia`, `node-couchdb`, `node-redis`,
-`node-nitter`, `node-nitter-redis`, `node-redlib`. Other containers are
+`node-nitter`, `node-nitter-redis`, `node-redlib`, `node-market-research`.
+Redis, Nitter, Nitter's Redis and Redlib are optional members: they are
+observed when present and excluded from the required posture. Market Research
+has no container — it is static content served by Autoregia — so its verdict
+is its mount check plus the `node-autoregia` dependency. Other containers are
 visible to the Docker engine and deliberately ignored; the dashboard names
 them as *unmanaged* so the omission is a decision, not an oversight.
+`epistecnica` is outside this cluster.
 
 ### One root cause, one incident
 

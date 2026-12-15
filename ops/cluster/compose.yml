@@ -1,0 +1,277 @@
+# Autoregia — light deployment.
+#
+#   make light-up          # autoregia + couchdb
+#   make light-all         # + optional redis / nitter / redlib containers
+#   make light-heavy       # + warm CTES heavy runtime
+#   make light-worker      # + separate CTES queue worker (API keeps UI)
+#
+# This is the light path: one application image, subprocess CTES execution,
+# no CTES runner, no Docker socket for CTES. The optional services are Compose
+# profiles, so the default stack downloads only what it needs.
+#
+# Nitter and Redlib remain optional dependencies: WOS has public fallbacks and
+# the ACMS node declarations treat them as non-required. The `heavy` image is
+# separate from the application image and is never pulled by the light path.
+name: autoregia
+
+services:
+  autoregia:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: autoregia:local
+    container_name: autoregia
+    restart: unless-stopped
+    ports:
+      - "${AUTOREGIA_PORT:-8088}:8080"
+    environment:
+      AUTOREGIA_PORT: "8080"
+      COUCHDB_URL: http://couchdb:5984
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
+      REDIS_URL: redis://redis:6379/0
+      ACMS_BASE_URL: http://autoregia:8080
+      ACMS_DOCKER_SOCKET: /var/run/docker.sock
+      # WOS reaches the auxiliary services by service name, never loopback:
+      # this is the one place the container topology differs from a host run.
+      WOS_NITTER_INSTANCES: http://nitter:8080,nitter.net,nitter.click,xcancel.com
+      WOS_REDLIB_URL: http://redlib:8080
+      WOS_CTES_URL: http://autoregia:8080/ate/tool/ctes
+      WOS_SELF_URL: http://autoregia:8080/wos
+      CTES_CALLBACK_ALLOWED_HOSTS: 127.0.0.1,localhost,::1,autoregia
+      CTES_CALLBACK_SECRET: ${CTES_CALLBACK_SECRET:-}
+      CTES_QUEUE_WORKER: ${CTES_QUEUE_WORKER:-1}
+      CTES_EXEC_BACKEND: subprocess
+      CTES_DEFAULT_RUNTIME: light
+      CTES_RUNTIME_PROFILES: '{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}'
+      CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Shared handle packages. The light app writes registrations here and a
+      # worker or heavy runtime reads the same directory. No source change is
+      # needed to expose a newly registered handle to them.
+      - ../../app/module/ate/tool/ctes/packages:/srv/app/module/ate/tool/ctes/packages
+    depends_on:
+      couchdb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  couchdb:
+    image: couchdb:3
+    container_name: couchdb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${COUCHDB_PORT:-5984}:5984"
+    environment:
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
+    volumes:
+      - couchdb_data:/opt/couchdb/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5984/_up"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional PKTS/PWTS queue broker. Ingest persists before enqueue, so the
+  # application remains correct without it.
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nitter:
+    profiles: ["nitter"]
+    image: zedeus/nitter:latest@sha256:8ca440fa51d8ce4618d51a6341dabbce784407025e2531343c36e540e0e3c4ba
+    container_name: nitter
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:${NITTER_PORT:-8095}:8080"
+    volumes:
+      - ../nitter/nitter.conf:/src/nitter.conf:ro
+      - ../nitter/secrets/sessions.jsonl:/src/sessions.jsonl:ro
+    environment:
+      NITTER_CONF_FILE: /src/nitter.conf
+      NITTER_SESSIONS_FILE: /src/sessions.jsonl
+    depends_on:
+      - nitter-redis
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/.health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nitter-redis:
+    profiles: ["nitter"]
+    image: redis:6-alpine
+    container_name: nitter-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - nitter_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redlib:
+    profiles: ["redlib"]
+    build:
+      context: ../redlib
+      args:
+        REDLIB_VERSION: ${REDLIB_VERSION:-v0.40.0}
+        REDLIB_TARGET: ${REDLIB_TARGET:-x86_64-unknown-linux-musl}
+    image: redlib:local
+    container_name: redlib
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDLIB_PORT:-8096}:8080"
+    environment:
+      REDLIB_ENABLE_RSS: "on"
+      REDLIB_FULL_URL: "http://127.0.0.1:${REDLIB_PORT:-8096}"
+      REDLIB_ROBOTS_DISABLE_INDEXING: "on"
+      REDLIB_SFW_ONLY: "on"
+      REDLIB_DEFAULT_POST_SORT: "new"
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      ALL_PROXY: ${ALL_PROXY:-}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/settings"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Worker profile: the API keeps serving the UI; this process drains the
+  # durable CouchDB queue. Set CTES_QUEUE_WORKER=0 for autoregia to avoid two
+  # sets of workers. Both share the bind-mounted packages directory above.
+  ctes-worker:
+    profiles: ["worker"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: autoregia:local
+    container_name: ctes-worker
+    restart: unless-stopped
+    command: ["python", "app/module/ate/tool/ctes/worker.py"]
+    environment:
+      COUCHDB_URL: http://couchdb:5984
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
+      CTES_QUEUE_WORKER: "0"
+      CTES_WORKER_ID: ctes-worker
+      CTES_WORKER_LANES: heavy,poll,ivs
+      CTES_EXEC_BACKEND: subprocess
+      CTES_DEFAULT_RUNTIME: light
+      CTES_RUNTIME_PROFILES: '{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}'
+      CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
+      ACMS_MONITOR: "0"
+    volumes:
+      - ../../app/module/ate/tool/ctes/packages:/srv/app/module/ate/tool/ctes/packages
+    depends_on:
+      couchdb:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Heavy profile: a warm, long-lived runtime with the heavy dependency image.
+  # It has no Docker socket and no host port; CTES worker -> HTTP only.
+  ctes-runtime-heavy:
+    profiles: ["heavy"]
+    build:
+      context: ../..
+      dockerfile: Dockerfile.ctes-runtime
+    image: autoregia-ctes-heavy:local
+    container_name: ctes-runtime-heavy
+    restart: unless-stopped
+    environment:
+      CTES_PACKAGES_DIR: /srv/app/module/ate/tool/ctes/packages
+      CTES_RUNTIME_PORT: "8099"
+      CTES_RUNTIME_NAME: heavy
+      CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
+      COUCHDB_URL: http://couchdb:5984
+      COUCHDB_USER: ${COUCHDB_USER:-admin}
+      COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
+    volumes:
+      - ../../app/module/ate/tool/ctes/packages:/srv/app/module/ate/tool/ctes/packages:ro
+    depends_on:
+      couchdb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8099/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  couchdb_data:
+    name: couchdb_data
+  redis_data:
+    name: autoregia_redis_data
+  nitter_redis_data:
+    name: autoregia_nitter_redis_data

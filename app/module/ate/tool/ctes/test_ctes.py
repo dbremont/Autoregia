@@ -136,6 +136,21 @@ class TestRegister:
         assert hello["entry_point"] == "main:run"
         assert hello["code_path"] == "packages/hello"
 
+    def test_register_records_the_runtime_profile(self, client):
+        try:
+            res = _register(client, id="runtime-test", runtime="heavy")
+            assert res.status_code == 201
+            doc = res.get_json()
+            assert doc["runtime"] == "heavy"
+            with open(os.path.join(srv.PACKAGES_DIR, "runtime-test", "manifest.json"),
+                      encoding="utf-8") as fh:
+                assert json.load(fh)["runtime"] == "heavy"
+            updated = client.put("/api/handles/runtime-test", json={"runtime": "light"})
+            assert updated.status_code == 200
+            assert updated.get_json()["runtime"] == "light"
+        finally:
+            _cleanup_pkg("runtime-test")
+
     def test_register_creates_skeleton_and_doc(self, client):
         res = _register(client)
         assert res.status_code == 201
@@ -381,6 +396,40 @@ class TestIndex:
         res = client.get("/")
         assert res.status_code == 200
         assert b"CTES" in res.data
+
+
+# ── runtime profiles ─────────────────────────────────────────────────────────
+class TestRuntimeProfiles:
+    def test_profile_registry_is_public_and_mode_checked(self, monkeypatch):
+        monkeypatch.setenv("CTES_RUNTIME_PROFILES", json.dumps({
+            "heavy": {"mode": "http", "url": "http://heavy:8099/execute",
+                      "token": "secret"},
+            "broken": {"mode": "nonsense"},
+        }))
+        info = srv.backends.profile_info()
+        assert info == {"heavy": {"mode": "http",
+                                  "url": "http://heavy:8099/execute",
+                                  "image": None, "network": False}}
+        assert "secret" not in json.dumps(info)
+
+    def test_invalid_profile_url_fails_the_task_not_the_request(self, client, monkeypatch):
+        monkeypatch.setenv("CTES_RUNTIME_PROFILES", json.dumps({
+            "heavy": {"mode": "http", "url": "not-a-url"}}))
+        out = srv.backends.execute(
+            os.path.join(srv.PACKAGES_DIR, "hello"), "main:run",
+            {}, 5, backend="subprocess", runtime="heavy")
+        assert out["status"] == "failed"
+        assert out["backend"] == "runtime:heavy"
+        assert "no valid http url" in out["error"]
+
+    def test_invalid_profile_json_does_not_break_light(self, client, monkeypatch):
+        monkeypatch.setenv("CTES_RUNTIME_PROFILES", "{not json")
+        assert srv.backends.profile_info() == {}
+        run = srv.backends.execute(
+            os.path.join(srv.PACKAGES_DIR, "hello"), "main:run",
+            {"name": "light"}, 5, backend="subprocess", runtime="light")
+        assert run["status"] == "completed"
+        assert run["result"]["message"] == "hello, light"
 
 
 # ── docker backend (skipped without the CLI + base image) ───────────────────

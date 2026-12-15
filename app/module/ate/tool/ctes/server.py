@@ -68,6 +68,7 @@ store.ensure_indexes([
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
 _ENTRY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$")
+_RUNTIME_RE = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 MANIFEST = "manifest.json"
 HANDLE_STATUSES = ("active", "inactive")
 PRIORITIES = ("low", "normal", "high")
@@ -190,12 +191,16 @@ def _manifest_doc(manifest):
         timeout_s = int(manifest.get("timeout_s") or 60)
     except (TypeError, ValueError):
         return None, "timeout_s must be an integer"
+    runtime = str(manifest.get("runtime") or "light").strip().lower()
+    if not _RUNTIME_RE.match(runtime):
+        return None, f"invalid runtime {runtime!r} (lowercase letters, digits, '-')"
     doc = {
         "id": hid,
         "type": "handle",
         "name": manifest.get("name") or hid,
         "description": manifest.get("description") or "",
         "entry_point": entry,
+        "runtime": runtime,
         "image": manifest.get("image"),
         "network": bool(manifest.get("network", False)),
         "backend": manifest.get("backend") if manifest.get("backend") in
@@ -213,7 +218,7 @@ def _write_manifest(doc):
     pkg = _pkg_dir(doc["id"])
     os.makedirs(pkg, exist_ok=True)
     manifest = {k: doc.get(k) for k in
-                ("id", "name", "description", "entry_point",
+                ("id", "name", "description", "entry_point", "runtime",
                  "image", "network", "backend", "dependencies", "timeout_s")}
     with open(os.path.join(pkg, MANIFEST), "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
@@ -311,6 +316,7 @@ def _run_doc(handle, payload, outcome, timeout_s, started_at, spec=None, meta=No
         "handle_name": handle.get("name"),
         "entry_point": handle["entry_point"],
         "handle_status": handle.get("status"),
+        "runtime": handle.get("runtime") or "light",
         "backend": outcome["backend"],
         "image": handle.get("image") if outcome["backend"] == "docker" else None,
         "status": outcome["status"],
@@ -410,6 +416,7 @@ def api_index():
             "export": "/api/export",
         },
         "backends": backends.backend_info(),
+        "runtime_profiles": backends.profile_info(),
     })
 
 
@@ -445,6 +452,7 @@ def register_handle():
         "name": body.get("name"),
         "description": body.get("description"),
         "entry_point": body.get("entry_point"),
+        "runtime": body.get("runtime"),
         "image": body.get("image"),
         "network": settings["allow_network"] if body.get("network") is None
                    else body.get("network"),
@@ -500,6 +508,12 @@ def update_handle(handle_id):
             changes["timeout_s"] = t
     if "network" in body and bool(body["network"]) != handle.get("network"):
         changes["network"] = bool(body["network"])
+    if "runtime" in body:
+        runtime = str(body["runtime"] or "light").strip().lower()
+        if not _RUNTIME_RE.match(runtime):
+            return jsonify({"error": "runtime must be a lowercase profile name"}), 400
+        if runtime != (handle.get("runtime") or "light"):
+            changes["runtime"] = runtime
     if not changes:
         return jsonify(handle)
 
@@ -1111,13 +1125,14 @@ def _claim_next_task(lane=None):
         if not task or task.get("state") != "pending":
             continue
         now = _now_ms()
+        worker_id = os.environ.get("CTES_WORKER_ID", "ctes-worker")
         task["state"] = "running"
-        task["worker_id"] = "ctes-worker"
+        task["worker_id"] = worker_id
         task["started_at"] = _now()
         task["updated_at"] = task["started_at"]
         task["attempts"] = int(task.get("attempts") or 0) + 1
         task["lease_until_ms"] = now + (int(task.get("timeout_s") or 60) + QUEUE_LEASE_EXTRA_S) * 1000
-        _task_event(task, "Running", "claimed by ctes-worker")
+        _task_event(task, "Running", f"claimed by {worker_id}")
         try:
             store.put(task)
             return task
@@ -1262,15 +1277,21 @@ def _ensure_worker():
             thread.start()
 
 
-def _worker_loop(lane=None):
-    while True:
+def _worker_loop(lane=None, stop=None):
+    while not (stop and stop.is_set()):
         try:
             if not _drain_once(lane=lane):
-                time.sleep(QUEUE_WORKER_POLL_S)
+                if stop:
+                    stop.wait(QUEUE_WORKER_POLL_S)
+                else:
+                    time.sleep(QUEUE_WORKER_POLL_S)
         except Exception as exc:  # keep the worker alive; log to stderr
             print(f"[ctes] {lane or 'queue'} worker: {type(exc).__name__}: {exc}",
                   file=sys.stderr, flush=True)
-            time.sleep(QUEUE_WORKER_POLL_S)
+            if stop:
+                stop.wait(QUEUE_WORKER_POLL_S)
+            else:
+                time.sleep(QUEUE_WORKER_POLL_S)
 
 
 # ── runs ─────────────────────────────────────────────────────────────────────
@@ -1303,11 +1324,14 @@ def _perform_run(spec=None, payload=None, direct=None, backend=None,
         return None, "input must be a JSON object or array", 400
 
     started_at = _now()
+    runtime = (handle.get("runtime")
+               or os.environ.get("CTES_DEFAULT_RUNTIME", "light")).strip().lower()
+    handle = {**handle, "runtime": runtime}
     outcome = backends.execute(
         pkg, handle["entry_point"], payload, timeout_s,
         image=handle.get("image"), network=handle.get("network", False),
         backend=(backend or handle.get("backend") or settings["default_backend"]),
-        run_id=handle_id)
+        runtime=runtime, run_id=handle_id)
     run = _run_doc(handle, payload, outcome, timeout_s, started_at, spec=spec,
                    meta=meta)
     store.put(run)
@@ -1433,6 +1457,8 @@ def read_settings():
             "docker_cli": info["docker_cli"],
             "docker_mem": backends.DOCKER_MEM,
             "docker_cpus": backends.DOCKER_CPUS,
+            "default_runtime": os.environ.get("CTES_DEFAULT_RUNTIME", "light"),
+            "runtime_profiles": backends.profile_info(),
             "couchdb_url": os.environ.get("COUCHDB_URL", "http://localhost:5984"),
             "db": store.db_name,
             "packages_dir": os.path.relpath(PACKAGES_DIR, _HERE),

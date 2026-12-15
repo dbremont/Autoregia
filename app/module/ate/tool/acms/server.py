@@ -147,6 +147,7 @@ def _ensure_seed_nodes():
             store.put({**item, "status": "unknown", "consecutive_failures": 0,
                        "consecutive_ok": 0, "last_probe_ms": 0,
                        "container_state": None, "stats": {},
+                       "required_source": "seed",
                        "created_at": engine_lib.now(), "updated_at": engine_lib.now()})
             continue
         changed = False
@@ -158,7 +159,20 @@ def _ensure_seed_nodes():
         if "container" not in existing and item.get("container"):
             existing["container"] = item["container"]
             changed = True
-        existing.setdefault("required", item.get("required", True))
+        if "required" not in existing:
+            existing["required"] = item.get("required", True)
+            changed = True
+        elif (existing.get("required") is True
+              and item.get("required") is False
+              and existing.get("required_source", "seed") == "seed"):
+            # One-time alignment with the light-cluster seed: Nitter, its
+            # Redis and Redlib became optional. An operator edit sets
+            # required_source=operator and is never overwritten again.
+            existing["required"] = False
+            changed = True
+        if "required_source" not in existing:
+            existing["required_source"] = "seed"
+            changed = True
         existing.setdefault("depends_on", item.get("depends_on") or [])
         existing.setdefault("enabled", item.get("enabled", True))
         existing.setdefault("interval_s", item.get("interval_s", 20))
@@ -529,6 +543,8 @@ def api_patch_node(node_id):
     for field in ("required", "enabled"):
         if field in body:
             node[field] = bool(body[field])
+            if field == "required":
+                node["required_source"] = "operator"
     if "interval_s" in body:
         try:
             node["interval_s"] = max(10, int(body["interval_s"]))

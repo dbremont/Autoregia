@@ -7,3 +7,5 @@ env/
 *.log
 .env
 Makefile
+# Downloaded in its own layer before COPY . . (see Dockerfile).
+app/module/wos/data/ivs-model/

@@ -26,9 +26,15 @@ Autoregia/
 ├── projects/            # external projects as git submodules
 │   └── market-research/ # Market Research site — converted to /ui/ and
 │                        #   mounted read-only at /ate/tool/market-research/
+├── ops/
+│   ├── cluster/         # light Compose stack (app + CouchDB, optional profiles)
+│   ├── nitter/          # private X/Twitter mirror
+│   └── redlib/          # private Reddit mirror
 ├── img/                 # images (control-loop diagrams, …)
 ├── requirements.txt     # root application dependencies
-├── Dockerfile, Makefile  # deployment (build + run the unified container)
+├── Dockerfile           # light application image
+├── Dockerfile.ctes-runtime # optional CTES heavy runtime image
+├── Makefile             # build, single-container and light-stack targets
 └── app/                 # the application
     ├── app.py           # unified server — mounts every module under /<prefix>/
     ├── index.html       # project landing / index page
@@ -97,6 +103,30 @@ Autoregia/
 
 ---
 
+## Deployment
+
+The light path is one application image plus CouchDB:
+
+```sh
+make light-up        # autoregia + couchdb
+make light-all       # + optional redis, nitter, redlib
+make light-worker    # + a separate CTES queue worker
+make light-heavy     # + the warm CTES heavy runtime
+make light-down
+```
+
+The stack lives in [`ops/cluster/compose.yml`](ops/cluster/compose.yml).
+Optional services use Compose profiles, so the light deployment never pulls
+the heavy image or the mirrors it does not use. CTES stays in-process with
+subprocess execution; `worker` and `heavy` are opt-in profiles. The full
+profile matrix, node table and CTES execution model are in
+[`spec/cluster.md`](spec/cluster.md).
+
+`make deploy-local` and `make deploy-server` remain the single-container
+paths. Swarm is not required for the light stack; it changes runtime
+orchestration but does not replace the Dockerfile layer order that keeps the
+IVS model cached.
+
 ## Formulation
 
 - Information Catalog System: Source, Document
@@ -133,7 +163,7 @@ The sub-systems developed within this workspace:
 - **[Agent Operation Organization System (AOOS)](app/module/aoos/README.md)** — the Operations System component (VSM System 1); organizes action constructs (tasks, projects, routines, commitments) over MAD records, with a dependency graph, calendarization (conflict detection, workload), and Google Calendar two-way sync. Includes a working prototype.
 - **[General Scratchpad System (GSS)](spec/gss/README.md)** — the toolbox's working surface: a list of persistent markdown + LaTeX scratchpads with write/split/preview, drag-to-reorder, metrics, and per-page permissioned share links. Extracted from AOOS Component [S]; records live in MAD, knowledge in PKS, action in AOOS.
 
-- **[Cluster Monitor (ACMS)](spec/acms/spec.md)** — the observability surface of the cluster the whole PVSM runs on: a declared set of nodes (Autoregia, CouchDB, Redis, Nitter + its Redis, Redlib) read through a read-only Docker socket and their own service APIs, with one root-cause incident per node, symptoms collapsed underneath, availability counters and an audit trail. Read-only with respect to everything it watches; the substrate counterpart of [The Loop](/loop/).
+- **[Cluster Monitor (ACMS)](spec/acms/spec.md)** — the observability surface of the cluster the whole PVSM runs on: a declared set of nodes (Autoregia, CouchDB, optional Redis, optional Nitter + its Redis, optional Redlib, and the no-container Market Research mount) read through a read-only Docker socket and their own service APIs, with one root-cause incident per node, symptoms collapsed underneath, availability counters and an audit trail. Read-only with respect to everything it watches; the substrate counterpart of [The Loop](/loop/).
 - **[Market Research](projects/market-research/)** — an external educational site pinned as a git submodule under `projects/` and mounted read-only at `/ate/tool/market-research/`. Toolbox, Research, Systems and Datasets now share Autoregia's `/ui/` tokens, fonts, chrome and accessibility rules; the project keeps only its notebook components and domain content. The conversion contract for future projects is [`spec/external-projects.md`](spec/external-projects.md).
 
 > The design rationale and decision log live in [`log.md`](log.md).

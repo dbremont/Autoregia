@@ -81,6 +81,7 @@ CTES.Handlers = (() => {
           <div class="form-group"><label for="regEntry">entry point</label><input id="regEntry" required placeholder="main:run"><span class="form-hint">module:function</span></div>
           <div class="form-group"><label for="regName">name</label><input id="regName" placeholder="MyHandle"></div>
           <div class="form-group"><label for="regTimeout">timeout · s</label><input id="regTimeout" type="number" min="1" max="600" placeholder="default from settings"></div>
+          <div class="form-group"><label for="regRuntime">runtime</label><input id="regRuntime" placeholder="light"><span class="form-hint">light · heavy · docker (profile name)</span></div>
           <div class="form-group"><label for="regDeps">dependencies</label><input id="regDeps" placeholder="numpy, requests"><span class="form-hint">provided by the chosen environment/image</span></div>
           <div class="form-group" style="grid-column:1/-1"><label for="regDesc">description</label><input id="regDesc" placeholder="What this handle accomplishes."></div>
           <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center">
@@ -131,6 +132,7 @@ CTES.Handlers = (() => {
             ${metaRow('description', CTES.esc(h.description || '—'))}
             ${metaRow('timeout', CTES.Store.fmtDur((h.timeout_s || 60) * 1000))}
             ${metaRow('network', h.network ? 'allowed' : 'none (isolated)')}
+            ${metaRow('runtime', CTES.esc(h.runtime || 'light'))}
             ${metaRow('backend', CTES.esc(h.backend || 'default'))}
             ${metaRow('dependencies', (h.dependencies || []).length
               ? (h.dependencies || []).map(x => `<code class="text-mono text-xs">${CTES.esc(x)}</code>`).join(' ')
@@ -329,6 +331,7 @@ CTES.Handlers = (() => {
         <div class="form-group"><label for="eName">name</label><input id="eName" value="${CTES.esc(h.name || '')}"></div>
         <div class="form-group"><label for="eEntry">entry point</label><input id="eEntry" value="${CTES.esc(h.entry_point)}" required></div>
         <div class="form-group"><label for="eTimeout">timeout · s</label><input id="eTimeout" type="number" min="1" max="600" value="${h.timeout_s || 60}"></div>
+        <div class="form-group"><label for="eRuntime">runtime</label><input id="eRuntime" value="${CTES.esc(h.runtime || 'light')}" placeholder="light"><span class="form-hint">profile name</span></div>
         <div class="form-group"><label for="eImage">image · docker</label><input id="eImage" value="${CTES.esc(h.image || '')}" placeholder="backend default"></div>
         <div class="form-group"><label for="eDeps">dependencies</label><input id="eDeps" value="${CTES.esc((h.dependencies || []).join(', '))}" placeholder="numpy, requests"></div>
         <div class="form-group" style="grid-column:1/-1"><label for="eDesc">description</label><input id="eDesc" value="${CTES.esc(h.description || '')}"></div>
@@ -347,6 +350,7 @@ CTES.Handlers = (() => {
           name: document.getElementById('eName').value,
           entry_point: document.getElementById('eEntry').value,
           timeout_s: parseInt(document.getElementById('eTimeout').value, 10),
+          runtime: document.getElementById('eRuntime').value.trim() || 'light',
           image: document.getElementById('eImage').value || null,
           description: document.getElementById('eDesc').value,
           dependencies: document.getElementById('eDeps').value.split(',').map(x => x.trim()).filter(Boolean),
@@ -393,6 +397,7 @@ CTES.Handlers = (() => {
           entry_point: document.getElementById('regEntry').value.trim(),
           name: document.getElementById('regName').value.trim() || undefined,
           description: document.getElementById('regDesc').value.trim() || undefined,
+          runtime: document.getElementById('regRuntime').value.trim() || 'light',
           dependencies: document.getElementById('regDeps').value.split(',').map(x => x.trim()).filter(Boolean),
           timeout_s: document.getElementById('regTimeout').value || undefined,
         });

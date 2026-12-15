@@ -712,7 +712,7 @@ def test_seed_declares_the_cluster_and_binds_every_check():
     targets = [s for s in seeds if s.get("type") == "target"]
     ids = {n["id"] for n in nodes}
     assert {"node-autoregia", "node-couchdb", "node-redis", "node-nitter",
-            "node-nitter-redis", "node-redlib"} == ids
+            "node-nitter-redis", "node-redlib", "node-market-research"} == ids
     containers = {n.get("container") for n in nodes}
     assert {"autoregia", "couchdb", "nitter", "nitter-redis", "redlib"} <= containers
     for target in targets:
@@ -720,6 +720,11 @@ def test_seed_declares_the_cluster_and_binds_every_check():
     by_id = {n["id"]: n for n in nodes}
     assert by_id["node-nitter"]["depends_on"] == ["node-nitter-redis"]
     assert by_id["node-redis"]["required"] is False
+    assert by_id["node-nitter"]["required"] is False
+    assert by_id["node-nitter-redis"]["required"] is False
+    assert by_id["node-redlib"]["required"] is False
+    assert by_id["node-market-research"]["container"] is None
+    assert by_id["node-market-research"]["required"] is True
     assert by_id["node-autoregia"]["required"] is True
 
 
@@ -743,7 +748,7 @@ def client():
 @requires_store
 def test_seed_targets_are_registered_and_grouped(client):
     targets = client.get("/api/targets").get_json()
-    assert len(targets) == 23
+    assert len(targets) == 24
     ids = {t["id"] for t in targets}
     assert {"t-api", "t-couchdb", "t-disk-root", "t-css"} <= ids
     groups = {t["group"] for t in targets}
@@ -755,7 +760,7 @@ def test_seed_targets_are_registered_and_grouped(client):
 def test_self_reports_the_monitor_and_collectors(client):
     blob = client.get("/api/self").get_json()
     assert blob["system"] == "ACMS"
-    assert blob["targets"]["total"] == 23
+    assert blob["targets"]["total"] == 24
     assert "psutil" in blob["collectors"]
     assert blob["storage"]["db"].endswith("acms")
 
@@ -876,7 +881,7 @@ def test_cluster_exposes_the_declared_nodes(client):
     payload = client.get("/api/cluster").get_json()
     ids = {n["id"] for n in payload["nodes"]}
     assert {"node-autoregia", "node-couchdb", "node-redis", "node-nitter",
-            "node-nitter-redis", "node-redlib"} <= ids
+            "node-nitter-redis", "node-redlib", "node-market-research"} <= ids
     assert payload["posture"] in ("healthy", "degraded", "down", "unknown")
     assert "available" in payload["docker"]
     node = client.get("/api/nodes/node-nitter").get_json()

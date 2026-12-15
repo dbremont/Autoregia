@@ -234,6 +234,27 @@
     "node": "node-autoregia"
   },
   {
+    "id": "t-mount-market-research",
+    "type": "target",
+    "name": "Market Research mount",
+    "kind": "http",
+    "group": "Runtime",
+    "description": "The external Market Research project served read-only at /ate/tool/market-research/; no container of its own.",
+    "interval_s": 120,
+    "enabled": true,
+    "spec": {
+      "url": "/ate/tool/market-research/",
+      "expect_status": 200,
+      "timeout_s": 5
+    },
+    "thresholds": {
+      "warn_latency_ms": 2000
+    },
+    "failure_threshold": 2,
+    "recovery_threshold": 2,
+    "node": "node-market-research"
+  },
+  {
     "id": "t-couchdb",
     "type": "target",
     "name": "CouchDB",
@@ -553,7 +574,7 @@
     "role": "dependency",
     "group": "Dependencies",
     "container": "nitter",
-    "required": true,
+    "required": false,
     "enabled": true,
     "interval_s": 30,
     "depends_on": [
@@ -568,7 +589,7 @@
     "role": "cache",
     "group": "Dependencies",
     "container": "nitter-redis",
-    "required": true,
+    "required": false,
     "enabled": true,
     "interval_s": 30,
     "depends_on": [],
@@ -581,10 +602,25 @@
     "role": "dependency",
     "group": "Dependencies",
     "container": "redlib",
-    "required": true,
+    "required": false,
     "enabled": true,
     "interval_s": 30,
     "depends_on": [],
-    "description": "The Reddit mirror WOS polls. Independent of Nitter; both feed the observation pipeline."
+    "description": "The optional Reddit mirror WOS polls. Independent of Nitter; WOS falls back to public sources when it is absent."
+  },
+  {
+    "id": "node-market-research",
+    "type": "node",
+    "name": "Market Research",
+    "role": "content",
+    "group": "Runtime",
+    "container": null,
+    "required": true,
+    "enabled": true,
+    "interval_s": 30,
+    "depends_on": [
+      "node-autoregia"
+    ],
+    "description": "The external project served from projects/market-research/public by the Autoregia app. It has no container: its health is the mount check plus the app node it depends on."
   }
 ]

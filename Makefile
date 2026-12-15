@@ -7,7 +7,9 @@
 
 CONTAINER   := autoregia
 LOCAL_IMAGE := autoregia:local
+HEAVY_IMAGE := autoregia-ctes-heavy:local
 GHCR_IMAGE  := ghcr.io/dbremont/autoregia:latest
+CLUSTER_COMPOSE := docker compose --project-directory . -f ops/cluster/compose.yml
 
 # Port for the dev server (`make run`) — kept distinct from the deployed
 # container's port so it never collides with it.
@@ -23,7 +25,8 @@ ifneq (,$(wildcard .env))
 ENV_MOUNT := -v $(CURDIR)/.env:/srv/.env:ro
 endif
 
-.PHONY: help run test semantic ivs-eval build deploy-local deploy-server logs stop prefix-assets audit-ui \
+.PHONY: help run test semantic ivs-eval build build-heavy deploy-local deploy-server logs stop prefix-assets audit-ui \
+	light-up light-all light-heavy light-worker light-down light-logs light-ps \
 	nitter-config nitter-up nitter-down nitter-logs nitter-health \
 	redlib-build redlib-up redlib-down redlib-logs redlib-health redlib-feed
 
@@ -44,6 +47,39 @@ ivs-eval: ## score the IVS benchmark and enforce the quality gates
 
 build: ## docker build the local image (autoregia:local)
 	docker build -t $(LOCAL_IMAGE) .
+
+build-heavy: ## docker build the optional CTES heavy runtime image
+	docker build -f Dockerfile.ctes-runtime -t $(HEAVY_IMAGE) .
+
+# ── light deployment (ops/cluster/compose.yml) ───────────────────────────────
+# One app image + CouchDB. Optional Compose profiles add the queue broker,
+# Nitter, Redlib, a separate CTES worker, or the warm heavy runtime.
+light-up: build ## start the light stack (autoregia + couchdb)
+	docker rm -f $(CONTAINER) 2>/dev/null || true
+	$(CLUSTER_COMPOSE) up -d
+
+light-all: build ## start light + optional redis, nitter and redlib
+	docker rm -f $(CONTAINER) 2>/dev/null || true
+	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib up -d
+
+light-heavy: build build-heavy ## start light + warm CTES heavy runtime
+	docker rm -f $(CONTAINER) 2>/dev/null || true
+	$(CLUSTER_COMPOSE) --profile heavy up -d
+
+light-worker: build ## start light + a separate CTES queue worker
+	docker rm -f $(CONTAINER) 2>/dev/null || true
+	CTES_QUEUE_WORKER=0 $(CLUSTER_COMPOSE) --profile worker up -d
+
+light-down: ## stop the compose stack and all optional profiles
+	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
+		--profile heavy --profile worker down
+
+light-logs: ## follow the light stack's application logs
+	$(CLUSTER_COMPOSE) logs -f autoregia
+
+light-ps: ## show the light stack's services
+	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
+		--profile heavy --profile worker ps
 
 deploy-local: build ## build the local image and recreate container autoregia
 	$(call run_container,$(LOCAL_IMAGE))
