@@ -26,8 +26,10 @@ export
 .PHONY: help run test semantic ivs-eval build build-heavy \
 	deploy-cluster deploy-autoregia deploy-couchdb deploy-nitter deploy-redlib \
 	deploy-redis deploy-worker deploy-heavy deploy-server \
-	deploy-cluster-down deploy-autoregia-down deploy-ps deploy-logs \
-	deploy-cluster-logs deploy-autoregia-logs deploy-check-couchdb deploy-check-nitter \
+	deploy-cluster-down deploy-autoregia-down deploy-couchdb-down deploy-nitter-down \
+	deploy-redlib-down deploy-redis-down deploy-worker-down deploy-heavy-down \
+	deploy-ps deploy-logs deploy-cluster-logs deploy-autoregia-logs \
+	deploy-check-couchdb deploy-check-nitter deploy-check-app-worker deploy-check-app-heavy \
 	logs stop prefix-assets audit-ui \
 	nitter-config nitter-up nitter-down nitter-logs nitter-health \
 	redlib-build redlib-up redlib-down redlib-logs redlib-health redlib-feed
@@ -50,7 +52,7 @@ ivs-eval: ## score the IVS benchmark and enforce the quality gates
 build: ## docker build the local image (autoregia:local)
 	docker build -t $(LOCAL_IMAGE) .
 
-build-heavy: ## docker build the optional CTES heavy runtime image
+build-heavy: ## docker build the CTES heavy runtime image
 	docker build -f Dockerfile.ctes-runtime -t $(HEAVY_IMAGE) .
 
 # ── cluster deployment (ops/cluster/compose.yml) ────────────────────────────
@@ -70,12 +72,27 @@ deploy-check-nitter:
 		echo "no session: create $(NITTER_DIR)/secrets/sessions.jsonl — see $(NITTER_DIR)/README.md" >&2; \
 		exit 1; }
 
-# Start the data plane first, wait for health, then start the application and
-# the optional nodes. APP_IMAGE lets deploy-server reuse this recipe with the
-# GHCR image instead of the local build.
+deploy-check-app-worker:
+	@envs="$$(docker inspect $(CONTAINER) --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null)" || { \
+		echo "container $(CONTAINER) not found; deploy the cluster first" >&2; exit 1; }; \
+	echo "$$envs" | grep -qx 'CTES_QUEUE_WORKER=0' || { \
+		echo "$(CONTAINER) still has in-process CTES workers; deploy-cluster first" >&2; exit 1; }
+
+deploy-check-app-heavy:
+	@envs="$$(docker inspect $(CONTAINER) --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null)" || { \
+		echo "container $(CONTAINER) not found; deploy the cluster first" >&2; exit 1; }; \
+	echo "$$envs" | grep -q '^CTES_RUNTIME_PROFILES=.*"heavy"' || { \
+		echo "$(CONTAINER) has no heavy runtime profile; deploy-cluster first" >&2; exit 1; }
+
+# Start the data plane first, wait for health, then start every cluster
+# component: app, optional nodes, the dedicated CTES worker and the warm heavy
+# runtime. APP_IMAGE lets deploy-server reuse this recipe with the GHCR image.
 define cluster_up
-	docker rm -f nitter nitter-redis redlib ctes-worker ctes-runtime-heavy 2>/dev/null || true
-	APP_IMAGE=$(1) CLUSTER_COUCHDB_URL=http://couchdb:5984 $(CLUSTER_COMPOSE) up -d couchdb
+	docker rm -f nitter nitter-redis redlib 2>/dev/null || true
+	APP_IMAGE=$(1) CLUSTER_COUCHDB_URL=http://couchdb:5984 \
+		CTES_QUEUE_WORKER=0 \
+		CTES_RUNTIME_PROFILES='{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}' \
+		$(CLUSTER_COMPOSE) up -d couchdb
 	@for i in $$(seq 1 30); do \
 		health=$$(docker inspect -f '{{.State.Health.Status}}' couchdb 2>/dev/null || echo missing); \
 		[ "$$health" = "healthy" ] && break; \
@@ -83,17 +100,22 @@ define cluster_up
 	done; \
 	health=$$(docker inspect -f '{{.State.Health.Status}}' couchdb 2>/dev/null || echo missing); \
 	[ "$$health" = "healthy" ] || { echo "CouchDB did not become healthy ($$health)" >&2; exit 1; }
-	APP_IMAGE=$(1) CLUSTER_COUCHDB_URL=http://couchdb:5984 $(CLUSTER_COMPOSE) \
-		--profile redis --profile nitter --profile redlib up -d
+	APP_IMAGE=$(1) CLUSTER_COUCHDB_URL=http://couchdb:5984 \
+		CTES_QUEUE_WORKER=0 \
+		CTES_RUNTIME_PROFILES='{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}' \
+		$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
+		--profile worker --profile heavy up -d
 endef
 
-deploy-cluster: build nitter-config deploy-check-nitter ## deploy the whole declared cluster (local image)
+deploy-cluster: build build-heavy nitter-config deploy-check-nitter ## deploy the whole cluster (local images)
 	$(call cluster_up,$(LOCAL_IMAGE))
 
 deploy-autoregia: deploy-check-couchdb build ## deploy only the app; external CouchDB must already exist
 	docker rm -f $(CONTAINER) 2>/dev/null || true
 	APP_IMAGE=$(LOCAL_IMAGE) \
 		CLUSTER_COUCHDB_URL="$${AUTOREGIA_COUCHDB_URL:-http://couchdb:5984}" \
+		CTES_QUEUE_WORKER=1 \
+		CTES_RUNTIME_PROFILES= \
 		$(CLUSTER_COMPOSE) up -d autoregia
 
 deploy-couchdb: ## start only CouchDB
@@ -111,25 +133,44 @@ deploy-redis: ## start only Redis
 	docker rm -f redis 2>/dev/null || true
 	$(CLUSTER_COMPOSE) --profile redis up -d redis
 
-deploy-worker: build ## start the cluster with a separate CTES queue worker
-	CTES_QUEUE_WORKER=0 $(CLUSTER_COMPOSE) --profile worker up -d
+deploy-worker: deploy-check-couchdb deploy-check-app-worker ## start only the CTES queue worker
+	@profile="$$(docker inspect $(CONTAINER) --format '{{range .Config.Env}}{{println .}}{{end}}' \
+		| sed -n 's/^CTES_RUNTIME_PROFILES=//p')"; \
+	CTES_RUNTIME_PROFILES="$$profile" \
+		$(CLUSTER_COMPOSE) --profile worker up -d --no-deps ctes-worker
 
-deploy-heavy: build build-heavy ## start the cluster with the warm CTES heavy runtime
-	docker rm -f ctes-worker 2>/dev/null || true
-	APP_IMAGE=$(LOCAL_IMAGE) CLUSTER_COUCHDB_URL=http://couchdb:5984 \
-		CTES_RUNTIME_PROFILES='{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}' \
-		$(CLUSTER_COMPOSE) --profile heavy up -d
+deploy-heavy: build-heavy deploy-check-couchdb deploy-check-app-heavy ## start only the warm CTES heavy runtime
+	HEAVY_IMAGE=$(HEAVY_IMAGE) \
+		$(CLUSTER_COMPOSE) --profile heavy up -d --no-deps ctes-runtime-heavy
 
-deploy-server: nitter-config deploy-check-nitter ## deploy the cluster with the GHCR app image (production)
+deploy-server: build-heavy nitter-config deploy-check-nitter ## deploy the cluster with the GHCR app image (production)
 	docker pull $(GHCR_IMAGE)
 	$(call cluster_up,$(GHCR_IMAGE))
 
-deploy-cluster-down: ## stop the cluster and optional profiles (CouchDB volume kept)
+deploy-cluster-down: ## stop the whole cluster (CouchDB volume kept)
 	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
 		--profile heavy --profile worker down
 
 deploy-autoregia-down: ## stop only the app container
 	docker rm -f $(CONTAINER) 2>/dev/null || true
+
+deploy-couchdb-down: ## stop only the CouchDB container (volume kept)
+	docker rm -f couchdb 2>/dev/null || true
+
+deploy-nitter-down: ## stop only Nitter + Nitter Redis
+	docker rm -f nitter nitter-redis 2>/dev/null || true
+
+deploy-redlib-down: ## stop only Redlib
+	docker rm -f redlib 2>/dev/null || true
+
+deploy-redis-down: ## stop only Redis
+	docker rm -f redis 2>/dev/null || true
+
+deploy-worker-down: ## stop only the CTES queue worker
+	docker rm -f ctes-worker 2>/dev/null || true
+
+deploy-heavy-down: ## stop only the warm CTES heavy runtime
+	docker rm -f ctes-runtime-heavy 2>/dev/null || true
 
 deploy-ps: ## show all cluster services and profiles
 	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \

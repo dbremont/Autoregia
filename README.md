@@ -33,7 +33,7 @@ Autoregia/
 ├── img/                 # images (control-loop diagrams, …)
 ├── requirements.txt     # root application dependencies
 ├── Dockerfile           # application image
-├── Dockerfile.ctes-runtime # optional CTES heavy runtime image
+├── Dockerfile.ctes-runtime # CTES heavy runtime image
 ├── Makefile             # build, cluster and per-part deploy targets
 └── app/                 # the application
     ├── app.py           # unified server — mounts every module under /<prefix>/
@@ -114,16 +114,19 @@ make deploy-couchdb     # CouchDB only
 make deploy-nitter      # Nitter + Nitter Redis only
 make deploy-redlib      # Redlib only
 make deploy-redis       # Redis only
-make deploy-worker      # cluster + separate CTES queue worker
-make deploy-heavy       # cluster + warm CTES heavy runtime
+make deploy-worker      # only the CTES queue worker
+make deploy-heavy       # only the warm CTES heavy runtime
 make deploy-cluster-down
 make deploy-autoregia-down
 ```
 
-`deploy-cluster` owns the data plane. `deploy-autoregia` never starts, stops
-or removes CouchDB: it checks that the external store is reachable and
-authenticated, then starts only the app. The full node table, per-part
-commands and CTES execution model are in [`spec/cluster.md`](spec/cluster.md).
+`deploy-cluster` owns the whole cluster, including CouchDB, the dedicated CTES
+worker and the warm heavy runtime. `deploy-autoregia` never starts, stops or
+removes CouchDB: it checks that the external store is reachable and
+authenticated, then starts only the app with in-process workers and lexical
+WOS fallback. Every other `deploy-<part>` starts only that component. The full
+node table, per-part commands and CTES execution model are in
+[`spec/cluster.md`](spec/cluster.md).
 
 `make deploy-server` is the production variant: it pulls the GHCR image and
 deploys the same cluster. Swarm is not required; it changes runtime

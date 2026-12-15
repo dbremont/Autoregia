@@ -23,23 +23,22 @@ container?
 
 **Decision.**
 1. Make the declared cluster the deployment unit. `make deploy-cluster`
-   owns `couchdb`, `autoregia`, `redis`, `nitter`, `nitter-redis` and
-   `redlib` from `ops/cluster/compose.yml`. `make deploy-autoregia` is the
-   part deploy: it checks the external CouchDB, starts only the app, and never
-   creates, restarts or removes the store. Per-part targets exist for each
-   service.
-2. Keep CTES in-process with the `subprocess` backend in cluster/app-only
-   mode. Add an opt-in worker profile (`worker.py`, same image,
-   `CTES_QUEUE_WORKER=0` in the app) and an opt-in warm heavy runtime
-   (`Dockerfile.ctes-runtime` + `runtime_agent.py`). A heavy handle declares
-   `runtime: heavy`; CTES routes through `CTES_RUNTIME_PROFILES` only when
-   the runtime is deployed.
+   owns `couchdb`, `autoregia`, `redis`, `nitter`, `nitter-redis`, `redlib`,
+   `ctes-worker` and `ctes-runtime-heavy` from `ops/cluster/compose.yml`.
+   `make deploy-autoregia` is the part deploy: it checks the external
+   CouchDB, starts only the app, and never creates, restarts or removes the
+   store. Every other `deploy-<part>` starts only its component.
+2. The cluster uses a dedicated CTES worker (`worker.py`, same image,
+   `CTES_QUEUE_WORKER=0` in the app) and a warm heavy runtime
+   (`Dockerfile.ctes-runtime` + `runtime_agent.py`). `wos-ivs` and
+   `wos-semantic` declare `runtime: heavy`; the app-only deploy has no heavy
+   profile and falls back to lexical WOS scoring.
 3. Do not give CTES the Docker socket in the cluster, worker or heavy
    scopes. The isolated per-run runner remains a later profile with its own
    socket policy.
-4. Segregate at the image and build level: the model download moves before
-   `COPY . .`, the model path is in `.dockerignore`, the app image is reused
-   by the worker, and the heavy runtime is a separate image.
+4. Segregate at the image and build level: the IVS model lives in the heavy
+   image's own layer before `COPY app`, the model path is in `.dockerignore`,
+   the app image is reused by the worker, and the app image carries no model.
 5. Declare `market-research` as a no-container ACMS node served by Autoregia;
    make Nitter, Nitter's Redis and Redlib optional cluster members. Keep
    `epistecnica` outside the cluster.

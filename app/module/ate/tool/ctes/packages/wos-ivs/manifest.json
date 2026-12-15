@@ -3,6 +3,7 @@
   "name": "WosIvs",
   "description": "Project Information Value Scores for WOS observations into the IVS-current sidecar. Runs in a CTES subprocess; the WOS web process never scores.",
   "entry_point": "main:run",
+  "runtime": "heavy",
   "backend": "subprocess",
   "network": false,
   "timeout_s": 900,

@@ -78,8 +78,8 @@ make deploy-couchdb    # only CouchDB
 make deploy-nitter     # only Nitter + Nitter Redis
 make deploy-redlib     # only Redlib
 make deploy-redis      # only Redis
-make deploy-worker     # cluster + separate CTES queue worker
-make deploy-heavy      # cluster + warm CTES heavy runtime
+make deploy-worker     # only the CTES queue worker
+make deploy-heavy      # only the warm CTES heavy runtime
 make deploy-server     # whole cluster with the GHCR image — production
 # stop: make deploy-autoregia-down | make deploy-cluster-down
 # state/logs: make deploy-ps | make deploy-logs | make deploy-cluster-logs
@@ -346,11 +346,13 @@ everything else runs out-of-band:
   the `SUBMODULE_TOKEN` repository secret (repo scope) so CI can read the
   private `market-research` submodule. The submodule commit must be pushed
   to its remote before the parent gitlink can be built.
-- Deploy the whole cluster with `make deploy-cluster` (local image) or
-  `make deploy-server` (GHCR image — production). Deploy only the app with
-  `make deploy-autoregia`, which checks the external CouchDB and never
-  starts, stops or removes it. Per-part targets (`deploy-couchdb`,
-  `deploy-nitter`, `deploy-redlib`, `deploy-redis`) own only their service.
+- Deploy the whole cluster with `make deploy-cluster` (local app + heavy
+  images) or `make deploy-server` (GHCR app image — production). The cluster
+  includes CouchDB, the dedicated CTES worker and the warm heavy runtime.
+  Deploy only the app with `make deploy-autoregia`, which checks the external
+  CouchDB and never starts, stops or removes it. Per-part targets
+  (`deploy-couchdb`, `deploy-nitter`, `deploy-redlib`, `deploy-redis`,
+  `deploy-worker`, `deploy-heavy`) own only their component.
   Coding agents may run the local targets — never `make deploy-server`.
 - The Dockerfile concatenates every `requirements.txt` in the repo, minus
   `evdev`/`pynput`/`python-xlib` (desktop-collector-only) — a new module's

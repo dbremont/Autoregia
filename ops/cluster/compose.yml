@@ -6,8 +6,8 @@
 #   make deploy-nitter      # only Nitter + Nitter Redis
 #   make deploy-redlib      # only Redlib
 #   make deploy-redis       # only Redis
-#   make deploy-worker      # cluster + separate CTES queue worker
-#   make deploy-heavy       # cluster + warm CTES heavy runtime
+#   make deploy-worker      # only the CTES queue worker
+#   make deploy-heavy       # only the warm CTES heavy runtime
 #   make deploy-server      # whole cluster with the GHCR app image
 #
 # deploy-cluster owns the data plane. deploy-autoregia never starts, stops or
@@ -216,7 +216,7 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile
-    image: autoregia:local
+    image: ${APP_IMAGE:-autoregia:local}
     container_name: ctes-worker
     restart: unless-stopped
     command: ["python", "app/module/ate/tool/ctes/worker.py"]
@@ -250,7 +250,7 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile.ctes-runtime
-    image: autoregia-ctes-heavy:local
+    image: ${HEAVY_IMAGE:-autoregia-ctes-heavy:local}
     container_name: ctes-runtime-heavy
     restart: unless-stopped
     environment:

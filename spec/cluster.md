@@ -19,15 +19,15 @@ image needs, plus the optional mirrors that feed WOS.
 
 | Service | Kind | Required in cluster | Notes |
 | --- | --- | --- | --- |
-| `autoregia` | container | yes | Flask app, all mounts, static Market Research, in-process CTES queue workers |
+| `autoregia` | container | yes | Flask app, all mounts, static Market Research; cluster mode hands CTES queue work to `ctes-worker` |
 | `couchdb` | container | yes | internal `couchdb:5984`; the document store for every system |
 | `redis` | container | no | PKTS/PWTS queue broker; ingest persists before enqueue |
 | `nitter` | container | no | private X/Twitter mirror; WOS has public fallbacks |
 | `nitter-redis` | container | no | Nitter's session/timeline cache |
 | `redlib` | container | no | private Reddit mirror; WOS has public fallbacks |
 | `market-research` | **no container** | yes | static submodule served read-only at `/ate/tool/market-research/` |
-| `ctes-worker` | container | no | worker profile: drains the CouchDB queue, same app image |
-| `ctes-runtime-heavy` | container | no | heavy profile: warm runtime, separate heavy-dependency image |
+| `ctes-worker` | container | yes | drains the CouchDB queue; same app image |
+| `ctes-runtime-heavy` | container | yes | warm runtime with heavy dependencies and the IVS model |
 | `ctes-runner` | container | no | isolated profile (future): owns the Docker socket for per-run containers |
 
 `epistecnica` is outside the cluster even when a container is running on the
@@ -37,19 +37,19 @@ host. CTES handles are execution units, not cluster nodes.
 
 | Scope | Start command | Services | CTES execution |
 | --- | --- | --- | --- |
-| cluster | `make deploy-cluster` | `autoregia`, `couchdb`, `redis`, `nitter`, `nitter-redis`, `redlib` | in-process queue workers, `subprocess` |
-| app only | `make deploy-autoregia` | `autoregia`; external CouchDB required | in-process queue workers, `subprocess` |
+| cluster | `make deploy-cluster` | `autoregia`, `couchdb`, `redis`, `nitter`, `nitter-redis`, `redlib`, `ctes-worker`, `ctes-runtime-heavy` | dedicated worker; heavy handles via `runtime: heavy` → HTTP |
+| app only | `make deploy-autoregia` | `autoregia`; external CouchDB required | in-process queue workers; lexical WOS fallback |
 | CouchDB only | `make deploy-couchdb` | `couchdb` | — |
 | Nitter only | `make deploy-nitter` | `nitter`, `nitter-redis` | — |
 | Redlib only | `make deploy-redlib` | `redlib` | — |
 | Redis only | `make deploy-redis` | `redis` | — |
-| worker | `make deploy-worker` | cluster + `ctes-worker` (app workers disabled) | worker process, `subprocess` |
-| heavy | `make deploy-heavy` | cluster + `ctes-runtime-heavy` | heavy handles via `runtime: heavy` → HTTP |
+| worker | `make deploy-worker` | `ctes-worker` only; app must already be cluster-configured | worker process, `subprocess` |
+| heavy | `make deploy-heavy` | `ctes-runtime-heavy` only; app must already be cluster-configured | heavy handles via `runtime: heavy` → HTTP |
 | isolated | not yet implemented | worker + `ctes-runner` | per-run disposable containers |
 
-The cluster deploy never pulls the heavy image. The heavy image is built with
-`make build-heavy` and only enters a deployment that starts the `heavy`
-profile.
+`deploy-cluster` builds both the app image and the heavy runtime image. The
+heavy runtime is part of the cluster; `deploy-heavy` is the component-only
+restart path.
 
 ### Cluster deploy versus app-only deploy
 
@@ -67,7 +67,10 @@ restart those containers, but it never deletes the `couchdb_data` volume.
 - never starts, stops, restarts or removes CouchDB.
 
 The same split applies to the other parts: `deploy-couchdb`, `deploy-nitter`,
-`deploy-redlib` and `deploy-redis` each own only their own service.
+`deploy-redlib`, `deploy-redis`, `deploy-worker` and `deploy-heavy` each own
+only their own component. The worker and heavy targets refuse to start unless
+the app was already deployed in cluster mode, so their configuration cannot
+silently diverge from the app.
 
 ### Why Compose
 
@@ -91,14 +94,17 @@ A handle declares its runtime in `manifest.json`:
 ```
 
 - `light` — the default. The queue worker runs `runner.py` in a subprocess.
-- `heavy` — if `CTES_RUNTIME_PROFILES` maps `heavy` to an HTTP runtime, the
-  worker sends the task to `runtime_agent.py` instead. The runtime keeps
-  imports and models warm and accepts several tasks; concurrency is bounded
-  by the runtime's own worker model.
+- `heavy` — the worker sends the task to `runtime_agent.py` in
+  `ctes-runtime-heavy`. The runtime keeps imports and models warm and accepts
+  several tasks; concurrency is bounded by the runtime's own worker model.
+  `wos-ivs` and `wos-semantic` declare this profile, and the IVS embedding
+  model lives in the heavy image, not the app image.
 - `docker` — the existing per-run container backend, available when the
   Docker CLI and image are present.
-- An unconfigured profile falls back to the handle/default backend. A missing
-  optional runtime must not break the app-only or cluster deploy.
+- An unconfigured profile falls back to the handle/default backend, so the
+  app-only deploy runs the heavy handles as subprocesses and WOS uses lexical
+  scoring. The cluster deploy includes the heavy runtime, so its path is
+  HTTP.
 
 The profile registry is environment configuration, not a database document:
 
@@ -145,11 +151,12 @@ runs only the worker loops.
 Swarm does not reduce downloads. The build does:
 
 - dependency resolution happens in a throwaway `reqs` stage;
-- the IVS model downloads in its own layer **before** `COPY . .`, and
-  `app/module/wos/data/ivs-model/` is in `.dockerignore`;
-- the app image is one artifact reused by `autoregia` and `ctes-worker`;
-- the heavy runtime is a separate image and is built only for the heavy
-  profile;
+- the IVS model downloads in the heavy image's own layer **before**
+  `COPY app`, and `app/module/wos/data/ivs-model/` is in `.dockerignore`;
+- the app image is one artifact reused by `autoregia` and `ctes-worker`; it
+  carries no IVS model;
+- the heavy runtime is a separate image built for `deploy-cluster` and
+  `deploy-heavy`;
 - Nitter and Redlib keep their own images and build contexts.
 
 ## Declared cluster (ACMS)
@@ -172,10 +179,16 @@ make deploy-couchdb        # only CouchDB
 make deploy-nitter         # only Nitter + Nitter Redis
 make deploy-redlib         # only Redlib
 make deploy-redis          # only Redis
-make deploy-worker         # cluster + separate CTES queue worker
-make deploy-heavy          # cluster + warm CTES heavy runtime
+make deploy-worker         # only the CTES queue worker
+make deploy-heavy          # only the warm CTES heavy runtime
 make deploy-cluster-down   # stop the cluster; CouchDB volume kept
 make deploy-autoregia-down # stop only the app
+make deploy-couchdb-down   # stop only CouchDB; volume kept
+make deploy-nitter-down    # stop only Nitter + Nitter Redis
+make deploy-redlib-down    # stop only Redlib
+make deploy-redis-down     # stop only Redis
+make deploy-worker-down    # stop only the CTES queue worker
+make deploy-heavy-down     # stop only the warm CTES heavy runtime
 make deploy-ps             # service state across all scopes
 make deploy-logs           # follow the app logs
 make deploy-cluster-logs   # follow every cluster service

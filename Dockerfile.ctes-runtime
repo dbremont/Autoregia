@@ -1,9 +1,9 @@
-# CTES heavy runtime — the optional warm profile.
+# CTES heavy runtime — the cluster's warm execution component.
 #
-# This image is deliberately separate from the light application image: it
-# carries the heavy derivation dependencies (numpy, model2vec, tokenizers) and
-# is only built/pulled when the `heavy` profile is deployed. The light stack
-# never downloads it.
+# This image is deliberately separate from the application image: it carries
+# the heavy derivation dependencies (numpy, model2vec, tokenizers) and the IVS
+# embedding model. `deploy-cluster` builds it; the app-only deploy never pulls
+# or builds it.
 #
 # It runs `runtime_agent.py`: a long-lived HTTP task endpoint that executes
 # CTES handles in-process, reusing imported modules and models across tasks.
@@ -20,6 +20,15 @@ RUN pip install --no-cache-dir \
         -r /tmp/requirements.txt \
         -r /tmp/wos-requirements.txt \
         -r /tmp/wos-requirements-semantic.txt
+
+# The IVS static embedding model belongs to the heavy runtime, which is the
+# executor for `runtime: heavy` handles. This layer stays cached across
+# application changes; the model path is in .dockerignore so the later
+# `COPY app` cannot invalidate or overwrite it.
+ARG WOS_IVS_EMBED_MODEL=minishlab/potion-base-8M
+ENV WOS_IVS_MODEL_DIR=/srv/app/module/wos/data/ivs-model
+COPY app/module/wos/bin/fetch_ivs_model.py /srv/app/module/wos/bin/fetch_ivs_model.py
+RUN python /srv/app/module/wos/bin/fetch_ivs_model.py || echo "[ivs] model download skipped; lexical fallback"
 
 # The handlers import the WOS/support modules by walking up from the package,
 # so the runtime needs the application tree (not just the package directory).

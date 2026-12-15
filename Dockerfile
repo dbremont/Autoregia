@@ -21,16 +21,9 @@ WORKDIR /srv
 COPY --from=reqs /tmp/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
-# Optional static embedding model for the IVS projection. This layer sits
-# before `COPY . .` on purpose: a source-only change reuses the downloaded
-# model, and the model path is in .dockerignore so the later copy cannot
-# invalidate or overwrite it. When the download fails the task falls back to
-# lexical scoring; the build still works.
-ARG WOS_IVS_EMBED_MODEL=minishlab/potion-base-8M
-ENV WOS_IVS_MODEL_DIR=/srv/app/module/wos/data/ivs-model
-COPY app/module/wos/bin/fetch_ivs_model.py /srv/app/module/wos/bin/fetch_ivs_model.py
-RUN python /srv/app/module/wos/bin/fetch_ivs_model.py || echo "[ivs] model download skipped; lexical fallback"
-
+# The IVS embedding model is owned by the heavy CTES runtime
+# (Dockerfile.ctes-runtime), not by the application image. App-only deployments
+# carry no model and fall back to lexical scoring.
 COPY . .
 
 ENV PYTHONUNBUFFERED=1
