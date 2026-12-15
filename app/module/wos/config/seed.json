@@ -1829,6 +1829,20 @@
       "query": "cat:cs.IR",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-SemiAnalysis_",
+      "source": "nitter",
+      "query": "SemiAnalysis_",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-IndustrlPolicy",
+      "source": "nitter",
+      "query": "IndustrlPolicy",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
