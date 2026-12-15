@@ -383,10 +383,19 @@ rather than clipping; no surface may exceed the viewport width at
 | `--rail`        | `960px`  | module default — readers, indexes                |
 | `--rail-wide`   | `1200px` | app shells (`--content-max`), instrument dashboards |
 
-Historic plate rails (760 / 880 / 1120px) are grandfathered until those
-plates are re-laid; a new surface picks a token. A page has **one left edge
-and one right edge**: if one region widens (an index, a dashboard band), nav,
-main and footer widen together. The three rail tokens are declared in
+The non-app-shell plates use the rails as follows; nav, main and footer share
+the same edge in every row:
+
+| Surface | Rail |
+| --- | --- |
+| Hub/index plates: `/`, `/ate/`, `/pks/`, `/gwob/`, `/docs.html`, `/ags/` index, `/ate/tool/market-research/` | `--rail-wide` |
+| Reading/document plates: `/about.html`, AGS policy chapters | `--rail` |
+| Manuscript/detail columns | `--rail-narrow` |
+
+Historic ad-hoc plate widths (944 / 1120 / 1240px) are retired on those
+surfaces; a new surface picks a token. A page has **one left edge and one
+right edge**: if one region widens (an index, a dashboard band), nav, main
+and footer widen together. The three rail tokens are declared in
 `tokens.css`; an ad-hoc `max-width` on a new surface is a conformance error.
 
 **Breakpoints (policy P-09).** A closed list, mirrored in

@@ -15,7 +15,7 @@ body {
 /* ── Page rail and mark ───────────────────────────────── */
 .wrap {
   width: 100%;
-  max-width: 960px;
+  max-width: var(--rail);
   margin: 0 auto;
   padding: 0 clamp(var(--space-4), 5vw, var(--space-6));
 }
@@ -251,7 +251,7 @@ body {
 /* On the index the whole page shares one wider rail — topnav, main, and
    footer keep a single left and right edge. Chapters stay at the measure. */
 body.ags-page .wrap {
-  max-width: 1200px;
+  max-width: var(--rail-wide);
 }
 .ags-index .wrap {
   display: flex;
