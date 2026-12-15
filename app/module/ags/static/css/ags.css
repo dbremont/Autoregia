@@ -327,7 +327,8 @@ body.ags-page .wrap {
   border-top: 2px solid var(--gold);
   color: inherit;
   text-decoration: none;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  transition: border-color var(--transition-fast), background var(--transition-fast),
+              box-shadow var(--transition-fast);
 }
 /* The apex card spans two columns so the last row fills (4 / 1+1+2), and
    uses its width: title left, summary and tags in the right column. */
@@ -342,15 +343,21 @@ body.ags-page .wrap {
   row-gap: var(--space-2);
 }
 .note-card.is-apex .note-card-head { grid-area: head; }
-.note-card.is-apex .note-card-summary { grid-area: sum; }
+.note-card.is-apex .note-card-summary {
+  grid-area: sum;
+  align-self: center;
+  padding-left: var(--space-5);
+  border-left: var(--hairline) solid var(--rule-soft);
+}
 .note-card.is-apex .note-card-meta { grid-area: meta; align-self: end; }
 .note-card:hover,
 .note-card:focus-visible {
   background: var(--gold-tint);
   border-color: var(--ink-6);
   border-top-color: var(--gold);
+  box-shadow: var(--shadow-sm);
 }
-.note-card:active { border-color: var(--ink-5); border-top-color: var(--gold); }
+.note-card:active { border-color: var(--ink-5); border-top-color: var(--gold); box-shadow: none; }
 .note-card[hidden] { display: none !important; }
 .note-card-head {
   display: flex;
@@ -363,6 +370,11 @@ body.ags-page .wrap {
   margin-top: 7px;
   flex: none;
   color: var(--gold-ink);
+  transition: color var(--transition-fast);
+}
+.note-card:hover .note-card-icon,
+.note-card:focus-visible .note-card-icon {
+  color: var(--oxford);
 }
 .note-card-title {
   margin: 0;
@@ -402,6 +414,7 @@ body.ags-page .wrap {
   font-size: var(--text-2sm);
   line-height: var(--leading-normal);
   color: var(--ink-3);
+  text-wrap: pretty;
 }
 .note-card-meta {
   display: flex;
@@ -457,6 +470,7 @@ body.ags-page .wrap {
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 .note-empty em {
   font-family: var(--font-display);
@@ -852,6 +866,11 @@ body.ags-page .wrap {
   .note-grid { grid-template-columns: 1fr; grid-auto-rows: auto; margin-top: var(--space-6); }
   .note-card { min-height: 0; padding: var(--space-4); }
   .note-card.is-apex { grid-column: auto; display: flex; }
+  .note-card.is-apex .note-card-summary {
+    align-self: auto;
+    padding-left: 0;
+    border-left: 0;
+  }
   .note-card-head { min-height: 0; }
   .ags-search .ags-search-kbd { display: none; }
   .ags-search-panel-hint { display: none; }

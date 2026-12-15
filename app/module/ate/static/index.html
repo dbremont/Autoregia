@@ -168,14 +168,16 @@
     border: 1px solid var(--rule-soft);
     border-radius: var(--radius-lg);
     color: var(--ink); text-decoration: none;
-    transition: background .15s, border-color .15s;
+    transition: background .15s, border-color .15s, box-shadow .15s;
   }
   a.tool-card:hover, a.tool-card:focus-visible {
     background: var(--oxford-tint); border-color: var(--oxford);
+    box-shadow: var(--shadow-sm);
   }
   div.tool-card.is-pending { opacity: .68; }
   .card-head { display: flex; align-items: center; gap: var(--space-2); }
-  .tool-icon { display: inline-flex; color: var(--oxford); }
+  .tool-icon { display: inline-flex; color: var(--oxford); transition: color .15s; }
+  a.tool-card:hover .tool-icon, a.tool-card:focus-visible .tool-icon { color: var(--oxford-deep); }
   .card-head .code {
     font-family: var(--mono); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
@@ -183,13 +185,13 @@
   }
   .tool-card .name {
     font-family: var(--serif); font-size: var(--text-md); font-weight: 400;
-    line-height: var(--leading-snug);
+    line-height: var(--leading-snug); text-wrap: balance;
   }
   .tool-card .summary {
     flex: 1;
     font-size: var(--text-sm); color: var(--muted); line-height: 1.5;
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
-    overflow: hidden;
+    overflow: hidden; text-wrap: pretty;
   }
   .card-foot {
     display: flex; align-items: center; justify-content: space-between;
@@ -199,11 +201,22 @@
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
     color: var(--muted);
   }
-  .card-foot .open { color: var(--oxford); white-space: nowrap; }
+  .card-foot .open {
+    color: var(--oxford); white-space: nowrap; display: inline-block;
+    transition: transform .15s;
+  }
+  a.tool-card:hover .card-foot .open,
+  a.tool-card:focus-visible .card-foot .open { transform: translateX(2px); }
   .card-foot .pending { color: var(--muted); text-transform: none; }
   .tools-empty {
-    padding: var(--space-6) 0; color: var(--muted); font-size: var(--text-sm);
+    padding: var(--space-10) var(--space-4); color: var(--muted);
+    font-family: var(--serif); font-style: italic; font-size: var(--text-md);
+    line-height: var(--leading-relaxed); text-align: center;
     border-bottom: 1px solid var(--rule-soft);
+  }
+  .tools-empty::before {
+    content: ""; display: block; width: 32px; height: 2px;
+    margin: 0 auto var(--space-3); background: var(--gold); opacity: .7;
   }
   .load-error {
     padding: var(--space-5) 0; color: var(--muted);
@@ -247,7 +260,7 @@
   }
   @media (max-width: 640px) { .tool-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=84f2173e">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>

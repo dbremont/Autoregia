@@ -126,8 +126,10 @@
     if (count > 0) {
       badge.textContent = count > 99 ? '99+' : String(count);
       badge.hidden = false;
+      tiles.status.setAttribute('aria-label', 'Status, ' + badge.textContent + ' open incidents');
     } else {
       badge.hidden = true;
+      tiles.status.setAttribute('aria-label', 'Status');
     }
   }
 

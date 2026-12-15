@@ -508,14 +508,26 @@ pre.code-view {
 /* ── masthead ─────────────────────────────────────────────── */
 .ov-masthead { display: flex; align-items: flex-start; justify-content: space-between;
   gap: var(--space-5); flex-wrap: wrap; }
+.ov-masthead:not(.is-compact) {
+  position: relative;
+  padding-bottom: var(--space-5);
+  border-bottom: var(--hairline) solid var(--color-border);
+}
+.ov-masthead:not(.is-compact)::after {
+  content: "";
+  position: absolute; left: 0; bottom: -1px;
+  width: 64px; height: 2px; background: var(--rule-gold);
+  pointer-events: none;
+}
 .ov-mast-main { min-width: 0; }
-.ov-eyebrow { display: block; font-family: var(--font-mono); font-size: var(--text-2xs);
+.ov-eyebrow { display: block; font-family: var(--font-body); font-size: var(--text-xs);
+  font-weight: 600; line-height: 1.2;
   letter-spacing: var(--tracking-widest); text-transform: uppercase; color: var(--gold-ink);
   margin-bottom: var(--space-1); }
-.ov-masthead h1 { margin: 0; font-size: var(--text-3xl);
-  letter-spacing: var(--tracking-tight); }
+.ov-masthead h1 { margin: 0; font-size: var(--text-3xl); font-weight: 500;
+  letter-spacing: var(--tracking-tight); text-wrap: balance; }
 .ov-sub { font-size: var(--text-sm); color: var(--color-text-secondary);
-  margin: var(--space-1) 0 0; max-width: var(--measure); }
+  margin: var(--space-1) 0 0; max-width: var(--measure); text-wrap: pretty; }
 .ov-mast-side { display: flex; flex-direction: column; align-items: flex-end;
   gap: var(--space-1); text-align: right; padding-top: var(--space-1); }
 .ov-live { display: inline-flex; align-items: center; gap: var(--space-2);

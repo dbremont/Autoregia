@@ -79,6 +79,10 @@ h2 { font-size: var(--text-xl); letter-spacing: var(--tracking-snug); }
 h3 { font-size: var(--text-lg); }
 h4 { font-size: var(--text-md); font-weight: 600; letter-spacing: var(--tracking-snug); }
 
+/* Wrapping — headings balance, prose settles evenly (ui.spec §4.4). */
+h1, h2, h3, h4 { text-wrap: balance; }
+p, blockquote, figcaption, .card-body, .card-summary, .page-sub { text-wrap: pretty; }
+
 p { margin-bottom: var(--space-3); }
 p:last-child { margin-bottom: 0; }
 
@@ -105,8 +109,12 @@ code {
 }
 
 /* Tabular figures everywhere data appears */
-.stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-cell,
-.text-mono, code, .detail-id, .folio, .data-num {
+table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-cell,
+.text-mono, code, .detail-id, .folio, .data-num,
+.ov-kpi-v, .ov-kpi-s, .ov-stat-v, .ov-stat-s, .ix-stat-value,
+.dash-card-value, .acms-stat b, .css-stat b, .acms-chart-value,
+.acms-node-metric b, .src-stat-v, .src-big, .ov-donut-n, .idx-value,
+.bar-val, .gm-val, .chart-value, .chart-label {
   font-variant-numeric: tabular-nums;
 }
 

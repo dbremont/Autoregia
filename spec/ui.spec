@@ -280,12 +280,11 @@ Nothing readable is set below 10px — the 9px step is retired.
 
 - Headings use `--font-display`, weight 600, `--leading-tight`, `--tracking-tight`, color `--ink-0`.
 - Body uses `--font-body`, `--leading-normal`.
-- **Tabular figures everywhere data appears** — `font-variant-numeric: tabular-nums` on `.stat-value`, `.stat-card`, `code`, `.detail-id`, `.folio`, `.data-num`, `.text-mono`, and all timestamp/ID displays.
+- **Tabular figures everywhere data appears** — `font-variant-numeric: tabular-nums` on tables, chart values/labels, KPI and stat values, `code`, `.detail-id`, `.folio`, `.data-num`, `.text-mono`, and all timestamp/ID displays.
 - **Editorial eyebrow** — `.eyebrow`: uppercase (never synthesized small-caps — none of the three families ships an `smcp` feature), `--text-xs`, `--tracking-widest`, `--gold-ink`. Used as a section label above titles.
 - OpenType features enabled globally: `kern`, `liga`, `calt`, `common-ligatures`.
 - Selection: `::selection { background: --oxford-tint; color: --oxford-deep; }`.
-- **Wrapping** — headings `text-wrap: balance`; prose and card summaries
-  `text-wrap: pretty`. Never `nowrap` on text that can wrap.
+- **Wrapping** — headings `text-wrap: balance`; prose, ledes, card summaries and excerpts `text-wrap: pretty`. Never `nowrap` on prose that can wrap; dates and numeric table columns may stay unbroken.
 - **Optical sizing** — left at the default (`auto`); no surface pins it. If a
   variable optical-size face is adopted, it is enabled here, not per surface.
 - **Numerals** — tabular figures on data (above); old-style figures only on
@@ -488,7 +487,7 @@ Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-seconda
 
 ### 7.2 Cards
 
-`.card` — surface fill, hairline border, `--radius-lg`, `--space-5` padding, gains `--shadow-sm` on hover. Sub-parts: `.card-header`, `.card-body`, `.card-footer`.
+`.card` — surface fill, hairline border, `--radius-lg`, `--space-5` padding. Interactive cards (`a.card`, `button.card`, `.card.is-interactive`) deepen their border to `--color-border-strong` and gain `--shadow-sm` on hover; `:focus-visible` uses an Oxford border and the same shadow; `:active` resets the shadow. Static reading cards stay still. Sub-parts: `.card-header`, `.card-body`, `.card-footer`. Standalone plates mirror this card grammar in their own card classes.
 
 `.record-card` — list-item card with a left status/type accent stripe (`::before`), hover lift + accent border, used for record/entity rows.
 
@@ -514,9 +513,9 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.8 Stat Cards & Empty States
 
-`.stat-card` — surface + hairline + a 2px `--rule-gold` left accent (`::after`); `.stat-value` in `--font-display` `--text-3xl`; `.stat-label` uppercase muted.
+`.stat-card` — surface + hairline + a 2px `--rule-gold` left accent (`::after`); `.stat-value` in `--font-display` `--text-3xl`, tight line-height and tracking, tabular; `.stat-label` uppercase muted at `--text-xs`, weight 600, `0.1em` tracking. Page-level metric rows use the KPI ledger (§7.11) instead of a wall of stat cards.
 
-`.empty-state` — centered, muted, 48px faded icon, short headline + constrained paragraph. Every collection view must define its empty state.
+`.empty-state` — centered, muted, seated by a short `--rule-gold` rule, with an italic Spectral headline and constrained lede; inline/table-cell empties stay left-aligned in the same editorial voice. Every collection view must define its empty state.
 
 ### 7.9 Keycaps & Toasts
 
@@ -530,26 +529,47 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.11 Editorial Composition (standard v2)
 
+- **Page masthead.** Every application view opens with one masthead grammar:
+  optional eyebrow (uppercase `--font-body` at `--text-xs`, weight 600,
+  `--tracking-widest`, `--gold-ink`), a display title in `--font-display` at
+  `--text-3xl` weight 500, optional lede, and actions on the right. It closes
+  on a hairline with a 64px `--rule-gold` terminal at the left edge; below
+  640px the title drops to `--text-2xl` and actions stack. Shared views use
+  `.content-header`; tool-local mastheads (`.ov-masthead`, `.acms-masthead`,
+  `.css-masthead`) mirror the same rule rather than inventing a second
+  grammar (dense `.is-compact` variants may omit the closing rule).
 - **KPI ledger.** A page's headline numbers are a ruled row, not a wall of
-  cards: value in `--font-display` (`--text-3xl`), label at `--text-2sm` in
-  `--color-text-muted`, delta/meta in mono. Hairline separators only; no
-  per-metric border or shadow. Cards are reserved for interactive units.
-- **Empty-state kit.** A collection with no data shows a 40px icon at 35%
-  opacity, a one-line headline, one sentence of *why*, and one primary
-  action. Panels collapse to their content height — a blank dashboard never
-  reserves five empty rectangles.
+  cards: value in `--font-display` (`--text-3xl`), tight leading and display
+  tracking, tabular; label at `--text-xs` in `--font-body`, weight 600,
+  `0.1em` uppercase, `--color-text-muted`; delta/meta in mono. Hairline
+  separators only; no per-metric border or shadow. The WOS overview strip
+  (`.ov-stats` without `.is-ledger`/`.is-compact`), AOOS `.stat-card` grid,
+  and the ACMS/CSS stats rows use this same ledger; `.ov-kic`,
+  `.ix-stat-icon` and `.ov-stat-ic` icon tiles are retired as ornament. Cards
+  are reserved for interactive units. Dates in ledger figures stay unbroken
+  and scale down to fit rather than wrap.
+- **Empty-state kit.** A collection with no data shows a one-line italic
+  Spectral headline, one sentence of *why* in italic Spectral at
+  `--leading-relaxed` within `--measure-narrow`, and where applicable one
+  primary action, seated by a short `--rule-gold` rule. Tool-local empties
+  (`.acms-empty`, `.css-empty`, `.tools-empty`) share that editorial voice,
+  while table-cell empties stay left-aligned. Panels collapse to their
+  content height — a blank dashboard never reserves five empty rectangles —
+  and empty charts show italic copy over a dashed baseline instead of
+  reserving a chart's height.
 - **Editorial table.** One table component: rows sized from the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — never a fixed `height`, §10.12), hairline row rules,
   2px `--ink-2` head rule, numeric columns right-aligned and tabular, dates
-  and IDs in mono, hover `--gold-tint`. Columns degrade by priority
-  (tags → date → description) and the table scrolls inside its card before it
-  ever clips.
+  and IDs in mono, hover `--gold-tint` with a `--transition-fast` row
+  background transition. Columns degrade by priority (tags → date →
+  description) and the table scrolls inside its card before it ever clips.
 - **Plate footer.** `.plate-footer` — full-bleed 1px `--rule` top border,
   content on the navbar's `.wrap` rails, split left context / right meta,
   12px mono in `--muted`; 60px tall on document plates. Every standalone
   plate uses this one pattern; centered and floating footers are retired.
 - **Chart grammar.** Bars 10–12px, one accent hue plus `--ink-3`, direct
   labels in a fixed gutter, no category rainbow; status hues are reserved for
-  status. `AUTOREGIA.CHART.category()` returns four hues (ink-3, gold,
+  status. Static chart cards never gain a hover shadow; empty charts collapse
+  rather than holding empty space. `AUTOREGIA.CHART.category()` returns four hues (ink-3, gold,
   identity, ink-5) then neutral ink steps — a surface with more series folds
   the tail into “Other” and says so in the card note rather than drawing a
   folded bar that can outrank the leader. Rings always pair with a legend;
@@ -567,7 +587,7 @@ an unstyled state.
 | State | Treatment |
 | --- | --- |
 | default | rest |
-| hover | border/ink one step deeper; never a layout shift |
+| hover | border/ink one step deeper and interactive cards gain `--shadow-sm`; never a layout shift or lift on reading surfaces |
 | focus-visible | 2px Oxford ring, 2px offset (§8.3) — always, never removed |
 | active | accent-deep border; no transform on reading surfaces |
 | disabled | `--ink-5` glyphs, `aria-disabled`, default cursor — never a lower-contrast readable label |
@@ -655,7 +675,7 @@ non-conformant, however it looks.
 
 - **Entrance:** `fadeIn`, `slideUp`, `fadeInUp`, `modalIn`, `paletteIn` — all `--ease-out-expo` or `--ease-out-soft`, 120–360ms.
 - **Staggered reveals:** `.animate-in` + `.delay-1` … `.delay-5` (50ms steps) for list/dashboard entrance.
-- **Micro-interactions:** button hover lift (`translateY(-1px)`), card shadow growth, chevron rotate on disclosure — all `--transition-fast`.
+- **Micro-interactions:** button hover lift (`translateY(-1px)`), card shadow growth, link-arrow nudge on hover, chevron rotate on disclosure — all `--transition-fast`.
 - **Guard:** all non-essential animation is disabled under `@media (prefers-reduced-motion: reduce)` (`.animate-in`, `.modal` → `animation: none`).
 
 **Principles.** (1) Motion explains a change — an element appearing, moving

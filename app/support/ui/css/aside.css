@@ -308,10 +308,10 @@ a.mm-row:focus-visible .mm-row-title {
   border-radius: var(--radius-pill);
   background: var(--paper);
   color: var(--oxford);
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 0 0 4px var(--paper), var(--shadow-md);
   cursor: pointer;
 }
-.minimap-fab:hover { border-color: var(--oxford); }
+.minimap-fab:hover { border-color: var(--oxford); box-shadow: 0 0 0 4px var(--paper), var(--shadow-lg); }
 .minimap-scrim { display: none; }
 
 @media (max-width: 1100px) {
@@ -319,9 +319,12 @@ a.mm-row:focus-visible .mm-row-title {
 
   .minimap {
     top: auto;
-    bottom: var(--space-4);
-    right: var(--space-4);
+    bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0));
+    right: calc(var(--space-5) + env(safe-area-inset-right, 0));
     align-items: flex-end;
+  }
+  body.has-minimap .app-main {
+    padding-bottom: calc(var(--space-10) + var(--row-h-default) + var(--space-4));
   }
   .minimap-strip {
     display: none;
@@ -352,6 +355,9 @@ a.mm-row:focus-visible .mm-row-title {
     border-left: 0;
     border-top: 0;
     z-index: 2;
+  }
+  .minimap-panel-body {
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0));
   }
   .minimap-scrim:not([hidden]) {
     display: block;

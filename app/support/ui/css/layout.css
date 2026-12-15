@@ -187,14 +187,46 @@ color: var(--color-text-muted);
 }
 
 .content-header {
+  position: relative;
   display: flex; align-items: flex-end; justify-content: space-between;
-  gap: var(--space-4); margin-bottom: var(--space-8);
-  padding-bottom: var(--space-4);
-  border-bottom: var(--hairline) solid var(--color-border-light);
+  gap: var(--space-6); margin-bottom: var(--space-8);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--hairline) solid var(--color-border);
 }
-.content-header h1 { margin: 0; }
+.content-header::after {
+  content: "";
+  position: absolute; left: 0; bottom: -1px;
+  width: 64px; height: 2px; background: var(--rule-gold);
+  pointer-events: none;
+}
+.content-header h1 {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-0);
+  text-wrap: balance;
+}
 .content-header .eyebrow { display: block; margin-bottom: var(--space-2); }
-.content-header .actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; min-width: 0; }
+.content-header .page-sub {
+  margin: var(--space-2) 0 0; max-width: var(--measure);
+  font-family: var(--font-display); font-size: var(--text-md);
+  line-height: var(--leading-relaxed); color: var(--color-text-secondary);
+}
+.content-header .actions {
+  display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;
+  min-width: 0; padding-bottom: var(--space-1);
+}
+@media (max-width: 640px) {
+  .content-header {
+    flex-direction: column; align-items: flex-start;
+    gap: var(--space-3); margin-bottom: var(--space-6);
+    padding-bottom: var(--space-4);
+  }
+  .content-header h1 { font-size: var(--text-2xl); }
+  .content-header .actions { padding-bottom: 0; }
+}
 
 /* ── Filter bar (window / scope) ─────────────────────── */
 .filter-bar {
@@ -214,6 +246,7 @@ color: var(--color-text-muted);
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .filter-bar .seg button.active { background: var(--oxford); color: var(--paper-on-accent); }
+.filter-bar .seg button:hover:not(.active) { background: var(--color-surface); color: var(--ink-1); }
 .filter-bar .filter-label {
   font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider);
 color: var(--color-text-muted);

@@ -6,9 +6,11 @@
 <title>Design system — Autoregia</title>
 <link rel="stylesheet" href="/ui/css/tokens.css?v=bec8d596">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
-<link rel="stylesheet" href="/ui/css/base.css?v=acbcd45e">
-<link rel="stylesheet" href="/ui/css/components.css?v=1f0ae0a8">
-<link rel="stylesheet" href="/ui/css/views.css?v=5068473e">
+<link rel="stylesheet" href="/ui/css/base.css?v=fe876367">
+<link rel="stylesheet" href="/ui/css/layout.css?v=329da8b9">
+<link rel="stylesheet" href="/ui/css/components.css?v=c1bea344">
+<link rel="stylesheet" href="/ui/css/views.css?v=c43e3379">
+<link rel="stylesheet" href="/ui/css/shell.css?v=c39f23ce">
 <style>
   .sg-wrap { max-width: var(--rail); margin: 0 auto; padding: var(--space-10) var(--space-6) var(--space-16); }
   .sg-head { border-bottom: var(--hairline) solid var(--color-border); padding-bottom: var(--space-6); margin-bottom: var(--space-8); }
@@ -24,6 +26,9 @@
   .sg-rule { height: 1px; background: var(--color-border); margin: var(--space-8) 0; }
   .sg-mono { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); }
   .sg-wrap a { text-decoration: underline; text-underline-offset: 3px; }
+  .sg-frame { border: var(--hairline) solid var(--color-border); border-radius: var(--radius-lg); background: var(--paper); padding: var(--space-6); }
+  .sg-frame .content-header { margin-bottom: 0; }
+  .sg-ledger { display: grid; }
 </style>
 </head>
 <body>
@@ -35,7 +40,7 @@
     <p class="sg-note">The living reference for tokens, type roles, components and states.
       Normative rules live in <a href="/docs.html">the spec</a>; this page shows them rendered by the
       shared layer every surface links.</p>
-    <p class="sg-mono">/ui/css/tokens.css?v=bec8d596 · base.css · components.css · views.css</p>
+    <p class="sg-mono">/ui/css/tokens.css?v=bec8d596 · base.css · layout.css · components.css · views.css · shell.css</p>
   </header>
 
   <section class="sg-sec" id="colour">
@@ -122,10 +127,39 @@
     </div>
   </section>
 
+  <section class="sg-sec" id="masthead">
+    <h2 class="type-title">Page masthead</h2>
+    <p class="sg-note">Every application view opens with one masthead grammar via <code>.content-header</code>: eyebrow, display title, optional lede, and actions on the right, closed by a hairline with a gold terminal. Tool-local mastheads mirror the same rule.</p>
+    <div class="sg-frame">
+      <div class="content-header">
+        <div>
+          <span class="eyebrow">Section · Instrument</span>
+          <h1>Masthead</h1>
+          <p class="page-sub">One sentence on what this view answers.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary btn-sm" type="button">Secondary</button>
+          <button class="btn btn-primary btn-sm" type="button">Primary action</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="ledger">
+    <h2 class="type-title">KPI ledger</h2>
+    <p class="sg-note">Headline numbers are a ruled row, not a wall of cards: hairlines, tabular display figures, and one uppercase label voice. Icon tiles are ornament and stay out of the ledger.</p>
+    <div class="dashboard-stats sg-ledger">
+      <div class="stat-card"><div class="stat-value">262</div><div class="stat-label">Sources</div></div>
+      <div class="stat-card"><div class="stat-value">146</div><div class="stat-label">Healthy</div></div>
+      <div class="stat-card"><div class="stat-value">116</div><div class="stat-label">Failing</div></div>
+      <div class="stat-card"><div class="stat-value">—</div><div class="stat-label">Sentiment</div></div>
+    </div>
+  </section>
+
   <section class="sg-sec" id="surfaces">
     <h2 class="type-title">Surfaces</h2>
     <div class="sg-row" style="align-items:stretch">
-      <div class="card" style="flex:1 1 220px"><div class="card-header"><h3 class="type-subtitle">Card</h3><span class="eyebrow">Note</span></div><div class="card-body">A surface with hairline border and editorial spacing.</div></div>
+      <div class="card" style="flex:1 1 220px"><div class="card-header"><h3 class="type-subtitle">Card</h3><span class="eyebrow">Note</span></div><div class="card-body">A surface with hairline border and editorial spacing. Interactive cards deepen their border and gain a small shadow on hover.</div></div>
       <div class="empty-state" style="flex:1 1 220px; padding: var(--space-8) var(--space-4)"><h3 class="type-subtitle">Nothing here yet</h3><p>Add the first item to begin.</p></div>
     </div>
   </section>

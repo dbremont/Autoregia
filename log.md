@@ -63,6 +63,75 @@ theme and vendored font payload in exchange for one canonical light layer.
 [`deploy.yml`](.github/workflows/deploy.yml) ·
 [`AGENTS.md`](AGENTS.md)
 
+### 2026 — Shared shell beauty uplift: editorial masthead and one ledger grammar
+
+**Question.** The UX/UI audit found the surfaces cohesive but visually flat:
+application headers read as utility bars, WOS rendered its six overview
+figures as icon cards, and GIS clipped its index table at 1440 and the whole
+home at 390. The user rejected treating the shared template as a defect and
+asked to raise the beauty of the one template rather than fork per-system
+layouts. A follow-up polish pass extended the same editorial register across
+remaining tables, charts, cards, empty states and custom mastheads without
+changing layout or behavior.
+
+**Decision.**
+1. Keep one shell. Beautify the shared layer: `.content-header` in
+   `layout.css` becomes the single editorial masthead (display title at
+   `--text-3xl`/weight 500, hairline with a 64px `--rule-gold` terminal,
+   stacked actions below 640px); `shell.css` moves the active nav item to an
+   Oxford-tinted selected state with an Oxford left rule, adds a short gold
+   rule to the shared empty state, and turns WOS’s six-figure `.ov-stats`
+   overview strip into the same ruled KPI ledger used elsewhere. Icon tiles
+   above ledger numbers (`.ov-kic`, `.ix-stat-icon`, `.ov-stat-ic`) are
+   hidden as ornament, static chart cards no longer lift, and shared table
+   hover uses `--gold-tint`.
+2. Fix GIS clipping in CSS only: `.home` and its children get `min-width: 0`
+   with `minmax(0, 1fr)` columns, and the index table’s track widths and
+   `min-width` fit the main column at 1440 while still scrolling inside its
+   card on phones.
+3. Polish the remaining surfaces in CSS only: headings balance and prose/card
+   copy wraps `pretty`; tabular figures cover tables and chart/KPI values;
+   interactive cards deepen their border and gain `--shadow-sm` on
+   hover/focus across shared cards and standalone portal plates; tool-local
+   mastheads (WOS/CTES, ACMS, CSS) mirror the shared hairline + gold-terminal
+   rule; KPI labels settle on one `--font-body` uppercase voice at `--text-xs`
+   with tighter value rhythm; table rows transition to `--gold-tint`; empty
+   states get an italic Spectral voice, a gold rule in feeds, and collapsed
+   chart height.
+4. Document the masthead, ledger, card-state, table/chart and empty-state
+   rules in `spec/ui.spec` §4.4/§7.2/§7.8/§7.11 and demonstrate the masthead
+   and ledger in `/ui/styleguide.html`.
+
+**Rationale.** Beauty in this register comes from typography, rhythm,
+hairline craft and one consistent composition — not from new per-screen
+layouts. A single ledger grammar makes WOS read in the same print register as
+GIS and MAD, and fixing GIS at the layout source removes clipping without
+touching behavior. Extending the same grammar to the remaining surfaces
+removes the last utility-register corners without adding a second visual
+system.
+
+**Trade-offs accepted.** WOS loses its decorative icon tiles in exchange for
+ruled figures and more room for values. No routes, copy, markup structure,
+JavaScript behavior, component semantics or design tokens changed; targeted
+per-system CSS is touched only where shared rules do not reach (ACMS/CSS, the
+tool-local ledgers and the standalone portal plates).
+
+**Implements.** [`base.css`](app/support/ui/css/base.css) ·
+[`components.css`](app/support/ui/css/components.css) ·
+[`layout.css`](app/support/ui/css/layout.css) ·
+[`shell.css`](app/support/ui/css/shell.css) ·
+[`views.css`](app/support/ui/css/views.css) ·
+[`styleguide.html`](app/support/ui/styleguide.html) ·
+[`spec/ui.spec`](spec/ui.spec) ·
+[`gis/views.css`](app/module/gis/static/css/views.css) ·
+[`wos.css`](app/module/wos/static/css/wos.css) ·
+[`ctes.css`](app/module/ate/tool/ctes/static/css/ctes.css) ·
+[`acms.css`](app/module/ate/tool/acms/static/css/acms.css) ·
+[`scheduler.css`](app/module/ate/tool/css/static/css/scheduler.css) ·
+[`aoos/views.css`](app/module/aoos/static/css/views.css) ·
+[`acsms/views.css`](app/module/acsms/static/css/views.css) ·
+[`ags.css`](app/module/ags/static/css/ags.css)
+
 ### 2026 — AGS is an index of grounding notes, not a file browser
 
 **Question.** The AGS notes navigator copied a file-tree/search model the
