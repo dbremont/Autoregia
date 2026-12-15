@@ -266,16 +266,19 @@
     "spec": {
       "databases": [
         "mad",
+        "aoos",
         "wos",
         "ptocs",
         "ptocs_activity",
         "pkts",
         "pkts_raw",
         "pwts",
+        "pwts_raw",
         "acsms",
         "pks",
         "css",
-        "acims"
+        "acms",
+        "ctes"
       ],
       "timeout_s": 5
     },

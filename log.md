@@ -14,7 +14,7 @@
 
 ## Index
 
-### 2026 — Light deployment is a Compose stack, not a Swarm rewrite
+### 2026 — Deployment is a cluster, with an app-only scope
 
 **Question.** Autoregia ran as one host-networked container beside CouchDB,
 Nitter and Redlib, while CTES queue workers lived inside the Flask process.
@@ -22,18 +22,21 @@ Should the whole cluster move to Swarm, and should every tool become its own
 container?
 
 **Decision.**
-1. Keep the light path as one `autoregia` image plus `couchdb`, started from
-   `ops/cluster/compose.yml`. Compose profiles add `redis`, `nitter`,
-   `nitter-redis` and `redlib` only when requested.
-2. Keep CTES in-process with the `subprocess` backend in light mode. Add an
-   opt-in worker profile (`worker.py`, same image, `CTES_QUEUE_WORKER=0` in
-   the app) and an opt-in warm heavy runtime (`Dockerfile.ctes-runtime` +
-   `runtime_agent.py`). A heavy handle declares `runtime: heavy`; CTES routes
-   through `CTES_RUNTIME_PROFILES` when the runtime exists and otherwise
-   falls back to the light backend.
-3. Do not give CTES the Docker socket in the light, worker or heavy profiles.
-   The isolated per-run runner remains a later profile with its own socket
-   policy.
+1. Make the declared cluster the deployment unit. `make deploy-cluster`
+   owns `couchdb`, `autoregia`, `redis`, `nitter`, `nitter-redis` and
+   `redlib` from `ops/cluster/compose.yml`. `make deploy-autoregia` is the
+   part deploy: it checks the external CouchDB, starts only the app, and never
+   creates, restarts or removes the store. Per-part targets exist for each
+   service.
+2. Keep CTES in-process with the `subprocess` backend in cluster/app-only
+   mode. Add an opt-in worker profile (`worker.py`, same image,
+   `CTES_QUEUE_WORKER=0` in the app) and an opt-in warm heavy runtime
+   (`Dockerfile.ctes-runtime` + `runtime_agent.py`). A heavy handle declares
+   `runtime: heavy`; CTES routes through `CTES_RUNTIME_PROFILES` only when
+   the runtime is deployed.
+3. Do not give CTES the Docker socket in the cluster, worker or heavy
+   scopes. The isolated per-run runner remains a later profile with its own
+   socket policy.
 4. Segregate at the image and build level: the model download moves before
    `COPY . .`, the model path is in `.dockerignore`, the app image is reused
    by the worker, and the heavy runtime is a separate image.
@@ -43,15 +46,16 @@ container?
 
 **Rationale.** A single-host personal system needs less orchestration, not
 more. Swarm changes service discovery and networking but does not make image
-layers cache or make light deployments smaller. Profiles let the light path
-stay one container while heavy dependencies and parallel workers remain
-available without contaminating it.
+layers cache or make a cluster smaller. Splitting cluster scope from app scope
+lets the data plane stay independent while heavy dependencies and parallel
+workers remain optional.
 
 **Trade-offs accepted.** The Compose stack bind-mounts the CTES packages
 directory so a runtime registration is visible to the worker and heavy
 runtime; a production multi-node profile will need a named volume and a
-bootstrap step. `make deploy-local`/`deploy-server` remain as legacy
-single-container paths alongside the stack.
+bootstrap step. The app-only deploy reaches CouchDB through the Compose
+service name (or `AUTOREGIA_COUCHDB_URL`), and the cluster deploy still uses
+the `couchdb_data` volume.
 
 **Implements.** [`ops/cluster/compose.yml`](ops/cluster/compose.yml) ·
 [`Dockerfile`](Dockerfile) · [`Dockerfile.ctes-runtime`](Dockerfile.ctes-runtime) ·

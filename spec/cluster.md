@@ -2,22 +2,22 @@
 
 > This document defines the deployment unit, the declared cluster, and the
 > execution profiles CTES is allowed to use. It is deliberately narrower than
-> the rest of Autoregia: a personal system runs on one machine, and the light
-> path must stay light.
+> the rest of Autoregia: a personal system runs on one machine, and an
+> app-only deploy must stay small.
 
-Status: **light profile implemented.** The light stack is
+Status: **cluster and app-only scopes implemented.** The cluster stack is
 [`ops/cluster/compose.yml`](../ops/cluster/compose.yml); the CTES worker entry
 point is [`worker.py`](../app/module/ate/tool/ctes/worker.py); the optional
 warm runtime image is [`Dockerfile.ctes-runtime`](../Dockerfile.ctes-runtime).
 The isolated runner (per-run containers through a Docker socket) is a later
-profile, not part of light.
+profile, not part of the cluster deploy.
 
 ## The unit of deployment
 
 Autoregia is one application image. The cluster is the set of services that
 image needs, plus the optional mirrors that feed WOS.
 
-| Service | Kind | Required in light | Notes |
+| Service | Kind | Required in cluster | Notes |
 | --- | --- | --- | --- |
 | `autoregia` | container | yes | Flask app, all mounts, static Market Research, in-process CTES queue workers |
 | `couchdb` | container | yes | internal `couchdb:5984`; the document store for every system |
@@ -33,24 +33,46 @@ image needs, plus the optional mirrors that feed WOS.
 `epistecnica` is outside the cluster even when a container is running on the
 host. CTES handles are execution units, not cluster nodes.
 
-## Deployment profiles
+## Deployment scopes
 
-| Profile | Start command | Services | CTES execution |
+| Scope | Start command | Services | CTES execution |
 | --- | --- | --- | --- |
-| `light` | `make light-up` | `autoregia`, `couchdb` | in-process queue workers, `subprocess` |
-| `all` | `make light-all` | light + `redis`, `nitter`, `nitter-redis`, `redlib` | same |
-| `worker` | `make light-worker` | light + `ctes-worker` (app workers disabled) | worker process, `subprocess` |
-| `heavy` | `make light-heavy` | light + `ctes-runtime-heavy` | heavy handles via `runtime: heavy` → HTTP |
-| `isolated` | not yet implemented | worker + `ctes-runner` | per-run disposable containers |
+| cluster | `make deploy-cluster` | `autoregia`, `couchdb`, `redis`, `nitter`, `nitter-redis`, `redlib` | in-process queue workers, `subprocess` |
+| app only | `make deploy-autoregia` | `autoregia`; external CouchDB required | in-process queue workers, `subprocess` |
+| CouchDB only | `make deploy-couchdb` | `couchdb` | — |
+| Nitter only | `make deploy-nitter` | `nitter`, `nitter-redis` | — |
+| Redlib only | `make deploy-redlib` | `redlib` | — |
+| Redis only | `make deploy-redis` | `redis` | — |
+| worker | `make deploy-worker` | cluster + `ctes-worker` (app workers disabled) | worker process, `subprocess` |
+| heavy | `make deploy-heavy` | cluster + `ctes-runtime-heavy` | heavy handles via `runtime: heavy` → HTTP |
+| isolated | not yet implemented | worker + `ctes-runner` | per-run disposable containers |
 
-The light stack never pulls the heavy image. The heavy image is built with
+The cluster deploy never pulls the heavy image. The heavy image is built with
 `make build-heavy` and only enters a deployment that starts the `heavy`
 profile.
 
-### Why Compose for light
+### Cluster deploy versus app-only deploy
 
-A single-host light deployment does not need an orchestrator. Compose gives
-the same service DNS, restart policy and dependency ordering without Swarm's
+`deploy-cluster` owns CouchDB lifecycle: it starts the data plane, waits for
+its healthcheck, then starts the rest of the declared nodes. It may stop and
+restart those containers, but it never deletes the `couchdb_data` volume.
+
+`deploy-autoregia` is the part deploy. It:
+
+- checks that the external CouchDB answers and authenticates;
+- fails before touching the app if it does not;
+- starts only the `autoregia` container;
+- reaches CouchDB through the Compose service name (`couchdb:5984`) or the
+  external `AUTOREGIA_COUCHDB_URL`;
+- never starts, stops, restarts or removes CouchDB.
+
+The same split applies to the other parts: `deploy-couchdb`, `deploy-nitter`,
+`deploy-redlib` and `deploy-redis` each own only their own service.
+
+### Why Compose
+
+A single-host personal deployment does not need an orchestrator. Compose gives
+service DNS, restart policy and health ordering without Swarm's
 overlay-network and host-network rewrites. Swarm remains an option for a
 larger deployment, but it does not solve image-layer caching; it only changes
 runtime orchestration.
@@ -76,7 +98,7 @@ A handle declares its runtime in `manifest.json`:
 - `docker` — the existing per-run container backend, available when the
   Docker CLI and image are present.
 - An unconfigured profile falls back to the handle/default backend. A missing
-  optional runtime must not break the light path.
+  optional runtime must not break the app-only or cluster deploy.
 
 The profile registry is environment configuration, not a database document:
 
@@ -91,8 +113,8 @@ It has no Docker socket.
 
 ### Queue workers
 
-- Light: `CTES_QUEUE_WORKER=1` inside `autoregia`; worker threads claim the
-  `heavy`, `poll` and `ivs` lanes.
+- Cluster/app-only: `CTES_QUEUE_WORKER=1` inside `autoregia`; worker threads
+  claim the `heavy`, `poll` and `ivs` lanes.
 - Worker profile: `CTES_QUEUE_WORKER=0` on `autoregia`, and
   `CTES_WORKER_LANES=heavy,poll,ivs` on `ctes-worker`. Both processes share
   CouchDB and the packages directory.
@@ -103,16 +125,20 @@ runs only the worker loops.
 
 ## Storage and secrets
 
-- CouchDB is the durable queue and state store.
+- CouchDB is the durable queue and state store. `deploy-autoregia` checks
+  `COUCHDB_HEALTH_URL` (default `COUCHDB_URL`) before touching the app.
+- The optional Redis uses `redis:6379` inside the compose network and
+  publishes `127.0.0.1:16379` by default, so it does not collide with a host
+  Redis on 6379. Host workers can set `REDIS_PUBLISH_PORT`/`REDIS_URL`.
 - The compose stack bind-mounts `app/module/ate/tool/ctes/packages` into the
   app, worker and heavy runtime so a handle registered at runtime is visible
   to every executor. A later production profile can replace this with a named
   volume plus a bootstrap step.
 - `.env` remains the source of CouchDB credentials and optional OAuth/CTES
   secrets for this single-host stack. Swarm secrets/configs are a later
-  migration, not a light requirement.
+  migration, not a cluster requirement.
 - The Docker socket is mounted **read-only** into `autoregia` for ACMS. CTES
-  does not receive it in the light, worker or heavy profiles.
+  does not receive it in the cluster, worker or heavy scopes.
 
 ## Image and build segregation
 
@@ -121,7 +147,7 @@ Swarm does not reduce downloads. The build does:
 - dependency resolution happens in a throwaway `reqs` stage;
 - the IVS model downloads in its own layer **before** `COPY . .`, and
   `app/module/wos/data/ivs-model/` is in `.dockerignore`;
-- the light app image is one artifact reused by `autoregia` and `ctes-worker`;
+- the app image is one artifact reused by `autoregia` and `ctes-worker`;
 - the heavy runtime is a separate image and is built only for the heavy
   profile;
 - Nitter and Redlib keep their own images and build contexts.
@@ -140,33 +166,40 @@ ACMS reads `app/module/ate/tool/acms/data/seed.json`:
 ## Commands
 
 ```sh
-make light-up        # light stack: app + CouchDB
-make light-all       # + redis, nitter, redlib
-make light-worker    # + separate CTES queue worker
-make light-heavy     # + warm CTES heavy runtime
-make light-ps        # service state across all profiles
-make light-logs      # follow app logs
-make light-down      # stop every profile
+make deploy-cluster        # whole declared cluster
+make deploy-autoregia      # app only; external CouchDB must exist
+make deploy-couchdb        # only CouchDB
+make deploy-nitter         # only Nitter + Nitter Redis
+make deploy-redlib         # only Redlib
+make deploy-redis          # only Redis
+make deploy-worker         # cluster + separate CTES queue worker
+make deploy-heavy          # cluster + warm CTES heavy runtime
+make deploy-cluster-down   # stop the cluster; CouchDB volume kept
+make deploy-autoregia-down # stop only the app
+make deploy-ps             # service state across all scopes
+make deploy-logs           # follow the app logs
+make deploy-cluster-logs   # follow every cluster service
 ```
 
-`make deploy-local` and `make deploy-server` remain the single-container
-paths. The compose stack is the segregated light path; `make deploy-server`
-is reserved for the human operator.
+`make deploy-server` is the production variant of `deploy-cluster`: it pulls
+the GHCR app image and is reserved for the human operator.
 
-### Migrating an existing single-container host
+### Migrating an existing host
 
-The light stack reuses the `couchdb_data` volume but declares the `autoregia`
-and `couchdb` container names, so stop the old containers first (the volume
-survives):
+The cluster still uses the `couchdb_data` volume and the `autoregia`, `nitter`,
+`nitter-redis`, `redlib` container names. `deploy-cluster` adopts the mirrors
+by replacing their containers; CouchDB is left alone because it is the data
+plane.
+
+For an app-only migration:
 
 ```sh
-docker rm -f autoregia couchdb
-make light-up
+docker rm -f autoregia
+make deploy-autoregia
 ```
 
-`make light-up` removes only the legacy `autoregia` container itself. CouchDB
-is left to the operator because removing it is a data-plane decision; the
-volume is reused when the compose service starts.
+`deploy-autoregia` never touches CouchDB. If CouchDB is not already running,
+start it explicitly with `make deploy-couchdb`.
 
 ## Boundaries
 

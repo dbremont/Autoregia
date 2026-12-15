@@ -27,14 +27,14 @@ Autoregia/
 │   └── market-research/ # Market Research site — converted to /ui/ and
 │                        #   mounted read-only at /ate/tool/market-research/
 ├── ops/
-│   ├── cluster/         # light Compose stack (app + CouchDB, optional profiles)
+│   ├── cluster/         # cluster Compose stack (app, CouchDB, optional nodes)
 │   ├── nitter/          # private X/Twitter mirror
 │   └── redlib/          # private Reddit mirror
 ├── img/                 # images (control-loop diagrams, …)
 ├── requirements.txt     # root application dependencies
-├── Dockerfile           # light application image
+├── Dockerfile           # application image
 ├── Dockerfile.ctes-runtime # optional CTES heavy runtime image
-├── Makefile             # build, single-container and light-stack targets
+├── Makefile             # build, cluster and per-part deploy targets
 └── app/                 # the application
     ├── app.py           # unified server — mounts every module under /<prefix>/
     ├── index.html       # project landing / index page
@@ -105,25 +105,28 @@ Autoregia/
 
 ## Deployment
 
-The light path is one application image plus CouchDB:
+The deployment unit is the declared cluster, not the Flask process alone:
 
 ```sh
-make light-up        # autoregia + couchdb
-make light-all       # + optional redis, nitter, redlib
-make light-worker    # + a separate CTES queue worker
-make light-heavy     # + the warm CTES heavy runtime
-make light-down
+make deploy-cluster     # whole cluster: app + CouchDB + optional nodes
+make deploy-autoregia   # app only; CouchDB must already exist
+make deploy-couchdb     # CouchDB only
+make deploy-nitter      # Nitter + Nitter Redis only
+make deploy-redlib      # Redlib only
+make deploy-redis       # Redis only
+make deploy-worker      # cluster + separate CTES queue worker
+make deploy-heavy       # cluster + warm CTES heavy runtime
+make deploy-cluster-down
+make deploy-autoregia-down
 ```
 
-The stack lives in [`ops/cluster/compose.yml`](ops/cluster/compose.yml).
-Optional services use Compose profiles, so the light deployment never pulls
-the heavy image or the mirrors it does not use. CTES stays in-process with
-subprocess execution; `worker` and `heavy` are opt-in profiles. The full
-profile matrix, node table and CTES execution model are in
-[`spec/cluster.md`](spec/cluster.md).
+`deploy-cluster` owns the data plane. `deploy-autoregia` never starts, stops
+or removes CouchDB: it checks that the external store is reachable and
+authenticated, then starts only the app. The full node table, per-part
+commands and CTES execution model are in [`spec/cluster.md`](spec/cluster.md).
 
-`make deploy-local` and `make deploy-server` remain the single-container
-paths. Swarm is not required for the light stack; it changes runtime
+`make deploy-server` is the production variant: it pulls the GHCR image and
+deploys the same cluster. Swarm is not required; it changes runtime
 orchestration but does not replace the Dockerfile layer order that keeps the
 IVS model cached.
 

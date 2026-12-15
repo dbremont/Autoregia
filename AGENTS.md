@@ -53,7 +53,7 @@ log.md               decision & design log (entries under `## Index`)
 todo.md              project TODO
 env/                 git-ignored Python 3.12 venv — the only place the deps
                      live (see Commands)
-ops/cluster/         light Compose stack (app + CouchDB, optional profiles)
+ops/cluster/         cluster Compose stack (app, CouchDB, optional nodes)
 img/  requirements.txt  Dockerfile  Dockerfile.ctes-runtime  Makefile
 .env (git-ignored)
 ```
@@ -71,17 +71,18 @@ source env/bin/activate       # or prefix with env/bin/ (env/bin/python -m pytes
 # run locally, no docker (8080 is often taken; the deployed container uses 8081)
 make run               # also: make run DEV_PORT=8091
 
-# deploy — two paths, one container (`autoregia`; requires CouchDB up):
-make deploy-local      # build the local image (autoregia:local) and run it — dev/testing
-make deploy-server     # pull the GHCR image CI publishes and run it — production
-# also: make build | logs | stop
-
-# light stack (ops/cluster/compose.yml): app + CouchDB, optional profiles
-make light-up          # core stack
-make light-all         # + redis, nitter, redlib
-make light-worker      # + separate CTES queue worker
-make light-heavy       # + warm CTES heavy runtime
-make light-down
+# deploy — cluster scope and part scope (ops/cluster/compose.yml):
+make deploy-cluster    # whole declared cluster (local image; owns CouchDB lifecycle)
+make deploy-autoregia  # app only; external CouchDB must already exist and is checked
+make deploy-couchdb    # only CouchDB
+make deploy-nitter     # only Nitter + Nitter Redis
+make deploy-redlib     # only Redlib
+make deploy-redis      # only Redis
+make deploy-worker     # cluster + separate CTES queue worker
+make deploy-heavy      # cluster + warm CTES heavy runtime
+make deploy-server     # whole cluster with the GHCR image — production
+# stop: make deploy-autoregia-down | make deploy-cluster-down
+# state/logs: make deploy-ps | make deploy-logs | make deploy-cluster-logs
 
 # tests (WOS + GIS + ACSMS + PKS tests need CouchDB running on 127.0.0.1:5984)
 make test              # = python3 -m pytest app/module/ate/tool/ctes/test_ctes.py \
@@ -100,8 +101,10 @@ env/bin/python app/support/tools/ui_audit.py --lint --docs
 env/bin/python app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440
 ```
 
-**Agents may only deploy with `make deploy-local`.** `make deploy-server`
-pulls the production image and is reserved for the human operator.
+**Agents may deploy locally with `make deploy-cluster`, `make deploy-autoregia`
+or the per-part targets.** `make deploy-autoregia` must never start, stop or
+remove CouchDB; it only checks the external store. `make deploy-server` pulls
+the production image and is reserved for the human operator.
 
 No linter is configured.
 
@@ -343,11 +346,12 @@ everything else runs out-of-band:
   the `SUBMODULE_TOKEN` repository secret (repo scope) so CI can read the
   private `market-research` submodule. The submodule commit must be pushed
   to its remote before the parent gitlink can be built.
-- Deploy with `make deploy-server` (pull the GHCR image — production) or
-  `make deploy-local` (build `autoregia:local` from the repo — dev/testing).
-  Both recreate container `autoregia` (`--network host`, `.env` mounted
-  read-only at `/srv/.env`, port from `AUTOREGIA_PORT` in `.env`).
-  Coding agents may only run `make deploy-local` — never `make deploy-server`.
+- Deploy the whole cluster with `make deploy-cluster` (local image) or
+  `make deploy-server` (GHCR image — production). Deploy only the app with
+  `make deploy-autoregia`, which checks the external CouchDB and never
+  starts, stops or removes it. Per-part targets (`deploy-couchdb`,
+  `deploy-nitter`, `deploy-redlib`, `deploy-redis`) own only their service.
+  Coding agents may run the local targets — never `make deploy-server`.
 - The Dockerfile concatenates every `requirements.txt` in the repo, minus
   `evdev`/`pynput`/`python-xlib` (desktop-collector-only) — a new module's
   `requirements.txt` is picked up automatically.
@@ -433,9 +437,9 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
    (the two host/date-dependent ACMS tests and the ATE static-mount tests are
    skipped only in environments without Docker, the expected host state or
    the market-research submodule).
-3. `make deploy-local` → curl the mount matrix on the container port
-   (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for
-   tracebacks.
+3. `make deploy-autoregia` → curl the mount matrix on the container port
+   (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for tracebacks.
+   Use `make deploy-cluster` when the test needs the full declared cluster.
 4. For dashboard changes, run the WOS dashboard audit against the dev server
    (`AUTOREGIA_AUDIT_URL=http://127.0.0.1:8090 python3 app/support/tools/ui_audit.py --check --views --only wos#dashboard`),
    then load `/wos/#dashboard` at 1440px with a fresh cache-buster: six stat

@@ -94,6 +94,15 @@ def _load_settings():
     return settings
 
 
+# The CouchDB check used to list the retired `acims` database and omitted the
+# databases added since. Only the exact legacy list is migrated; an operator's
+# custom spec is never overwritten.
+_LEGACY_COUCH_DBS = [
+    "mad", "wos", "ptocs", "ptocs_activity", "pkts", "pkts_raw", "pwts",
+    "acsms", "pks", "css", "acims",
+]
+
+
 def _ensure_seed_targets():
     """Add seeded targets an existing store does not have; never overwrite edits.
 
@@ -124,6 +133,12 @@ def _ensure_seed_targets():
             existing.setdefault("failure_threshold", item.get("failure_threshold", 1))
             existing.setdefault("recovery_threshold", item.get("recovery_threshold", 2))
             existing.setdefault("enabled", item.get("enabled", True))
+            if (item["id"] == "t-couchdb"
+                    and isinstance(existing.get("spec"), dict)
+                    and existing["spec"].get("databases") == _LEGACY_COUCH_DBS):
+                existing["spec"]["databases"] = list(
+                    (item.get("spec") or {}).get("databases") or [])
+                changed = True
             if changed:
                 store.put(existing)
             continue

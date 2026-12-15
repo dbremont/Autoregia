@@ -1,15 +1,17 @@
 # Autoregia — project operations.
 #
-#   make deploy-local    build the local image and run the container (dev/testing)
-#   make deploy-server   pull the GHCR image CI publishes and run it (production)
+#   make deploy-cluster    deploy the declared cluster (app, CouchDB + optional nodes)
+#   make deploy-autoregia  deploy only the app; its CouchDB must already exist
+#   make deploy-server     pull the GHCR app image and deploy the cluster (production)
 #
-# Deploys require Docker and CouchDB running on 127.0.0.1:5984.
+# A cluster deploy owns its CouchDB. An Autoregia-only deploy never creates,
+# restarts or removes CouchDB; it checks that the external store answers first.
 
 CONTAINER   := autoregia
 LOCAL_IMAGE := autoregia:local
 HEAVY_IMAGE := autoregia-ctes-heavy:local
 GHCR_IMAGE  := ghcr.io/dbremont/autoregia:latest
-CLUSTER_COMPOSE := docker compose --project-directory . -f ops/cluster/compose.yml
+CLUSTER_COMPOSE := docker compose --env-file .env -f ops/cluster/compose.yml
 
 # Port for the dev server (`make run`) — kept distinct from the deployed
 # container's port so it never collides with it.
@@ -21,12 +23,12 @@ AUTOREGIA_PORT ?= 8080
 -include .env
 export
 
-ifneq (,$(wildcard .env))
-ENV_MOUNT := -v $(CURDIR)/.env:/srv/.env:ro
-endif
-
-.PHONY: help run test semantic ivs-eval build build-heavy deploy-local deploy-server logs stop prefix-assets audit-ui \
-	light-up light-all light-heavy light-worker light-down light-logs light-ps \
+.PHONY: help run test semantic ivs-eval build build-heavy \
+	deploy-cluster deploy-autoregia deploy-couchdb deploy-nitter deploy-redlib \
+	deploy-redis deploy-worker deploy-heavy deploy-server \
+	deploy-cluster-down deploy-autoregia-down deploy-ps deploy-logs \
+	deploy-cluster-logs deploy-autoregia-logs deploy-check-couchdb deploy-check-nitter \
+	logs stop prefix-assets audit-ui \
 	nitter-config nitter-up nitter-down nitter-logs nitter-health \
 	redlib-build redlib-up redlib-down redlib-logs redlib-health redlib-feed
 
@@ -51,48 +53,100 @@ build: ## docker build the local image (autoregia:local)
 build-heavy: ## docker build the optional CTES heavy runtime image
 	docker build -f Dockerfile.ctes-runtime -t $(HEAVY_IMAGE) .
 
-# ── light deployment (ops/cluster/compose.yml) ───────────────────────────────
-# One app image + CouchDB. Optional Compose profiles add the queue broker,
-# Nitter, Redlib, a separate CTES worker, or the warm heavy runtime.
-light-up: build ## start the light stack (autoregia + couchdb)
-	docker rm -f $(CONTAINER) 2>/dev/null || true
-	$(CLUSTER_COMPOSE) up -d
+# ── cluster deployment (ops/cluster/compose.yml) ────────────────────────────
+# deploy-cluster owns the declared nodes. deploy-autoregia is the app-only
+# path: it checks the external store and never touches CouchDB.
 
-light-all: build ## start light + optional redis, nitter and redlib
-	docker rm -f $(CONTAINER) 2>/dev/null || true
-	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib up -d
+deploy-check-couchdb:
+	@url="$${COUCHDB_HEALTH_URL:-$${COUCHDB_URL:-http://127.0.0.1:5984}}"; \
+	user="$${COUCHDB_USER:-admin}"; pass="$${COUCHDB_PASSWORD:-admin}"; \
+	curl -fsS -u "$$user:$$pass" "$$url/" >/dev/null || { \
+		echo "CouchDB is not reachable or authenticated at $$url" >&2; \
+		echo "Start it separately (make deploy-couchdb) or fix COUCHDB_URL." >&2; \
+		exit 1; }
 
-light-heavy: build build-heavy ## start light + warm CTES heavy runtime
-	docker rm -f $(CONTAINER) 2>/dev/null || true
-	$(CLUSTER_COMPOSE) --profile heavy up -d
+deploy-check-nitter:
+	@test -s $(NITTER_DIR)/secrets/sessions.jsonl || { \
+		echo "no session: create $(NITTER_DIR)/secrets/sessions.jsonl — see $(NITTER_DIR)/README.md" >&2; \
+		exit 1; }
 
-light-worker: build ## start light + a separate CTES queue worker
+# Start the data plane first, wait for health, then start the application and
+# the optional nodes. APP_IMAGE lets deploy-server reuse this recipe with the
+# GHCR image instead of the local build.
+define cluster_up
+	docker rm -f nitter nitter-redis redlib ctes-worker ctes-runtime-heavy 2>/dev/null || true
+	APP_IMAGE=$(1) CLUSTER_COUCHDB_URL=http://couchdb:5984 $(CLUSTER_COMPOSE) up -d couchdb
+	@for i in $$(seq 1 30); do \
+		health=$$(docker inspect -f '{{.State.Health.Status}}' couchdb 2>/dev/null || echo missing); \
+		[ "$$health" = "healthy" ] && break; \
+		sleep 2; \
+	done; \
+	health=$$(docker inspect -f '{{.State.Health.Status}}' couchdb 2>/dev/null || echo missing); \
+	[ "$$health" = "healthy" ] || { echo "CouchDB did not become healthy ($$health)" >&2; exit 1; }
+	APP_IMAGE=$(1) CLUSTER_COUCHDB_URL=http://couchdb:5984 $(CLUSTER_COMPOSE) \
+		--profile redis --profile nitter --profile redlib up -d
+endef
+
+deploy-cluster: build nitter-config deploy-check-nitter ## deploy the whole declared cluster (local image)
+	$(call cluster_up,$(LOCAL_IMAGE))
+
+deploy-autoregia: deploy-check-couchdb build ## deploy only the app; external CouchDB must already exist
 	docker rm -f $(CONTAINER) 2>/dev/null || true
+	APP_IMAGE=$(LOCAL_IMAGE) \
+		CLUSTER_COUCHDB_URL="$${AUTOREGIA_COUCHDB_URL:-http://couchdb:5984}" \
+		$(CLUSTER_COMPOSE) up -d autoregia
+
+deploy-couchdb: ## start only CouchDB
+	$(CLUSTER_COMPOSE) up -d couchdb
+
+deploy-nitter: nitter-config deploy-check-nitter ## start only Nitter + Nitter Redis
+	docker rm -f nitter nitter-redis 2>/dev/null || true
+	$(CLUSTER_COMPOSE) --profile nitter up -d nitter nitter-redis
+
+deploy-redlib: ## start only Redlib
+	docker rm -f redlib 2>/dev/null || true
+	$(CLUSTER_COMPOSE) --profile redlib up -d redlib
+
+deploy-redis: ## start only Redis
+	docker rm -f redis 2>/dev/null || true
+	$(CLUSTER_COMPOSE) --profile redis up -d redis
+
+deploy-worker: build ## start the cluster with a separate CTES queue worker
 	CTES_QUEUE_WORKER=0 $(CLUSTER_COMPOSE) --profile worker up -d
 
-light-down: ## stop the compose stack and all optional profiles
+deploy-heavy: build build-heavy ## start the cluster with the warm CTES heavy runtime
+	docker rm -f ctes-worker 2>/dev/null || true
+	APP_IMAGE=$(LOCAL_IMAGE) CLUSTER_COUCHDB_URL=http://couchdb:5984 \
+		CTES_RUNTIME_PROFILES='{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}' \
+		$(CLUSTER_COMPOSE) --profile heavy up -d
+
+deploy-server: nitter-config deploy-check-nitter ## deploy the cluster with the GHCR app image (production)
+	docker pull $(GHCR_IMAGE)
+	$(call cluster_up,$(GHCR_IMAGE))
+
+deploy-cluster-down: ## stop the cluster and optional profiles (CouchDB volume kept)
 	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
 		--profile heavy --profile worker down
 
-light-logs: ## follow the light stack's application logs
-	$(CLUSTER_COMPOSE) logs -f autoregia
+deploy-autoregia-down: ## stop only the app container
+	docker rm -f $(CONTAINER) 2>/dev/null || true
 
-light-ps: ## show the light stack's services
+deploy-ps: ## show all cluster services and profiles
 	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
 		--profile heavy --profile worker ps
 
-deploy-local: build ## build the local image and recreate container autoregia
-	$(call run_container,$(LOCAL_IMAGE))
+deploy-logs: ## follow the app logs
+	$(CLUSTER_COMPOSE) logs -f autoregia
 
-deploy-server: ## pull the GHCR image and recreate container autoregia
-	docker pull $(GHCR_IMAGE)
-	$(call run_container,$(GHCR_IMAGE))
+deploy-cluster-logs: ## follow logs from every cluster service
+	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \
+		--profile heavy --profile worker logs -f
 
-logs: ## follow container autoregia logs
-	docker logs -f $(CONTAINER)
+deploy-autoregia-logs: ## follow only the app logs
+	$(CLUSTER_COMPOSE) logs -f autoregia
 
-stop: ## stop and remove container autoregia
-	docker rm -f $(CONTAINER) 2>/dev/null || true
+logs: deploy-logs
+stop: deploy-autoregia-down
 
 prefix-assets: ## re-bake URL prefixes into static assets (after SUBSYSTEMS changes)
 	python3 app/support/tools/prefix_assets.py
@@ -112,15 +166,15 @@ nitter-config: ## generate ops/nitter/nitter.conf from the template (idempotent)
 			$(NITTER_DIR)/nitter.conf.template > $(NITTER_DIR)/nitter.conf; \
 		  echo "wrote $(NITTER_DIR)/nitter.conf"; }
 
-nitter-up: nitter-config ## start the private nitter + redis containers
+nitter-up: nitter-config ## start standalone Nitter (legacy debug; use deploy-nitter)
 	@test -s $(NITTER_DIR)/secrets/sessions.jsonl || \
 		{ echo "no session: create $(NITTER_DIR)/secrets/sessions.jsonl — see $(NITTER_DIR)/README.md" >&2; exit 1; }
 	$(NITTER_COMPOSE) up -d
 
-nitter-down: ## stop and remove the nitter + redis containers
+nitter-down: ## stop the standalone Nitter debug stack
 	$(NITTER_COMPOSE) down
 
-nitter-logs: ## follow nitter logs
+nitter-logs: ## follow standalone Nitter logs
 	$(NITTER_COMPOSE) logs -f nitter
 
 nitter-health: ## print nitter's /.health (sessions, request counters)
@@ -132,16 +186,16 @@ nitter-health: ## print nitter's /.health (sessions, request counters)
 REDLIB_DIR := ops/redlib
 REDLIB_COMPOSE := docker compose --project-directory $(REDLIB_DIR) -f $(REDLIB_DIR)/compose.yml
 
-redlib-build: ## build the local Redlib image
+redlib-build: ## build the standalone Redlib image
 	$(REDLIB_COMPOSE) build
 
-redlib-up: redlib-build ## build and start Redlib (127.0.0.1:8096)
+redlib-up: redlib-build ## start standalone Redlib (legacy debug; use deploy-redlib)
 	$(REDLIB_COMPOSE) up -d
 
-redlib-down: ## stop and remove the Redlib container
+redlib-down: ## stop the standalone Redlib debug stack
 	$(REDLIB_COMPOSE) down
 
-redlib-logs: ## follow Redlib logs
+redlib-logs: ## follow standalone Redlib logs
 	$(REDLIB_COMPOSE) logs -f redlib
 
 redlib-health: ## print Redlib health
@@ -150,17 +204,3 @@ redlib-health: ## print Redlib health
 
 redlib-feed: ## print a Redlib RSS feed (REDLIB_SUB=selfhosted)
 	@curl -fsS "http://127.0.0.1:$${REDLIB_PORT:-8096}/r/$${REDLIB_SUB:-selfhosted}.rss?sort=new" | head -40
-
-# Shared by both deploy targets: same semantics as the old run.sh — host
-# network, restart policy, AUTOREGIA_PORT passed explicitly, .env mounted
-# read-only at /srv/.env (app/app.py load_dotenvs it; real env vars win).
-define run_container
-	docker rm -f $(CONTAINER) 2>/dev/null || true
-	docker run -d --name $(CONTAINER) --restart unless-stopped \
-		--network host \
-		-e AUTOREGIA_PORT="$(AUTOREGIA_PORT)" \
-		-e ACMS_DOCKER_SOCKET=/var/run/docker.sock \
-		-v /var/run/docker.sock:/var/run/docker.sock:ro \
-		$(ENV_MOUNT) \
-		$(1)
-endef

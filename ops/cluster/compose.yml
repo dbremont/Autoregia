@@ -1,17 +1,22 @@
-# Autoregia — light deployment.
+# Autoregia — cluster deployment.
 #
-#   make light-up          # autoregia + couchdb
-#   make light-all         # + optional redis / nitter / redlib containers
-#   make light-heavy       # + warm CTES heavy runtime
-#   make light-worker      # + separate CTES queue worker (API keeps UI)
+#   make deploy-cluster     # whole declared cluster (local app image)
+#   make deploy-autoregia   # app only; external CouchDB must already exist
+#   make deploy-couchdb     # only CouchDB
+#   make deploy-nitter      # only Nitter + Nitter Redis
+#   make deploy-redlib      # only Redlib
+#   make deploy-redis       # only Redis
+#   make deploy-worker      # cluster + separate CTES queue worker
+#   make deploy-heavy       # cluster + warm CTES heavy runtime
+#   make deploy-server      # whole cluster with the GHCR app image
 #
-# This is the light path: one application image, subprocess CTES execution,
-# no CTES runner, no Docker socket for CTES. The optional services are Compose
-# profiles, so the default stack downloads only what it needs.
+# deploy-cluster owns the data plane. deploy-autoregia never starts, stops or
+# removes CouchDB; it reaches the store through the Compose service name (or
+# AUTOREGIA_COUCHDB_URL) and the Makefile checks it first.
 #
-# Nitter and Redlib remain optional dependencies: WOS has public fallbacks and
-# the ACMS node declarations treat them as non-required. The `heavy` image is
-# separate from the application image and is never pulled by the light path.
+# The optional services are Compose profiles. Nitter and Redlib remain optional
+# dependencies: WOS has public fallbacks and ACMS treats them as non-required.
+# The heavy image is separate and is never pulled by the cluster path.
 name: autoregia
 
 services:
@@ -19,22 +24,26 @@ services:
     build:
       context: ../..
       dockerfile: Dockerfile
-    image: autoregia:local
+    image: ${APP_IMAGE:-autoregia:local}
     container_name: autoregia
     restart: unless-stopped
     ports:
       - "${AUTOREGIA_PORT:-8088}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       AUTOREGIA_PORT: "8080"
-      COUCHDB_URL: http://couchdb:5984
+      # cluster deploy: couchdb service DNS; app-only deploy: host gateway
+      COUCHDB_URL: ${CLUSTER_COUCHDB_URL:-http://couchdb:5984}
       COUCHDB_USER: ${COUCHDB_USER:-admin}
       COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
       REDIS_URL: redis://redis:6379/0
       ACMS_BASE_URL: http://autoregia:8080
       ACMS_DOCKER_SOCKET: /var/run/docker.sock
-      # WOS reaches the auxiliary services by service name, never loopback:
-      # this is the one place the container topology differs from a host run.
+      # App-only and cluster deploys share the same service names. If the
+      # optional mirror is absent, WOS falls back to the public sources.
       WOS_NITTER_INSTANCES: http://nitter:8080,nitter.net,nitter.click,xcancel.com
+      WOS_REDLIB_INSTANCES: http://redlib:8080
       WOS_REDLIB_URL: http://redlib:8080
       WOS_CTES_URL: http://autoregia:8080/ate/tool/ctes
       WOS_SELF_URL: http://autoregia:8080/wos
@@ -43,17 +52,16 @@ services:
       CTES_QUEUE_WORKER: ${CTES_QUEUE_WORKER:-1}
       CTES_EXEC_BACKEND: subprocess
       CTES_DEFAULT_RUNTIME: light
-      CTES_RUNTIME_PROFILES: '{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}'
+      # Only deploy-heavy supplies this profile; the cluster/app-only paths do
+      # not advertise a runtime that is not running.
+      CTES_RUNTIME_PROFILES: ${CTES_RUNTIME_PROFILES:-}
       CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      # Shared handle packages. The light app writes registrations here and a
-      # worker or heavy runtime reads the same directory. No source change is
-      # needed to expose a newly registered handle to them.
+      # Shared handle packages. The app writes registrations here and a worker
+      # or heavy runtime reads the same directory. No source change is needed
+      # to expose a newly registered handle to them.
       - ../../app/module/ate/tool/ctes/packages:/srv/app/module/ate/tool/ctes/packages
-    depends_on:
-      couchdb:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/')"]
       interval: 30s
@@ -97,7 +105,9 @@ services:
     container_name: redis
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+      # 6379 is commonly already taken by a host Redis. The cluster app uses
+      # the service name; host-side workers can use REDIS_PUBLISH_PORT.
+      - "127.0.0.1:${REDIS_PUBLISH_PORT:-16379}:6379"
     command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
     volumes:
       - redis_data:/data
@@ -219,7 +229,7 @@ services:
       CTES_WORKER_LANES: heavy,poll,ivs
       CTES_EXEC_BACKEND: subprocess
       CTES_DEFAULT_RUNTIME: light
-      CTES_RUNTIME_PROFILES: '{"heavy":{"mode":"http","url":"http://ctes-runtime-heavy:8099/execute"}}'
+      CTES_RUNTIME_PROFILES: ${CTES_RUNTIME_PROFILES:-}
       CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
       ACMS_MONITOR: "0"
     volumes:
