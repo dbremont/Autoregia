@@ -460,8 +460,9 @@ shell or standalone plate — opts in with one empty element.
   bottom-right) and the panel becomes a full-height drawer over a scrim; the
   mini apps render as a tab row across the drawer's top.
 
-**Mini apps.** Wave one: Situation (`/api/situation`), Actions (AOOS), Status
-(ACMS open incidents, badged), Capture (`POST /mad/api/records`). Each renders
+**Mini apps.** Situation (`/api/situation`), World Observation
+(`/wos/api/notifications`, badged with unread arrivals), Actions (AOOS), Cluster
+Status (ACMS unacknowledged incidents, badged), Capture (`POST /mad/api/records`). Each renders
 lazily on first open and keeps its own DOM, so a draft survives switching
 apps. A mini app is a window, not a second implementation: it shows the first
 screen and links out to the full surface for the rest. Every path lives in the

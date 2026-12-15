@@ -435,7 +435,7 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` (with the `env/` venv active) → currently **560 passed**
+2. `make test` (with the `env/` venv active) → currently **564 passed**
    (the two host/date-dependent ACMS tests and the ATE static-mount tests are
    skipped only in environments without Docker, the expected host state or
    the market-research submodule).

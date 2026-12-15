@@ -176,6 +176,8 @@ defaults `http://localhost:5984` / `admin` / `admin`).
 | POST | `/wos/api/semantic/recompute` | rebuild the atlas (static embeddings → k-means → PCA; host deps) |
 | GET | `/wos/api/highlights?limit=` | observations the reader flagged as highlighted, newest first |
 | POST | `/wos/api/observations/<id>/highlight` | set `{"highlighted": true\|false}` on one observation |
+| GET | `/wos/api/notifications?limit=` | newest unread observations, derived from `NOTIFY-STATE` |
+| POST | `/wos/api/notifications/seen` | mark `{"ids": [...]}` or `{"all": true}` as seen |
 | POST | `/wos/api/ingest` | write observations (CTES poll task → store) |
 | GET / POST | `/wos/api/state` | poll cursors |
 | POST | `/wos/api/poll` | `{"id": "...", "force": false}` enqueue a CTES `wos-poll` task |

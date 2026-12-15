@@ -889,6 +889,48 @@ def _ingest(client, *obs):
     assert r.status_code == 202
 
 
+# ── notifications (derived from observations + seen state) ──────────────────
+def test_notifications_count_and_mark_individual_seen(client):
+    _ingest(client,
+            _obs(1, observed_at_ms=2000, title="older"),
+            _obs(2, observed_at_ms=3000, title="newer"))
+    payload = client.get("/api/notifications?limit=10").get_json()
+    assert payload["unread"] == 2
+    assert payload["total"] == 2
+    assert [item["title"] for item in payload["items"]] == ["newer", "older"]
+    assert all(item["notification_unread"] for item in payload["items"])
+
+    newest = payload["items"][0]["id"]
+    marked = client.post("/api/notifications/seen", json={"ids": [newest]})
+    assert marked.status_code == 200
+    assert marked.get_json()["unread"] == 1
+
+    again = client.get("/api/notifications?limit=10").get_json()
+    ids = {item["id"] for item in again["items"]}
+    assert newest not in ids
+    assert len(ids) == 1
+
+
+def test_notifications_mark_all_and_new_arrival_reopens(client):
+    _ingest(client,
+            _obs(1, observed_at_ms=2000),
+            _obs(2, observed_at_ms=3000))
+    marked = client.post("/api/notifications/seen", json={"all": True})
+    assert marked.get_json()["unread"] == 0
+    assert marked.get_json()["items"] == []
+
+    _ingest(client, _obs(3, observed_at_ms=4000))
+    payload = client.get("/api/notifications?limit=10").get_json()
+    assert payload["unread"] == 1
+    assert payload["items"][0]["native_id"] == "S3"
+    assert payload["items"][0]["notification_unread"] is True
+
+
+def test_notifications_reject_empty_seen_request(client):
+    res = client.post("/api/notifications/seen", json={"ids": []})
+    assert res.status_code == 400
+
+
 def test_ensure_search_layer_idempotent():
     srv._ensure_search_layer()
     srv._ensure_search_layer()                      # second call: no-op

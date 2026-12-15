@@ -5,11 +5,12 @@
    Mount:    <aside class="minimap" data-minimap aria-label="Minimap"></aside>
    Requires: /ui/js/icons.js (AUTOREGIA.icon), /ui/css/aside.css
 
-   Four mini apps, each fetched lazily on first open:
-     situation  /api/situation                          (read-only)
-     actions    /aoos/api/actions                       (read-only)
-     status     /ate/tool/acms/api/incidents?state=open (badge)
-     capture    /mad/api/records                        (write)
+   Five mini apps, each fetched lazily on first open:
+     situation        /api/situation                          (read-only)
+     world-observation /wos/api/notifications                (badge)
+     actions          /aoos/api/actions                       (read-only)
+     status           /ate/tool/acms/api/incidents?state=open&unacked=1 (badge)
+     capture          /mad/api/records                        (write)
 
    The panel overlays the page; opening never reflows it. Every
    API path lives here, not in page markup: plates under
@@ -29,8 +30,9 @@
 
   var APPS = [
     { id: 'situation', label: 'Situation', icon: 'compass', render: renderSituation },
+    { id: 'world-observation', label: 'World Observation', icon: 'eye', render: renderWorldObservation, badge: true },
     { id: 'actions', label: 'Actions', icon: 'target', render: renderActions },
-    { id: 'status', label: 'Status', icon: 'activity', render: renderStatus, badge: true },
+    { id: 'status', label: 'Cluster Status', icon: 'activity', render: renderStatus, badge: true },
     { id: 'capture', label: 'Capture', icon: 'pencil-line', render: renderCapture }
   ];
 
@@ -71,6 +73,9 @@
     if (h < 24) return h + 'h ago';
     return Math.round(h / 24) + 'd ago';
   }
+  function ageMs(ms) {
+    return ms ? age(new Date(ms).toISOString()) : '';
+  }
 
   /* ── mini apps ───────────────────────────────────────── */
   function renderSituation(body) {
@@ -97,6 +102,87 @@
     });
   }
 
+  function renderWorldObservation(body) {
+    getJSON('/wos/api/notifications?limit=8').then(function (feed) {
+      if (!feed || !Array.isArray(feed.items)) return empty(body, 'WOS is not reporting.');
+      setBadge('world-observation', feed.unread || 0, 'World Observation', 'unread');
+      var unread = feed.unread || 0;
+      var html = '<p class="mm-section-label">' +
+        (unread ? unread + ' unread' : 'No unread arrivals') + '</p>';
+
+      if (!feed.items.length) {
+        body.innerHTML = html + '<p class="mm-empty">' +
+          (feed.total ? 'No unread observations.' : 'No observations yet.') + '</p>' +
+          foot('/wos/#observation', 'Open WOS');
+        return;
+      }
+
+      html += '<div class="mm-list">' + feed.items.map(function (o) {
+        var title = String(o.title || o.body || '').replace(/\s+/g, ' ').trim();
+        if (title.length > 140) title = title.slice(0, 140) + '…';
+        title = title || 'Untitled';
+        var open = o.open_url || o.url || '';
+        var href = open || '/wos/#observation';
+        var target = open ? ' target="_blank" rel="noopener"' : '';
+        var dot = o.notification_unread
+          ? '<span class="mm-notify-dot" aria-label="Unread"></span>'
+          : '';
+        var seenButton = '<button class="mm-seen" type="button" data-mark-seen="' +
+          esc(o.id) + '" aria-label="Mark as seen" title="Mark as seen">' +
+          icon('check', 12) + '</button>';
+        var meta = [o.source, ageMs(o.observed_at_ms || o.captured_at_ms)]
+          .filter(Boolean).join(' · ');
+        return '<div class="mm-row' + (o.notification_unread ? ' is-unread' : '') +
+          '" data-notify-row="' + esc(o.id) + '">' +
+          '<div class="mm-row-head">' +
+            '<a class="mm-row-title mm-row-link" href="' + esc(href) + '"' + target + '>' +
+              dot + esc(title) + '</a>' + seenButton +
+          '</div>' +
+          (meta ? '<div class="mm-row-meta">' + esc(meta) + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+
+      html += '<div class="mm-notify-actions">' +
+        '<button class="mm-btn" type="button" data-mark-all>Mark all seen</button>' +
+        '</div>' + foot('/wos/#observation', 'Open WOS');
+      body.innerHTML = html;
+
+      body.querySelectorAll('[data-mark-seen]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          button.disabled = true;
+          markNotificationsSeen({ ids: [button.dataset.markSeen] }).then(function (feed) {
+            if (feed) renderWorldObservation(body);
+            else button.disabled = false;
+          });
+        });
+      });
+      var markAll = body.querySelector('[data-mark-all]');
+      if (markAll) markAll.addEventListener('click', function () {
+        markAll.disabled = true;
+        markNotificationsSeen({ all: true }).then(function (feed) {
+          if (feed) renderWorldObservation(body);
+          else markAll.disabled = false;
+        });
+      });
+    });
+  }
+
+  function markNotificationsSeen(payload) {
+    return fetch('/wos/api/notifications/seen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (feed) {
+      if (feed && typeof feed.unread === 'number') {
+        setBadge('world-observation', feed.unread, 'World Observation', 'unread');
+      }
+      return feed;
+    }).catch(function () { return null; });
+  }
+
   function renderActions(body) {
     Promise.all([
       getJSON('/aoos/api/actions?pinned=true'),
@@ -120,36 +206,85 @@
     });
   }
 
-  function setBadge(count) {
-    var badge = tiles.status && tiles.status.querySelector('.minimap-badge');
+  function setBadge(appId, count, label, suffix) {
+    var tile = tiles[appId];
+    var badge = tile && tile.querySelector('.minimap-badge');
     if (!badge) return;
     if (count > 0) {
       badge.textContent = count > 99 ? '99+' : String(count);
       badge.hidden = false;
-      tiles.status.setAttribute('aria-label', 'Status, ' + badge.textContent + ' open incidents');
+      tile.setAttribute('aria-label',
+        label + ', ' + badge.textContent + ' ' + (suffix || 'unread'));
     } else {
       badge.hidden = true;
-      tiles.status.setAttribute('aria-label', 'Status');
+      tile.setAttribute('aria-label', label);
     }
   }
 
   function renderStatus(body) {
-    getJSON('/ate/tool/acms/api/incidents?state=open').then(function (list) {
+    getJSON('/ate/tool/acms/api/incidents?state=open&unacked=1&limit=100').then(function (list) {
       if (!Array.isArray(list)) return empty(body, 'ACMS is not reporting.');
-      setBadge(list.length);
-      if (!list.length) return empty(body, 'All clear — no open incidents.');
-      body.innerHTML = '<div class="mm-list">' + list.slice(0, 8).map(function (i) {
-        var sev = String(i.severity || '').toLowerCase();
-        var cls = /^(warn|warning|degraded)$/.test(sev) ? 'is-warn' : 'is-alert';
-        var meta = '<span class="' + cls + '">' + esc(sev || 'incident') + '</span>';
-        if (i.target_name) meta += ' · ' + esc(i.target_name);
-        if (i.opened_at) meta += ' · ' + esc(age(i.opened_at));
-        return '<a class="mm-row" href="/ate/tool/acms/">' +
-          '<div class="mm-row-title">' + esc(i.title || i.id) + '</div>' +
-          '<div class="mm-row-meta">' + meta + '</div>' +
-          '</a>';
-      }).join('') + '</div>' + foot('/ate/tool/acms/', 'Open ACMS');
+      setBadge('status', list.length, 'Cluster Status', 'open incidents');
+      if (!list.length) return empty(body, 'All clear — no unacknowledged incidents.');
+
+      var html = '<p class="mm-section-label">' +
+        list.length + ' unacknowledged</p><div class="mm-list">' +
+        list.slice(0, 8).map(function (i) {
+          var sev = String(i.severity || '').toLowerCase();
+          var cls = /^(warn|warning|degraded)$/.test(sev) ? 'is-warn' : 'is-alert';
+          var meta = '<span class="' + cls + '">' + esc(sev || 'incident') + '</span>';
+          if (i.target_name) meta += ' · ' + esc(i.target_name);
+          if (i.opened_at) meta += ' · ' + esc(age(i.opened_at));
+          return '<div class="mm-row is-unread" data-incident-row="' + esc(i.id) + '">' +
+            '<div class="mm-row-head">' +
+              '<a class="mm-row-title mm-row-link" href="/ate/tool/acms/">' +
+                esc(i.title || i.id) + '</a>' +
+              '<button class="mm-seen" type="button" data-ack-incident="' + esc(i.id) +
+                '" aria-label="Mark as seen" title="Mark as seen">' +
+                icon('check', 12) + '</button>' +
+            '</div>' +
+            '<div class="mm-row-meta">' + meta + '</div>' +
+            '</div>';
+        }).join('') + '</div>' +
+        '<div class="mm-notify-actions">' +
+          '<button class="mm-btn" type="button" data-ack-all>Mark all seen</button>' +
+        '</div>' + foot('/ate/tool/acms/', 'Open ACMS');
+      body.innerHTML = html;
+
+      body.querySelectorAll('[data-ack-incident]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          button.disabled = true;
+          ackIncidents({ ids: [button.dataset.ackIncident] }).then(function (out) {
+            if (out) renderStatus(body);
+            else button.disabled = false;
+          });
+        });
+      });
+      var ackAll = body.querySelector('[data-ack-all]');
+      if (ackAll) ackAll.addEventListener('click', function () {
+        ackAll.disabled = true;
+        ackIncidents({ all: true }).then(function (out) {
+          if (out) renderStatus(body);
+          else ackAll.disabled = false;
+        });
+      });
     });
+  }
+
+  function ackIncidents(payload) {
+    return fetch('/ate/tool/acms/api/incidents/ack', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (out) {
+      if (out && typeof out.unacked === 'number') {
+        setBadge('status', out.unacked, 'Cluster Status', 'open incidents');
+      }
+      return out;
+    }).catch(function () { return null; });
   }
 
   function renderCapture(body) {
@@ -365,14 +500,23 @@
   });
 
   /* badges are cheap to poll; the panels themselves load only on open */
-  function refreshBadge() {
+  function refreshStatusBadge() {
     if (document.hidden) return;
-    getJSON('/ate/tool/acms/api/incidents?state=open').then(function (list) {
-      if (Array.isArray(list)) setBadge(list.length);
+    getJSON('/ate/tool/acms/api/incidents?state=open&unacked=1&limit=100').then(function (list) {
+      if (Array.isArray(list)) setBadge('status', list.length, 'Cluster Status', 'open incidents');
     });
   }
-  setTimeout(refreshBadge, 1500);
-  setInterval(refreshBadge, 120000);
+  function refreshWorldBadge() {
+    if (document.hidden) return;
+    getJSON('/wos/api/notifications?limit=1').then(function (feed) {
+      if (feed && typeof feed.unread === 'number') {
+        setBadge('world-observation', feed.unread, 'World Observation', 'unread');
+      }
+    });
+  }
+  setTimeout(function () { refreshStatusBadge(); refreshWorldBadge(); }, 1500);
+  setInterval(refreshStatusBadge, 120000);
+  setInterval(refreshWorldBadge, 30000);
 
   var remembered = null;
   try { remembered = sessionStorage.getItem(KEY); } catch (e) {}

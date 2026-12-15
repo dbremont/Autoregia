@@ -185,8 +185,19 @@
   text-decoration: none;
 }
 .mm-row:first-child { border-top: 0; padding-top: 0; }
-a.mm-row:hover .mm-row-title,
-a.mm-row:focus-visible .mm-row-title {
+.mm-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.mm-row-link {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.mm-row-link:hover,
+.mm-row-link:focus-visible {
   color: var(--oxford-deep);
   text-decoration: underline;
   text-decoration-color: var(--rule-gold);
@@ -199,6 +210,22 @@ a.mm-row:focus-visible .mm-row-title {
   line-height: var(--leading-snug);
   color: var(--ink-1);
 }
+.mm-seen {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  border-radius: 50%;
+}
+.mm-seen:hover { color: var(--oxford); background: var(--gold-tint); }
+.mm-seen:focus-visible { outline: 2px solid var(--oxford); outline-offset: 2px; }
 .mm-row-meta {
   margin-top: var(--space-0-5);
   font-family: var(--mono);
@@ -209,6 +236,18 @@ a.mm-row:focus-visible .mm-row-title {
 }
 .mm-row-meta .is-alert { color: var(--color-danger); }
 .mm-row-meta .is-warn { color: var(--color-warning-ink); }
+
+.mm-notify-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--space-1);
+  border-radius: 50%;
+  background: var(--oxford);
+  vertical-align: 0.15em;
+}
+.mm-notify-actions { margin-top: var(--space-4); }
+.mm-notify-actions .mm-btn { width: 100%; }
 
 .mm-empty {
   margin: 0;

@@ -170,6 +170,58 @@ def _effective_ms(doc: dict) -> int:
     return cap or pub or 0
 
 
+# Notifications are derived from the observation stream. The state document is
+# the only mutable part: a high-water mark plus a bounded set of individually
+# acknowledged ids. Observations stay immutable.
+_NOTIFY_ID = "NOTIFY-STATE"
+_NOTIFY_SEEN_MAX = 500
+
+
+def _notification_state() -> dict:
+    doc = store.get(_NOTIFY_ID) or {}
+    raw_ids = doc.get("seen_ids")
+    if not isinstance(raw_ids, list):
+        raw_ids = []
+    seen_ids = []
+    for value in raw_ids:
+        if isinstance(value, str) and value not in seen_ids:
+            seen_ids.append(value)
+    return {
+        "id": _NOTIFY_ID,
+        "doc_type": "notification_state",
+        "last_seen_ms": int(doc.get("last_seen_ms") or 0),
+        "seen_ids": seen_ids[-_NOTIFY_SEEN_MAX:],
+        "created_at": doc.get("created_at") or now_iso(),
+        "updated_at": doc.get("updated_at") or now_iso(),
+    }
+
+
+def _notification_docs() -> list[dict]:
+    docs = [d for d in store.all() if d.get("doc_type") == "observation"]
+    docs.sort(key=_effective_ms, reverse=True)
+    return docs
+
+
+def _notification_payload(limit: int = 10) -> dict:
+    state = _notification_state()
+    docs = _notification_docs()
+    seen = set(state["seen_ids"])
+    last_seen = state["last_seen_ms"]
+
+    def unread(doc):
+        return _effective_ms(doc) > last_seen and doc.get("id") not in seen
+
+    unread_docs = [doc for doc in docs if unread(doc)]
+    items = _reader_items(unread_docs[:limit])
+    for item in items:
+        item["notification_unread"] = True
+    return {
+        "items": items,
+        "unread": len(unread_docs),
+        "total": len(docs),
+        "last_seen_ms": last_seen,
+        "checked_at": now_iso(),
+    }
 
 
 def _state_doc_id(source_id: str) -> str:
@@ -1052,6 +1104,44 @@ def get_observations():
     else:
         docs.sort(key=lambda d: _effective_ms(d), reverse=True)
     return jsonify(_reader_items(docs[:limit]))
+
+
+# ── notifications: the observation stream as a seen/unread inbox ─────────────
+@app.route("/api/notifications", methods=["GET"])
+def get_notifications():
+    try:
+        limit = max(1, min(int(request.args.get("limit") or 10), 50))
+    except ValueError:
+        limit = 10
+    return jsonify(_notification_payload(limit))
+
+
+@app.route("/api/notifications/seen", methods=["POST"])
+def mark_notifications_seen():
+    body = request.get_json(force=True, silent=True) or {}
+    state = _notification_state()
+    if body.get("all") is True:
+        docs = _notification_docs()
+        state["last_seen_ms"] = max((_effective_ms(d) for d in docs), default=0)
+        state["seen_ids"] = []
+    else:
+        raw_ids = body.get("ids")
+        if not isinstance(raw_ids, list) or not raw_ids:
+            return jsonify({"error": "ids must be a non-empty list, or all=true"}), 400
+        ids = []
+        for value in raw_ids:
+            if not isinstance(value, str):
+                return jsonify({"error": "ids must contain strings"}), 400
+            if value not in ids:
+                ids.append(value)
+        merged = list(state["seen_ids"])
+        for value in ids:
+            if value not in merged:
+                merged.append(value)
+        state["seen_ids"] = merged[-_NOTIFY_SEEN_MAX:]
+    state["updated_at"] = now_iso()
+    store.put(state)
+    return jsonify(_notification_payload(10))
 
 
 # ── search: queries execute inside CouchDB (views + Mango) ───────────────────

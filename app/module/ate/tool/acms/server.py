@@ -594,11 +594,14 @@ def api_node_series(node_id):
 def api_incidents():
     state = request.args.get("state", "open")
     include_suppressed = request.args.get("include_suppressed", "0") in ("1", "true", "yes")
+    unacked = request.args.get("unacked", "0") in ("1", "true", "yes")
     incidents = store.find({"type": "incident"})
     if state != "all":
         incidents = [i for i in incidents if i.get("state") == state]
     if not include_suppressed:
         incidents = [i for i in incidents if not i.get("suppressed")]
+    if unacked:
+        incidents = [i for i in incidents if not i.get("acked_at")]
     incidents.sort(key=lambda i: i.get("last_seen") or i.get("opened_at") or "",
                    reverse=True)
     try:
@@ -606,6 +609,31 @@ def api_incidents():
     except ValueError:
         limit = 100
     return jsonify(incidents[:limit])
+
+
+@app.route("/api/incidents/ack", methods=["POST"])
+def api_ack_incidents():
+    """Acknowledge one or more open incidents from the mini app."""
+    body = request.get_json(silent=True) or {}
+    if body.get("all") is True:
+        ids = [i["id"] for i in store.find({"type": "incident"})
+               if i.get("state") == "open" and not i.get("acked_at")
+               and not i.get("suppressed")]
+    else:
+        raw = body.get("ids")
+        if not isinstance(raw, list) or not raw:
+            return jsonify({"error": "ids must be a non-empty list, or all=true"}), 400
+        ids = [str(x) for x in raw if isinstance(x, str)]
+        if not ids:
+            return jsonify({"error": "ids must contain strings"}), 400
+    acked = 0
+    for incident_id in ids:
+        if monitor.ack_incident(incident_id):
+            acked += 1
+    remaining = sum(1 for i in store.find({"type": "incident"})
+                    if i.get("state") == "open" and not i.get("acked_at")
+                    and not i.get("suppressed"))
+    return jsonify({"ok": True, "acked": acked, "unacked": remaining})
 
 
 @app.route("/api/incidents/<incident_id>/ack", methods=["POST"])

@@ -825,6 +825,24 @@ def test_incident_acknowledgement_endpoint(client):
 
 
 @requires_store
+def test_incident_bulk_ack_and_unacked_filter(client):
+    for name in ("Dead one", "Dead two"):
+        target_id = client.post("/api/targets", json={
+            "name": name, "kind": "tcp",
+            "spec": {"host": "127.0.0.1", "port": 1},
+            "interval_s": 60}).get_json()["id"]
+        client.post(f"/api/targets/{target_id}/probe")
+    unacked = client.get("/api/incidents?state=open&unacked=1").get_json()
+    assert unacked and all(not i.get("acked_at") for i in unacked)
+
+    result = client.post("/api/incidents/ack", json={"all": True}).get_json()
+    assert result["ok"] is True and result["acked"] >= 2
+    assert result["unacked"] == 0
+    assert client.get("/api/incidents?state=open&unacked=1").get_json() == []
+    assert client.post("/api/incidents/ack", json={"ids": []}).status_code == 400
+
+
+@requires_store
 def test_metrics_catalog_latest_and_series_shape(client):
     payload = client.get("/api/metrics").get_json()
     keys = {m["key"] for m in payload["catalog"]}

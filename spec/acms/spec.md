@@ -140,8 +140,9 @@ GET    /api/self                       monitor, nodes, checks, incidents, storag
 GET    /api/metrics                    catalogue, latest values, 1h series
 GET    /api/metrics/<key>/series       1h (memory) · 24h / 7d (rollups)
 GET    /api/resources                  disks, container, top processes, rates
-GET    /api/incidents[?state=&include_suppressed=]   register
-POST   /api/incidents/<id>/ack         acknowledge
+GET    /api/incidents[?state=&include_suppressed=&unacked=]   register
+POST   /api/incidents/<id>/ack         acknowledge one incident
+POST   /api/incidents/ack              acknowledge `{"ids": [...]}` or `{"all": true}`
 GET    /api/audit                      the trail
 GET/PATCH /api/settings                sampling, node cadence, retention, disk paths
 ```
