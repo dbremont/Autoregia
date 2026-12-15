@@ -74,7 +74,7 @@ services:
         max-file: "3"
 
   couchdb:
-    image: couchdb:3
+    image: ${COUCHDB_IMAGE:-couchdb:3}
     container_name: couchdb
     restart: unless-stopped
     ports:
@@ -279,7 +279,7 @@ services:
 
 volumes:
   couchdb_data:
-    name: couchdb_data
+    name: couchdb-data
   redis_data:
     name: autoregia_redis_data
   nitter_redis_data:

@@ -54,7 +54,8 @@ it.
 
 `deploy-cluster` owns CouchDB lifecycle: it starts the data plane, waits for
 its healthcheck, then starts the rest of the declared nodes. It may stop and
-restart those containers, but it never deletes the `couchdb_data` volume.
+restart those containers, but it never deletes the `couchdb-data` volume
+(Compose logical name `couchdb_data`).
 
 `deploy-autoregia` is the part deploy. It:
 
@@ -195,10 +196,18 @@ the GHCR app image and is reserved for the human operator.
 
 ### Migrating an existing host
 
-The cluster still uses the `couchdb_data` volume and the `autoregia`, `nitter`,
-`nitter-redis`, `redlib` container names. `deploy-cluster` adopts the mirrors
-by replacing their containers; CouchDB is left alone because it is the data
-plane.
+The cluster uses the `couchdb-data` volume (Compose logical name
+`couchdb_data`) and the `autoregia`, `nitter`, `nitter-redis`, `redlib`
+container names. `deploy-cluster` adopts the mirrors by replacing their
+containers.
+
+A pre-existing standalone CouchDB is not adopted automatically because
+Compose cannot take over a container it did not create. Convert it explicitly:
+stop the old app and CouchDB, rename the old containers so their names are free,
+then run `make deploy-cluster`; the new Compose CouchDB mounts the same
+`couchdb-data` volume. Never copy, recreate or delete the data volume as part
+of that migration, and pin `COUCHDB_IMAGE` to the running CouchDB version while
+converting so the data format is not upgraded in place.
 
 For an app-only migration:
 

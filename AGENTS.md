@@ -328,7 +328,7 @@ everything else runs out-of-band:
 
 - Container `autoregia` (`ghcr.io/dbremont/autoregia:latest`, `--network
   host`, port from `AUTOREGIA_PORT` in `.env` — currently 8088 on this host).
-- Container `couchdb` (couchdb:3) on `127.0.0.1:5984`, volume `couchdb_data`.
+- Container `couchdb` (couchdb:3) on `127.0.0.1:5984`, volume `couchdb-data`.
   Credentials in `.env` (git-ignored; see `.env.example`).
 - **CouchDB seeding:** each sub-system's `Store` seeds its DB from local
   `data/*.json` fixtures **only when the DB is empty** — regenerating a

@@ -14,6 +14,41 @@
 
 ## Index
 
+### 2026 — Existing host converted to the cluster on its existing CouchDB volume
+
+**Question.** The host still ran standalone `autoregia` and `couchdb`
+containers, while `make deploy-cluster` targeted Compose-managed containers and
+an empty `couchdb_data` volume. How do we convert without losing the 80
+databases?
+
+**Decision.**
+1. **Attach the data volume, don't copy it.** The Compose logical volume
+   `couchdb_data` now names the existing `couchdb-data` volume. The new
+   CouchDB container mounts the same host volume; no transfer and no duplicate.
+2. **Free the names without deleting.** Stop the standalone app and CouchDB,
+   rename their containers to `*-precluster`, and keep the old volume intact.
+3. **Pin the image during conversion.** `COUCHDB_IMAGE` parameterises the
+   Compose CouchDB image; the migration ran `couchdb:3.5@sha256:7219…` (3.5.2.1)
+   rather than pulling 3.5.3, so the on-disk format is unchanged.
+4. **Verify data before cleanup.** All 80 database names matched, total doc
+   counts moved only by live writes, and the new volume inspected as
+   `couchdb-data`. The precluster containers and the 525 MB volume backup stay
+   as rollback until manually removed.
+5. **No `down -v`.** `deploy-cluster-down` keeps the volume; an explicit
+   migration is required to move CouchDB into Compose ownership in the future.
+
+**Rationale.** A named volume is already a host-level mount, not container
+state. Copying 1.1 GB only to keep a Compose name would add risk and disk use
+without protecting anything the backup does not already protect.
+
+**Trade-offs accepted.** The new Compose CouchDB writes to the same volume, so
+rollback to the old container is safe only while the CouchDB version stays
+3.5.2.1; restore the backup if upgrading. Compose still warns that the volume
+was not created by Compose, which is expected for an adopted volume.
+
+**Implements.** [`ops/cluster/compose.yml`](ops/cluster/compose.yml) ·
+[`spec/cluster.md`](spec/cluster.md) · [`AGENTS.md`](AGENTS.md).
+
 ### 2026 — Deployment is a cluster, with an app-only scope
 
 **Question.** Autoregia ran as one host-networked container beside CouchDB,
@@ -54,7 +89,7 @@ directory so a runtime registration is visible to the worker and heavy
 runtime; a production multi-node profile will need a named volume and a
 bootstrap step. The app-only deploy reaches CouchDB through the Compose
 service name (or `AUTOREGIA_COUCHDB_URL`), and the cluster deploy still uses
-the `couchdb_data` volume.
+the `couchdb-data` volume.
 
 **Implements.** [`ops/cluster/compose.yml`](ops/cluster/compose.yml) ·
 [`Dockerfile`](Dockerfile) · [`Dockerfile.ctes-runtime`](Dockerfile.ctes-runtime) ·
@@ -3382,7 +3417,7 @@ container is recreated on every deploy?
    docs with the bytes attached, served with immutable cache headers and
    inserted as *relative* markdown (`![alt](api/images/<id>)`) valid
    under any mount. Disk uploads would vanish on every `make deploy-local`
-   recreate; CouchDB rides the `couchdb_data` volume.
+   recreate; CouchDB rides the `couchdb-data` volume.
 5. **The markdown renderer joined the shared layer.** AOOS's XSS-safe
    escape-then-render renderer became `AUTOREGIA.Markdown` at
    `/ui/js/md.js` (extended with images, heading anchors, pipe tables,
