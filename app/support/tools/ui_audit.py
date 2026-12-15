@@ -68,6 +68,18 @@ SURFACES = [
     ("acms", "/ate/tool/acms/"),
     ("css", "/ate/tool/css/"),
     ("styleguide", "/ui/styleguide.html"),
+    ("market-research", "/ate/tool/market-research/"),
+    ("market-research-toolbox", "/ate/tool/market-research/tool/index.html"),
+    ("market-research-research", "/ate/tool/market-research/research/index.html"),
+    ("market-research-systems", "/ate/tool/market-research/systems/index.html"),
+    ("market-research-datasets", "/ate/tool/market-research/datasets/index.html"),
+    ("market-research-firm", "/ate/tool/market-research/research/firm/index.html"),
+    ("market-research-firm-method", "/ate/tool/market-research/research/firm/methodology.html"),
+    ("market-research-firm-analysis", "/ate/tool/market-research/research/firm/analyses/tesla.html"),
+    ("market-research-ontographia", "/ate/tool/market-research/research/ontographia/index.html"),
+    ("market-research-spectral", "/ate/tool/market-research/tool/spectral/src/fourier.html"),
+    ("market-research-smoothing", "/ate/tool/market-research/tool/smoothing-toolbox/src/sma.html"),
+    ("market-research-filing", "/ate/tool/market-research/datasets/sec/10-k.html"),
 ]
 
 # Hash views inside a SPA surface. SURFACES only measures the page the server
@@ -155,11 +167,19 @@ def _ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
+def _html_files():
+    """First-party pages, including converted external projects."""
+    return sorted(list(ROOT.glob("app/**/*.html")) +
+                  list(ROOT.glob("projects/*/public/**/*.html")))
+
+
 def _source_files():
     css = sorted(ROOT.glob("app/**/static/css/*.css"))
     css += sorted(ROOT.glob("app/support/ui/css/*.css"))
-    html = sorted(ROOT.glob("app/**/*.html"))
-    js = sorted(ROOT.glob("app/**/*.js"))
+    css += sorted(ROOT.glob("projects/*/public/**/*.css"))
+    html = _html_files()
+    js = sorted(list(ROOT.glob("app/**/*.js")) +
+                list(ROOT.glob("projects/*/public/**/*.js")))
     return css, html, js
 
 
@@ -562,7 +582,7 @@ def lint_docs():
     ui_dir = ROOT / "app" / "support" / "ui"
     ref_re = re.compile(r"/(ui/(?:css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(\?v=([0-9a-f]+))?")
     stale = []
-    for html in sorted(ROOT.glob("app/**/*.html")):
+    for html in _html_files():
         if "vendor" in html.parts:
             continue
         text = html.read_text(encoding="utf-8", errors="ignore")

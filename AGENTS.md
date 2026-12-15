@@ -42,6 +42,9 @@ spec/                conceptual specs (spec/ui.spec = normative design spec;
                      spec/dependability.md = dependability guarantees — fault
                      tolerance & continuity; spec/todo/ = personal notes, not
                      system docs)
+projects/            external projects as git submodules; ATE serves each
+                     <id>/public/ read-only at /ate/tool/<id>/
+                     market-research/  Market Research site, converted to /ui/
 app/module/wos/config/seed.json   WOS poll specs (the watched sources;
                      spec/wos/policy.md); read directly from file by the
                      server, not stored in CouchDB
@@ -150,6 +153,11 @@ everything else runs out-of-band:
   `app/module/aoos/config/client_secret.json` (or `AOOS_GC_CLIENT_SECRET`),
   writes `config/token.json` on connect; status machine
   mock → authorized_pending → connected.
+- **External projects** — `projects/<id>/` are git submodules. ATE's
+  `_load_static_project` serves `<id>/public/` read-only at
+  `/ate/tool/<id>/`; directories redirect to a trailing slash so relative
+  assets resolve. A project with its own `server.py` under
+  `app/module/ate/tool/<id>/` keeps the Flask mount path instead.
 - **Plate-only routes** — `/gwob/` is a static plate served by a root route
   in `app/app.py`, not a `SUBSYSTEMS` mount. A real mount with the same
   prefix shadows the plate route. (AGS used to be here; it is now a mounted
@@ -239,7 +247,16 @@ everything else runs out-of-band:
   `static_folder`). New sub-systems: add `app/module/<sys>/` + one line in
   `SUBSYSTEMS`. ATE-hosted tools (under `app/module/ate/tool/<id>/`) instead
   get one entry in `TOOLS` in `app/module/ate/server.py`, which mounts them
-  at `/ate/tool/<id>/`.
+  at `/ate/tool/<id>/`. External projects under `projects/<id>/public/` use
+  the same `TOOLS` registry entry and the generic static adapter.
+- **External projects follow the same UI standard.** A converted project
+  links `/ui/css/{tokens,fonts,standalone,responsive}.css`, keeps no own
+  token/font/theme files, and carries the shared topnav, placenav, skip link
+  and plate footer. `version_assets.py` stamps `/ui/` refs in
+  `projects/*/public/**/*.html`; `ui_audit.py` lints those pages and the
+  `market-research*` surfaces. Never add `projects/**` to
+  `prefix_assets.py` `TOOLS`: the submodule's `/ui/` links are absolute.
+  Conversion contract and checklist: [`spec/external-projects.md`](spec/external-projects.md).
 - **`sys.path` inserts are `__file__`-relative.** Module code inserts the app
   root (for `from support.storage import Store`) and sometimes `module/` (for
   intra-module imports) by walking up a fixed number of `dirname`s. If you
@@ -313,7 +330,10 @@ everything else runs out-of-band:
   `token.json` live there and must never be staged or committed.
 - Push to `main` → GitHub Actions builds and pushes the image to GHCR
   (`<sha>` + `latest`). **CI runs no tests** — testing is local only
-  (`make test`).
+  (`make test`). Both workflows checkout with `submodules: recursive`; set
+  the `SUBMODULE_TOKEN` repository secret (repo scope) so CI can read the
+  private `market-research` submodule. The submodule commit must be pushed
+  to its remote before the parent gitlink can be built.
 - Deploy with `make deploy-server` (pull the GHCR image — production) or
   `make deploy-local` (build `autoregia:local` from the repo — dev/testing).
   Both recreate container `autoregia` (`--network host`, `.env` mounted
@@ -400,9 +420,10 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` (with the `env/` venv active) → currently **541 passed**, 2 skipped
+2. `make test` (with the `env/` venv active) → currently **556 passed**, 2 skipped
    (two ACMS tests are host/date dependent: the rollup-window fixture and the
-   Docker disk view).
+   Docker disk view; the three ATE static-mount tests skip without the
+   market-research submodule).
 3. `make deploy-local` → curl the mount matrix on the container port
    (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for
    tracebacks.
@@ -411,4 +432,7 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
    then load `/wos/#dashboard` at 1440px with a fresh cache-buster: six stat
    cards, the oxford-tint hero, the gold Highlighted card and Key Insights
    lead, neutral charts, and the Needs attention queue.
-5. Update `README.md` tree/links if the layout changed.
+5. For external-project changes, run the market-research browser/axe audit
+   (`AUTOREGIA_AUDIT_URL=http://127.0.0.1:8090 python3 app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440 --only market-research,market-research-toolbox,market-research-research,market-research-systems,market-research-datasets,market-research-firm,market-research-firm-method,market-research-firm-analysis,market-research-ontographia,market-research-spectral,market-research-smoothing,market-research-filing`);
+   the submodule must be committed and the parent gitlink updated.
+6. Update `README.md` tree/links if the layout changed.

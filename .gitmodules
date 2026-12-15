@@ -1,0 +1,3 @@
+[submodule "projects/market-research"]
+	path = projects/market-research
+	url = git@github.com:dbremont/market-research.git

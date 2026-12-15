@@ -26,7 +26,9 @@ def digest(rel):
 
 def main():
     changed = 0
-    for html in sorted(ROOT.glob("app/**/*.html")):
+    pages = sorted(list(ROOT.glob("app/**/*.html")) +
+                   list(ROOT.glob("projects/*/public/**/*.html")))
+    for html in pages:
         if "vendor" in html.parts:
             continue
         text = html.read_text(encoding="utf-8")

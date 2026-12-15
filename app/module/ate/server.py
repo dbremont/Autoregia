@@ -11,9 +11,12 @@ complete Flask sub-app that lives in ``tool/<id>/`` and is mounted here under
     /ate/               toolbox index (plate listing the tools)
     /ate/api/tools      machine-readable tool registry
     /ate/tool/gss/...   General Scratchpad System
+    /ate/tool/market-research/...   projects/market-research/public static site
 
 Adding a tool: create ``tool/<id>/`` with a ``server.py`` exposing a Flask
 ``app``, then add one entry to ``TOOLS`` (the mount is derived from it).
+External projects live as git submodules under ``projects/<id>/public/`` and
+are served read-only from there by the generic static-project adapter.
 
 Run (standalone):  python3 ate/server.py
 Mounted (unified): served under /ate/ by ../../app.py
@@ -21,10 +24,13 @@ Mounted (unified): served under /ate/ by ../../app.py
 import importlib.util
 import os
 import sys
+from urllib.parse import urlsplit, urlunsplit
 
-from flask import Flask, jsonify, redirect, request, send_from_directory
+from flask import Flask, abort, jsonify, redirect, request, send_from_directory
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+PROJECTS_ROOT = os.path.join(REPO_ROOT, "projects")
 
 
 def _load_tool(module_name, rel_path):
@@ -40,6 +46,44 @@ def _load_tool(module_name, rel_path):
     sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
     return mod.app
+
+
+def _static_project_dir(tool_id):
+    """Return ``projects/<id>/public`` when it is a servable static site."""
+    root = os.path.join(PROJECTS_ROOT, tool_id, "public")
+    return root if os.path.isfile(os.path.join(root, "index.html")) else None
+
+
+def _load_static_project(module_name, site_root):
+    """Serve a converted external project's ``public/`` tree read-only.
+
+    Directories resolve to their ``index.html`` with a trailing-slash
+    redirect so relative assets inside the page keep resolving correctly.
+    ``send_from_directory``/realpath checks prevent path traversal.
+    """
+    site = Flask(module_name, static_folder=None)
+    root_real = os.path.realpath(site_root)
+
+    @site.route("/")
+    def project_index():
+        return send_from_directory(site_root, "index.html")
+
+    @site.route("/<path:path>")
+    def project_path(path):
+        full = os.path.realpath(os.path.join(site_root, path))
+        if full != root_real and not full.startswith(root_real + os.sep):
+            abort(404)
+        if os.path.isdir(full):
+            if not request.path.endswith("/"):
+                parts = urlsplit(request.url)
+                return redirect(urlunsplit(
+                    (parts.scheme, parts.netloc, parts.path + "/", parts.query, "")))
+            return send_from_directory(full, "index.html")
+        if not os.path.isfile(full):
+            abort(404)
+        return send_from_directory(site_root, path)
+
+    return site
 
 
 # The tool registry — one entry per tool under tool/. ``href`` is the final
@@ -136,18 +180,17 @@ TOOLS = [
         "href": "/ate/tool/sarl/",
     },
     {
-        # External tool: lives outside the repo, so there is no
-        # tool/market-research/ to mount. The href is a placeholder until
-        # the site gets a real URL.
+        # External project: git submodule at projects/market-research,
+        # converted to the shared /ui/ layer and mounted from public/.
         "id": "market-research",
         "name": "Market Research",
         "summary": ("Toolbox, Research, Systems and Datasets — the external "
                     "market research site: a price series goes in, "
-                    "understanding comes out. Link target pending."),
+                    "understanding comes out."),
         "vsm": "Toolbox — Market Study",
         "icon": "trending-up",
         "category": "Research",
-        "href": "#",
+        "href": "/ate/tool/market-research/",
     },
 ]
 
@@ -173,7 +216,8 @@ class _ToolMount:
         for tool_id, sub in self.mounts:
             mount = "/tool/" + tool_id
             if path == mount:
-                start_response("302 Found", [("Location", mount + "/")])
+                prefix = (environ.get("SCRIPT_NAME") or "") + mount
+                start_response("302 Found", [("Location", prefix + "/")])
                 return [b""]
             if path.startswith(mount + "/"):
                 environ["SCRIPT_NAME"] = (environ.get("SCRIPT_NAME") or "") + mount
@@ -183,16 +227,17 @@ class _ToolMount:
 
 
 def _mounted_tools():
-    """Registry entries that have a ``tool/<id>/server.py`` to mount.
-
-    External tools are cards only — their files live outside the repo, so
-    they have no server to import.
-    """
+    """Registry entries that have a ``tool/<id>/server.py`` or external
+    ``projects/<id>/public/`` static site to mount."""
     mounts = {}
     for t in TOOLS:
         rel = f"tool/{t['id']}/server.py"
         if os.path.isfile(os.path.join(HERE, rel)):
             mounts[t["id"]] = _load_tool(f"ate_tool_{t['id']}", rel)
+            continue
+        site_root = _static_project_dir(t["id"])
+        if site_root:
+            mounts[t["id"]] = _load_static_project(f"ate_tool_{t['id']}", site_root)
     return mounts
 
 

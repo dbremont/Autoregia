@@ -14,6 +14,55 @@
 
 ## Index
 
+### 2026 — External projects as submodules on the shared UI layer
+
+**Question.** Market Research already existed as an external static site, but
+it carried its own tokens, fonts, theme toggle, topbar and footer. How should
+an outside project enter Autoregia without becoming an exception to the UI
+standard?
+
+**Decision.**
+1. `market-research` is a git submodule at `projects/market-research` and is
+   served read-only from `public/` by the generic ATE static-project adapter
+   at `/ate/tool/market-research/`; its TOOLS entry now points at the real
+   mount instead of a placeholder.
+2. Convert the site to the shared `/ui/` layer: tokens, fonts, standalone
+   aliases and responsive contract are linked on every page; the local
+   token/font/theme files are deleted. The site is light-only, uses the
+   canonical type scale, breakpoints and palette, and carries the shared
+   skip link, topnav, placenav and plate footer.
+3. Keep project ownership narrow: `public/main/styles.css` owns notebook
+   components and chrome composition; place stylesheets own only their own
+   layout/controls; `public/design.spec` is a project extension that defers
+   to `spec/ui.spec`. All 54 pages are converted, and the project README now
+   describes the mounted `/ui/` setup.
+4. `version_assets.py` stamps `/ui/` refs in `projects/*/public/**/*.html`,
+   `ui_audit.py` lints those files and adds market-research surfaces, and the
+   workflows checkout submodules recursively through a `SUBMODULE_TOKEN`
+   repository secret. A small ATE static-mount test joins `make test`.
+
+**Rationale.** A submodule keeps the outside project independently owned and
+pinned while the static adapter gives it one predictable URL and no live
+service to run. The shared `/ui/` conversion is the only way the project can
+claim the same design system; mounting the old standalone site unchanged
+would have preserved a second visual language inside Autoregia.
+
+**Trade-offs accepted.** The submodule must be pushed before a fresh clone or
+CI can resolve the parent gitlink. The converted site is no longer
+self-contained for standalone nginx preview: `/ui/` assets and the Autoregia
+context links assume the Autoregia mount. Market Research loses its own dark
+theme and vendored font payload in exchange for one canonical light layer.
+
+**Implements.** [`projects/market-research/`](projects/market-research/) ·
+[`public/design.spec`](projects/market-research/public/design.spec) ·
+[`ate/server.py`](app/module/ate/server.py) ·
+[`test_ate_static.py`](app/module/ate/test_ate_static.py) ·
+[`ui_audit.py`](app/support/tools/ui_audit.py) ·
+[`version_assets.py`](app/support/tools/version_assets.py) ·
+[`ui.yml`](.github/workflows/ui.yml) ·
+[`deploy.yml`](.github/workflows/deploy.yml) ·
+[`AGENTS.md`](AGENTS.md)
+
 ### 2026 — AGS is an index of grounding notes, not a file browser
 
 **Question.** The AGS notes navigator copied a file-tree/search model the

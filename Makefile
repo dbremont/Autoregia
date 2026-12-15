@@ -34,7 +34,7 @@ run: ## local dev server, no docker (port DEV_PORT, default 8090)
 	AUTOREGIA_PORT=$(DEV_PORT) python3 app/app.py
 
 test: ## pytest ctes + mad + sopcs + gss + sarl + gcal + css + acms + wos + gis + acsms + pks + ags + situation suites (needs CouchDB on 127.0.0.1:5984)
-	python3 -m pytest app/module/ate/tool/ctes/test_ctes.py app/module/mad/test_mad_intents.py app/module/ate/tool/sopcs/test_sopcs.py app/module/ate/tool/gss/test_gss.py app/module/ate/tool/sarl/test_sarl.py app/module/ate/tool/gcal/test_gcal.py app/module/ate/tool/css/test_css.py app/module/ate/tool/acms/test_acms.py app/module/wos/test_wos.py app/module/wos/test_wos_content.py app/module/wos/test_summaries.py app/module/wos/test_briefs.py app/module/wos/test_ivs.py app/module/wos/test_enrich.py app/module/gis/test_gis.py app/module/acsms/test_acsms.py app/module/pks/test_pks.py app/module/ags/test_ags.py app/support/test_situation.py
+	python3 -m pytest app/module/ate/tool/ctes/test_ctes.py app/module/mad/test_mad_intents.py app/module/ate/tool/sopcs/test_sopcs.py app/module/ate/tool/gss/test_gss.py app/module/ate/tool/sarl/test_sarl.py app/module/ate/tool/gcal/test_gcal.py app/module/ate/tool/css/test_css.py app/module/ate/tool/acms/test_acms.py app/module/ate/test_ate_static.py app/module/wos/test_wos.py app/module/wos/test_wos_content.py app/module/wos/test_summaries.py app/module/wos/test_briefs.py app/module/wos/test_ivs.py app/module/wos/test_enrich.py app/module/gis/test_gis.py app/module/acsms/test_acsms.py app/module/pks/test_pks.py app/module/ags/test_ags.py app/support/test_situation.py
 
 semantic: ## recompute the WOS semantic atlas on the host (heavy ML deps live in env/)
 	env/bin/python app/module/wos/semantic_cli.py
