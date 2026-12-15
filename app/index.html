@@ -245,13 +245,13 @@
             <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#3a342b" flood-opacity="0.07"/></filter>
           </defs>
           <style>
-            .cyc-lbl{font-family:var(--font-body);font-size:15px;letter-spacing:.04em;fill:var(--gold-ink);font-weight:600}
-            .lbl{font-family:var(--font-display);font-size:18px;fill:var(--ink-0)}
-            .cap{font-family:var(--font-mono);font-size:13px;fill:var(--ink-4);letter-spacing:.02em}
-            .note{font-family:var(--font-body);font-size:15px;fill:var(--ink-4);font-style:italic}
-            .arc{font-family:var(--font-mono);font-size:15px;fill:var(--gold-ink);letter-spacing:.06em}
-            .fba{font-family:var(--font-mono);font-size:15px;fill:var(--oxford);letter-spacing:.04em}
-            .leg{font-family:var(--font-body);font-size:15px;fill:var(--muted)}
+            .cyc-lbl{font-family:var(--font-body);font-size:var(--text-base);letter-spacing:.04em;fill:var(--gold-ink);font-weight:600}
+            .lbl{font-family:var(--font-display);font-size:var(--text-lg);fill:var(--ink-0)}
+            .cap{font-family:var(--font-mono);font-size:var(--text-sm);fill:var(--ink-4);letter-spacing:.02em}
+            .note{font-family:var(--font-body);font-size:var(--text-base);fill:var(--ink-4);font-style:italic}
+            .arc{font-family:var(--font-mono);font-size:var(--text-base);fill:var(--gold-ink);letter-spacing:.06em}
+            .fba{font-family:var(--font-mono);font-size:var(--text-base);fill:var(--oxford);letter-spacing:.04em}
+            .leg{font-family:var(--font-body);font-size:var(--text-base);fill:var(--muted)}
             .card{fill:var(--surface);stroke:var(--rule);stroke-width:0.7}
             .card-dashed{fill:var(--surface);stroke:var(--gold-soft);stroke-width:0.9;stroke-dasharray:3 3}
             .arc,.fba,.leg,.cyc-lbl{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
@@ -261,7 +261,7 @@
             .edge-fb{stroke:var(--oxford);stroke-width:1.5;fill:none;stroke-dasharray:5 4;stroke-linecap:round;stroke-linejoin:round}
             .tap{fill:var(--oxford)}
             .tool-bg{fill:var(--gold-tint);stroke:var(--gold);stroke-width:1;transition:fill .15s}
-            .tool-t{font-family:var(--font-mono);font-size:13px;fill:var(--oxford);font-weight:600;transition:fill .15s}
+            .tool-t{font-family:var(--font-mono);font-size:var(--text-sm);fill:var(--oxford);font-weight:600;transition:fill .15s}
             a{cursor:pointer}
             a:hover .tool-bg{fill:var(--oxford)}
             a:hover .tool-t{fill:var(--paper-on-accent)}

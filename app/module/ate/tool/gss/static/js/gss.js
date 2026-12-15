@@ -33,6 +33,7 @@ GSS.init = async function () {
   GSS.el('navNew').onclick = GSS.newPad;
   GSS.el('btnShare').onclick = GSS.toggleShare;
   GSS.el('btnDelete').onclick = GSS.deletePad;
+  GSS.railInit();
 
   GSS.el('editor').addEventListener('input', GSS.onBodyInput);
   GSS.el('docTitle').addEventListener('input', function () {
@@ -379,6 +380,28 @@ GSS.vim = {
   desiredCol: null,
   anchor: 0,
   cursor: 0,
+};
+
+GSS.railInit = function () {
+  const btn = GSS.el('btnRail');
+  if (!btn) return;
+  btn.onclick = function () {
+    GSS.railSet(document.documentElement.classList.contains('gss-rail-off'));
+  };
+  GSS.railSet(!document.documentElement.classList.contains('gss-rail-off'));
+};
+
+GSS.railSet = function (on) {
+  on = !!on;
+  document.documentElement.classList.toggle('gss-rail-off', !on);
+  try { localStorage.setItem('gss.rail', on ? '1' : '0'); } catch (e) { /* ignore */ }
+  const btn = GSS.el('btnRail');
+  if (btn) {
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('title', on ? 'Hide the details rail' : 'Show the details rail');
+    btn.setAttribute('aria-label', on ? 'Hide the details rail' : 'Show the details rail');
+  }
 };
 
 GSS.vimInit = function () {
@@ -990,6 +1013,8 @@ GSS.toggleShare = function () {
   GSS.state.shareOpen = !GSS.state.shareOpen;
   const panel = GSS.el('sharePanel');
   panel.classList.toggle('hidden', !GSS.state.shareOpen);
+  const btn = GSS.el('btnShare');
+  if (btn) btn.setAttribute('aria-expanded', GSS.state.shareOpen ? 'true' : 'false');
   if (GSS.state.shareOpen) GSS.renderShare();
 };
 

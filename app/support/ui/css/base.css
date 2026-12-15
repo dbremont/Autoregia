@@ -37,6 +37,33 @@ body::before {
   body::before { display: none; }
 }
 
+/* Reduced motion: one guard for every surface and tool css (ui.spec §9, P-11). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Focus not obscured by sticky chrome (ui.spec §10.11, WCAG 2.4.11). */
+html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
+
+/* Bypass block (ui.spec §10.10, WCAG 2.4.1) — first focusable on the page. */
+.skip-link {
+  position: absolute; left: var(--space-4); top: var(--space-2);
+  z-index: var(--z-toast);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); color: var(--oxford);
+  border: var(--hairline) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body); font-size: var(--text-sm);
+  transform: translateY(-200%);
+  transition: transform var(--transition-fast);
+}
+.skip-link:focus { transform: translateY(0); }
+
 /* ── Typography ──────────────────────────────────────── */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
@@ -140,6 +167,19 @@ code {
 .text-xs       { font-size: var(--text-xs); }
 .text-mono     { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .font-display  { font-family: var(--font-display); }
+
+/* ── Type roles (ui.spec §4.2) ───────────────────────────
+   Role = family + size + leading + tracking + weight. Surfaces
+   use a role class instead of recombining the primitive tokens. */
+.t-display   { font-family: var(--font-display); font-size: var(--text-3xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); font-weight: 600; }
+.t-headline  { font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); font-weight: 600; }
+.t-title     { font-family: var(--font-display); font-size: var(--text-xl);  line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); font-weight: 600; }
+.t-subtitle  { font-family: var(--font-display); font-size: var(--text-lg);  line-height: var(--leading-snug);  letter-spacing: var(--tracking-snug);  font-weight: 500; }
+.t-body      { font-family: var(--font-body);    font-size: var(--text-base); line-height: var(--leading-normal); }
+.t-body-sm   { font-family: var(--font-body);    font-size: var(--text-sm);  line-height: var(--leading-normal); }
+.t-caption   { font-family: var(--font-body);    font-size: var(--text-2sm); line-height: var(--leading-snug); }
+.t-label     { font-family: var(--font-body);    font-size: var(--text-xs);  line-height: var(--leading-snug); letter-spacing: var(--tracking-widest); text-transform: uppercase; font-weight: 600; }
+.t-micro     { font-family: var(--font-mono);    font-size: var(--text-2xs); line-height: var(--leading-snug); letter-spacing: var(--tracking-wide); }
 .truncate      { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sr-only {

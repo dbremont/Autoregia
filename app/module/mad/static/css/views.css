@@ -228,7 +228,7 @@ color: var(--color-text-secondary);
   width: 20px; height: 20px; display: inline-flex; align-items: center;
   justify-content: center; border: 0; background: none; cursor: pointer;
   color: var(--color-text-muted); border-radius: var(--radius-pill);
-  font-size: 14px; line-height: 1;
+  font-size: var(--text-base); line-height: 1;
 }
 .rel-picker-clear:hover { color: var(--ink-0); background: var(--color-surface-1); }
 .rel-picker-clear[hidden] { display: none; }
@@ -373,12 +373,12 @@ color: var(--color-text-secondary);
 .cum-dot { fill: var(--ink-4); }
 .cum-dot.is-last { fill: var(--gold); stroke: var(--color-surface); stroke-width: 1.5; }
 .cum-label {
-  font-family: var(--font-mono); font-size: 10px;
+  font-family: var(--font-mono); font-size: var(--text-2xs);
   letter-spacing: var(--tracking-wide); fill: var(--color-text-muted);
 }
 .cum-label.is-future { fill: var(--ink-7); }
 .cum-value {
-  font-family: var(--font-mono); font-size: 11px; fill: var(--ink-1);
+  font-family: var(--font-mono); font-size: var(--text-xs); fill: var(--ink-1);
 }
 
 /* Dashboard empty state */

@@ -5,9 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GSS — General Scratchpad System</title>
+  <script>try{if(localStorage.getItem('gss.rail')==='0')document.documentElement.classList.add('gss-rail-off')}catch(e){}</script>
   <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=20261214">
   <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
@@ -47,13 +49,13 @@
       <nav class="sidebar-section">
         <div class="sidebar-label">Documents</div>
         <div class="doc-list" id="docList" aria-live="polite"></div>
-        <button class="doc-new" id="navNew"><gss-icon name="plus" size="14"></gss-icon> New scratchpad</button>
+        <button class="doc-new" id="navNew"><gss-icon name="plus" size="16"></gss-icon> New scratchpad</button>
       </nav>
 
       <nav class="sidebar-section">
         <div class="sidebar-label">Help</div>
         <ul class="sidebar-nav">
-          <li><a href="docs.html"><span class="nav-icon"><gss-icon name="help-circle" size="17"></gss-icon></span>
+          <li><a href="docs.html"><span class="nav-icon"><gss-icon name="help-circle" size="20"></gss-icon></span>
               GSS guide</a></li>
         </ul>
       </nav>
@@ -69,22 +71,32 @@
     <main class="app-main gss-main">
       <div class="gss-cols">
 
+        <div class="head-top">
+          <div class="breadcrumb">GSS&nbsp; / &nbsp;<b id="crumbTitle">SCRATCHPAD</b></div>
+          <div class="doc-actions">
+            <button class="btn-icon-inline rail-toggle is-active" id="btnRail" type="button"
+              aria-pressed="true" aria-controls="gssRail"
+              aria-label="Hide the details rail" title="Hide the details rail">
+              <gss-icon name="layout-grid" size="16"></gss-icon>
+            </button>
+            <button class="btn-icon-inline" id="btnShare" type="button"
+              aria-label="Share this scratchpad" aria-expanded="false" title="Share">
+              <gss-icon name="share-2" size="16"></gss-icon>
+            </button>
+            <button class="btn-icon-inline" id="btnDelete" type="button"
+              aria-label="Delete this scratchpad" title="Delete this scratchpad">
+              <gss-icon name="trash-2" size="16"></gss-icon>
+            </button>
+          </div>
+        </div>
+
         <div class="gss-editor-col">
           <div class="workspace-head">
-            <div class="breadcrumb">GSS&nbsp; / &nbsp;<b id="crumbTitle">SCRATCHPAD</b></div>
             <div class="title-row">
               <div class="title-wrap">
                 <input id="docTitle" class="doc-title" aria-label="Document title" placeholder="Untitled"
                   autocomplete="off" spellcheck="false">
                 <p class="content-sub">A working surface for thoughts in progress.</p>
-              </div>
-              <div class="doc-actions">
-                <button class="btn btn-ghost btn-sm" id="btnShare">
-                  <gss-icon name="share-2" size="14"></gss-icon> Share
-                </button>
-                <button class="btn-icon-inline" id="btnDelete" title="Delete this scratchpad">
-                  <gss-icon name="trash-2" size="15"></gss-icon>
-                </button>
               </div>
             </div>
             <div class="doc-meta">
@@ -143,7 +155,7 @@
           </section>
         </div>
 
-        <aside class="gss-rail">
+        <aside class="gss-rail" id="gssRail">
           <section class="rail-panel">
             <div class="rail-title">Document metrics</div>
             <div class="metric-grid">
@@ -211,6 +223,9 @@
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="js/icons.js?v=20261209"></script>
   <script src="js/gss.js?v=20261215b"></script>
+
+  <aside class="minimap" data-minimap aria-label="Minimap"></aside>
+  <script src="/ui/js/aside.js?v=20261214"></script>
 </body>
 
 </html>

@@ -69,9 +69,10 @@
 }
 .minimap-tile svg { display: block; }
 
-/* the tile's name appears on hover/focus, beside the rail */
-.minimap-tile::after {
-  content: attr(data-label);
+/* the tile's name appears on hover/focus, beside the rail — a real
+   role="tooltip" element so Esc dismisses it and it is hoverable
+   (WCAG 1.4.13, ui.spec §10.13) */
+.minimap-tooltip {
   position: absolute;
   top: 50%;
   right: calc(100% + var(--space-2));
@@ -86,12 +87,11 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--ink-1);
-  opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
   transition: opacity var(--transition-fast);
+  z-index: 3;
 }
-.minimap-tile:hover::after,
-.minimap-tile:focus-visible::after { opacity: 1; }
+.minimap-tooltip[hidden] { display: none; }
 
 .minimap-badge {
   position: absolute;
@@ -338,7 +338,7 @@ a.mm-row:focus-visible .mm-row-title {
     z-index: 3;
   }
   body.minimap-open .minimap-strip { display: flex; }
-  .minimap-tile::after { display: none; }
+  .minimap-tooltip { display: none; }
   .minimap-fab { display: inline-flex; }
   body.minimap-open .minimap-fab { display: none; }
 
@@ -357,7 +357,7 @@ a.mm-row:focus-visible .mm-row-title {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(30, 28, 25, 0.30);
+    background: var(--scrim-drawer);
   }
 }
 

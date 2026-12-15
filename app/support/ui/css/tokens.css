@@ -33,6 +33,7 @@
   --color-border-light:  var(--ink-9);
   --color-border-strong: var(--ink-7);
   --color-border-focus:  var(--oxford);
+  --color-border-control: var(--ink-5);   /* interactive boundary — >=3:1 (ui.spec §10.1, WCAG 1.4.11) */
 
   /* ── Text ───────────────────────────────────────────────── */
   /* Muted/faint map to the WCAG-passing ramp steps (ui.spec §10.1:
@@ -40,8 +41,8 @@
   --color-text:           var(--ink-1);
   --color-text-secondary: var(--ink-3);
   --color-text-muted:     var(--ink-4);
-  /* Faint is text too: always the AA-passing step. Decorative hairlines
-     use --ink-5 directly. */
+  /* Deprecated alias of --color-text-muted (same value). Kept one cycle
+     (ui.spec §13); new code uses --color-text-muted. */
   --color-text-faint:     var(--ink-4);
 
   /* ── Oxford Accent (library binding red, deepened) ─────── */
@@ -59,7 +60,7 @@
   --gold:        #A8854A;
   --gold-soft:   #C7A972;
   --gold-tint:   #F6EFE1;
-  --gold-ink:    #8A6A2F;   /* gold as text — 4.8:1 on paper/surface (ui.spec §10.1) */
+  --gold-ink:    #7C5C22;   /* gold as text — 5.88:1 on paper, >=5.15:1 on every tint (ui.spec §10.1) */
   --rule-gold:   var(--gold-soft);
   --color-gold:  var(--gold);
   --color-gold-light: var(--gold-tint);
@@ -97,10 +98,10 @@
   --class-internal:      var(--oxford);
   --class-external:      var(--color-success);
   --class-social:        var(--color-info);
-  --class-reflective:    var(--gold);
+  --class-reflective:    var(--gold-ink);
   --class-identity:      #5C4E78;
   --class-knowledge:     var(--status-active);
-  --class-task:          var(--color-warning);
+  --class-task:          var(--color-warning-ink);
   --class-environmental: var(--color-success);
 
   /* ── Typography ────────────────────────────────────────── */
@@ -160,6 +161,23 @@
   --content-max: 1200px;
   --aside-strip: 52px;   /* minimap rail — right edge */
   --aside-panel: 320px;  /* minimap panel — opens beside the rail */
+  --rail-narrow: 680px;  /* manuscript / detail columns */
+  --rail:        960px;  /* module default — readers, indexes */
+  --rail-wide:  1200px;  /* app shells, instrument dashboards */
+
+  /* Icon box sizes — one 4px-grid set (ui.spec §6) */
+  --icon-2xs: 12px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --icon-xl: 32px;
+
+  /* Control heights and pointer targets (ui.spec §7.1, §10.4).
+     Fine pointers: 24px WCAG 2.5.8 floor. Coarse pointers: 44px. */
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 40px;
+  --target-min: 24px;
 
   /* Architectural radii (sharper = more classic) */
   --radius-xs:  2px;
@@ -178,6 +196,10 @@
   --shadow-xl:  0 2px 6px rgba(30,28,25,0.06), 0 18px 48px rgba(30,28,25,0.14);
   --ring-focus: 0 0 0 3px rgba(122,26,42,0.16);
 
+  /* Scrims (ui.spec §7.5, §7.13) — ink-tinted, never ad-hoc. */
+  --scrim-modal:  rgba(28,26,23,0.42);
+  --scrim-drawer: rgba(30,28,25,0.30);
+
   /* ── Motion — easing vocabulary ───────────────────────── */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-soft: cubic-bezier(0.25, 0.8, 0.4, 1);
@@ -193,4 +215,30 @@
   --z-modal:     400;
   --z-palette:   500;
   --z-toast:     600;
+}
+/* Coarse pointers get the 44px target and a taller control (ui.spec §10.4). */
+@media (any-pointer: coarse) {
+  :root {
+    --target-min: 44px;
+    --control-h-md: 40px;
+  }
+}
+
+/* High-contrast preference deepens the functional steps (ui.spec §10.9). */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-control: var(--ink-4);
+    --color-border: var(--ink-6);
+    --color-text-muted: var(--ink-3);
+  }
+}
+
+/* Forced colors: let the platform palette own the chrome (ui.spec §10.9). */
+@media (forced-colors: active) {
+  :root {
+    --color-border-control: CanvasText;
+    --color-border: CanvasText;
+    --color-text-muted: CanvasText;
+    --color-text-faint: CanvasText;
+  }
 }

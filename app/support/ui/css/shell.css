@@ -146,12 +146,12 @@
   .app-footer { padding-left: var(--space-4); padding-right: var(--space-4); }
 }
 
-@media (max-width: 900px) and (min-width: 701px) {
+@media (max-width: 900px) and (min-width: 761px) {
   .app-header .header-brand { flex: 0 0 auto; max-width: 200px; }
   .app-header .brand-wordmark:not(:has(.brand-kind)) { max-width: 148px; }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .app-header .brand-wordmark:not(:has(.brand-kind)) {
     max-width: none;
     white-space: nowrap;
@@ -161,7 +161,7 @@
   }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 640px) {
   .app-header .header-search { display: none; }
 }
 

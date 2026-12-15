@@ -7,6 +7,8 @@
 > The reference implementation is **MAD** (`app/module/mad/static/`); its predecessor, the Personal Binnacle System (PBS) prototype, no longer exists in the tree. The canonical token file is `app/support/ui/css/tokens.css` (§11.2): every value, name, and pattern below is lifted from that implementation. MAD is the source of truth; all other sub-projects must converge on it.
 
 > **Relation to other specs:** This is the *project-wide* UI layer. Sub-project conceptual/architectural specs live alongside it: [`spec/pbs/`](pbs/) (PBS foundations & functionality) and [`spec/pkts/`](pkts/) (PKTS client behavior). Where a sub-project spec describes *what* a screen must do, this document specifies *how every screen must look and feel*.
+>
+> **Normative companions.** [`spec/ui.policy.json`](ui.policy.json) holds the machine-checkable constants (contrast pair matrix, icon set, breakpoints, pointer targets) that `ui_audit.py --lint` enforces; [`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css) holds the values. Tie-break: **`tokens.css` wins on values, this spec wins on intent, `policy.json` wins on enforcement** — any disagreement is a bug filed against this spec. `design.md` is the front page and restates no rule.
 
 ---
 
@@ -60,8 +62,8 @@ All tokens are CSS custom properties defined once in `/ui/css/tokens.css` (§11.
 | `--ink-2`    | `#44413B` | Strong secondary           |
 | `--ink-3`    | `#5B574E` | Secondary text             |
 | `--ink-4`    | `#6B665B` | Tertiary text              |
-| `--ink-5`    | `#8C877B` | Muted text                 |
-| `--ink-6`    | `#A7A296` | Faint text                 |
+| `--ink-5`    | `#8C877B` | Control boundary + decorative glyphs (3:1 non-text; never text) |
+| `--ink-6`    | `#A7A296` | Hairlines only (decorative) |
 | `--ink-7`    | `#C9C4B8` | Hairline (strong)          |
 | `--ink-8`    | `#E2DED4` | Borders                    |
 | `--ink-9`    | `#EEEAE0` | Light borders              |
@@ -96,9 +98,12 @@ All tokens are CSS custom properties defined once in `/ui/css/tokens.css` (§11.
 | `--color-text-muted`      | `--ink-4`  |
 | `--color-text-faint`      | `--ink-4`  |
 
-`--ink-5` (`#8C877B`) is 3.4:1 on paper: **decorative only** — icon tints,
-disabled glyphs, hairlines. It is never the color of readable text. Both muted
-and faint therefore resolve to the AA-passing `--ink-4` step.
+`--ink-5` (`#8C877B`) is 3.42:1 on paper: **never readable text**. It is the
+control boundary (`--color-border-control`, 3:1 non-text, WCAG 1.4.11) and the
+tint for decorative glyphs, disabled glyphs and hairlines. `--color-text-muted`
+resolves to the AA-passing `--ink-4` step; `--color-text-faint` is a
+**deprecated alias** of it (same value, kept one cycle per §13) and new code
+uses `--color-text-muted`.
 
 ### 3.5 Oxford Accent (library binding red)
 
@@ -130,8 +135,9 @@ and faint therefore resolve to the AA-passing `--ink-4` step.
 | `--color-gold`       | `--gold`         |
 | `--color-gold-light` | `--gold-tint`    |
 
-`--gold-ink` is the only gold sanctioned **as text** (4.8:1 on paper); the
-base `--gold` (3.3:1) stays a rule/icon/border accent.
+`--gold-ink` (`#7C5C22`) is the only gold sanctioned **as text** — 5.88:1 on
+paper and ≥ 5.15:1 on both editorial tints (gold-tint 5.38, oxford-tint 5.15);
+the base `--gold` (3.28:1) stays a rule/icon/border accent.
 
 ### 3.7 Semantic Status Colors
 
@@ -141,7 +147,7 @@ base `--gold` (3.3:1) stays a rule/icon/border accent.
 | `--color-success-light`  | `#ECF3EE` | Success surface        |
 | `--color-warning`        | `#B4742A` | Caution / pending      |
 | `--color-warning-light`  | `#FBF1E3` | Warning surface        |
-| `--color-warning-ink`    | `#8F5A1E` | Warning **text** on the warning tint (5.1:1) |
+| `--color-warning-ink`    | `#8F5A1E` | Warning **text** on the warning tint (5.15:1) |
 | `--color-danger`         | `#A33434` | Error / blocked        |
 | `--color-danger-light`   | `#FAECEC` | Danger surface         |
 | `--color-info`           | `#3F6092` | Neutral informational  |
@@ -151,11 +157,15 @@ base `--gold` (3.3:1) stays a rule/icon/border accent.
 
 These encode record/model semantics. They are **semantic, not decorative** — a status badge must use its status color; a priority badge must use its priority color.
 
-**Status:** `--status-active` `#2D6A4F` · `--status-draft` `--ink-5` · `--status-pending` `#B4742A` · `--status-blocked` `#A33434` · `--status-completed` `#3F6092` · `--status-archived` `--ink-5` · `--status-scheduled` `#3F6092` · `--status-cancelled` `#A33434`.
+**Status:** `--status-active` `#2D6A4F` · `--status-draft` `--ink-4` · `--status-pending` `--color-warning-ink` · `--status-blocked` `--color-danger` · `--status-completed` `--color-info` · `--status-archived` `--ink-4` · `--status-scheduled` `--color-info` · `--status-cancelled` `--color-danger`.
 
-**Priority:** `--priority-critical` `--oxford` · `--priority-high` `#B4742A` · `--priority-medium` `--gold` · `--priority-low` `--ink-5`.
+**Priority:** `--priority-critical` `--oxford` · `--priority-high` `--color-warning-ink` · `--priority-medium` `--gold-ink` · `--priority-low` `--ink-4`.
 
-**State Class:** `--class-internal` `--oxford` · `--class-external` `#3F6E50` · `--class-social` `#3F6092` · `--class-reflective` `--gold` · `--class-identity` `#5C4E78` · `--class-knowledge` `#2D6A4F` · `--class-task` `#B4742A` · `--class-environmental` `#3F6E50`.
+**State Class:** `--class-internal` `--oxford` · `--class-external` `--color-success` · `--class-social` `--color-info` · `--class-reflective` `--gold-ink` · `--class-identity` `#5C4E78` · `--class-knowledge` `--status-active` · `--class-task` `--color-warning-ink` · `--class-environmental` `--color-success`.
+
+Every value above is the one in `tokens.css` — text-bearing badges never use
+`--ink-5`, `--gold` or `--color-warning` (all below 4.5:1); those remain
+non-text accents only.
 
 ### 3.9 Geometry, Shadows, Motion, Z-index
 
@@ -215,12 +225,27 @@ source of truth.
 | `--font-body`     | `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` | UI chrome, labels, controls, metadata |
 | `--font-mono`     | `'IBM Plex Mono', 'SF Mono', 'Consolas', monospace`              | Identifiers, timestamps, keyboard hints, numeric data |
 
-### 4.2 Type Scale
+### 4.2 Type Scale & Roles
 
-Eleven steps, single source in `/ui/css/tokens.css`. The display range
-(`--text-lg` up) follows the 1.250 major-third ratio; the body range
-(≤ 16px) is hand-tuned for UI density — the ramp as shipped is
-**10 · 11 · 12 · 13 · 14 · 16 · 20 · 24 · 31 · 39 · 49 px**.
+Eleven size steps live in `/ui/css/tokens.css` (the primitive tier):
+**10 · 11 · 12 · 13 · 14 · 16 · 20 · 24 · 31 · 39 · 49 px**. They are
+hand-tuned per role, not one ratio — the display range widens at `--text-lg`
+(20) and `--text-xl` (24) by design, the way Material's title/headline roles
+do. **A role is the unit surfaces use**: family + size + leading + tracking +
+weight, shipped as `.t-*` classes in `base.css`. Use a role rather than
+recombining the primitives:
+
+| Role | Class | Size | Leading | Tracking | Weight | Family |
+| --- | --- | --- | --- | --- | --- | --- |
+| display | `.t-display` | `--text-3xl` | 1.18 | -0.02em | 600 | display |
+| headline | `.t-headline` | `--text-2xl` | 1.18 | -0.02em | 600 | display |
+| title | `.t-title` | `--text-xl` | 1.18 | -0.02em | 600 | display |
+| subtitle | `.t-subtitle` | `--text-lg` | 1.35 | -0.01em | 500 | display |
+| body | `.t-body` | `--text-base` | 1.5 | 0 | 400 | body |
+| body-sm | `.t-body-sm` | `--text-sm` | 1.5 | 0 | 400 | body |
+| caption | `.t-caption` | `--text-2sm` | 1.35 | 0 | 400 | body |
+| label | `.t-label` | `--text-xs` | 1.35 | 0.16em | 600 uppercase | body |
+| micro | `.t-micro` | `--text-2xs` | 1.35 | 0.04em | 400 | mono |
 
 | Token          | Size        | ≈px | Role                          |
 | -------------- | ----------- | --- | ----------------------------- |
@@ -236,16 +261,17 @@ Eleven steps, single source in `/ui/css/tokens.css`. The display range
 | `--text-3xl`   | `2.441rem`  | 39  | Display / stat values         |
 | `--text-4xl`   | `3.052rem`  | 49  | Hero                          |
 
-**Normative rule:** every `font-size` uses a `--text-*` token. The only
-sanctioned exceptions are fluid display type via `clamp()` (with token
-steps as its bounds) and third-party vendored css. Raw px/rem font-sizes
-in first-party css are a conformance error (§10-level, tracked in
-design.md §5).
+**Normative rule (policy P-04):** every `font-size` uses a `--text-*` token.
+The only sanctioned exceptions are fluid display type via `clamp()` (with
+token steps as its bounds), relative `em` inside rendered prose (inline code,
+markdown bodies — it scales with its parent), and third-party vendored css.
+Raw `px`/`rem` font-sizes in first-party css are a conformance error, enforced
+by `ui_audit.py --lint`.
 
-**Type floor (standard v2).** 12px (`--text-2sm`) is the minimum for
+**Type floor (policy P-05).** 12px (`--text-2sm`) is the minimum for
 secondary/UI text; 11px (`--text-xs`) is reserved for labels and eyebrows;
 10px (`--text-2xs`) only for folios, keycaps, and metadata set in mono.
-Nothing readable is set below 10px.
+Nothing readable is set below 10px — the 9px step is retired.
 
 ### 4.3 Leading, Tracking, Measure
 
@@ -344,7 +370,7 @@ empty-state voice and chart containment.
 
 **Responsive contract.** Below `980px` the shell becomes a single column:
 header, a horizontal scrollable nav strip (the sidebar's links, group labels
-hidden), main, footer. Below `700px` the header wraps and search takes its own
+hidden), main, footer. Below `760px` the header wraps and search takes its own
 row. Every grid child declares `min-width: 0`; tables scroll inside their card
 rather than clipping; no surface may exceed the viewport width at
 320/390/768/1024/1280/1440. The shared layer for this is
@@ -364,18 +390,21 @@ rather than clipping; no surface may exceed the viewport width at
 Historic plate rails (760 / 880 / 1120px) are grandfathered until those
 plates are re-laid; a new surface picks a token. A page has **one left edge
 and one right edge**: if one region widens (an index, a dashboard band), nav,
-main and footer widen together. The three rail tokens are to be declared in
-`tokens.css`; until they are, surfaces keep their current px values (tracked
-debt).
+main and footer widen together. The three rail tokens are declared in
+`tokens.css`; an ad-hoc `max-width` on a new surface is a conformance error.
 
-**Breakpoints.** A closed list — no other value may appear in first-party css:
-`360 · 480 · 640 · 900 · 980 · 1100`. (CSS custom properties cannot be used
-in media queries, so this is enforced by lint, not by tokens.) `900` collapses
-content grids, `980` collapses the app shell, `640` is the phone floor.
-Legacy values still in the shared layer — `560 · 650 · 700 · 720` — are
-tracked debt to be migrated onto the list.
+**Breakpoints (policy P-09).** A closed list, mirrored in
+`spec/ui.policy.json` — no other width may appear in a first-party media
+query (a `+1px` companion for `min-width` is allowed):
+**360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240** — mirroring
+`spec/ui.policy.json`. `1240` hides the details rail, `1100` collapses the
+minimap rail, `980` collapses the app shell, `900` collapses content grids,
+`760` wraps the header, `640` is the phone floor, `480`/`360` are small-phone
+steps. The shared layer is on the list; module and plate css still carry
+off-list values — tracked debt in `design.md` §5 and ratcheted by the lint
+(off-list count may not grow).
 
-Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 650px). Detail/reading views center within `max-width: 760px` (manuscript column). Content padding scales down at 980px; below 650px the sidebar hides and grids collapse to a single column.
+Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 640px). Detail/reading views center within `max-width: 760px` (manuscript column). Content padding scales down at 980px; below 640px the sidebar hides and grids collapse to a single column.
 
 ### 5.4 Right aside (minimap)
 
@@ -413,7 +442,9 @@ with one empty element.
   the tile.
 - A tile is a `button` with `aria-controls` + `aria-expanded`, its name in
   `aria-label` and in a hairline tooltip on hover/focus — the rail is icon-only,
-  so the name must be reachable without a pointer.
+  so the name must be reachable without a pointer. The tooltip is a real
+  `role="tooltip"` element rendered by `aside.js`, dismissible with Esc and
+  hoverable (WCAG 1.4.13), not a `::after` pseudo-element.
 - A tile may carry **one** badge: a count (`99+` cap) in `--color-danger`,
   mono tabular. A badge is attention, never a label or a status word.
 - Below 1100px the rail collapses to one floating button (`--shadow-md` pill,
@@ -435,13 +466,16 @@ shared JS — a plate under `prefix_assets.py` would have `"/api/…"` rewritten
 
 Icons are rendered via a per-project custom element (`<pbs-icon name="…">` in PBS; each tool defines an analogous `<*-icon>` element) backed by a self-hosted icon registry (`icons.js`). Icon color inherits `currentColor` so icons tint with their context; opacity sits at ~0.85 inside buttons and ~0.9 in nav.
 
-**Sizes.** Three tokens, to be declared in `tokens.css`: `--icon-sm` `15px`
-(inside controls, chips, table cells) · `--icon-md` `17px` (nav, buttons, card
-marks) · `--icon-lg` `19px` (standalone action tiles, empty-state marks). An
-icon's box is the token and the stroke stays 1.6 at every size; any other
-size is a conformance error. Until the tokens are declared, surfaces keep
-their current px values — tracked debt. Inline SVG is acceptable on
-document plates and read-only modules; app shells use the registry.
+**Sizes (policy P-07).** One 4px-grid set, declared in `tokens.css` and
+mirrored in `spec/ui.policy.json`: `--icon-2xs` `12px` (dense inline glyphs) ·
+`--icon-sm` `16px` (controls, chips, table cells) · `--icon-md` `20px` (nav,
+buttons, card marks) · `--icon-lg` `24px` (standalone action tiles,
+empty-state marks) · `--icon-xl` `32px` (hero / empty-state marks). Stroke
+scales with the box in Lucide's 24-grid; the optical target is ~1.6px at
+16px. Any other size is a conformance error — module markup still carrying
+off-grid `size="9…19"` values is tracked debt, ratcheted by the lint
+(off-grid count may not grow). Inline SVG is acceptable on document plates
+and read-only modules; app shells use the registry.
 
 ---
 
@@ -454,7 +488,7 @@ document plates and read-only modules; app shells use the registry.
 `.btn` (base, inline-flex, `--radius-md`, `--transition-fast`).
 Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-secondary` (surface fill, hairline border), `.btn-ghost` (transparent, surface-2 on hover). Sizes: `.btn-sm`, `.btn-lg`. Icons inside buttons use `.pbs-icon` at `size="15"`–`17`.
 
-`.btn-icon` — 32×32 square icon button (transparent → surface-2 on hover), used for close/overflow actions.
+`.btn-icon` — 32×32 square icon button (transparent → surface-2 on hover), used for close/overflow actions; its minimum box is `--target-min` (24px fine pointer, 44px coarse). `.btn-secondary` draws its border with `--color-border-control` (≥ 3:1). Control heights come from `--control-h-sm/md/lg` (`28 / 32 / 40px`).
 
 ### 7.2 Cards
 
@@ -468,15 +502,15 @@ Status/priority/type pills (`--radius-pill`, uppercase, tinted background + sema
 
 ### 7.4 Form Controls
 
-Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus state switches to `--color-surface` + Oxford border + `--ring-focus`. `.tag-input-container` for multi-value token input. `.form-group` / labels in `.eyebrow` style.
+Inputs/selects: `--color-surface` background, `--color-border-control` border (≥ 3:1, WCAG 1.4.11 — `--color-border` is for dividers only), `--radius-md`, focus state switches to an Oxford border + `--ring-focus`. `.tag-input-container` for multi-value token input. `.form-group` / labels in `.eyebrow` style.
 
 ### 7.5 Modal & Overlay
 
-`.modal-overlay` — fixed inset, ink-tinted scrim (`rgba(28,26,23,0.42)`), blur+saturate backdrop-filter, `fadeIn` entrance. `.modal` — `--radius-xl`, `--shadow-xl`, sticky header, optional sticky footer on warm surface, `modalIn` entrance. Closes on `Esc` and scrim click. Dialogs implement the APG focus contract (§10.6): focus in → trap → restore to invoker.
+`.modal-overlay` — fixed inset, ink-tinted scrim (`var(--scrim-modal)`), blur+saturate backdrop-filter (disabled under `prefers-reduced-transparency: reduce`), `fadeIn` entrance. `.modal` — `--radius-xl`, `--shadow-xl`, sticky header, optional sticky footer on warm surface, `modalIn` entrance. Closes on `Esc` and scrim click. Dialogs implement the APG focus contract (§10.6): focus in → trap → restore to invoker.
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application surface.**
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on the application-shell surfaces with global navigation** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP); tool-local `/ate/tool/*` surfaces without a palette are tracked debt (`design.md` §5).
 
 ### 7.7 Scratchpad / Quick Capture
 
@@ -508,7 +542,7 @@ Inputs/selects: `--surface-2` background, hairline border, `--radius-md`, focus 
   opacity, a one-line headline, one sentence of *why*, and one primary
   action. Panels collapse to their content height — a blank dashboard never
   reserves five empty rectangles.
-- **Editorial table.** One table component: 44px rows, hairline row rules,
+- **Editorial table.** One table component: `min-height: 44px` rows (never a fixed `height`, §10.12), hairline row rules,
   2px `--ink-2` head rule, numeric columns right-aligned and tabular, dates
   and IDs in mono, hover `--gold-tint`. Columns degrade by priority
   (tags → date → description) and the table scrolls inside its card before it
@@ -551,7 +585,7 @@ instrument surfaces may (§9).
 | mount | `.minimap[data-minimap]` | empty `aside` with `aria-label`; the runtime builds the rest |
 | rail | `.minimap-strip` | 52px column, `--paper`, hairline `--rule` left, tiles from the header down |
 | tile | `.minimap-tile` | 36×36 button, `--icon-lg` registry glyph in `--ink-3`; hover `--oxford` on `--oxford-tint`; expanded `--oxford-deep` + `2px --gold` inset left rule |
-| tooltip | `.minimap-tile::after` | the tile's `data-label` in mono `--text-2xs`, paper + hairline, hover/focus only; never on the drawer's tab row |
+| tooltip | `.minimap-tooltip[role=tooltip]` | the tile's `data-label` in mono `--text-2xs`, paper + hairline; shown on hover/focus, Esc dismisses, hoverable; never on the drawer's tab row |
 | badge | `.minimap-badge` | `--color-danger`, `--text-2xs`, tabular, pill, `99+` cap |
 | panel | `.minimap-panel` | `--aside-panel` wide, `--paper`, hairline left, `--shadow-lg`, offset by `--header-height` |
 | head | `.minimap-panel-head` | mini app name in mono `--text-2xs` `--tracking-widest` `--gold-ink`, close control right |
@@ -559,7 +593,7 @@ instrument surfaces may (§9).
 | row | `.mm-row` | serif title + mono `--text-2xs` `--color-text-muted` meta, hairline separated, links underline their title on hover |
 | empty | `.mm-empty` | italic `--color-text-muted` — a panel is never silently blank; the first paint says `Reading…` |
 | fab | `.minimap-fab` | ≤1100px only; 44px pill, `--paper`, `--shadow-md` |
-| scrim | `.minimap-scrim` | drawer only, `rgba(30,28,25,0.30)`, click to close |
+| scrim | `.minimap-scrim` | drawer only, `var(--scrim-drawer)`, click to close |
 
 The rail is chrome, not content: it takes no surface tint, and the only gold it
 carries is the expanded tile's rule and the panel's eyebrow. States follow
@@ -586,6 +620,10 @@ A baseline set every application surface must honor (tool-specific actions may e
 **Shortcut guards (WCAG 2.1.4):** single-character shortcuts are inert while
 an editable element has focus, and never fire with Ctrl/Cmd/Alt/Shift held —
 they must not shadow platform shortcuts (§10.2).
+
+**Palette scope:** `Ctrl/Cmd + K` is required on the application-shell
+surfaces with global navigation (§7.6). Tool-local surfaces under
+`/ate/tool/*` are tracked debt until their palettes land.
 
 ### 8.2 Progressive Disclosure
 
@@ -647,56 +685,77 @@ animation or a transform transition — `layout.css`, `views.css`, `shell.css`,
 
 "WCAG 2.2 AA" is a checklist, not a slogan. Every A/AA criterion that applies
 to this system is listed with the rule that satisfies it and how it is
-checked. `lint` = `make audit-ui --lint` (or `ui_audit.py --lint`); `audit` =
-the browser pass (overflow, console errors, widths); `review` = human review
-at PR time, because no tool currently checks it.
+checked. `lint` = `make audit-ui --lint` (or `ui_audit.py --lint`), which
+reads `spec/ui.policy.json`; `docs` = `ui_audit.py --docs` (design.md ↔
+ui.spec ↔ tokens.css ↔ policy.json reconciliation); `audit` = the browser
+pass (overflow, console errors, widths 320–1440); `review` = human review at
+PR time.
 
 | Criterion | Rule | Check |
 | --- | --- | --- |
 | 1.1.1 Non-text content | §10.5 — icon-only controls `aria-label`; decorative icons `aria-hidden`; informative SVG `role="img"` + label | review |
 | 1.3.1 Info and relationships | §10.5 — landmarks, real heading order, `<label for>` | review |
+| 1.3.2 Meaningful sequence | §10.5 — DOM order matches reading order | review |
+| 1.3.4 Orientation | §10.7 — portrait and landscape both usable | audit |
 | 1.3.5 Identify input purpose | §10.16 — `autocomplete` on personal-data inputs | review |
 | 1.4.3 Contrast (minimum) | §10.1 — sanctioned pairs; gold text is `--gold-ink` | lint |
-| 1.4.4 Resize text | §10.7 — 200% zoom without loss | audit |
+| 1.4.4 Resize text | §10.7 — 200% zoom without loss | audit (widths) + review (zoom) |
 | 1.4.10 Reflow | §10.7 — 320px, no page-level horizontal scroll | audit |
 | 1.4.11 Non-text contrast | §10.1 — UI boundaries ≥ 3:1 | lint |
 | 1.4.12 Text spacing | §10.12 — no fixed-height text containers | review |
+| 1.4.5 Images of text | §4.4 — text is text; no rasterized labels | review |
 | 1.4.13 Content on hover or focus | §10.13 — dismissible, hoverable, persistent | review |
 | 2.1.1 Keyboard | §10.2 — every action operable | review |
 | 2.1.2 No keyboard trap | §10.2 — Tab and Esc always leave | review |
 | 2.1.4 Character shortcuts | §10.2 — inert in editable targets; never with Ctrl/Cmd/Alt/**Shift** | review |
+| 2.2.2 Pause, stop, hide | §10.8 — auto-updating instruments expose a pause control | review |
 | 2.4.1 Bypass blocks | §10.10 — skip link on every page | review |
 | 2.4.2 Page titled | §10.5 — meaningful `<title>` | review |
+| 2.4.4 Link purpose | §10.5 — link text or `aria-label` names the destination | review |
+| 2.4.6 Headings and labels | §10.5 — headings describe their section | review |
 | 2.4.7 Focus visible | §8.3 / §10.3 — Oxford ring on every interactive element | review |
 | 2.4.11 Focus not obscured | §10.11 — `scroll-padding-top` wherever chrome is sticky | review |
 | 2.5.3 Label in name | §10.16 — visible label contained in the accessible name | review |
-| 2.5.8 Target size (minimum) | §10.4 — ≥ 24×24 | review |
+| 2.5.8 Target size (minimum) | §10.4 — ≥ 24×24 fine pointer, 44×44 coarse (`--target-min`) | review |
 | 3.1.1 Language of page | §10.5 — `lang` | review |
 | 3.1.2 Language of parts | §10.16 — `lang` on passages in another language | review |
+| 3.2.3 Consistent navigation | §12 — chrome repeats in the same place per archetype | review |
+| 3.2.4 Consistent identification | §7 — same component name and behaviour everywhere | review |
 | 3.2.6 Consistent help | §10.16 — About/Docs in one place per archetype | review |
+| 3.3.1 Error identification | §10.8 — failures name what failed | review |
 | 3.3.2 Labels or instructions | §10.5 — a placeholder is never the label | review |
+| 3.3.3 Error suggestion | §10.8 — errors say what to do next | review |
 | 3.3.8 Accessible authentication | §10.16 — no cognitive test | review |
 | 4.1.2 Name, role, value | §10.5 — APG contracts (§7, §10.6) | review |
 | 4.1.3 Status messages | §10.14 — `role="status"` / `aria-live`, no focus steal | review |
 
 ### 10.1 Contrast (WCAG 1.4.3, 1.4.11)
 
+The normative pair matrix is **data**: `spec/ui.policy.json` `contrast.pairs`
+(44 sanctioned pairs — 40 text at ≥ 4.5:1, 4 non-text at ≥ 3:1, tinted
+surfaces included). `ui_audit.py --lint` checks every pair against
+`tokens.css`; a pair used in a component that is not in the matrix is a
+conformance bug to file, never an exception to invent.
+
 - Body text ≥ **4.5:1** against its background; text ≥ 24px (or ≥ 18.66px
   bold) ≥ **3:1**; UI component boundaries and meaningful graphics ≥ **3:1**.
-- Sanctioned text pairs: `--ink`, `--ink-soft`, `--muted` (`#6B665B`) on
-  `--paper` / `--surface` pass. `--faint` (`#8C877B`) and lighter warm
-  grays are **decorative only** — never for informative text below 24px.
-- `--gold` (`#A8854A`) is a **non-text accent** (rules, eyebrows at display
-  sizes, borders, icons); gold text uses `--gold-ink` (`#8A6A2F`, 4.8:1).
+- Text pairs are `--ink-1` (13.69:1 on paper), `--ink-3` (6.88), `--ink-4`
+  (5.46) on paper or white, and the same steps on `--color-surface-2`,
+  `--oxford-tint` and `--gold-tint`.
+- **Control boundaries** use `--color-border-control` (`--ink-5`: 3.42 on
+  paper, 3.58 on surface, 3.17 on inset). `--color-border` (ink-8, 1.34:1) is
+  a divider only and never the boundary of an interactive control.
+- `--ink-5` and `--ink-6` are never readable text; `--ink-5` is the control
+  boundary and decorative glyph tint.
+- `--gold` (`#A8854A`, 3.28:1) is a **non-text accent** (rules, borders,
+  icons); gold text uses `--gold-ink` (`#7C5C22`, 5.88:1 on paper, 5.38 on
+  gold-tint, 5.15 on oxford-tint).
 - Warning text on `--color-warning-light` uses `--color-warning-ink`
-  (`#8F5A1E`, 5.1:1); the base warning (`#B4742A`) is 3.4:1 there and is a
+  (`#8F5A1E`, 5.15:1); the base warning (`#B4742A`, 3.67:1 on paper) is a
   surface/icon color only.
-- Text on accent fills uses `--paper-on-accent` (warm near-white, ≥ 4.5:1
-  on `--oxford`). Define the token in `variables.css`; do not inline
-  ad-hoc hexes (audited offender: raw `#FAF1E6` across wos/gis/aoos/loop).
-- Audited pairs (paper/surface): ink-1 13.7:1 · ink-3 6.9:1 · ink-4 5.5:1 ·
-  oxford 10.0:1 · gold-ink 4.8:1 · warning-ink 5.2:1 · faint/ink-5 3.4:1
-  (decorative). `make audit-ui --lint` re-checks these.
+- Text on accent fills uses `--paper-on-accent` (9.35:1 on `--oxford`); never
+  inline an ad-hoc hex.
+- `make audit-ui --lint` re-checks the full matrix on every run.
 
 ### 10.2 Keyboard (WCAG 2.1.1, 2.1.4)
 
@@ -721,7 +780,11 @@ violation.
 
 Pointer targets — icon buttons, chips, keycap-like pills, modal close
 buttons — are at least **24×24 CSS px**, spaced so adjacent targets cannot
-be mis-hit.
+be mis-hit. The floor is the token `--target-min`: 24px on fine pointers and
+**44px** under `@media (any-pointer: coarse)` (policy P-08), which gives
+dense desktop chrome and touch compliance from one declaration. Controls size
+from `--control-h-sm/md/lg` (28 / 32 / 40px); chips and keycaps carry a 24px
+hit area via padding and negative margin.
 
 ### 10.5 Names, roles, labels (WCAG 1.1.1, 1.3.1, 3.3.2, 4.1.2)
 
@@ -764,6 +827,11 @@ visibly on failure.
 - **Reduced motion:** respected (§9).
 - **Reduced transparency:** the paper-grain overlay (`body::before`) is
   hidden under `@media (prefers-reduced-transparency: reduce)`.
+- **High contrast:** `prefers-contrast: more` deepens `--color-border-control`
+  (to `--ink-4`), `--color-border` and `--color-text-muted` in `tokens.css`; no
+  surface re-declares those overrides.
+- **Forced colors:** `forced-colors: active` hands control and divider
+  boundaries to the platform palette (`CanvasText`).
 - **Data legibility:** tabular figures on all numeric data (§4.4); reading
   measure enforced on prose.
 
@@ -772,6 +840,10 @@ visibly on failure.
 Every page's first focusable element is a skip link to its main region
 (`<a class="skip-link" href="#main">`), visually hidden until focused. The
 target carries `tabindex="-1"` so focus actually lands there.
+
+**Tracked debt.** No shared `.skip-link` component ships yet and no surface
+carries the anchor — the rule stands and is added as each plate or shell is
+touched (`design.md` §5).
 
 ### 10.11 Focus not obscured (WCAG 2.4.11)
 
@@ -797,7 +869,9 @@ chips, keycaps) size to content plus padding.
 Hover- or focus-revealed content (tooltips, action labels, the search panel)
 is **dismissible** without moving the pointer (Esc), **hoverable** — the
 pointer can travel onto it without it closing — and **persistent** until
-dismissed or the trigger loses focus.
+dismissed or the trigger loses focus. The minimap tooltip implements this as
+a `role="tooltip"` element rendered by `aside.js`; CSS-only `::after`
+tooltips cannot satisfy the dismissible requirement.
 
 ### 10.14 Status messages (WCAG 4.1.3)
 
@@ -872,30 +946,40 @@ The design system has a **shared layer** and a **per-tool layer**.
 `prefix_assets.py` SEGMENTS — it is global, not per-tool):
 
 ```
-/ui/css/tokens.css        # §3 tokens — the single source of truth
+/ui/css/tokens.css        # §3 tokens — the single source of truth (values)
 /ui/css/fonts.css         # @font-face, self-hosted (/ui/fonts/*.woff2)
-/ui/css/base.css          # reset, typography, grain, eyebrow, kbd
+/ui/css/base.css          # reset, typography, type roles (.t-*), grain, eyebrow, kbd
 /ui/css/standalone.css    # alias layer for document plates (--ink, --accent, …)
+/ui/css/layout.css        # app shell: header, sidebar, grids, icon elements
+/ui/css/components.css    # §7 component catalog
+/ui/css/views.css         # generic view primitives (charts, docs, toasts)
+/ui/css/responsive.css    # responsive contract
+/ui/css/shell.css         # shared refinements, loaded last
+/ui/css/aside.css         # §5.4 minimap rail + panel
 ```
 
-Every surface — app shell or standalone plate — links these instead of
-defining its own tokens or font faces. There are **no per-module copies**
-of the token set; changing a token is a one-file edit.
+Every surface links the shared layer instead of defining its own tokens or
+font faces. **App shells** link tokens, fonts, base, layout, components,
+views, responsive, shell (last) and aside. **Document plates** link tokens,
+fonts, standalone, responsive and aside, with their page rules in one
+inline `<style>` (they do not link `base.css`, so the bypass-block rule is
+also carried in `standalone.css`). There are **no per-module copies** of the
+token set; changing a token is a one-file edit. No tool owns a second copy of
+the shell: `layout.css`, `components.css` and `views.css` live only in the
+shared layer (Phase 1, `design.md` §5); the lint reports any fork.
 
 **Per-tool layer** — each app shell's `static/css/` keeps only what is
-genuinely its own, mirroring the PBS structure:
+genuinely its own:
 
 ```
 css/
-├── layout.css            # app-shell, header, sidebar, grids + the tool's <x-icon> rule
-├── components.css        # §7 component catalog (tool-specific additions)
-├── views.css             # view/route-specific styles
-└── command-palette.css   # palette + scratchpad overlays
+├── views.css             # view/route-specific styles (tool-owned)
+├── command-palette.css   # palette + scratchpad overlays
+└── <tool>.css            # optional additive delta (wos.css, pwts.css, gss.css, …)
 ```
 
-plus optional additive files (e.g. `wos.css`, `pwts.css`). Standalone
-document plates keep one self-contained `<style>` block for page rules
-only — tokens and fonts come from the shared layer.
+Standalone document plates keep one self-contained `<style>` block for page
+rules only — tokens and fonts come from the shared layer.
 
 ### 11.3 Naming
 
@@ -918,10 +1002,15 @@ and styles share, DOM ownership does not.
 
 ### 11.6 Reference Implementation
 
-The MAD implementation (`app/module/mad/static/`) is the reference — PBS was
-its predecessor and no longer exists in the tree. When in doubt, the MAD
-implementation wins over prose in this document; contradictions should be
-filed against this spec, not the code.
+The MAD implementation (`app/module/mad/static/`) is the reference for
+composition and the canonical token consumer — when in doubt about how a
+component is assembled, read MAD. PBS was its predecessor and no longer
+exists in the tree.
+
+**Tie-break (normative).** `tokens.css` wins on values, this spec wins on
+intent, `spec/ui.policy.json` wins on enforcement. Where implementation and
+spec disagree, the disagreement is a bug filed against this spec; neither
+side is silently overruled.
 
 ### 11.7 Performance budget
 
@@ -1003,13 +1092,101 @@ rule and implementation in one diff, and record an architectural decision in
 
 | Tier | What | How |
 | --- | --- | --- |
-| machine | contrast pairs, raw hex, raw px font-size, gold-as-text, shell duplication | `make audit-ui --lint` |
-| browser | overflow, console errors, failed fetches at 360–1440 | `ui_audit.py --check [--views]` |
+| machine | contrast pair matrix, raw font-size units, gold-as-text, icon-size and breakpoint ratchets, shell duplication | `make audit-ui --lint` |
+| docs | policy tokens resolve in `tokens.css`; `design.md` restates no token table; breakpoint/icon lists match `policy.json` | `ui_audit.py --docs` |
+| browser | overflow, console errors, failed fetches at 320–1440, axe-core | `ui_audit.py --check [--views]` |
 | review | everything marked `review` in §10.0 — semantics, keyboard, states, print | human, at PR time |
 
-CI runs none of these today; the first two are local commands. Adding
-`axe-core` to the browser pass and running the lint in CI are the two
-highest-value upgrades to this table.
+`make audit-ui` runs lint + docs + browser. CI runs the same three on every
+push (`.github/workflows/ui.yml`), plus axe-core. The three tiers are
+enforced, not aspirational: a lint failure blocks the merge.
+
+---
+
+## 14. Policy Register
+
+Policies are the enforced rules (policy IDs are cited across this spec and
+`design.md`); the constants they check live in `spec/ui.policy.json`.
+
+| ID | Policy | Enforced by |
+| --- | --- | --- |
+| P-01 | Text pairs ≥ 4.5:1, non-text ≥ 3:1, tinted surfaces included | machine (`policy.json.contrast.pairs`) |
+| P-02 | Only sanctioned text-on-surface pairs; gold text is `--gold-ink` | machine |
+| P-03 | Interactive controls use `--color-border-control`; `--color-border` is a divider | machine |
+| P-04 | Every `font-size` is a `--text-*` token, `clamp()`, or prose-relative `em` | machine |
+| P-05 | Type floor: 12px UI text, 11px labels, 10px mono metadata; nothing below 10px | machine + review |
+| P-06 | App-shell spacing is `--space-*` only | machine |
+| P-07 | Icons use the 4px set 12/16/20/24/32; off-grid markup may not grow | machine (ratchet) |
+| P-08 | Targets: `--target-min` 24px fine / 44px coarse; controls from `--control-h-*` | machine + review |
+| P-09 | Breakpoints: `360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240` only; off-list may not grow | machine (ratchet) |
+| P-10 | Focus is 2px Oxford with 2px offset, never removed | review |
+| P-11 | Motion is guarded in every file that animates; ≤ 360ms; ≤ 24px travel | review |
+| P-12 | Light-only theme; no `prefers-color-scheme` branch; `prefers-contrast` and `forced-colors` honoured | machine + review |
+| P-13 | Token tiers point one way: primitive → semantic → alias → component | review |
+| P-14 | One semantic name per value; a deprecated alias lives one cycle and is commented | review |
+| P-15 | Nav + footer (or shell); the skip link is the first focusable element | review |
+| P-16 | Sentence case; verb-first button labels; error anatomy "what failed → why → what to do" | review |
+| P-17 | Every interactive component declares the seven states of §7.12 | review |
+| P-18 | Change = spec + implementation in one diff; deprecated alias kept one cycle | review |
+
+**Today's standing decisions, recorded as policy:** the minimap rail toggle
+persists in `localStorage['gss.rail']` and is applied before first paint;
+icon-only actions carry `aria-label` + `title`; the Situation brief uses
+sentence-case question labels; the GSS header row spans both workspace
+columns so actions hug the right edge; the GSS editor fills the viewport
+height.
+
+---
+
+## 15. Voice & Content
+
+The editorial register is part of the system, not a per-page choice.
+
+- **Capitalisation.** Sentence case for headings, labels, buttons, and empty
+  states — *The situation*, *New scratchpad*, *Save changes*. Uppercase is a
+  styling decision owned by `.eyebrow` / `.t-label`, never typed into content.
+  The brief register (§Situation) uses lowercase questions as section labels.
+- **Buttons.** Verb + object, in the user's language: *Save changes*,
+  *New scratchpad*, *Delete document* — never *Submit*, *OK*, *Yes*.
+  Destructive buttons name what is destroyed.
+- **Errors.** Three parts, in order: *what failed*, *why* (if known), *what to
+  do next*. No error codes without a sentence. Examples:
+  `Could not save — the server did not answer. Your text is kept locally; we will retry.`
+- **Empty states.** One line of *why*, one sentence of *what to do*, one
+  primary action. Never a blank panel (§7.8).
+- **Tone.** Quiet, exact, unhurried — the scholarly substrate of §1. No
+  exclamation marks, no marketing adjectives, no anthropomorphism of the
+  system ("I" is not the agent).
+- **Dates, times, numbers, plurals.** Format with `Intl.DateTimeFormat` /
+  `Intl.NumberFormat` against the page locale; never hand-rolled month or
+  plural arrays (§10.17).
+- **Terminology.** One name per concept across surfaces: *scratchpad*,
+  *observation*, *document*, *incident*, *reading*. The glossary lives in
+  `design.md`.
+
+
+---
+
+## 16. Migration Guide (legacy → canonical)
+
+| Legacy value | Canonical token |
+| --- | --- |
+| `--parchment: #f7f3ea` | `--paper: #FAFAF6` |
+| `--gold: #b8893a` | `--gold: #A8854A` |
+| `--green: #4ade80` | `--color-success` / `--color-success-light` |
+| `--yellow: #fbbf24` | `--color-warning` / `--color-warning-light` |
+| `--red: #f87171` | `--color-danger` / `--color-danger-light` |
+| `--blue: #60a5fa` (buttons) | `--oxford` |
+| `--ink: #1c1916` (legacy plates) | `--ink-1` |
+| `--ink-soft: #4a443d` | `--ink-2` |
+| `--muted: #7a736a` | `--ink-4` |
+| `--rule: #d8d0c4` | `--ink-8` |
+| `--rule-soft: #e8e1d4` | `--ink-9` |
+| `--surface: #fffdf8` | `--color-surface` (`#FFFFFF`) |
+| raw `#FAF1E6` (text on accent) | `--paper-on-accent` (§10.1) |
+| `--bg: #1a1a1e` (dark themes) | `--paper` (`#FAFAF6`) |
+| serif without `Spectral` | `Spectral`-first stack |
+| `-apple-system`-first sans | `Inter`-first stack |
 
 ---
 

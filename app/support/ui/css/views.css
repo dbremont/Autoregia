@@ -180,7 +180,7 @@
 .vsm-cell .vsm-health { font-size: var(--text-2xs); color: var(--color-text-muted);letter-spacing: var(--tracking-wide); }
 .vsm-cell .vsm-orgs { font-size: var(--text-2xs); color: var(--color-text-muted); line-height: 1.4; }
 @media (max-width: 1100px) { .vsm-matrix { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 650px) { .vsm-matrix { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .vsm-matrix { grid-template-columns: repeat(2, 1fr); } }
 
 /* ── Cascade explorer ────────────────────────────────── */
 .cascade-list { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-5); max-height: 520px; overflow-y: auto; }
@@ -287,7 +287,7 @@
   .doc-page { grid-template-columns: 168px minmax(0, 1fr); gap: var(--space-8); }
   .doc-toc { display: block; position: sticky; top: var(--space-6); }
 }
-@media (max-width: 560px) {
+@media (max-width: 480px) {
   .doc-row { grid-template-columns: 1fr; gap: 2px; }
   .doc-row-k { padding-top: 0; }
 }

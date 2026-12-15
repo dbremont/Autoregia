@@ -1,0 +1,336 @@
+{
+  "version": 1,
+  "description": "Machine-checkable UI policy (ui.spec \u00a714). ui_audit.py --lint reads this file; ui.spec cites it instead of duplicating numbers.",
+  "contrast": {
+    "text_min": 4.5,
+    "nontext_min": 3.0,
+    "pairs": [
+      {
+        "fg": "--ink-0",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "headline on paper"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "body on paper"
+      },
+      {
+        "fg": "--ink-2",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "strong secondary on paper"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "secondary on paper"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "tertiary on paper"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "accent on paper"
+      },
+      {
+        "fg": "--oxford-deep",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "accent hover on paper"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "gold text on paper"
+      },
+      {
+        "fg": "--color-success",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "success text on paper"
+      },
+      {
+        "fg": "--color-danger",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "danger text on paper"
+      },
+      {
+        "fg": "--color-info",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "info text on paper"
+      },
+      {
+        "fg": "--color-warning-ink",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "warning text on paper"
+      },
+      {
+        "fg": "--status-active",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "status active on paper"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "body on surface"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "secondary on surface"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "tertiary on surface"
+      },
+      {
+        "fg": "--color-text-muted",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "muted on surface"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "accent on surface"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "gold text on surface"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--color-surface-2",
+        "min": 4.5,
+        "label": "body on inset surface"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--color-surface-2",
+        "min": 4.5,
+        "label": "secondary on inset surface"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--color-surface-2",
+        "min": 4.5,
+        "label": "tertiary on inset surface"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--color-surface-2",
+        "min": 4.5,
+        "label": "gold text on inset surface"
+      },
+      {
+        "fg": "--paper-on-accent",
+        "bg": "--oxford",
+        "min": 4.5,
+        "label": "text on accent fill"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "body on oxford tint"
+      },
+      {
+        "fg": "--ink-2",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "strong secondary on oxford tint"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "secondary on oxford tint"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "tertiary on oxford tint"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "gold text on oxford tint"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "accent on oxford tint"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "body on gold tint"
+      },
+      {
+        "fg": "--ink-2",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "strong secondary on gold tint"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "secondary on gold tint"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "tertiary on gold tint"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "gold text on gold tint"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "accent on gold tint"
+      },
+      {
+        "fg": "--color-warning-ink",
+        "bg": "--color-warning-light",
+        "min": 4.5,
+        "label": "warning on warning tint"
+      },
+      {
+        "fg": "--color-success",
+        "bg": "--color-success-light",
+        "min": 4.5,
+        "label": "success on success tint"
+      },
+      {
+        "fg": "--color-danger",
+        "bg": "--color-danger-light",
+        "min": 4.5,
+        "label": "danger on danger tint"
+      },
+      {
+        "fg": "--color-info",
+        "bg": "--color-info-light",
+        "min": 4.5,
+        "label": "info on info tint"
+      },
+      {
+        "fg": "--ink-5",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "control boundary on paper"
+      },
+      {
+        "fg": "--ink-5",
+        "bg": "--color-surface",
+        "min": 3.0,
+        "label": "control boundary on surface"
+      },
+      {
+        "fg": "--ink-5",
+        "bg": "--color-surface-2",
+        "min": 3.0,
+        "label": "control boundary on inset surface"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "meaningful graphic on paper"
+      }
+    ]
+  },
+  "icons": {
+    "sizes": [
+      12,
+      16,
+      20,
+      24,
+      32
+    ],
+    "debt_baseline": 161
+  },
+  "breakpoints": {
+    "closed": [
+      360,
+      480,
+      640,
+      760,
+      900,
+      980,
+      1100,
+      1240
+    ],
+    "debt_baseline": 44
+  },
+  "audit": {
+    "widths": [
+      320,
+      390,
+      768,
+      1024,
+      1280,
+      1440
+    ]
+  },
+  "targets": {
+    "fine_min": 24,
+    "coarse_min": 44,
+    "control_heights": [
+      28,
+      32,
+      40
+    ]
+  },
+  "forbidden": {
+    "raw_font_size_units": [
+      "px",
+      "em",
+      "rem"
+    ],
+    "gold_as_text": true,
+    "prefers_color_scheme": true
+  },
+  "roles": {
+    "display": "--text-3xl",
+    "headline": "--text-2xl",
+    "title": "--text-xl",
+    "subtitle": "--text-lg",
+    "body": "--text-base",
+    "body-sm": "--text-sm",
+    "caption": "--text-2sm",
+    "label": "--text-xs",
+    "micro": "--text-2xs"
+  }
+}

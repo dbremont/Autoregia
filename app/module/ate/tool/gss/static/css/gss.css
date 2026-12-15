@@ -6,16 +6,28 @@
    ════════════════════════════════════════════════════════════ */
 
 /* ── Workspace ────────────────────────────────────────────── */
-.gss-main { padding: var(--space-4) var(--space-5) var(--space-8); }
+/* The main row must be able to shrink below its content, or a long
+   document would push the shell past the viewport instead of scrolling
+   inside .app-main. */
+.app-shell:has(.gss-main) { height: 100vh; min-height: 0; grid-template-rows: var(--header-height) minmax(0, 1fr) auto; }
+.app-main.gss-main { display: flex; flex-direction: column; min-height: 0; padding: var(--space-3) var(--space-5) var(--space-4); }
 
 .gss-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head head" "editor rail";
   gap: var(--space-5);
-  align-items: start;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.gss-editor-col { min-width: 0; }
+.gss-editor-col { grid-area: editor; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* Rail hidden: the editor column takes the rail's 220px and its gap. */
+html.gss-rail-off .gss-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "editor"; }
+html.gss-rail-off .gss-rail { display: none; }
 
 .save-state {
   display: inline-flex;
@@ -97,6 +109,17 @@
 
 /* ── Workspace head ──────────────────────────────────────── */
 .workspace-head { max-width: none; }
+/* Top row: breadcrumb + actions, spanning both columns so the actions
+   hug the content's right edge (the rail's when shown), centred on the
+   minimap rail's first tile (strip padding-top + 36/2). */
+.head-top {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 36px;
+}
 
 .breadcrumb {
   font-family: var(--font-mono);
@@ -104,7 +127,6 @@
   letter-spacing: .07em;
   text-transform: uppercase;
   color: var(--color-text-faint);
-  margin-bottom: var(--space-2);
 }
 .breadcrumb b { color: var(--oxford); font-weight: 400; }
 
@@ -144,7 +166,7 @@
   max-width: var(--measure);
 }
 
-.doc-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; flex-shrink: 0; }
+.doc-actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
 
 .doc-meta {
   display: flex;
@@ -165,6 +187,10 @@
 
 /* ── Editor card ─────────────────────────────────────────── */
 .ed-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   margin-top: var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -256,9 +282,11 @@
 .vim-state.is-visual { color: var(--gold-ink, #A8854A); font-weight: 600; }
 .vim-state.is-vline { color: var(--gold-ink, #A8854A); font-weight: 600; }
 
-.ed-area { display: grid; grid-template-columns: 1fr; min-height: clamp(420px, calc(100vh - 300px), 900px); }
+.ed-area { display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 240px; }
+@media (max-height: 600px) { .ed-area { min-height: 120px; } }
 .ed-area.is-split { grid-template-columns: 1fr 1fr; }
-.ed-pane { position: relative; min-width: 0; }
+.ed-pane { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.ed-pane[hidden] { display: none; }
 .ed-pane + .ed-pane { border-left: 1px solid var(--color-border-light); }
 
 .pane-label {
@@ -276,9 +304,10 @@
 #editor {
   display: block;
   width: 100%;
-  height: clamp(420px, calc(100vh - 300px), 900px);
-  min-height: 360px;
-  resize: vertical;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  resize: none;
   border: 0;
   outline: 0;
   background: transparent;
@@ -293,8 +322,9 @@
 #editor::placeholder { color: var(--color-text-faint); }
 
 .preview {
-  height: clamp(420px, calc(100vh - 300px), 900px);
-  min-height: 360px;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
   overflow: auto;
   padding: 32px 30px;
 }
@@ -441,11 +471,15 @@
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 .btn-icon-inline:hover { color: var(--oxford); background: var(--color-surface-2); }
+.doc-actions .btn-icon-inline { width: 32px; height: 32px; padding: 0; }
+.btn-icon-inline.rail-toggle.is-active { color: var(--oxford); background: var(--oxford-bg); }
 
 /* ── Right rail ─────────────────────────────────────────── */
 .gss-rail {
+  grid-area: rail;
   position: sticky;
   top: var(--space-6);
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -667,14 +701,14 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
 
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 1240px) {
-  .gss-cols { grid-template-columns: minmax(0, 1fr); }
+  .gss-cols { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "editor"; }
   .gss-rail { display: none; }
+  .rail-toggle { display: none; }
 }
 
 @media (max-width: 760px) {
-  .gss-main { padding: var(--space-4) var(--space-4) var(--space-10); }
+  .app-main.gss-main { padding: var(--space-4) var(--space-4); }
   .title-row { display: block; }
-  .doc-actions { margin-top: var(--space-3); }
   .ed-area.is-split { grid-template-columns: 1fr; }
   .ed-pane + .ed-pane { border-left: 0; border-top: 1px solid var(--color-border-light); }
   #editor, .preview { padding: 30px 18px; }

@@ -10,7 +10,7 @@ DevTools protocol (websocket-client) and reports, per surface and viewport:
 
 Plus a static lint pass over the shared UI layer and module css:
 
-  * token contrast pairs below WCAG AA for text
+  * sanctioned contrast pairs from spec/ui.policy.json
   * raw hex colours and raw px font-sizes outside the token files
   * gold used as body text (must be --gold-ink)
   * duplicate shell css files (Phase-1 debt inventory)
@@ -41,7 +41,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_URL = os.environ.get("AUTOREGIA_AUDIT_URL", "http://127.0.0.1:8081")
-DEFAULT_WIDTHS = "1440,1280,1024,390"
+DEFAULT_WIDTHS = "1440,1280,1024,768,390,320"
 VIEWPORT_H = 900
 
 SURFACES = [
@@ -57,6 +57,7 @@ SURFACES = [
     ("aoos", "/aoos/"),
     ("loop", "/loop/"),
     ("acsms", "/acsms/"),
+    ("gss", "/ate/tool/gss/"),
     ("pks", "/pks/"),
     ("ags", "/ags/"),
     ("gwob", "/gwob/"),
@@ -119,27 +120,11 @@ VIEWS = [
 
 # ── static lint ────────────────────────────────────────────────────────────
 
-CONTRAST_PAIRS = [
-    # (foreground, background, minimum, label)
-    ("--ink-1", "--paper", 4.5, "body text"),
-    ("--ink-3", "--paper", 4.5, "secondary text"),
-    ("--ink-4", "--paper", 4.5, "muted text"),
-    ("--color-text-faint", "--color-surface", 4.5, "faint text"),
-    ("--oxford", "--paper", 4.5, "accent text"),
-    ("--gold-ink", "--paper", 4.5, "gold text"),
-    ("--color-warning-ink", "--color-warning-light", 4.5, "warning text"),
-    ("--color-success", "--color-success-light", 4.5, "success text"),
-    ("--color-danger", "--color-danger-light", 4.5, "danger text"),
-    ("--color-info", "--color-info-light", 4.5, "info text"),
-    ("--color-border", "--paper", 1.0, "hairline (non-text)"),
-]
+POLICY_PATH = ROOT / "spec/ui.policy.json"
 
 
-def _hex(v):
-    v = v.strip()
-    if re.fullmatch(r"#[0-9a-fA-F]{6}", v):
-        return v
-    return None
+def _policy():
+    return json.loads(POLICY_PATH.read_text(encoding="utf-8"))
 
 
 def _tokens():
@@ -168,49 +153,77 @@ def _ratio(a, b):
     return (la + 0.05) / (lb + 0.05)
 
 
+def _source_files():
+    css = sorted(ROOT.glob("app/**/static/css/*.css"))
+    css += sorted(ROOT.glob("app/support/ui/css/*.css"))
+    html = sorted(ROOT.glob("app/**/*.html"))
+    js = sorted(ROOT.glob("app/**/*.js"))
+    return css, html, js
+
+
+def _skipped(p, skip_names=()):
+    if p.name in skip_names or "vendor" in p.parts or "training" in p.parts:
+        return True
+    if "naturgnosis" in str(p):
+        return True
+    return False
+
+
+# relative em is allowed only inside rendered prose; everything else is a token.
+PROSE_SELECTORS = ("code", ".scratch-doc", ".policy-body", ".doc-", ".note-",
+                   ".katex", "blockquote", "markdown", ".prose", ".md-")
+
+
 def lint():
     problems = []
-    print("\n── contrast ───────────────────────────────────────────────")
+    policy = _policy()
     tok = _tokens()
-    for fg, bg, minimum, label in CONTRAST_PAIRS:
+
+    print("\n── contrast (spec/ui.policy.json) ─────────────────────────")
+    pairs = policy["contrast"]["pairs"]
+    for pr in pairs:
+        fg, bg, minimum, label = pr["fg"], pr["bg"], pr["min"], pr["label"]
         if not tok.get(fg) or not tok.get(bg):
             problems.append(f"missing token {fg} or {bg}")
-            print(f"  ? {label:20s} {fg} / {bg} unresolved")
+            print(f"  ? {label:34s} {fg} / {bg} unresolved")
             continue
         ratio = _ratio(tok[fg], tok[bg])
         ok = ratio >= minimum
-        print(f"  {'ok' if ok else 'FAIL':4s} {label:20s} {ratio:5.2f}:1  ({fg} on {bg})")
         if not ok:
             problems.append(f"contrast {label}: {ratio:.2f} < {minimum}")
+            print(f"  FAIL {label:30s} {ratio:5.2f}:1  ({fg} on {bg})")
+    print(f"  {len(pairs)} sanctioned pairs checked "
+          f"({sum(1 for pr in pairs if pr['min'] >= 4.5)} text, "
+          f"{sum(1 for pr in pairs if pr['min'] < 4.5)} non-text)")
 
-    css_files = sorted(ROOT.glob("app/**/static/css/*.css"))
-    css_files += sorted(ROOT.glob("app/support/ui/css/*.css"))
-    html_files = sorted(ROOT.glob("app/**/*.html"))
-    skip = {"tokens.css", "fonts.css"}
-
-    gold_text, raw_px = [], []
+    css_files, html_files, js_files = _source_files()
+    gold_text, raw_font = [], []
     hex_counts = {}
-    for p in css_files:
-        if p.name in skip or "vendor" in p.parts or "/training/" in str(p):
+    for p in css_files + html_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
             continue
         text = p.read_text(encoding="utf-8", errors="ignore")
         for m in re.finditer(r"(?<![-\w])color:\s*var\(--gold[,)]", text):
             gold_text.append(f"{p.relative_to(ROOT)}")
-        for m in re.finditer(r"font-size:\s*[\d.]+px", text):
-            line = text[:m.start()].count("\n") + 1
-            raw_px.append(f"{p.relative_to(ROOT)}:{line}")
+        for fm in re.finditer(r"font-size:\s*([\d.]+)(px|em|rem)", text):
+            ob = text.rfind("{", 0, fm.start())
+            cb = text.rfind("}", 0, fm.start())
+            if ob < cb:
+                continue  # inline style / non-rule context
+            ss = text.rfind("}", 0, ob)
+            sel = text[ss + 1:ob][-400:]
+            val, unit = fm.group(1), fm.group(2)
+            if unit == "em" and any(k in sel for k in PROSE_SELECTORS):
+                continue
+            line = text[:fm.start()].count("\n") + 1
+            raw_font.append(f"{p.relative_to(ROOT)}:{line} ({val}{unit})")
     for p in html_files:
-        text = p.read_text(encoding="utf-8", errors="ignore")
-        if "vendor" in p.parts or "/training/" in str(p) or "/naturgnosis/" in str(p):
+        if _skipped(p):
             continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
         n = len(re.findall(r"#[0-9a-fA-F]{6}\b", text))
         if n:
             hex_counts[str(p.relative_to(ROOT))] = n
-        for m in re.finditer(r"(?<![-\w])color:\s*var\(--gold[,)]", text):
-            gold_text.append(f"{p.relative_to(ROOT)}")
-        for m in re.finditer(r"font-size:\s*[\d.]+px", text):
-            line = text[:m.start()].count("\n") + 1
-            raw_px.append(f"{p.relative_to(ROOT)}:{line}")
 
     print("\n── type / colour discipline ───────────────────────────────")
     if gold_text:
@@ -218,14 +231,48 @@ def lint():
         print(f"  FAIL gold as text: {len(gold_text)} — use --gold-ink")
     else:
         print("  ok   no gold-as-text declarations")
-    if raw_px:
-        problems.append(f"{len(raw_px)} raw px font-size(s)")
-        print(f"  FAIL raw px font-size: {len(raw_px)}")
-        for item in raw_px[:8]:
+    if raw_font:
+        problems.append(f"{len(raw_font)} raw font-size(s)")
+        print(f"  FAIL raw font-size: {len(raw_font)}")
+        for item in raw_font[:10]:
             print("       ", item)
     else:
-        print("  ok   no raw px font-sizes outside tokens")
+        print("  ok   every font-size is a token or prose-relative em")
 
+    # ── icon sizes (ratchet) ─────────────────────────────────────
+    icon_sizes = set(policy["icons"]["sizes"])
+    off_icons = []
+    for p in html_files + js_files:
+        if _skipped(p):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r'size="(\d+)"', text):
+            if int(m.group(1)) not in icon_sizes:
+                off_icons.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
+    print("\n── icon sizes (ui.spec §6: " + "/".join(str(x) for x in sorted(icon_sizes)) + ") ──")
+    baseline = policy["icons"].get("debt_baseline", 0)
+    print(f"  off-grid: {len(off_icons)} (baseline {baseline})")
+    if len(off_icons) > baseline:
+        problems.append(f"off-grid icon sizes grew: {len(off_icons)} > {baseline}")
+
+    # ── breakpoints (ratchet) ────────────────────────────────────
+    closed = set(policy["breakpoints"]["closed"])
+    allowed = closed | {b + 1 for b in closed}
+    off_bp = []
+    for p in css_files + html_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"@media[^{]*\((?:max|min)-width:\s*(\d+)px", text):
+            if int(m.group(1)) not in allowed:
+                off_bp.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
+    print("\n── breakpoints (ui.spec §5.3) ──────────────────────────────")
+    bbaseline = policy["breakpoints"].get("debt_baseline", 0)
+    print(f"  off-list media widths: {len(off_bp)} (baseline {bbaseline})")
+    if len(off_bp) > bbaseline:
+        problems.append(f"off-list breakpoints grew: {len(off_bp)} > {bbaseline}")
+
+    # ── shell duplication inventory ──────────────────────────────
     print("\n── shell duplication (Phase-1 inventory) ──────────────────")
     for name in ("components.css", "layout.css", "views.css"):
         groups = {}
@@ -244,6 +291,55 @@ def lint():
     for path, n in sorted(hex_counts.items(), key=lambda kv: -kv[1])[:5]:
         print(f"  note raw hex {path}: {n}")
 
+    return problems
+
+
+def lint_docs():
+    """Keep design.md, spec/ui.spec, tokens.css and policy.json in agreement."""
+    problems = []
+    policy = _policy()
+    tok = _tokens()
+    print("\n── docs reconciliation ────────────────────────────────────")
+
+    # 1. every token named in the policy exists in tokens.css
+    names = set()
+    for pr in policy["contrast"]["pairs"]:
+        names.update((pr["fg"], pr["bg"]))
+    names.update(policy.get("roles", {}).values())
+    declared = set(re.findall(r"(--[\w-]+)\s*:", (ROOT / "app/support/ui/css/tokens.css").read_text(encoding="utf-8")))
+    missing = sorted(n for n in names if n not in declared)
+    if missing:
+        problems.append(f"policy tokens missing from tokens.css: {', '.join(missing)}")
+        print("  FAIL policy tokens missing:", ", ".join(missing))
+    else:
+        print(f"  ok   {len(names)} policy tokens resolve in tokens.css")
+
+    # 2. design.md is a front page: no token tables, no rule statements
+    dm = (ROOT / "design.md").read_text(encoding="utf-8")
+    token_rows = [ln for ln in dm.splitlines() if ln.lstrip().startswith("|") and "`--" in ln]
+    if token_rows:
+        problems.append(f"design.md restates {len(token_rows)} token row(s) — belongs in ui.spec/tokens.css")
+        print(f"  FAIL design.md restates {len(token_rows)} token row(s)")
+    else:
+        print("  ok   design.md carries no token tables")
+
+    # 3. the closed breakpoint list and icon set match the spec
+    spec = (ROOT / "spec/ui.spec").read_text(encoding="utf-8")
+    bp_line = " · ".join(str(b) for b in policy["breakpoints"]["closed"])
+    if bp_line not in spec:
+        problems.append("ui.spec breakpoint list out of sync with policy.json")
+        print("  FAIL ui.spec breakpoint list != policy.json")
+    else:
+        print("  ok   ui.spec breakpoint list matches policy.json")
+    icon_line = "/".join(str(x) for x in sorted(policy["icons"]["sizes"]))
+    if icon_line not in spec:
+        problems.append("ui.spec icon set out of sync with policy.json")
+        print("  FAIL ui.spec icon set != policy.json")
+    else:
+        print("  ok   ui.spec icon set matches policy.json")
+    if "spec/ui.policy.json" not in spec:
+        problems.append("ui.spec does not reference spec/ui.policy.json")
+        print("  FAIL ui.spec does not reference policy.json")
     return problems
 
 
@@ -440,19 +536,22 @@ def main():
     ap.add_argument("--url", default=DEFAULT_URL)
     ap.add_argument("--widths", default=DEFAULT_WIDTHS)
     ap.add_argument("--check", action="store_true", help="browser overflow/error pass (default)")
-    ap.add_argument("--lint", action="store_true", help="static token/contrast lint")
+    ap.add_argument("--lint", action="store_true", help="static policy lint (spec/ui.policy.json)")
+    ap.add_argument("--docs", action="store_true", help="check design.md / ui.spec / tokens.css / policy.json agree")
     ap.add_argument("--capture", metavar="DIR", help="also write screenshots here")
     ap.add_argument("--only", metavar="IDS", help="comma-separated surface ids (browser pass)")
     ap.add_argument("--views", action="store_true",
                     help="audit SPA hash views (VIEWS) instead of surfaces")
     args = ap.parse_args()
-    if not args.check and not args.lint:
+    if not args.check and not args.lint and not args.docs:
         args.check = True
 
     widths = [int(w) for w in args.widths.split(",") if w.strip()]
     problems = []
     if args.lint:
         problems += lint()
+    if args.docs:
+        problems += lint_docs()
     if args.check:
         capture = None
         if args.capture:

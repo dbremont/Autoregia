@@ -257,7 +257,18 @@
     tile.setAttribute('aria-controls', 'minimapPanel');
     tile.setAttribute('aria-expanded', 'false');
     tile.innerHTML = icon(app.icon, 19) +
-      (app.badge ? '<span class="minimap-badge" hidden></span>' : '');
+      (app.badge ? '<span class="minimap-badge" hidden></span>' : '') +
+      '<span class="minimap-tooltip" role="tooltip" id="mmitip-' + app.id + '" hidden>' +
+      esc(app.label) + '</span>';
+    tile.setAttribute('aria-describedby', 'mmitip-' + app.id);
+    var tip = tile.querySelector('.minimap-tooltip');
+    function showTip() { document.querySelectorAll('.minimap-tooltip').forEach(function (t) { if (t !== tip) t.hidden = true; }); tip.hidden = false; }
+    function hideTip() { tip.hidden = true; }
+    tile.addEventListener('mouseenter', showTip);
+    tile.addEventListener('mouseleave', hideTip);
+    tile.addEventListener('focus', showTip);
+    tile.addEventListener('blur', hideTip);
+    tile.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hideTip(); e.stopPropagation(); } });
     tile.addEventListener('click', function () {
       if (current === app.id) close();
       else open(app.id);
