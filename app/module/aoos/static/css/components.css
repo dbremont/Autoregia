@@ -10,7 +10,7 @@
 .help-lede { margin-top: 0; color: var(--color-text-secondary); font-size: var(--text-sm); line-height: var(--leading-relaxed); }
 .help-section { margin-top: var(--space-5); }
 .help-section h3 {
-  margin: 0 0 var(--space-2); font-size: var(--text-2xs); font-weight: 600;
+  margin: 0 0 var(--space-2); font-size: var(--text-2xs); font-weight: 500;
   text-transform: uppercase; letter-spacing: var(--tracking-widest);
 color: var(--color-text-muted);
 }
@@ -29,7 +29,7 @@ color: var(--color-text-muted);
   background: var(--color-surface-2); color: var(--ink-1);
   padding: 2px var(--space-2); border-radius: var(--radius-sm);
   border: var(--hairline) solid var(--color-border-light);
-  box-shadow: 0 1px 0 rgba(30,28,25,0.04); line-height: 1.4;
+  box-shadow: 0 1px 0 rgba(30,28,25,0.04); line-height: var(--leading-snug);
 }
 .help-component {
   display: flex; align-items: flex-start; gap: var(--space-3);

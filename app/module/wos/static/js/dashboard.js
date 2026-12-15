@@ -468,8 +468,8 @@ WOS.Dashboard = (() => {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', lineStyle: { color: '#A8854A' } } },
       xAxis: { type: 'category', data: data.buckets.map(label), boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' } },
-      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' },
+        axisLabel: { hideOverlap: true, fontFamily: 'DM Mono', fontSize: 11, color: '#6B665B' } },
+      yAxis: { type: 'value', axisLabel: { fontFamily: 'DM Mono', fontSize: 11, color: '#6B665B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
       series: data.series.map((s, i) => ({
         name: s.name, type: 'line', smooth: true, symbol: 'circle', showSymbol: false, symbolSize: 4,
@@ -598,8 +598,8 @@ WOS.Dashboard = (() => {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', lineStyle: { color: '#A8854A' } } },
       xAxis: { type: 'category', data: buckets, boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' } },
-      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' },
+        axisLabel: { hideOverlap: true, fontFamily: 'DM Mono', fontSize: 11, color: '#6B665B' } },
+      yAxis: { type: 'value', axisLabel: { fontFamily: 'DM Mono', fontSize: 11, color: '#6B665B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
       series: series.map((s, i) => ({
         name: s.name, type: 'line', stack: 'ov', smooth: true, symbol: 'none',

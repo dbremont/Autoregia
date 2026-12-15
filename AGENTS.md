@@ -272,8 +272,8 @@ everything else runs out-of-band:
   including the semantic surface tones in §2.4 (oxford-tint = focal/now,
   gold-tint = editorial/curated, white = data instrument). Canonical tokens:
   paper `#FAFAF6`, oxford `#7A1A2A`, gold
-  `#A8854A`, Spectral/Inter/IBM Plex Mono. Fonts are **self-hosted**
-  (`/ui/fonts/`) — never add CDN links. Normative spec: `spec/ui.spec`;
+  `#A8854A`, Spectral/Inter/DM Mono. Fonts are **self-hosted** once in
+  (`/ui/fonts/`) — never add CDN links or per-module font copies. Normative spec: `spec/ui.spec`;
   reference implementation: `app/module/mad/static/`.
 - **WOS dashboard colour hierarchy.** The overview is an instrument, not a
   card grid. The hero is `.ov-c-hero` (not `.ov-hero`) and uses

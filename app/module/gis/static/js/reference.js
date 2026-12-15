@@ -221,7 +221,7 @@ PT.Reference = (() => {
 
       section('Colophon', '<div class="doc-prose">' +
         p('Version v0.2 · Flask, CouchDB, and vanilla HTML/CSS/JS — no frameworks, no trackers, ' +
-          'self-hosted type. Set in Spectral, Inter, and IBM Plex Mono on parchment.') +
+          'self-hosted type. Set in Spectral, Inter, and DM Mono on parchment.') +
         '</div>');
     return plate('Reference', 'About the Index',
       'What the General Index System is, why it exists, and the part it plays.',

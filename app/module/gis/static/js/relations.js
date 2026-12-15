@@ -113,7 +113,7 @@ PT.Graph = (() => {
       edgeSymbol: ['none', 'arrow'], edgeSymbolSize: [0, 7],
       edgeLabel: {
         show: true, formatter: '{c}',
-        color: '#8C877B', fontSize: 11, fontFamily: 'IBM Plex Mono, monospace',
+        color: '#8C877B', fontSize: 11, fontFamily: 'DM Mono, monospace',
         padding: [1, 2], backgroundColor: 'rgba(250,250,246,0.85)', borderRadius: 2,
       },
       emphasis: { focus: 'adjacency', lineStyle: { width: 2.6 }, label: { show: true } },

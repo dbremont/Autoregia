@@ -218,9 +218,13 @@ source of truth.
 
 | Token             | Stack                                                            | Role                                  |
 | ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| `--font-display`  | `'Spectral', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif` | Headlines, titles, prose body, editorial IDs |
-| `--font-body`     | `'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` | UI chrome, labels, controls, metadata |
-| `--font-mono`     | `'IBM Plex Mono', 'SF Mono', 'Consolas', monospace`              | Identifiers, timestamps, keyboard hints, numeric data |
+| `--font-display`  | `'Spectral', serif` | Headlines, titles, prose body, editorial IDs |
+| `--font-body`     | `'Inter', sans-serif` | UI chrome, labels, controls, metadata |
+| `--font-mono`     | `'DM Mono', monospace` | Identifiers, timestamps, keyboard hints, numeric data |
+
+Only these three families are committed to `/ui/fonts/`. Platform fallbacks
+(`-apple-system`, `Segoe UI`, `Roboto`, `SF Mono`, `Consolas`, `Georgia`, …)
+are not part of the type system; the only fallback is the generic family.
 
 ### 4.2 Type Scale & Roles
 
@@ -234,15 +238,15 @@ recombining the primitives:
 
 | Role | Class | Size | Leading | Tracking | Weight | Family |
 | --- | --- | --- | --- | --- | --- | --- |
-| display | `.type-display` | `--text-3xl` | 1.18 | -0.02em | 600 | display |
-| headline | `.type-headline` | `--text-2xl` | 1.18 | -0.02em | 600 | display |
-| title | `.type-title` | `--text-xl` | 1.18 | -0.02em | 600 | display |
-| subtitle | `.type-subtitle` | `--text-lg` | 1.35 | -0.01em | 500 | display |
-| body | `.type-body` | `--text-base` | 1.5 | 0 | 400 | body |
-| body-sm | `.type-body-sm` | `--text-sm` | 1.5 | 0 | 400 | body |
-| caption | `.type-caption` | `--text-2sm` | 1.35 | 0 | 400 | body |
-| label | `.type-label` | `--text-xs` | 1.35 | 0.16em | 600 uppercase | body |
-| micro | `.type-micro` | `--text-2xs` | 1.35 | 0.04em | 400 | mono |
+| display | `.type-display` | `--text-4xl` | 1.10 | -0.02em | 400 | display |
+| headline | `.type-headline` | `--text-3xl` | 1.20 | -0.02em | 500 | display |
+| title | `.type-title` | `--text-2xl` | 1.20 | -0.02em | 500 | display |
+| subtitle | `.type-subtitle` | `--text-xl` | 1.35 | -0.01em | 500 | display |
+| body | `.type-body` | `--text-md` | 1.60 | 0 | 400 | body |
+| body-sm | `.type-body-sm` | `--text-base` | 1.50 | 0 | 400 | body |
+| caption | `.type-caption` | `--text-2sm` | 1.40 | 0 | 500 | body |
+| label | `.type-label` | `--text-xs` | 1.40 | 0.16em | 500 uppercase | body |
+| micro | `.type-micro` | `--text-2xs` | 1.40 | 0.04em | 500 | mono |
 
 | Token          | Size        | ≈px | Role                          |
 | -------------- | ----------- | --- | ----------------------------- |
@@ -272,14 +276,14 @@ Nothing readable is set below 10px — the 9px step is retired.
 
 ### 4.3 Leading, Tracking, Measure
 
-- **Leading:** `--leading-tight` `1.18` (headings) · `--leading-snug` `1.35` · `--leading-normal` `1.5` (body) · `--leading-relaxed` `1.7` (prose).
-- **Tracking:** `--tracking-tight` `-0.02em` (display) · `--tracking-snug` `-0.01em` · `--tracking-normal` `0` · `--tracking-wide` `0.04em` · `--tracking-wider` `0.08em` · `--tracking-widest` `0.16em`.
+- **Leading:** `--leading-display` `1.10` (display) · `--leading-tight` `1.20` (headings) · `--leading-snug` `1.35` · `--leading-caption` `1.40` · `--leading-normal` `1.50` (secondary) · `--leading-relaxed` `1.60` (body/prose).
+- **Tracking:** `--tracking-tight` `-0.02em` (display) · `--tracking-snug` `-0.01em` · `--tracking-normal` `0` · `--tracking-ui` `0.02em` · `--tracking-wide` `0.04em` · `--tracking-wider` `0.08em` · `--tracking-widest` `0.16em`.
 - **Measure:** `--measure` `64ch` · `--measure-narrow` `52ch` — prose columns never exceed the reading measure.
 
 ### 4.4 Typographic Conventions
 
-- Headings use `--font-display`, weight 600, `--leading-tight`, `--tracking-tight`, color `--ink-0`.
-- Body uses `--font-body`, `--leading-normal`.
+- Headings use `--font-display`, weight 500, `--leading-tight`, `--tracking-tight`, color `--ink-0`; display is weight 400 at `--leading-display`.
+- Body uses `--font-body` at `--text-md`, `--leading-relaxed`.
 - **Tabular figures everywhere data appears** — `font-variant-numeric: tabular-nums` on tables, chart values/labels, KPI and stat values, `code`, `.detail-id`, `.folio`, `.data-num`, `.text-mono`, and all timestamp/ID displays.
 - **Editorial eyebrow** — `.eyebrow`: uppercase (never synthesized small-caps — none of the three families ships an `smcp` feature), `--text-xs`, `--tracking-widest`, `--gold-ink`. Used as a section label above titles.
 - OpenType features enabled globally: `kern`, `liga`, `calt`, `common-ligatures`.

@@ -163,7 +163,7 @@ ACSMS.Practice = (() => {
       const e = 1 - Math.pow(1 - p, 3);
       ctx.clearRect(0, 0, w, h);
       ctx.lineWidth = 1; ctx.strokeStyle = HAIR; ctx.fillStyle = MUT;
-      ctx.font = '500 9px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
+      ctx.font = '500 9px "DM Mono", monospace'; ctx.textAlign = 'right';
       const step = niceStep(yMax);
       for (let v = step; v <= yMax; v += step) {
         const y = Math.round(Y(v)) + .5;

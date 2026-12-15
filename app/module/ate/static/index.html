@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="ATE — the Agent Toolbox Ecosystem: the tools an Autoregia agent uses to get work done.">
 <title>ATE — Agent Toolbox Ecosystem</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=bec8d596">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=9a7b20cd">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=e15b589e">
 <style>
   /* ATE plate — page rules only. Tokens, fonts and aliases come from /ui/css. */
 
@@ -30,7 +30,7 @@
     background: var(--paper);
     color: var(--ink);
     font-family: var(--sans);
-    line-height: 1.55;
+    line-height: var(--leading-normal);
   }
   main { flex: 1; }
   .wrap { width: 100%; max-width: var(--rail-wide); margin: 0 auto; padding: 0 32px; }
@@ -62,8 +62,8 @@
     color: var(--gold-ink); font-weight: 600; margin-bottom: var(--space-2);
   }
   h1 {
-    font-family: var(--serif); font-size: clamp(36px, 4.5vw, 60px); font-weight: 300;
-    letter-spacing: -0.026em; line-height: 0.98; color: var(--ink);
+    font-family: var(--serif); font-size: clamp(var(--text-3xl), 4.5vw, var(--text-4xl)); font-weight: 400;
+    letter-spacing: var(--tracking-tight); line-height: var(--leading-display); color: var(--ink);
   }
   blockquote.plate-lede {
     margin-top: var(--space-4);
@@ -123,7 +123,7 @@
   .search-field input::-webkit-search-decoration { display: none; }
   .search-hint {
     font-family: var(--mono); font-size: var(--text-2xs); color: var(--muted);
-    line-height: 1.6; padding: 0 5px;
+    line-height: var(--leading-relaxed); padding: 0 5px;
     border: 1px solid var(--rule-soft); border-radius: var(--radius-xs);
     transition: opacity .15s ease;
   }
@@ -189,7 +189,7 @@
   }
   .tool-card .summary {
     flex: 1;
-    font-size: var(--text-sm); color: var(--muted); line-height: 1.5;
+    font-size: var(--text-sm); color: var(--muted); line-height: var(--leading-normal);
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
     overflow: hidden; text-wrap: pretty;
   }

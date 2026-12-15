@@ -368,7 +368,7 @@ a time series — answering "is the flow improving?" (e.g. is
 ### UI / UX
 
 The dashboard follows the **Autoregia UI specification** — parchment surface,
-Spectral/Inter/IBM Plex Mono type, Oxford accent, hairline rules. Charts inherit
+Spectral/Inter/DM Mono type, Oxford accent, hairline rules. Charts inherit
 a shared ECharts theme built from the CSS custom properties so they read as part
 of the page, not as imported widgets. The window/project/priority selectors live
 in a `filter-bar` (same grammar as the Actions view).

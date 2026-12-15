@@ -22,7 +22,7 @@ AO._echartsTheme = function () {
     info: tok('--color-info', '#3F6092'),
     serif: tok('--font-display', 'Spectral, Georgia, serif').split(',')[0],
     body: tok('--font-body', 'Inter, sans-serif').split(',')[0],
-    mono: tok('--font-mono', 'IBM Plex Mono, monospace').split(',')[0],
+    mono: tok('--font-mono', 'DM Mono, monospace').split(',')[0],
   };
 };
 AO._anPalette = ['#7A1A2A', '#3F6092', '#A8854A', '#2D6A4F', '#5C4E78',

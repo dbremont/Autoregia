@@ -264,6 +264,46 @@ def lint():
     else:
         print("  ok   every font-size is a token or prose-relative em")
 
+    # ── typography discipline ────────────────────────────────────
+    typography = []
+    for p in css_files + html_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"font-weight:\s*700\b", text):
+            line = text[:m.start()].count("\n") + 1
+            typography.append(f"{p.relative_to(ROOT)}:{line} (weight 700)")
+        for m in re.finditer(r"letter-spacing:\s*([^;}{]+)", text):
+            val = m.group(1).strip()
+            if val in {"0", "1px"} or val.startswith("var(--tracking-"):
+                continue
+            line = text[:m.start()].count("\n") + 1
+            typography.append(f"{p.relative_to(ROOT)}:{line} (tracking {val})")
+        for m in re.finditer(r"line-height:\s*([0-9]*\.?[0-9]+)(?=\s*[;}])", text):
+            val = float(m.group(1))
+            if val in {0.0, 1.0}:
+                continue
+            line = text[:m.start()].count("\n") + 1
+            typography.append(f"{p.relative_to(ROOT)}:{line} (leading {m.group(1)})")
+        for m in re.finditer(r"font-family:\s*([^;}{]+)", text):
+            val = m.group(1).strip()
+            if val.startswith("var(") or val in {"inherit", "initial", "unset"}:
+                continue
+            line = text[:m.start()].count("\n") + 1
+            typography.append(f"{p.relative_to(ROOT)}:{line} (family {val})")
+    local_fonts = [str(p.relative_to(ROOT)) for p in ROOT.glob("app/module/**/static/fonts/*")
+                   if p.is_file()]
+    if local_fonts:
+        typography.append(f"{len(local_fonts)} per-module font file(s)")
+    print("\n── typography (folklore-free type system) ───────────────────")
+    if typography:
+        problems.append(f"{len(typography)} typography violation(s)")
+        print(f"  FAIL typography: {len(typography)}")
+        for item in typography[:10]:
+            print("       ", item)
+    else:
+        print("  ok   three-family token system, weight/tracking/leading discipline")
+
     # ── icon sizes (ratchet) ─────────────────────────────────────
     icon_sizes = set(policy["icons"]["sizes"])
     off_icons = []

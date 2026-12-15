@@ -49,7 +49,7 @@
 .filter-chips{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center;margin:0 0 var(--space-3)}
 .filter-chip{font-family:var(--font-mono);font-size:var(--text-xs);padding:var(--space-1) var(--space-2);
   background:var(--oxford);color:var(--paper-on-accent);border-radius:var(--radius-pill);
-  cursor:pointer;letter-spacing:0.02em}
+  cursor:pointer;letter-spacing: var(--tracking-ui)}
 .filter-chip:hover{background:var(--oxford-deep)}
 .filter-chip:focus-visible{outline:2px solid var(--oxford);outline-offset:1px}
 .pager{display:flex;align-items:center;justify-content:center;gap:var(--space-3);padding:var(--space-4) 0}
@@ -88,9 +88,9 @@
   padding:var(--space-2) 0;border-bottom:1px solid var(--rule-soft,rgba(0,0,0,.06))}
 .meta-row:last-child{border-bottom:none}
 .meta-key{flex:0 0 132px;font-family:var(--font-body);font-size:var(--text-2xs);
-  letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4);font-weight:600}
+  letter-spacing: var(--tracking-wider);text-transform:uppercase;color:var(--ink-4);font-weight:600}
 .meta-val{flex:1;font-size:var(--text-sm);color:var(--ink-1);min-width:0;word-break:break-word}
-pre.code-view{font-family:var(--font-mono);font-size:var(--text-2sm);line-height:1.6;
+pre.code-view{font-family:var(--font-mono);font-size:var(--text-2sm);line-height: var(--leading-relaxed);
   background:var(--paper);border:1px solid var(--ink-8);border-radius:7px;
   padding:12px 14px;overflow-x:auto;white-space:pre-wrap;word-break:break-word;
   max-height:420px;overflow-y:auto;margin:0}
@@ -180,7 +180,7 @@ pre.code-view{font-family:var(--font-mono);font-size:var(--text-2sm);line-height
 @media (max-width:900px){.doc-page{padding:var(--space-5)}}
 .doc-read{font-family:var(--font-display)}
 .doc-annotated{font-family:var(--font-display);font-size:var(--text-md);
-  line-height:2;white-space:pre-wrap;word-break:break-word;color:var(--ink-1)}
+  line-height: var(--leading-relaxed);white-space:pre-wrap;word-break:break-word;color:var(--ink-1)}
 .doc-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);
   flex-wrap:wrap;border:var(--hairline) solid var(--color-border);border-top:none;
   border-radius:0 0 var(--radius-lg) var(--radius-lg);padding:var(--space-2) var(--space-4);

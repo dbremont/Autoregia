@@ -34,7 +34,6 @@ gis/
 └── static/
     ├── index.html         # app-shell: header, sidebar, views, modals, command palette
     ├── css/               # design tokens & components (mirrors MAD, the reference impl)
-    ├── fonts/             # self-hosted Spectral / Inter / IBM Plex Mono (offline-first)
     └── js/
         ├── store.js       # data layer (localStorage + API)
         ├── icons.js       # self-hosted Lucide icon set (<pt-icon>)

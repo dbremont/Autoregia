@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PKS — Personal Knowledge System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=bec8d596">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
-  <link rel="stylesheet" href="/ui/css/base.css?v=fe876367">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=9a7b20cd">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=cce1ce35">
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
+  <link rel="stylesheet" href="/ui/css/base.css?v=67ddb359">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=e15b589e">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=eaa42abe">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
@@ -21,7 +21,7 @@
     font-family:var(--serif);
     background:var(--paper);
     color:var(--ink);
-    line-height:1.65;
+    line-height: var(--leading-relaxed);
     -webkit-font-smoothing:antialiased;
     text-rendering:optimizeLegibility;
   }
@@ -46,8 +46,8 @@
   /* masthead — title · lede */
   .pks-masthead{padding-top:var(--space-12)}
   .pks-masthead h1{margin:0;
-    font-size:clamp(36px,4.5vw,64px);font-weight:300;line-height:.98;
-    letter-spacing:-.026em;color:var(--ink-0)}
+    font-size:clamp(var(--text-3xl),4.5vw,var(--text-4xl));font-weight:400;line-height: var(--leading-display);
+    letter-spacing: var(--tracking-tight);color:var(--ink-0)}
   .pks-masthead h1 em{font-style:italic;font-weight:400;color:var(--accent)}
   .lede{max-width:60ch;margin:var(--space-4) 0 0;padding:2px 0 2px 18px;
     border-left:2px solid var(--gold);

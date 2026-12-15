@@ -255,7 +255,7 @@ main.contenedor { padding-top: var(--space-10); padding-bottom: var(--space-10);
 .logo {
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text);
   letter-spacing: var(--tracking-snug);
 }
@@ -282,7 +282,7 @@ main.contenedor { padding-top: var(--space-10); padding-bottom: var(--space-10);
 
 /* ---------- tipografía de contenido ---------- */
 
-h1, h2, h3 { font-family: var(--font-display); line-height: var(--leading-tight); font-weight: 600; }
+h1, h2, h3 { font-family: var(--font-display); line-height: var(--leading-tight); font-weight: 500; }
 
 h1 { font-size: clamp(var(--text-2xl), 3.6vw, var(--text-3xl)); margin: 0.35em 0 0.45em; letter-spacing: var(--tracking-snug); }
 
@@ -381,7 +381,7 @@ h3 { font-size: var(--text-lg); margin: 1.2em 0 0.4em; }
   color: var(--oxford);
   font-family: var(--font-display);
   font-size: var(--text-md);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .titulos-tarjeta { min-width: 0; }
@@ -668,7 +668,7 @@ h3 { font-size: var(--text-lg); margin: 1.2em 0 0.4em; }
 
 .veredicto {
   margin: 0 0 var(--space-2);
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-display);
   font-size: var(--text-md);
 }
@@ -725,7 +725,7 @@ h3 { font-size: var(--text-lg); margin: 1.2em 0 0.4em; }
   place-items: center;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   border: 3px double var(--color-success);
   background: var(--color-success-light);

@@ -153,7 +153,7 @@ CTES.Dashboard = (() => {
       tooltip: { trigger: 'item' },
       series: [{
         type: 'pie', radius: ['52%', '78%'], center: ['50%', '50%'],
-        label: { show: true, formatter: '{b}\n{c}', fontFamily: 'IBM Plex Mono', fontSize: 11, color: token('--ink-3') },
+        label: { show: true, formatter: '{b}\n{c}', fontFamily: 'DM Mono', fontSize: 11, color: token('--ink-3') },
         data: Object.entries(byStatus).map(([name, value]) => ({ name, value })),
         itemStyle: { borderColor: token('--paper'), borderWidth: 2 },
       }],
@@ -171,7 +171,7 @@ CTES.Dashboard = (() => {
       grid: { left: 8, right: 16, top: 12, bottom: 8, containLabel: true },
       tooltip: { trigger: 'axis' },
       xAxis: { type: 'value', splitLine: { show: false } },
-      yAxis: { type: 'category', data: names, axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: token('--ink-3') } },
+      yAxis: { type: 'category', data: names, axisLabel: { fontFamily: 'DM Mono', fontSize: 11, color: token('--ink-3') } },
       series: [{ type: 'bar', data: names.map(n => byHandle[n]), itemStyle: { color: token('--gold'), borderRadius: [0, 3, 3, 0] }, barMaxWidth: 16 }],
     });
     chart2.on('click', p => CTES.applyFilter({ handle: p.name }));

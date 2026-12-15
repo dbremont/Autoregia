@@ -16,15 +16,15 @@ PKTS.Charts = (() => {
       grid: { left: 48, right: 18, top: 24, bottom: 36, containLabel: true },
       tooltip: {
         backgroundColor: css('--ink-0')||'#1E1C19', borderColor: 'transparent',
-        textStyle: { color: css('--paper-on-accent')||'#FAF1E6', fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
+        textStyle: { color: css('--paper-on-accent')||'#FAF1E6', fontFamily: 'DM Mono, monospace', fontSize: 11 },
         padding: [6,10], extraCssText: 'border-radius:5px; box-shadow:0 6px 18px rgba(30,28,25,.25);'
       },
       legend: { textStyle: { color: css('--ink-3')||'#5B574E', fontSize: 11 }, icon: 'roundRect', itemWidth: 12, itemHeight: 8, top: 0 },
       xAxis: { axisLine: { lineStyle: { color: css('--ink-7')||'#C9C4B8' } },
-        axisTick: { show:false }, axisLabel: { color: css('--ink-4')||'#6B665B', fontFamily:'IBM Plex Mono', fontSize: 11 },
+        axisTick: { show:false }, axisLabel: { color: css('--ink-4')||'#6B665B', fontFamily:'DM Mono', fontSize: 11 },
         splitLine: { show:false } },
       yAxis: { axisLine: { show:false }, axisTick:{show:false},
-        axisLabel: { color: css('--ink-4')||'#6B665B', fontFamily:'IBM Plex Mono', fontSize: 11 },
+        axisLabel: { color: css('--ink-4')||'#6B665B', fontFamily:'DM Mono', fontSize: 11 },
         splitLine: { lineStyle: { color: css('--ink-9')||'#EEEAE0', type:'dashed' } } },
     }, extra);
   }
@@ -41,7 +41,7 @@ PKTS.Charts = (() => {
       xAxis: Object.assign({ type:'category', data:xData, boundaryGap:false }),
       yAxis: [ { type:'value', name: opts.yName1||'' },
         opts.dual ? { type:'value', name: opts.yName2||'', position:'right',
-          axisLabel:{color:css('--oxford')||'#7A1A2A', fontFamily:'IBM Plex Mono', fontSize: 11},
+          axisLabel:{color:css('--oxford')||'#7A1A2A', fontFamily:'DM Mono', fontSize: 11},
           splitLine:{show:false} } : undefined ].filter(Boolean),
       series: series.map((s,i)=>({ name:s.name, type:'line', smooth:true, symbol:'none', yAxisIndex: s.right?1:0,
         lineStyle:{ width: s.right?2:2.5, color: s.color||PALETTE[i] }, itemStyle:{ color: s.color||PALETTE[i] },
@@ -64,9 +64,9 @@ PKTS.Charts = (() => {
     ch.setOption(base({ grid:{ left:90, right:30, top:8, bottom:24, containLabel:false },
       xAxis:{ type:'value', max: max*1.1, show:false },
       yAxis:{ type:'category', data:rows.map(r=>r.label),
-        axisLabel:{ color:css('--ink-3')||'#5B574E', fontFamily:'IBM Plex Mono', fontSize:11 } },
+        axisLabel:{ color:css('--ink-3')||'#5B574E', fontFamily:'DM Mono', fontSize:11 } },
       series:[{ type:'bar', data:rows.map((r,i)=>({value:r.value, itemStyle:{color:r.color||PALETTE[i%8], borderRadius:[0,3,3,0]}})),
-        label:{ show:true, position:'right', formatter:(p)=>p.value, color:css('--ink-4')||'#6B665B', fontFamily:'IBM Plex Mono', fontSize: 11 },
+        label:{ show:true, position:'right', formatter:(p)=>p.value, color:css('--ink-4')||'#6B665B', fontFamily:'DM Mono', fontSize: 11 },
         barWidth:'60%' }], tooltip:{ trigger:'item' } }));
   }
 
@@ -75,7 +75,7 @@ PKTS.Charts = (() => {
     ch.setOption(base({ legend:{ show:false }, tooltip:{ trigger:'item', formatter:'{b}: {c} ({d}%)' },
       series:[{ type:'pie', radius:[opts.inner||'46%','70%'], center:['50%','52%'], avoidLabelOverlap:true, padAngle:2,
         itemStyle:{ borderRadius:4, borderColor:css('--color-surface')||'#fff', borderWidth:2 },
-        label:{ color:css('--ink-3')||'#5B574E', fontFamily:'IBM Plex Mono', fontSize: 11 },
+        label:{ color:css('--ink-3')||'#5B574E', fontFamily:'DM Mono', fontSize: 11 },
         labelLine:{ lineStyle:{ color:css('--ink-7')||'#C9C4B8' } },
         data: data.map((d,i)=>({name:d.name, value:d.value, itemStyle:{color:d.color||PALETTE[i%8]}})) }] }));
   }
@@ -99,13 +99,13 @@ PKTS.Charts = (() => {
     ch.setOption(base({ grid:{ left:60,right:80,top:16,bottom:48,containLabel:true },
       tooltip:{ position:'top', formatter:(p)=>`${xCats[p.value[0]]} → ${yCats[p.value[1]]}<br/>${opts.fmt?p.value[2].toFixed(3):p.value[2]}` },
       xAxis:{ type:'category', data:xCats, splitArea:{show:false},
-        axisLabel:{ color:css('--ink-4')||'#6B665B', fontFamily:'IBM Plex Mono', fontSize: 11 } },
+        axisLabel:{ color:css('--ink-4')||'#6B665B', fontFamily:'DM Mono', fontSize: 11 } },
       yAxis:{ type:'category', data:yCats, splitArea:{show:false},
-        axisLabel:{ color:css('--ink-4')||'#6B665B', fontFamily:'IBM Plex Mono', fontSize: 11 } },
+        axisLabel:{ color:css('--ink-4')||'#6B665B', fontFamily:'DM Mono', fontSize: 11 } },
       visualMap:{ min, max, calculable:true, orient:'vertical', right:8, top:'center', itemHeight:120, precision: opts.precision||0,
         inRange:{ color:[ css('--gold-tint')||'#F6EFE1', css('--gold')||'#A8854A', css('--oxford')||'#7A1A2A' ] },
-        textStyle:{ color:css('--ink-4')||'#6B665B', fontFamily:'IBM Plex Mono', fontSize: 11 } },
-      series:[{ type:'heatmap', data, label:{ show:!!opts.label, fontSize: 11, fontFamily:'IBM Plex Mono', color:css('--ink-1')||'#2C2A26' },
+        textStyle:{ color:css('--ink-4')||'#6B665B', fontFamily:'DM Mono', fontSize: 11 } },
+      series:[{ type:'heatmap', data, label:{ show:!!opts.label, fontSize: 11, fontFamily:'DM Mono', color:css('--ink-1')||'#2C2A26' },
         emphasis:{ itemStyle:{ shadowBlur:6, shadowColor:'rgba(0,0,0,.2)' } } }] }));
   }
 

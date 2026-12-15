@@ -34,6 +34,21 @@
   --mono:  var(--font-mono);
 }
 
+/* Plate headings — the same editorial voice as the app shell.
+   Plates do not link base.css, so this is the shared heading fallback. */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--ink-0);
+  text-wrap: balance;
+}
+h1 { font-size: var(--text-3xl); }
+h2 { font-size: var(--text-2xl); }
+h3 { font-size: var(--text-xl); line-height: var(--leading-snug); letter-spacing: var(--tracking-snug); }
+h4 { font-size: var(--text-lg); letter-spacing: var(--tracking-snug); }
+
 /* ════════════════════════════════════════════════════════════
    Plate footer — one colophon rail for every document plate
    (spec/ui.spec §7.11). Full-bleed hairline, content on the

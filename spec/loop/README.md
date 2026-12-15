@@ -49,7 +49,6 @@ loop/
 │   └── mock_loop.json        # generated dataset
 └── static/
     ├── index.html            # app shell: header · sidebar · main · footer
-    ├── fonts/                # self-hosted Spectral / Inter / IBM Plex Mono
     ├── css/                  # variables · fonts · base · layout · components · views · command-palette
     └── js/
         ├── vendor/echarts.min.js

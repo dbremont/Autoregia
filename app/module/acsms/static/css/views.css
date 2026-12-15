@@ -155,7 +155,7 @@
 .session-modal .ses-big { display: flex; align-items: baseline; gap: var(--space-3); margin-top: var(--space-1); }
 .session-modal .ses-big span {
   font-family: var(--font-display); font-weight: 600;
-  font-size: clamp(64px, 9vw, 104px); line-height: .95;
+  font-size: clamp(64px, 9vw, 104px); line-height: var(--leading-display);
   letter-spacing: var(--tracking-tight); font-variant-numeric: lining-nums; color: var(--color-text);
 }
 .session-modal .ses-big em {
@@ -177,7 +177,7 @@
 }
 .session-modal .sm-block-head span:first-child {
   font-size: var(--text-2xs); letter-spacing: var(--tracking-widest);
-  text-transform: uppercase; font-weight: 700; color: var(--color-text);
+  text-transform: uppercase; font-weight: 600; color: var(--color-text);
 }
 .session-modal .fb-sub { font-size: var(--text-2xs); color: var(--color-text-muted); }
 .session-modal .ses-legend { font-size: var(--text-2xs); color: var(--color-text-muted); display: flex; align-items: center; }
@@ -195,7 +195,7 @@
 }
 .session-modal .ses-key .ses-key-n {
   position: absolute; right: 5px; bottom: 3px; font-size: var(--text-2xs);
-  font-weight: 700; color: var(--oxford);
+  font-weight: 600; color: var(--oxford);
 }
 .session-modal .ses-trouble { margin-top: var(--space-5); }
 .session-modal .ses-trow {
@@ -204,11 +204,11 @@
 }
 .session-modal .ses-tkey {
   width: 32px; height: 32px; border: 1.5px solid var(--ink-1); border-radius: var(--radius-sm);
-  display: grid; place-items: center; font-weight: 700; font-size: var(--text-sm); flex: none; color: var(--color-text);
+  display: grid; place-items: center; font-weight: 600; font-size: var(--text-sm); flex: none; color: var(--color-text);
 }
 .session-modal .ses-tdesc { font-size: var(--text-2sm); color: var(--color-text-secondary); }
 .session-modal .ses-tdesc b { color: var(--oxford); }
-.session-modal .ses-tacc { margin-left: auto; text-align: right; font-weight: 700; font-size: var(--text-sm); color: var(--color-text); }
+.session-modal .ses-tacc { margin-left: auto; text-align: right; font-weight: 600; font-size: var(--text-sm); color: var(--color-text); }
 .session-modal .ses-tacc span {
   display: block; font-size: var(--text-2xs); color: var(--color-text-muted);
   font-weight: 400; letter-spacing: var(--tracking-wide); text-transform: uppercase;

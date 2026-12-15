@@ -69,15 +69,15 @@ html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
 /* ── Typography ──────────────────────────────────────── */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--leading-tight);
   color: var(--ink-0);
   letter-spacing: var(--tracking-tight);
 }
-h1 { font-size: var(--text-2xl); }
-h2 { font-size: var(--text-xl); letter-spacing: var(--tracking-snug); }
-h3 { font-size: var(--text-lg); }
-h4 { font-size: var(--text-md); font-weight: 600; letter-spacing: var(--tracking-snug); }
+h1 { font-size: var(--text-3xl); }
+h2 { font-size: var(--text-2xl); letter-spacing: var(--tracking-tight); }
+h3 { font-size: var(--text-xl); line-height: var(--leading-snug); letter-spacing: var(--tracking-snug); }
+h4 { font-size: var(--text-lg); letter-spacing: var(--tracking-snug); }
 
 /* Wrapping — headings balance, prose settles evenly (ui.spec §4.4). */
 h1, h2, h3, h4 { text-wrap: balance; }
@@ -128,7 +128,7 @@ table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-
   font-family: var(--font-body);
   font-size: var(--text-xs);
   font-weight: 600;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   text-transform: uppercase;
   letter-spacing: var(--tracking-widest);
   color: var(--gold-ink);
@@ -181,15 +181,15 @@ table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-
 /* ── Type roles (ui.spec §4.2) ───────────────────────────
    Role = family + size + leading + tracking + weight. Surfaces
    use a role class instead of recombining the primitive tokens. */
-.type-display   { font-family: var(--font-display); font-size: var(--text-3xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); font-weight: 600; }
-.type-headline  { font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); font-weight: 600; }
-.type-title     { font-family: var(--font-display); font-size: var(--text-xl);  line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); font-weight: 600; }
-.type-subtitle  { font-family: var(--font-display); font-size: var(--text-lg);  line-height: var(--leading-snug);  letter-spacing: var(--tracking-snug);  font-weight: 500; }
-.type-body      { font-family: var(--font-body);    font-size: var(--text-base); line-height: var(--leading-normal); }
-.type-body-sm   { font-family: var(--font-body);    font-size: var(--text-sm);  line-height: var(--leading-normal); }
-.type-caption   { font-family: var(--font-body);    font-size: var(--text-2sm); line-height: var(--leading-snug); }
-.type-label     { font-family: var(--font-body);    font-size: var(--text-xs);  line-height: var(--leading-snug); letter-spacing: var(--tracking-widest); text-transform: uppercase; font-weight: 600; }
-.type-micro     { font-family: var(--font-mono);    font-size: var(--text-2xs); line-height: var(--leading-snug); letter-spacing: var(--tracking-wide); }
+.type-display   { font-family: var(--font-display); font-size: var(--text-4xl); line-height: var(--leading-display); letter-spacing: var(--tracking-tight); font-weight: 400; }
+.type-headline  { font-family: var(--font-display); font-size: var(--text-3xl); line-height: var(--leading-tight);   letter-spacing: var(--tracking-tight); font-weight: 500; }
+.type-title     { font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight);   letter-spacing: var(--tracking-tight); font-weight: 500; }
+.type-subtitle  { font-family: var(--font-display); font-size: var(--text-xl);  line-height: var(--leading-snug);    letter-spacing: var(--tracking-snug);  font-weight: 500; }
+.type-body      { font-family: var(--font-body);    font-size: var(--text-md);  line-height: var(--leading-relaxed); }
+.type-body-sm   { font-family: var(--font-body);    font-size: var(--text-base); line-height: var(--leading-normal); }
+.type-caption   { font-family: var(--font-body);    font-size: var(--text-2sm); line-height: var(--leading-caption); font-weight: 500; }
+.type-label     { font-family: var(--font-body);    font-size: var(--text-xs);  line-height: var(--leading-caption); letter-spacing: var(--tracking-widest); text-transform: uppercase; font-weight: 500; }
+.type-micro     { font-family: var(--font-mono);    font-size: var(--text-2xs); line-height: var(--leading-caption); letter-spacing: var(--tracking-wide); font-weight: 500; }
 .truncate      { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sr-only {

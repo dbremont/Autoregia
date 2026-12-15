@@ -49,7 +49,7 @@ PWTS.views.renderTimeChart = function (apps) {
              splitLine: { lineStyle: { color: "#E2DED4" } } },
     yAxis: { type: "category", data: data.map(a => a.app).reverse(),
              axisLine: { lineStyle: { color: "#C9C4B8" } },
-             axisLabel: { color: "#5B574E", fontFamily: "IBM Plex Mono", fontSize: 11 } },
+             axisLabel: { color: "#5B574E", fontFamily: "DM Mono", fontSize: 11 } },
     series: [{
       type: "bar", data: data.map(a => a.time_ms).reverse(),
       itemStyle: { color: "#7A1A2A", borderRadius: [0, 3, 3, 0] },

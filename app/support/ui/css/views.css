@@ -162,9 +162,9 @@
 .loop-svg .arc.flow { stroke: var(--rule-gold); stroke-dasharray: 4 4; }
 .loop-svg text { font-family: var(--font-body); }
 .loop-svg .stage-label { font-size: var(--text-xs); fill: var(--ink-1); font-weight: 600; }
-.loop-svg .stage-sub { font-size: var(--text-2xs); fill: var(--color-text-muted);letter-spacing: 0.06em; }
+.loop-svg .stage-sub { font-size: var(--text-2xs); fill: var(--color-text-muted);letter-spacing: var(--tracking-wide); }
 .loop-svg .stage-count { font-family: var(--font-mono); font-size: var(--text-2xs); fill: var(--oxford); font-variant-numeric: tabular-nums; }
-.loop-svg .arc-label { font-size: var(--text-2xs); fill: var(--color-text-muted);letter-spacing: 0.06em; }
+.loop-svg .arc-label { font-size: var(--text-2xs); fill: var(--color-text-muted);letter-spacing: var(--tracking-wide); }
 .loop-svg .health-dot { stroke: var(--color-surface); stroke-width: 1.5; }
 .stage-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--text-2xs); color: var(--color-text-muted); }
 .stage-legend .leg { display: inline-flex; align-items: center; gap: var(--space-1); }
@@ -182,7 +182,7 @@
 .vsm-cell .vsm-name { font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; color: var(--ink-0); }
 .vsm-cell .vsm-throughput { font-family: var(--font-mono); font-size: var(--text-lg); color: var(--oxford); font-variant-numeric: tabular-nums; margin-top: auto; }
 .vsm-cell .vsm-health { font-size: var(--text-2xs); color: var(--color-text-muted);letter-spacing: var(--tracking-wide); }
-.vsm-cell .vsm-orgs { font-size: var(--text-2xs); color: var(--color-text-muted); line-height: 1.4; }
+.vsm-cell .vsm-orgs { font-size: var(--text-2xs); color: var(--color-text-muted); line-height: var(--leading-snug); }
 @media (max-width: 1100px) { .vsm-matrix { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .vsm-matrix { grid-template-columns: repeat(2, 1fr); } }
 
@@ -260,7 +260,7 @@
 
 .doc-section { border-top: var(--hairline) solid var(--color-border-light); padding-top: var(--space-5); margin-top: var(--space-5); scroll-margin-top: var(--space-8); }
 .doc-section:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-.doc-section h2 { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; letter-spacing: var(--tracking-tight); color: var(--ink-0); }
+.doc-section h2 { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 500; letter-spacing: var(--tracking-tight); color: var(--ink-0); }
 .doc-body p { margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: var(--leading-relaxed); color: var(--color-text-secondary); }
 .doc-body p:last-child { margin-bottom: 0; }
 .doc-body p.doc-lede { font-family: var(--font-display); font-size: var(--text-md); color: var(--ink-2); }

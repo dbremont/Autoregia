@@ -126,7 +126,7 @@ Scope: `https://www.googleapis.com/auth/calendar` (read/write) for two-way sync.
 
 The interface follows the **Autoregia UI specification** — warm-parchment Oxford
 aesthetic, shared design tokens (copied verbatim from the MAD reference
-implementation), the Spectral/Inter/IBM Plex Mono type system, self-hosted
+implementation), the Spectral/Inter/DM Mono type system, self-hosted
 Lucide icons (`<ao-icon>`), a command palette (`Ctrl/Cmd+K`), keyboard shortcuts
 (`N` for new action, `Esc` to close), and offline-first fonts.
 
@@ -147,7 +147,6 @@ aoos/
 └── static/
     ├── index.html         # app-shell: header, sidebar, views, modals, command palette
     ├── css/               # design tokens & components (mirrors MAD/PTOCS)
-    ├── fonts/             # self-hosted Spectral / Inter / IBM Plex Mono
     └── js/
         ├── store.js       # data layer (localStorage + API)
         ├── icons.js       # self-hosted Lucide icon set (<ao-icon>)

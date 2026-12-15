@@ -6,7 +6,7 @@
  *   • a click-to-open start popover (description + optional action)
  *   • an editorial Sessions view: a 7-day overview + a timesheet grouped by day
  *
- * Design: Autoregia UI spec — Oxford/parchment, Spectral/Inter/IBM Plex Mono. */
+ * Design: Autoregia UI spec — Oxford/parchment, Spectral/Inter/DM Mono. */
 window.AO = window.AO || {};
 AO.Session = AO.Session || {};
 AO._timerTick = null;
@@ -229,7 +229,7 @@ AO.Session._renderChart = function (seven) {
   ch.setOption({
     grid: { left: 10, right: 10, top: 14, bottom: 20 },
     xAxis: { type: 'category', data: seven.labels, axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: '#6B665B', fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' } },
+      axisLabel: { color: '#6B665B', fontSize: 11, fontFamily: 'DM Mono, monospace' } },
     yAxis: { type: 'value', show: false },
     series: [{ type: 'bar', data: seven.minutes, barWidth: '46%',
       itemStyle: { color: '#A8854A', borderRadius: [3, 3, 0, 0] },

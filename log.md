@@ -14,6 +14,47 @@
 
 ## Index
 
+### 2026 — A three-family typography system with DM Mono
+
+**Question.** The shared UI had drifted into every surface recombining type
+primitives, carrying stray 700 weights, raw tracking/leading values and five
+copies of the font files. IBM Plex Mono also read as a coding face rather than
+an editorial one.
+
+**Decision.**
+1. Keep three functional families only: Spectral for editorial display/prose,
+   Inter for UI/body, and DM Mono for IDs, data, code and timestamps. Stack
+   fallbacks are the primary family plus the generic `serif`/`sans-serif`/
+   `monospace`; no platform-specific family names remain.
+2. Adopt a deliberate role scale: display `--text-4xl`/1.10, headline
+   `--text-3xl`/1.20, title `--text-2xl`/1.20, subtitle `--text-xl`/1.35,
+   body `--text-md`/1.60, secondary `--text-base`/1.50, caption 12/1.40,
+   label 11/1.40, micro 10/1.40. Weights are 400/500 plus 600 for emphasis.
+3. Normalize tracking and leading to tokens across first-party CSS, remove
+   `font-weight: 700`, remove per-module font copies, replace hardcoded chart
+   font names, and regenerate the token export and `/ui/` asset hashes.
+4. Add a typography lint pass for families, weights, tracking, leading and
+   per-module font files so the standard cannot silently drift again.
+5. Market Research follows the same shared type system and pin.
+
+**Rationale.** A knowledge interface needs an editorial voice, a UI voice and
+a technical voice. That is three roles, not three unrelated aesthetics. DM Mono
+keeps the technical voice without the coding-font texture of IBM Plex Mono.
+
+**Trade-offs accepted.** Some small-label tracking shifts to the shared token
+scale, and all surfaces take the new display/heading proportions. The default
+generic fallbacks can still resolve to platform fonts when a glyph is missing;
+that is the only remaining platform variance.
+
+**Implements.** [`tokens.css`](app/support/ui/css/tokens.css) ·
+[`fonts.css`](app/support/ui/css/fonts.css) ·
+[`base.css`](app/support/ui/css/base.css) ·
+[`standalone.css`](app/support/ui/css/standalone.css) ·
+[`styleguide.html`](app/support/ui/styleguide.html) ·
+[`ui_audit.py`](app/support/tools/ui_audit.py) ·
+[`spec/ui.spec`](spec/ui.spec) ·
+[`projects/market-research/`](projects/market-research/)
+
 ### 2026 — External projects as submodules on the shared UI layer
 
 **Question.** Market Research already existed as an external static site, but

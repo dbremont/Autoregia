@@ -431,7 +431,7 @@ Each record implements the full spec schema (11 metadata categories):
 
 The interface follows the spec UI/UX principles: visually calm, consistent, minimal, with aesthetics emerging from clarity, hierarchy, and purposeful design — refined to a classic, editorial register (academic journal × private study × fine print craft).
 
-- **Typography (self-hosted, offline-first):** Spectral (serif display/body, with true italic) + Inter (sans UI, tabular figures) + IBM Plex Mono (IDs/keys)
+- **Typography (self-hosted, offline-first):** Spectral (serif display/body, with true italic) + Inter (sans UI, tabular figures) + DM Mono (IDs/keys)
 - **Palette:** Warm parchment background, deepened Oxford red (`#7A1A2A`), signature gold hairline rule, a 10-step warm-neutral ink ramp
 - **Iconography:** Self-hosted Lucide monoline set (1.6px stroke, 24px grid) via a `<mad-icon>` custom element / `MAD.icon()` helper — no Unicode glyphs
 - **Detailing:** Hairline (0.5px) borders, multi-layer ambient shadows, architectural (sharper) radii, keycap-styled keyboard hints, editorial small-caps eyebrows

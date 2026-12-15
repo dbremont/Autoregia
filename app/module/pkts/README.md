@@ -64,7 +64,6 @@ pkts/
 ├── README.md
 └── static/
     ├── index.html            # app shell: header · tab bar · main · footer · toolbox
-    ├── fonts/                # self-hosted Spectral / Inter / IBM Plex Mono (offline-first)
     ├── css/                  # variables · fonts · base · layout · components · views · command-palette
     └── js/
         ├── vendor/echarts.min.js
@@ -157,7 +156,7 @@ all computed live from the raw telemetry:
 ## Design conformance
 
 Implements the warm-parchment Oxford aesthetic, the `variables.css` token
-vocabulary, the Spectral/Inter/IBM Plex Mono type system, the app-shell
+vocabulary, the Spectral/Inter/DM Mono type system, the app-shell
 layout, the §7 component catalog, and the §8 interaction model. The previous
 dark/cyan/Tailwind direction is explicitly superseded by this standard
 (`spec/ui.spec` §11.4).

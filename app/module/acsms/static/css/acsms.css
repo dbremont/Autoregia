@@ -84,10 +84,10 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 .scratchpad .modal-footer { border-top: var(--hairline) solid var(--color-border); background: var(--color-surface-warm); }
 
 /* ═══ Brand lockup (logo mark + wordmark + tagline) ═══════ */
-.header-brand .brand-lockup { display: flex; flex-direction: column; line-height: 1.2; }
+.header-brand .brand-lockup { display: flex; flex-direction: column; line-height: var(--leading-tight); }
 .header-brand .brand-tagline {
   font-family: var(--font-mono); font-size: var(--text-2xs);
-  letter-spacing: 0.18em; text-transform: uppercase;
+  letter-spacing: var(--tracking-widest); text-transform: uppercase;
   color: var(--color-text-muted); margin-top: 2px;
 }
 .header-brand .brand-tagline .tag-dot { color: var(--gold-ink); padding: 0 2px; }
@@ -117,7 +117,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 }
 .dash-card-body { min-width: 0; }
 .dash-card-top { display: flex; align-items: center; gap: var(--space-2); }
-.dash-card-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; color: var(--ink-0); line-height: 1.1; }
+.dash-card-value { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; color: var(--ink-0); line-height: var(--leading-display); }
 .dash-card-label { font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
 .dash-card-sub { font-size: var(--text-2xs); color: var(--color-text-muted); margin-top: 1px; }
 .delta-pill {
