@@ -469,7 +469,11 @@
     Object.keys(bodies).forEach(function (key) {
       bodies[key].hidden = key !== id;
     });
-    bodyFor(app).hidden = false;
+    var existing = !!bodies[app.id];
+    var body = bodyFor(app);
+    body.hidden = false;
+    /* World Observation is a live inbox: refetch on every open */
+    if (existing && app.id === 'world-observation') app.render(body);
     Object.keys(tiles).forEach(function (key) {
       tiles[key].setAttribute('aria-expanded', key === id ? 'true' : 'false');
     });
@@ -499,7 +503,7 @@
     if (e.key === 'Escape' && current) close();
   });
 
-  /* badges are cheap to poll; the panels themselves load only on open */
+  /* badges are cheap to poll; the WOS inbox also refreshes while open */
   function refreshStatusBadge() {
     if (document.hidden) return;
     getJSON('/ate/tool/acms/api/incidents?state=open&unacked=1&limit=100').then(function (list) {
@@ -508,6 +512,10 @@
   }
   function refreshWorldBadge() {
     if (document.hidden) return;
+    if (current === 'world-observation' && bodies['world-observation']) {
+      renderWorldObservation(bodies['world-observation']);
+      return;
+    }
     getJSON('/wos/api/notifications?limit=1').then(function (feed) {
       if (feed && typeof feed.unread === 'number') {
         setBadge('world-observation', feed.unread, 'World Observation', 'unread');
