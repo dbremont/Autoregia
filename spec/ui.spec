@@ -405,11 +405,11 @@ Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px
 
 ### 5.4 Right aside (minimap)
 
-The **minimap** is the right edge of the plate chrome: a 52px rail of mini
+The **minimap** is the right edge of the page chrome: a 52px rail of mini
 apps — small, always-available windows onto running sub-systems — and a 320px
 panel that opens beside it. It belongs to the shared layer
-(`/ui/css/aside.css` + `/ui/js/aside.js`), never to a surface; a page opts in
-with one empty element.
+(`/ui/css/aside.css` + `/ui/js/aside.js`), never to a surface; any page — app
+shell or standalone plate — opts in with one empty element.
 
 | Token           | Value   | Role                               |
 | --------------- | ------- | ---------------------------------- |
