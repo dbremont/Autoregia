@@ -44,12 +44,11 @@ host. CTES handles are execution units, not cluster nodes.
 | Redlib only | `make deploy-redlib` | `redlib` | — |
 | Redis only | `make deploy-redis` | `redis` | — |
 | worker | `make deploy-worker` | `ctes-worker` only; app must already be cluster-configured | worker process, `subprocess` |
-| heavy | `make deploy-heavy` | `ctes-runtime-heavy` only; app must already be cluster-configured | heavy handles via `runtime: heavy` → HTTP |
 | isolated | not yet implemented | worker + `ctes-runner` | per-run disposable containers |
 
 `deploy-cluster` builds both the app image and the heavy runtime image. The
-heavy runtime is part of the cluster; `deploy-heavy` is the component-only
-restart path.
+heavy runtime is part of the cluster; there is no standalone deploy target for
+it.
 
 ### Cluster deploy versus app-only deploy
 
@@ -67,10 +66,10 @@ restart those containers, but it never deletes the `couchdb_data` volume.
 - never starts, stops, restarts or removes CouchDB.
 
 The same split applies to the other parts: `deploy-couchdb`, `deploy-nitter`,
-`deploy-redlib`, `deploy-redis`, `deploy-worker` and `deploy-heavy` each own
-only their own component. The worker and heavy targets refuse to start unless
-the app was already deployed in cluster mode, so their configuration cannot
-silently diverge from the app.
+`deploy-redlib`, `deploy-redis` and `deploy-worker` each own only their own
+component. The worker target refuses to start unless the app was already
+deployed in cluster mode, so its configuration cannot silently diverge from
+the app. The heavy runtime is cluster-only.
 
 ### Why Compose
 
@@ -155,8 +154,7 @@ Swarm does not reduce downloads. The build does:
   `COPY app`, and `app/module/wos/data/ivs-model/` is in `.dockerignore`;
 - the app image is one artifact reused by `autoregia` and `ctes-worker`; it
   carries no IVS model;
-- the heavy runtime is a separate image built for `deploy-cluster` and
-  `deploy-heavy`;
+- the heavy runtime is a separate image built by `deploy-cluster`;
 - Nitter and Redlib keep their own images and build contexts.
 
 ## Declared cluster (ACMS)
@@ -180,7 +178,6 @@ make deploy-nitter         # only Nitter + Nitter Redis
 make deploy-redlib         # only Redlib
 make deploy-redis          # only Redis
 make deploy-worker         # only the CTES queue worker
-make deploy-heavy          # only the warm CTES heavy runtime
 make deploy-cluster-down   # stop the cluster; CouchDB volume kept
 make deploy-autoregia-down # stop only the app
 make deploy-couchdb-down   # stop only CouchDB; volume kept
@@ -188,7 +185,6 @@ make deploy-nitter-down    # stop only Nitter + Nitter Redis
 make deploy-redlib-down    # stop only Redlib
 make deploy-redis-down     # stop only Redis
 make deploy-worker-down    # stop only the CTES queue worker
-make deploy-heavy-down     # stop only the warm CTES heavy runtime
 make deploy-ps             # service state across all scopes
 make deploy-logs           # follow the app logs
 make deploy-cluster-logs   # follow every cluster service

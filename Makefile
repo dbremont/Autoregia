@@ -25,11 +25,11 @@ export
 
 .PHONY: help run test semantic ivs-eval build build-heavy \
 	deploy-cluster deploy-autoregia deploy-couchdb deploy-nitter deploy-redlib \
-	deploy-redis deploy-worker deploy-heavy deploy-server \
+	deploy-redis deploy-worker deploy-server \
 	deploy-cluster-down deploy-autoregia-down deploy-couchdb-down deploy-nitter-down \
-	deploy-redlib-down deploy-redis-down deploy-worker-down deploy-heavy-down \
+	deploy-redlib-down deploy-redis-down deploy-worker-down \
 	deploy-ps deploy-logs deploy-cluster-logs deploy-autoregia-logs \
-	deploy-check-couchdb deploy-check-nitter deploy-check-app-worker deploy-check-app-heavy \
+	deploy-check-couchdb deploy-check-nitter deploy-check-app-worker \
 	logs stop prefix-assets audit-ui \
 	nitter-config nitter-up nitter-down nitter-logs nitter-health \
 	redlib-build redlib-up redlib-down redlib-logs redlib-health redlib-feed
@@ -77,12 +77,6 @@ deploy-check-app-worker:
 		echo "container $(CONTAINER) not found; deploy the cluster first" >&2; exit 1; }; \
 	echo "$$envs" | grep -qx 'CTES_QUEUE_WORKER=0' || { \
 		echo "$(CONTAINER) still has in-process CTES workers; deploy-cluster first" >&2; exit 1; }
-
-deploy-check-app-heavy:
-	@envs="$$(docker inspect $(CONTAINER) --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null)" || { \
-		echo "container $(CONTAINER) not found; deploy the cluster first" >&2; exit 1; }; \
-	echo "$$envs" | grep -q '^CTES_RUNTIME_PROFILES=.*"heavy"' || { \
-		echo "$(CONTAINER) has no heavy runtime profile; deploy-cluster first" >&2; exit 1; }
 
 # Start the data plane first, wait for health, then start every cluster
 # component: app, optional nodes, the dedicated CTES worker and the warm heavy
@@ -139,10 +133,6 @@ deploy-worker: deploy-check-couchdb deploy-check-app-worker ## start only the CT
 	CTES_RUNTIME_PROFILES="$$profile" \
 		$(CLUSTER_COMPOSE) --profile worker up -d --no-deps ctes-worker
 
-deploy-heavy: build-heavy deploy-check-couchdb deploy-check-app-heavy ## start only the warm CTES heavy runtime
-	HEAVY_IMAGE=$(HEAVY_IMAGE) \
-		$(CLUSTER_COMPOSE) --profile heavy up -d --no-deps ctes-runtime-heavy
-
 deploy-server: build-heavy nitter-config deploy-check-nitter ## deploy the cluster with the GHCR app image (production)
 	docker pull $(GHCR_IMAGE)
 	$(call cluster_up,$(GHCR_IMAGE))
@@ -168,9 +158,6 @@ deploy-redis-down: ## stop only Redis
 
 deploy-worker-down: ## stop only the CTES queue worker
 	docker rm -f ctes-worker 2>/dev/null || true
-
-deploy-heavy-down: ## stop only the warm CTES heavy runtime
-	docker rm -f ctes-runtime-heavy 2>/dev/null || true
 
 deploy-ps: ## show all cluster services and profiles
 	$(CLUSTER_COMPOSE) --profile redis --profile nitter --profile redlib \

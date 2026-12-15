@@ -115,7 +115,6 @@ make deploy-nitter      # Nitter + Nitter Redis only
 make deploy-redlib      # Redlib only
 make deploy-redis       # Redis only
 make deploy-worker      # only the CTES queue worker
-make deploy-heavy       # only the warm CTES heavy runtime
 make deploy-cluster-down
 make deploy-autoregia-down
 ```
