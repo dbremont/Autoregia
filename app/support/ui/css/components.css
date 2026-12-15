@@ -171,7 +171,7 @@ select, textarea {
   background: var(--color-surface);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
-input::placeholder, textarea::placeholder { color: var(--color-text-faint); }
+input::placeholder, textarea::placeholder { color: var(--color-text-muted); }
 input:focus, select:focus, textarea:focus {
   border-color: var(--oxford); box-shadow: var(--ring-focus);
 }

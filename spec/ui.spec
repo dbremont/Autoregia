@@ -96,14 +96,11 @@ All tokens are CSS custom properties defined once in `/ui/css/tokens.css` (§11.
 | `--color-text`            | `--ink-1`  |
 | `--color-text-secondary`  | `--ink-3`  |
 | `--color-text-muted`      | `--ink-4`  |
-| `--color-text-faint`      | `--ink-4`  |
 
 `--ink-5` (`#8C877B`) is 3.42:1 on paper: **never readable text**. It is the
 control boundary (`--color-border-control`, 3:1 non-text, WCAG 1.4.11) and the
 tint for decorative glyphs, disabled glyphs and hairlines. `--color-text-muted`
-resolves to the AA-passing `--ink-4` step; `--color-text-faint` is a
-**deprecated alias** of it (same value, kept one cycle per §13) and new code
-uses `--color-text-muted`.
+resolves to the AA-passing `--ink-4` step. There is no second faint alias.
 
 ### 3.5 Oxford Accent (library binding red)
 
@@ -480,7 +477,7 @@ and read-only modules; app shells use the registry.
 
 ## 7. Component Catalog
 
-> The PBS component library is normative. Each sub-project must reproduce these components with identical names, tokens, and behaviors. Components live in one `components.css` file (plus `command-palette.css` for the overlay class).
+> The shared component catalog is normative. Each sub-project must reproduce these components with identical names, tokens, and behaviors. Components live in one `components.css` file (plus `/ui/css/command-palette.css` for the overlay class).
 
 ### 7.1 Buttons
 
@@ -509,7 +506,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on the application-shell surfaces with global navigation** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP); tool-local `/ate/tool/*` surfaces without a palette are tracked debt (`design.md` §5).
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on the application-shell surfaces with global navigation** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP) and shipped on CTES, GCAL, SARL and SOPCS. Tool-local ACMS, CSS and GSS expose visible navigation without a palette (see `log.md`).
 
 ### 7.7 Scratchpad / Quick Capture
 
@@ -624,8 +621,9 @@ an editable element has focus, and never fire with Ctrl/Cmd/Alt/Shift held —
 they must not shadow platform shortcuts (§10.2).
 
 **Palette scope:** `Ctrl/Cmd + K` is required on the application-shell
-surfaces with global navigation (§7.6). Tool-local surfaces under
-`/ate/tool/*` are tracked debt until their palettes land.
+surfaces with global navigation (§7.6); the palette reuses the shared
+`/ui/css/command-palette.css` grammar. Active navigation links carry
+`aria-current="page"` (or `"location"` for in-page section rails).
 
 ### 8.2 Progressive Disclosure
 
@@ -668,11 +666,11 @@ per intent: `--ease-out-expo` for entrances, `--ease-out-soft` for state
 changes, `--ease-spring` only for a control being thrown. (4) Nothing travels
 more than ~24px and nothing lasts longer than `--transition-slow`.
 
-**Guard placement.** The reduced-motion guard lives in the shared layer
-(`base.css`, `components.css`) **and** in every file that declares an
-animation or a transform transition — `layout.css`, `views.css`, `shell.css`,
-`responsive.css` and tool css included. Today only `base.css` and
-`components.css` carry it; the rest is tracked debt, not an exemption.
+**Guard placement.** The universal reduced-motion guard lives once in
+`base.css` (app shells) and once in `standalone.css` (document plates)
+(`animation-duration`/`transition-duration` 0.01ms, delays 0s); the lint
+fails if either guard is missing. A tool surface that loads neither file
+must not animate.
 
 ---
 
@@ -869,8 +867,9 @@ header, rail or bar sets
 html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
 ```
 
-and anchored targets carry an equal `scroll-margin-top`. No surface in the
-tree does this today — tracked debt, not an exemption.
+and anchored targets carry an equal `scroll-margin-top`. Both shared layers
+set this rule (`base.css`, `standalone.css`), so shells and plates inherit
+it without per-surface declarations.
 
 ### 10.12 Text spacing (WCAG 1.4.12)
 
@@ -995,10 +994,11 @@ css/
 └── <tool>.css            # optional additive delta (wos.css, pwts.css, gss.css, …)
 ```
 
-The command palette styles live in the shared layer (`/ui/css/command-palette.css`)
-so every shell with a palette uses the same overlay grammar; a tool only keeps
-a local `command-palette.css` when it carries a real variant (currently MAD,
-AOOS/GIS and SOPCS).
+The command palette styles live only in the shared layer
+(`/ui/css/command-palette.css`) so every shell with a palette uses the same
+overlay grammar; a per-tool `command-palette.css` is a lint error. A tool's
+own `layout.css` keeps only shell deltas (grid rows, header shape) on top of
+the shared layout — never a fork of it.
 
 Standalone document plates keep one self-contained `<style>` block for page
 rules only — tokens and fonts come from the shared layer.
@@ -1040,10 +1040,10 @@ side is silently overruled.
   surface actually sets are loaded (300/400/500/600 + 400 italic). Every page
   preloads the Spectral 400 and Inter 400 faces; subsetting is optional.
 - **Third-party weight** — no render-blocking vendored css/js on a surface
-  that does not use it. A vendored library loads only where it is needed:
-  AGS still loads KaTeX on every chapter without math, and WOS loads ECharts
-  (~1 MB) on every route rather than only chart views — both tracked debt
-  in `design.md` §4.
+  that does not use it. Vendored libraries load only where they are needed:
+  GSS loads KaTeX for its scratchpad math; the AGS chapter reader does not.
+  WOS lazy-loads ECharts (~1 MB) through `WOS.ensureCharts()` only when a
+  chart view (Dashboard, Sources, Representation) is opened.
 - **Layout stability** — fonts and images reserve their box; CLS target
   < 0.1.
 - **Interaction** — no main-thread work over 50ms on navigation or keypress;
@@ -1078,7 +1078,7 @@ serif `Autoregia` lockup is **not** required in its nav. AGS is the reference.
   when right-hand links are present they are contextual to the page's own
   project rather than a bare global list of systems. The About/Docs plates
   remain reachable somewhere in the page chrome (§10.16).
-- **Standalone pages** (design.md §3.2): self-contained inline `<nav>` +
+- **Standalone pages** (§12): self-contained inline `<nav>` +
   `<footer>` in the page's own HTML/CSS (page rules only — tokens and fonts
   come from `/ui/css/`). A bare back-link breadcrumb alone does not satisfy
   the navbar requirement.
@@ -1147,7 +1147,7 @@ Policies are the enforced rules (policy IDs are cited across this spec and
 | P-11 | Motion guarded under `prefers-reduced-motion` in `base.css` and `standalone.css`; ≤ 360ms; ≤ 24px travel | machine + review |
 | P-12 | Light-only theme; no `prefers-color-scheme` branch; `prefers-contrast` and `forced-colors` honoured | machine + review |
 | P-13 | Token tiers point one way: primitive → semantic → alias → component | review |
-| P-14 | One semantic name per value; a deprecated alias lives one cycle and is commented | review |
+| P-14 | One semantic name per value; retired aliases (`--color-text-faint`, `--faint`) are removed, not kept | machine + review |
 | P-15 | Nav + footer (or shell); the skip link is the first body element on every page and points at a `tabindex="-1"` main | machine + review |
 | P-16 | Sentence case; verb-first button labels; error anatomy "what failed → why → what to do" | review |
 | P-17 | Every interactive component declares the seven states of §7.12; catalog presence is linted | machine + review |
@@ -1155,13 +1155,17 @@ Policies are the enforced rules (policy IDs are cited across this spec and
 | P-19 | Every `/ui/` CSS/JS reference carries its content hash; matching versions are immutable, everything else no-cache | machine |
 | P-20 | Canvas charts enable ECharts `aria` via `/ui/js/charts.js`; axis labels are `--ink-4` and ≥ 11px | machine + review |
 | P-21 | Row density is tokenised (`--row-h-default` / `--row-h-instrument` / `--row-h-compact`), never a fixed row height | review |
+| P-22 | Command palette styles exist only at `/ui/css/command-palette.css`; no per-tool copy | machine |
+| P-23 | Third-party libraries load only where used: no eager KaTeX in AGS chapters, no eager ECharts in the WOS shell | machine |
+| P-24 | Active navigation carries `aria-current`; HTML active anchors are linted, runtime state is covered by axe | machine + review |
 
 **Living references.** `/ui/styleguide.html` renders every token, type role,
 component and state; `spec/ui.tokens.json` is the generated token export,
 checked by `export_tokens.py --check` in the lint. **Cache stamping:**
 `app/support/tools/version_assets.py` rewrites every `/ui/` css/js reference
 to `?v=<content-hash>`; the `/ui/` route serves a matching hash as
-`immutable` and everything else `no-cache`.
+`immutable` and everything else `no-cache`. **Voice & content** rules are
+normative in §15.
 
 **Today's standing decisions, recorded as policy:** the minimap rail toggle
 persists in `localStorage['gss.rail']` and is applied before first paint;

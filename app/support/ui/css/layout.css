@@ -100,7 +100,7 @@ a.header-brand:hover .brand-name { color: var(--oxford-deep); }
   font-size: var(--text-sm); font-family: inherit; color: var(--color-text);
   transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
-.header-search input::placeholder { color: var(--color-text-faint); }
+.header-search input::placeholder { color: var(--color-text-muted); }
 .header-search input:focus {
   border-color: var(--oxford); background: var(--color-surface);
   box-shadow: var(--ring-focus);

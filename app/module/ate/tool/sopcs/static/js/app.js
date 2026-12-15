@@ -71,7 +71,7 @@ SOPCS.navigate = function (route) {
 
   this.current = route;
   if (('#' + route) !== location.hash) location.hash = '#' + route;
-  document.querySelectorAll('.sidebar-nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === activeBase));
+  document.querySelectorAll('.sidebar-nav a').forEach((a) => { const on = a.dataset.view === activeBase; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const c = document.getElementById('appContent');
   c.innerHTML = render;
   c.scrollTop = 0;

@@ -31,7 +31,7 @@ WOS.Charts = (() => {
     }, extra);
   }
   const instances = {};
-  function get(id){ if(instances[id]) instances[id].dispose(); const el=document.getElementById(id); if(!el) return null;
+  function get(id){ if(instances[id]) instances[id].dispose(); const el=document.getElementById(id); if(!el || !window.echarts) return null;
     el.setAttribute('role','img');
     const ch = echarts.init(el, null, {renderer:'canvas'}); instances[id]=ch; return ch; }
 

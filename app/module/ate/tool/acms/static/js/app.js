@@ -172,8 +172,11 @@ window.ACMSApp = (() => {
   };
   const setActive = (base) => {
     const group = base === 'nodes' ? 'cluster' : base;
-    document.querySelectorAll('.acms-nav a').forEach(a =>
-      a.classList.toggle('active', a.dataset.view === group));
+    document.querySelectorAll('.acms-nav a').forEach(a => {
+      const on = a.dataset.view === group;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    });
   };
 
   // ── cluster ──────────────────────────────────────────────────────────

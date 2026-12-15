@@ -162,7 +162,7 @@ code {
 
 /* ── Utility ──────────────────────────────────────────── */
 .text-muted    { color: var(--color-text-muted); }
-.text-faint    { color: var(--color-text-faint); }
+.text-faint    { color: var(--color-text-muted); }
 .text-secondary{ color: var(--color-text-secondary); }
 .text-accent   { color: var(--color-accent); }
 .text-sm       { font-size: var(--text-sm); }

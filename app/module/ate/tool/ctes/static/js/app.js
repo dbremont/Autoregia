@@ -92,7 +92,7 @@ CTES.navigate = function (view) {
   document.querySelectorAll('.sidebar-nav a').forEach(a => {
     const active = a.dataset.view === base;
     a.classList.toggle('active', active);
-    a.setAttribute('aria-current', active ? 'page' : 'false');
+    if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');

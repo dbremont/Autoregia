@@ -96,9 +96,9 @@ PT.handleEntryHash = function () {
 
 PT.navigate = function (view) {
   this.currentView = view; location.hash = '#' + view;
-  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
   const active = document.querySelector('.sidebar-nav a[data-view="' + view + '"]');
-  if (active) active.classList.add('active');
+  if (active) { active.classList.add('active'); active.setAttribute('aria-current', 'page'); }
   const c = document.getElementById('appContent');
   switch (view) {
     case 'index':       c.innerHTML = PT.HomeIndex.render(); break;

@@ -86,7 +86,7 @@ html.gss-rail-off .gss-rail { display: none; }
   margin-top: 2px;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   letter-spacing: .02em;
 }
 
@@ -126,7 +126,7 @@ html.gss-rail-off .gss-rail { display: none; }
   font-size: var(--text-2xs);
   letter-spacing: .07em;
   text-transform: uppercase;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
 }
 .breadcrumb b { color: var(--oxford); font-weight: 400; }
 
@@ -155,7 +155,7 @@ html.gss-rail-off .gss-rail { display: none; }
 }
 .doc-title:hover { border-bottom-color: var(--color-border-light); }
 .doc-title:focus { border-bottom-color: var(--gold); }
-.doc-title::placeholder { color: var(--color-text-faint); }
+.doc-title::placeholder { color: var(--color-text-muted); }
 
 .content-sub {
   font-family: var(--font-display);
@@ -177,7 +177,7 @@ html.gss-rail-off .gss-rail { display: none; }
   border-bottom: 1px solid var(--color-border-light);
   margin-top: var(--space-3);
   padding: var(--space-2) 0;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   letter-spacing: .03em;
@@ -297,7 +297,7 @@ html.gss-rail-off .gss-rail { display: none; }
   font-size: var(--text-2xs);
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   pointer-events: none;
 }
 
@@ -319,7 +319,7 @@ html.gss-rail-off .gss-rail { display: none; }
   letter-spacing: -.005em;
   tab-size: 2;
 }
-#editor::placeholder { color: var(--color-text-faint); }
+#editor::placeholder { color: var(--color-text-muted); }
 
 .preview {
   flex: 1 1 auto;
@@ -340,7 +340,7 @@ html.gss-rail-off .gss-rail { display: none; }
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
   letter-spacing: .03em;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
 }
 .ed-foot strong { color: var(--color-text-muted); font-weight: 400; }
 
@@ -504,7 +504,7 @@ html.gss-rail-off .gss-rail { display: none; }
 .metric-l {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: .04em;
   margin-top: 3px;
@@ -688,7 +688,7 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
   line-height: 1.8;
   color: var(--ink-1);
 }
-.share-area::placeholder { color: var(--color-text-faint); }
+.share-area::placeholder { color: var(--color-text-muted); }
 
 .share-msg { text-align: center; padding: var(--space-12) var(--space-4); color: var(--color-text-muted); }
 .share-msg-icon { opacity: .35; margin-bottom: var(--space-3); }

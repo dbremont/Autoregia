@@ -158,6 +158,7 @@ GSS.renderDocList = function () {
   }
   list.innerHTML = GSS.state.pads.map(function (p) {
     return '<a class="doc-item' + (p.id === current ? ' is-active' : '') + '" href="#' + p.id +
+      (p.id === current ? ' aria-current="page"' : '') +
       '" draggable="true" data-id="' + p.id + '" title="Drag to reorder">' +
       '<span class="doc-name">' + GSS.esc(p.title) + '</span>' +
       '<small>' + (p.words || 0) + ' word' + (p.words === 1 ? '' : 's') + ' · ' + GSS.relative(p.updated_at) + '</small>' +

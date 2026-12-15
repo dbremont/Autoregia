@@ -11,6 +11,10 @@
     var origInit = ec.init;
     ec.init = function () {
       var chart = origInit.apply(this, arguments);
+      if (chart && typeof chart.getDom === 'function') {
+        var dom = chart.getDom();
+        if (dom && !dom.getAttribute('role')) dom.setAttribute('role', 'img');
+      }
       if (chart && typeof chart.setOption === 'function' && !chart.__a11yPatched) {
         var origSet = chart.setOption;
         chart.setOption = function (option) {

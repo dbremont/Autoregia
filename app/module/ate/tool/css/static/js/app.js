@@ -73,8 +73,11 @@ window.CSSApp = (() => {
     .replace(/\s*\((?:scheduler|manual|test|operator)\)\s*$/i, '').trim();
 
   function setActive(base) {
-    document.querySelectorAll('.css-nav a').forEach(a =>
-      a.classList.toggle('active', a.dataset.view === base));
+    document.querySelectorAll('.css-nav a').forEach(a => {
+      const on = a.dataset.view === base;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    });
   }
 
   function resultSummary(r) {

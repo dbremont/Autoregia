@@ -13,7 +13,7 @@ AO._echartsTheme = function () {
   const tok = (n, fb) => (css.getPropertyValue(n).trim() || fb);
   return {
     ink: tok('--ink-1', '#2C2A26'), muted: tok('--color-text-muted', '#8C877B'),
-    faint: tok('--color-text-faint', '#A7A296'), border: tok('--color-border', '#E2DED4'),
+    faint: tok('--color-text-muted', '#6B665B'), border: tok('--color-border', '#E2DED4'),
     surface: tok('--color-surface', '#FFFFFF'), surface2: tok('--color-surface-2', '#F4F1EA'),
     paper: tok('--paper', '#FAFAF6'), paperOnAccent: tok('--paper-on-accent', '#FAF1E6'),
     oxford: tok('--oxford', '#7A1A2A'),
@@ -557,14 +557,14 @@ AO.Analytics._goalsSection = function (G) {
   const kpis = '<div class="an-kpi-row">' +
     AO.Analytics._goalKpi('Tracked Goals', G.count, 'var(--oxford)') +
     AO.Analytics._goalKpi('Mean Progress', (G.avg_progress || 0) + '%', 'var(--info)') +
-    AO.Analytics._goalKpi('At Risk', atRisk, atRisk ? 'var(--danger)' : 'var(--faint)') +
+    AO.Analytics._goalKpi('At Risk', atRisk, atRisk ? 'var(--danger)' : 'var(--ink-4)') +
     AO.Analytics._goalKpi('Advancing', G.advancing || 0, 'var(--success)') +
-    AO.Analytics._goalKpi('Regressing', G.regressing || 0, (G.regressing || 0) ? 'var(--danger)' : 'var(--faint)') +
+    AO.Analytics._goalKpi('Regressing', G.regressing || 0, (G.regressing || 0) ? 'var(--danger)' : 'var(--ink-4)') +
     '</div>';
   const rank = { 'off-track': 0, 'at-risk': 1, 'dormant': 2, 'on-track': 3, 'achieved': 4 };
   const rows = (G.goals || []).slice().sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.progress_pct - b.progress_pct).map(g => {
     const col = ({ 'on-track': 'var(--success)', 'at-risk': 'var(--warning)', 'off-track': 'var(--danger)',
-      'achieved': 'var(--success)', 'dormant': 'var(--faint)' })[g.status] || 'var(--faint)';
+      'achieved': 'var(--success)', 'dormant': 'var(--ink-4)' })[g.status] || 'var(--ink-4)';
     return '<div class="goal-mini-row"><span class="gm-label" title="' + AO.esc(g.title) + '">' + AO.esc(g.title) + '</span>' +
       '<span class="gm-track"><span class="gm-fill" style="width:' + g.progress_pct + '%;background:' + col + '"></span></span>' +
       '<span class="gm-val">' + g.progress_pct + '%</span></div>';

@@ -160,7 +160,7 @@
 .loop-svg .stage-label { font-size: var(--text-xs); fill: var(--ink-1); font-weight: 600; }
 .loop-svg .stage-sub { font-size: var(--text-2xs); fill: var(--color-text-muted);letter-spacing: 0.06em; }
 .loop-svg .stage-count { font-family: var(--font-mono); font-size: var(--text-2xs); fill: var(--oxford); font-variant-numeric: tabular-nums; }
-.loop-svg .arc-label { font-size: var(--text-2xs); fill: var(--color-text-faint);letter-spacing: 0.06em; }
+.loop-svg .arc-label { font-size: var(--text-2xs); fill: var(--color-text-muted);letter-spacing: 0.06em; }
 .loop-svg .health-dot { stroke: var(--color-surface); stroke-width: 1.5; }
 .stage-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--text-2xs); color: var(--color-text-muted); }
 .stage-legend .leg { display: inline-flex; align-items: center; gap: var(--space-1); }
@@ -248,7 +248,7 @@
 .doc-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .doc-body { max-width: var(--measure); }
 .doc-toc { display: none; }
-.doc-toc-label { display: block; font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--color-text-faint); margin-bottom: var(--space-2); }
+.doc-toc-label { display: block; font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--color-text-muted); margin-bottom: var(--space-2); }
 .doc-toc-link { display: block; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid var(--color-border); padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--ink-4); cursor: pointer; }
 .doc-toc-link:hover { color: var(--ink-1); border-left-color: var(--ink-6); }
 .doc-toc-link.active { color: var(--oxford); border-left-color: var(--oxford); }

@@ -52,9 +52,9 @@ MAD.navigate = function(view) {
   this.currentView = view;
   // Keep a card parameter (#representation=time-line) intact.
   if (location.hash.split('=')[0] !== '#' + view) location.hash = '#' + view;
-  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
   const active = document.querySelector(`.sidebar-nav a[data-view="${view}"]`);
-  if (active) active.classList.add('active');
+  if (active) { active.classList.add('active'); active.setAttribute('aria-current', 'page'); }
   const c = document.getElementById('appContent');
   switch(view) {
     case 'dashboard':      c.innerHTML = MAD.Dashboard.render(); break;

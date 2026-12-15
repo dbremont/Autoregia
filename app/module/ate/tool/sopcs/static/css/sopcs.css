@@ -15,7 +15,7 @@
 .header-search .search-icon{display:inline-flex;flex-shrink:0;color:var(--color-text-muted);pointer-events:none}
 .header-search input{flex:1;min-width:0;border:none;background:transparent;padding:0;
   font-size:var(--text-sm);font-family:inherit;color:var(--color-text);box-shadow:none}
-.header-search input::placeholder{color:var(--color-text-faint)}
+.header-search input::placeholder{color:var(--color-text-muted)}
 .header-search input:focus{outline:none;box-shadow:none}
 .header-search:focus-within{border-color:var(--oxford);background:var(--color-surface);box-shadow:var(--ring-focus)}
 
@@ -171,7 +171,7 @@ color:var(--gold-ink);font-weight:600;margin-bottom:var(--space-2)}
 .toc-list a.toc-l2{padding-left:var(--space-5)}
 .toc-list a.toc-l3{padding-left:var(--space-6)}
 .toc-list a.toc-l4{padding-left:var(--space-8)}
-.toc-empty{font-size:var(--text-2sm);color:var(--color-text-faint)}
+.toc-empty{font-size:var(--text-2sm);color:var(--color-text-muted)}
 
 /* markdown prose (shared renderer output) */
 .doc-body{max-width:var(--measure);color:var(--ink-1)}
@@ -296,7 +296,7 @@ color:var(--gold-ink);font-weight:600;margin-bottom:var(--space-2)}
   font-family:var(--font-display);font-size:var(--text-sm);font-weight:500;color:var(--ink-1)}
 .dash-doc:hover .dash-doc-title{color:var(--oxford)}
 .dash-doc .rc-tag{white-space:nowrap}
-.dash-doc-arrow{color:var(--color-text-faint);display:inline-flex}
+.dash-doc-arrow{color:var(--color-text-muted);display:inline-flex}
 .dash-doc:hover .dash-doc-arrow{color:var(--oxford)}
 .dash-doc.is-stale .dash-doc-title::after{content:"stale";font-family:var(--font-mono);font-size:var(--text-2xs);
   color:var(--color-warning);border:var(--hairline) solid var(--color-warning);border-radius:var(--radius-pill);

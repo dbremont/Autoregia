@@ -28,7 +28,6 @@
     "--color-text": "var(--ink-1)",
     "--color-text-secondary": "var(--ink-3)",
     "--color-text-muted": "var(--ink-4)",
-    "--color-text-faint": "var(--ink-4)",
     "--oxford": "#7A1A2A",
     "--oxford-deep": "#641020",
     "--oxford-bright": "#962030",

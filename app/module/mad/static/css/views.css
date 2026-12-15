@@ -222,7 +222,7 @@ color: var(--color-text-secondary);
 .rel-picker input[type="text"]:focus {
   outline: none; border-color: var(--oxford); box-shadow: var(--ring-focus);
 }
-.rel-picker input::placeholder { color: var(--color-text-faint); }
+.rel-picker input::placeholder { color: var(--color-text-muted); }
 .rel-picker-clear {
   position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
   width: 20px; height: 20px; display: inline-flex; align-items: center;

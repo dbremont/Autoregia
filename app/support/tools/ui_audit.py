@@ -416,6 +416,53 @@ def lint():
     else:
         print("  ok   every page starts with a skip link")
 
+    # shared chrome, retired aliases, lazy third-party loads
+    per_tool_palettes = [str(x.relative_to(ROOT)) for x in ROOT.glob("app/module/**/command-palette.css")
+                         if "vendor" not in x.parts]
+    if per_tool_palettes:
+        problems.append(f"per-tool command-palette.css present: {len(per_tool_palettes)}")
+        print(f"  FAIL per-tool command-palette copies: {len(per_tool_palettes)}")
+    else:
+        print("  ok   command palette styles live only in /ui/")
+
+    retired = []
+    for p in css_files + html_files + js_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if "--color-text-faint" in text or "var(--faint)" in text:
+            retired.append(str(p.relative_to(ROOT)))
+    if retired:
+        problems.append(f"retired token alias still referenced: {', '.join(retired[:3])}")
+        print(f"  FAIL retired --color-text-faint / --faint referenced: {len(retired)}")
+    else:
+        print("  ok   no retired faint aliases remain")
+
+    ags_chapter = (ROOT / "app/module/ags/chapter.html").read_text(encoding="utf-8").lower()
+    wos_index = (ROOT / "app/module/wos/static/index.html").read_text(encoding="utf-8")
+    if "katex" in ags_chapter:
+        problems.append("AGS chapter loads KaTeX without math")
+        print("  FAIL AGS chapter loads KaTeX")
+    elif "echarts.min.js" in wos_index:
+        problems.append("WOS shell loads ECharts eagerly")
+        print("  FAIL WOS shell loads ECharts eagerly")
+    else:
+        print("  ok   third-party libs are loaded only where used (AGS KaTeX, WOS ECharts)")
+
+    active_anchors = []
+    for p in html_files:
+        if _skipped(p):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r'<a\b[^>]*class="[^"]*\bactive\b[^"]*"[^>]*>', text):
+            if "aria-current" not in m.group(0):
+                active_anchors.append(str(p.relative_to(ROOT)))
+    if active_anchors:
+        problems.append(f"active nav anchors without aria-current: {len(active_anchors)}")
+        print(f"  FAIL active anchors missing aria-current: {len(active_anchors)}")
+    else:
+        print("  ok   active nav anchors carry aria-current")
+
     # ── shell duplication inventory ──────────────────────────────
     print("\n── shell duplication (Phase-1 inventory) ──────────────────")
     for name in ("components.css", "layout.css", "views.css"):

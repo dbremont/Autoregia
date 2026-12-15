@@ -33,7 +33,7 @@
   width: 100%; color: var(--ink-0);
   font-family: var(--font-body); padding: 0;
 }
-.cmd-palette-search input::placeholder { color: var(--color-text-faint); }
+.cmd-palette-search input::placeholder { color: var(--color-text-muted); }
 
 .cmd-results { max-height: 360px; overflow-y: auto; }
 .cmd-result-item {
@@ -76,7 +76,7 @@
 /* ── Scratchpad (Quick Capture) ───────────────────────── */
 .scratchpad-overlay {
   position: fixed; inset: 0; z-index: var(--z-modal);
-  background: rgba(28,26,23,0.34);
+  background: var(--scrim-modal);
   display: flex; align-items: flex-start; justify-content: center;
   padding-top: 10vh; animation: fadeIn 150ms var(--ease-out-soft);
   backdrop-filter: blur(3px);
@@ -97,12 +97,43 @@
   border-bottom: var(--hairline) solid var(--color-border);
 }
 .scratchpad-body { padding: var(--space-5); }
-.scratchpad-body textarea {
-  border: none; min-height: 200px; font-size: var(--text-md);
-  resize: none; box-shadow: none; padding: 0;
-  font-family: var(--font-display); line-height: var(--leading-relaxed);
+.scratch-field { margin-bottom: var(--space-4); }
+.scratch-field:last-of-type { margin-bottom: 0; }
+.scratch-field > label {
+  display: block; margin-bottom: var(--space-2);
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  text-transform: uppercase; letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted);
 }
-.scratchpad-body textarea:focus { box-shadow: none; border-color: transparent; }
+#scratchpadTitle {
+  width: 100%; padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text);
+  font-family: var(--font-display); font-size: var(--text-md);
+}
+#scratchpadTitle:focus, .scratch-field textarea:focus {
+  border-color: var(--oxford); box-shadow: var(--ring-focus);
+}
+#scratchpadTitle:focus-visible, .scratch-field textarea:focus-visible {
+  outline: 2px solid var(--oxford); outline-offset: 2px;
+}
+.scratch-field textarea {
+  width: 100%; min-height: 110px; resize: vertical;
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text);
+  font: inherit; font-size: var(--text-sm); line-height: var(--leading-relaxed);
+}
+.scratch-tags { margin-top: 0; }
+.scratchpad-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-3); margin-top: var(--space-5);
+}
+.scratchpad-buttons { display: flex; gap: var(--space-2); }
+.scratchpad-hint {
+  font-family: var(--font-mono); font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+}
 
 @keyframes paletteIn {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }

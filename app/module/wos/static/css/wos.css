@@ -110,7 +110,7 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .obs-foot { flex: 0 0 auto; display: flex; align-items: center; gap: var(--space-3);
   min-height: 44px; padding-top: var(--space-2); border-top: var(--hairline) solid var(--color-border); }
 .obs-range { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.obs-pagen { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-faint); }
+.obs-pagen { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-muted); }
 .obs-keys { margin-left: auto; font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--ink-4); letter-spacing: var(--tracking-wide); }
 .obs-hidden { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--gold-ink); }
 .obs-empty { padding: var(--space-8) 0; }
@@ -574,7 +574,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .src-search{position:relative;width:230px}
 .src-search .src-search-ic{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--color-text-muted);display:inline-flex;pointer-events:none}
 .src-search input{width:100%;padding: var(--space-2) var(--space-2) var(--space-2) var(--space-8);border:var(--hairline) solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface-2);font:inherit;font-size:var(--text-sm);color:var(--color-text)}
-.src-search input::placeholder{color:var(--color-text-faint)}
+.src-search input::placeholder{color:var(--color-text-muted)}
 .src-search input:focus{outline:none;border-color:var(--oxford);background:var(--color-surface);box-shadow:var(--ring-focus)}
 .src-chips{display:flex;gap: var(--space-1);flex-wrap:wrap}
 .src-chip{display:inline-flex;align-items:center;gap: var(--space-1);border:var(--hairline) solid var(--color-border);background:var(--color-surface);color:var(--ink-2);border-radius:var(--radius-pill);padding: var(--space-1) var(--space-3);font-family:var(--font-mono);font-size:var(--text-2xs);cursor:pointer;transition:var(--transition-fast)}
@@ -621,7 +621,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .src-enabled{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--text-xs);color:var(--ink-2);white-space:nowrap}
 .src-enabled i{width:6px;height:6px;border-radius:50%;background:var(--color-success);display:inline-block}
 .src-enabled.is-off{color:var(--color-text-muted)}
-.src-enabled.is-off i{background:var(--color-text-faint)}
+.src-enabled.is-off i{background:var(--color-text-muted)}
 .src-table tr.is-disabled td{opacity:.62}
 .src-health{display:inline-flex;align-items:center;gap: var(--space-2);font-size:var(--text-xs);color:var(--ink-2);white-space:nowrap}
 .src-actions-cell{text-align:right;width:40px}
@@ -710,7 +710,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .header-search .search-icon{position:static;transform:none;display:inline-flex;flex-shrink:0;color:var(--color-text-muted);pointer-events:none}
 .header-search input{flex:1;min-width:0;border:none;background:transparent;padding: 0;
   font-size:var(--text-sm);font-family:inherit;color:var(--color-text);box-shadow:none}
-.header-search input::placeholder{color:var(--color-text-faint)}
+.header-search input::placeholder{color:var(--color-text-muted)}
 .header-search input:focus{outline:none;box-shadow:none}
 .header-search:focus-within{border-color:var(--oxford);background:var(--color-surface);box-shadow:var(--ring-focus)}
 
@@ -722,7 +722,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .sm-view .ov-pbody { padding: var(--space-3) var(--space-4); }
 .sm-panel { min-height: 0; }
 .sm-loading { display:flex;align-items:center;justify-content:center;
-  font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-faint) }
+  font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted) }
 
 /* the page answers one question before it shows any table */
 .sm-verdict { display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;
@@ -777,7 +777,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .sm-live { font-size:var(--text-xs);color:var(--ink-2);white-space:nowrap }
 .sm-live.is-idle { color:var(--color-text-muted) }
 .sm-when { display:flex;flex-direction:column;gap:var(--space-px);align-items:flex-end }
-.sm-when small { font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-faint) }
+.sm-when small { font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted) }
 .sm-success { display:flex;flex-direction:column;align-items:flex-end;gap:var(--space-px);white-space:nowrap }
 .sm-fail { font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-danger) }
 .sm-num { text-align:right }
@@ -831,7 +831,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .set-steps li{counter-increment:step;display:grid;grid-template-columns:var(--space-5) minmax(0,1fr);
   gap:var(--space-2);font-size:var(--text-2xs);line-height:var(--leading-snug)}
 .set-steps li::before{content:counter(step);font-family:var(--font-mono);
-  color:var(--color-text-faint);text-align:right}
+  color:var(--color-text-muted);text-align:right}
 .set-steps li b{display:block;font-family:var(--font-mono);font-weight:500;color:var(--ink-1)}
 .set-steps li span{color:var(--color-text-muted);grid-column:2}
 .set-count{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted)}
@@ -1382,7 +1382,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .brief-provenance { font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--color-text-muted); }
 .brief-provenance i { font-style: normal; margin: 0 var(--space-1);
-  color: var(--faint); }
+  color: var(--ink-4); }
 .brief-head { margin: 0; max-width: var(--measure);
   font-family: var(--font-display); font-size: var(--text-lg);
   line-height: var(--leading-snug); color: var(--ink-0); }
@@ -1434,7 +1434,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .brief-claim:first-child { border-top: none; }
 .brief-claim.is-tentative .brief-claim-detail { color: var(--color-text-muted); }
 .brief-folio { font-family: var(--font-mono); font-size: var(--text-2xs);
-  color: var(--faint); padding-top: 2px; }
+  color: var(--ink-4); padding-top: 2px; }
 .brief-claim-main { min-width: 0; display: flex; flex-direction: column;
   gap: var(--space-1); }
 .brief-claim-head { display: flex; flex-wrap: wrap; align-items: baseline;

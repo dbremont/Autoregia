@@ -3660,6 +3660,58 @@ memory substrate — not a PKS note (which requires a Naturgnosis node).
 [`app/module/pks/static/index.html`](../app/module/pks/static/index.html),
 [`app/module/gwob/index.html`](../app/module/gwob/index.html).
 
+### 2026 — Design system closes its machine, accessibility and debt backlog
+
+**Question.** The design system had a normative spec and a green lint, but
+still carried work-log material in `design.md`, per-tool forks of shared
+chrome, eagerly loaded third-party libraries, a deprecated text alias and
+incomplete navigation semantics. Should those stay as tracked debt, or be
+closed and enforced?
+
+**Decision.**
+1. `design.md` is a **specification front page**, not a work log: philosophy,
+   document map, archetypes, conformance contract, standards coverage and
+   links only. Decisions and trade-offs live here in `log.md`.
+2. **Shared chrome.** Command-palette styles live only at
+   `/ui/css/command-palette.css` (the MAD scratchpad field styles were merged
+   into it). Tool-local `command-palette.css` files are removed and the lint
+   fails if one reappears. Tool `layout.css` files remain as shell deltas on
+   top of `/ui/css/layout.css`.
+3. **Third-party weight.** AGS chapters no longer load KaTeX (they contain no
+   math). WOS keeps ECharts out of the shell and lazy-loads it through
+   `WOS.ensureCharts()` only on chart views (Dashboard, Sources,
+   Representation); the accessibility bridge loads immediately after ECharts.
+4. **One name per value.** `--color-text-faint` and the plate alias `--faint`
+   are removed; every reference uses `--color-text-muted` / `--ink-4`.
+5. **Plates use tokens.** Raw hex values in `index.html`, `about.html` and
+   `aoos/docs.html` are replaced with system tokens.
+6. **Navigation semantics.** Active navigation links carry
+   `aria-current="page"` in static markup and dynamic routers; WOS section
+   rails keep `aria-current="location"`. The lint checks active anchors.
+7. The policy register gains P-19…P-24 (asset hashing, chart accessibility,
+   density, shared palette, lazy third-party loads, `aria-current`).
+
+**Rationale.** A front page that also logs status and debt drifts from the
+specification and duplicates the log. Removing the forks and eager loads makes
+the shared layer the only place a rule can change, and keeps the policy
+register honest.
+
+**Trade-offs accepted.** Tool-local ACMS, CSS and GSS still expose visible
+navigation without a `Ctrl/Cmd+K` palette; they have no global view list that
+needs command search. Adding a palette there would first require promoting the
+per-tool palette behaviour into one shared component. WOS chart views load
+ECharts on first open instead of at shell parse, so the first chart paint waits
+for the script download.
+
+**Implements.** [`spec/ui.spec`](spec/ui.spec) §3.4, §7.6, §8.1, §9, §10.11,
+§11.2, §11.7, §14; [`spec/ui.policy.json`](spec/ui.policy.json);
+[`design.md`](design.md);
+[`app/support/ui/css/command-palette.css`](../app/support/ui/css/command-palette.css);
+[`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css);
+[`app/module/wos/static/js/app.js`](../app/module/wos/static/js/app.js)
+(`ensureCharts`); [`app/module/ags/chapter.html`](../app/module/ags/chapter.html);
+[`app/support/tools/ui_audit.py`](../app/support/tools/ui_audit.py).
+
 ## Terminology
 
 | **Word** | **Definition** |

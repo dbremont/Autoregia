@@ -88,7 +88,7 @@ GCAL.navigate = function (view) {
   const def = GCAL.VIEWS.find(v => v.id === base);
   if (def && def.action) { GCAL.runAction(def.action); return; }   // chrome, not a view
   this.current = view; this.currentSub = sub; location.hash = '#' + view;
-  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.toggle('active', a.dataset.view === base));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => { const on = a.dataset.view === base; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
   c.innerHTML = (GCAL[cap] && GCAL[cap].render) ? GCAL[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;

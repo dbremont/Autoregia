@@ -160,7 +160,7 @@
 .loop-svg .stage-label { font-size: var(--text-xs); fill: var(--ink-1); font-weight: 600; }
 .loop-svg .stage-sub { font-size:var(--text-2xs); fill: var(--color-text-muted);letter-spacing: 0.06em; }
 .loop-svg .stage-count { font-family: var(--font-mono); font-size:var(--text-2xs); fill: var(--oxford); font-variant-numeric: tabular-nums; }
-.loop-svg .arc-label { font-size:var(--text-2xs); fill: var(--color-text-faint);letter-spacing: 0.06em; }
+.loop-svg .arc-label { font-size:var(--text-2xs); fill: var(--color-text-muted);letter-spacing: 0.06em; }
 .loop-svg .health-dot { stroke: var(--color-surface); stroke-width: 1.5; }
 .stage-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-4); font-size: var(--text-2xs); color: var(--color-text-muted); }
 .stage-legend .leg { display: inline-flex; align-items: center; gap: var(--space-1); }

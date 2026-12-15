@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AOOS — Documentation</title>
-    <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+    <link rel="stylesheet" href="/ui/css/tokens.css?v=bec8d596">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=54d9869f">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=9a7b20cd">
 <style>
     :root {
       --paper-warm: var(--ink-10);
       --paper-2: var(--color-surface-warm);
       --sage: var(--status-active);
       --slate: var(--color-info);
-      --code-bg: #2A2620;
+      --code-bg: var(--ink-0);
     }
     *{box-sizing:border-box} html{scroll-behavior:smooth}
     body{margin:0;background:var(--paper);color:var(--ink-1);font-family:var(--serif);font-size:var(--text-md);line-height:1.65;-webkit-font-smoothing:antialiased}
@@ -35,12 +35,12 @@
     .toc a:hover{background:var(--paper-2);color:var(--oxford)}
     .toc ol ol{margin:2px 0 8px 22px}
     .toc ol ol a{font-size:var(--text-2sm);color:var(--muted);padding:3px 9px}
-    .toc ol ol a::before{content:"\203A  ";color:var(--faint)}
+    .toc ol ol a::before{content:"\203A  ";color:var(--ink-4)}
     .toc .back-link{margin-top:28px;font-size:var(--text-2sm)}
     .toc .back-link a{color:var(--muted)}
     nav.site-chrome{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 28px;height:52px;background:var(--paper);border-bottom:1px solid var(--rule)}
     nav.site-chrome .brand{font-family:inherit;font-size:var(--text-md);color:var(--ink-0);text-decoration:none}
-    nav.site-chrome .brand em{color:var(--faint);font-style:italic}
+    nav.site-chrome .brand em{color:var(--ink-4);font-style:italic}
     nav.site-chrome .links{margin-left:auto;display:flex;gap:22px}
     nav.site-chrome .links a{font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted);text-decoration:none}
     nav.site-chrome .links a:hover{color:var(--oxford)}
@@ -58,7 +58,7 @@
     blockquote{margin:22px 0;padding:14px 20px;border-left:3px solid var(--gold);background:var(--paper-warm);border-radius:0 6px 6px 0;color:var(--ink-2);font-size:var(--text-md)}
     blockquote p{margin:0} blockquote p+p{margin-top:10px}
     code{font-family:var(--mono);font-size:.86em;background:var(--paper-warm);padding:1px 6px;border-radius:4px;border:1px solid var(--rule-soft);color:var(--oxford-deep)}
-    pre{background:var(--code-bg);color:#E8E2D4;padding:18px 20px;border-radius:8px;overflow-x:auto;margin:18px 0;font-size:var(--text-base);line-height:1.55}
+    pre{background:var(--code-bg);color:var(--paper-on-accent);padding:18px 20px;border-radius:8px;overflow-x:auto;margin:18px 0;font-size:var(--text-base);line-height:1.55}
     pre code{background:none;border:none;padding:0;color:inherit;font-size:inherit}
     ul,ol{padding-left:1.4em;margin:0 0 16px} li{margin-bottom:5px} li>p{margin:0 0 8px}
     .callout{display:flex;gap:14px;padding:16px 20px;border-radius:8px;margin:22px 0;font-size:var(--text-md);border:1px solid var(--rule);background:var(--paper-2)}

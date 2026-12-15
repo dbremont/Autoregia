@@ -45,7 +45,7 @@ spec/                conceptual specs (spec/ui.spec = normative design spec;
 app/module/wos/config/seed.json   WOS poll specs (the watched sources;
                      spec/wos/policy.md); read directly from file by the
                      server, not stored in CouchDB
-design.md            style standard (tokens, typography, conformance)
+design.md            design-system front page / map (rules in spec/ui.spec)
 log.md               decision & design log (entries under `## Index`)
 todo.md              project TODO
 env/                 git-ignored Python 3.12 venv — the only place the deps

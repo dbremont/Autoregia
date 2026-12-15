@@ -41,9 +41,6 @@
   --color-text:           var(--ink-1);
   --color-text-secondary: var(--ink-3);
   --color-text-muted:     var(--ink-4);
-  /* Deprecated alias of --color-text-muted (same value). Kept one cycle
-     (ui.spec §13); new code uses --color-text-muted. */
-  --color-text-faint:     var(--ink-4);
 
   /* ── Oxford Accent (library binding red, deepened) ─────── */
   --oxford:        #7A1A2A;
@@ -245,6 +242,5 @@
     --color-border-control: CanvasText;
     --color-border: CanvasText;
     --color-text-muted: CanvasText;
-    --color-text-faint: CanvasText;
   }
 }

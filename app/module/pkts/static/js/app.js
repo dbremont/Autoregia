@@ -32,9 +32,9 @@ PKTS.getHash = function() { return location.hash.slice(1) || 'overview'; };
 
 PKTS.navigate = function(tab) {
   this.currentTab = tab; location.hash = '#' + tab;
-  document.querySelectorAll('.tab-bar a').forEach(a => a.classList.remove('active'));
+  document.querySelectorAll('.tab-bar a').forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
   const active = document.querySelector(`.tab-bar a[data-tab="${tab}"]`);
-  if (active) active.classList.add('active');
+  if (active) { active.classList.add('active'); active.setAttribute('aria-current', 'page'); }
   const c = document.getElementById('appContent');
   switch(tab) {
     case 'overview':   c.innerHTML = PKTS.Overview.render(); break;

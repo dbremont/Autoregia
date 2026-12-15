@@ -136,7 +136,26 @@ WOS.setupRouter = function () {
 };
 WOS.getHash = () => location.hash.slice(1);
 
-WOS.navigate = function (view) {
+/* Chrome loads 1 MB of ECharts only when a chart view is opened. */
+WOS._CHART_VIEWS = { dashboard: 1, sources: 1, representation: 1 };
+WOS.ensureCharts = function () {
+  if (window.echarts && window.echarts.__a11yPatched) return Promise.resolve();
+  if (WOS._chartsPromise) return WOS._chartsPromise;
+  const load = (src) => new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.async = false;
+    s.onload = resolve; s.onerror = () => reject(new Error('load ' + src));
+    document.head.appendChild(s);
+  });
+  const bridge = (document.body && document.body.dataset.chartsBridge) || '/ui/js/charts.js';
+  WOS._chartsPromise = load('js/vendor/echarts.min.js?v=20260917')
+    .then(() => load(bridge))
+    .then(() => load('js/vendor/echarts-wordcloud.min.js?v=20260917').catch(() => null))
+    .catch((e) => { console.warn('WOS charts unavailable:', e); });
+  return WOS._chartsPromise;
+};
+
+WOS.navigate = async function (view) {
   view = WOS.resolveView(view);
   const slash = view.indexOf('/');
   const sub = slash >= 0 ? view.slice(slash+1) : '';
@@ -149,7 +168,12 @@ WOS.navigate = function (view) {
   // view keeps the scrolling document.
   document.body.classList.toggle('wos-sheet-view', base === 'observation');
   if (location.hash !== '#'+view) location.hash = '#'+view;   // no self-triggered re-render
-  document.querySelectorAll('.sidebar-nav a').forEach(a=>a.classList.toggle('active', a.dataset.view===base));
+  document.querySelectorAll('.sidebar-nav a').forEach(a=>{
+    const on = a.dataset.view===base;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+  });
+  if (WOS._CHART_VIEWS[base]) await WOS.ensureCharts();
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('');
   c.innerHTML = (WOS[cap] && WOS[cap].render) ? WOS[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;

@@ -10,7 +10,6 @@
   --ink:      var(--ink-1);
   --ink-soft: var(--ink-3);
   --muted:    var(--ink-4);
-  --faint:    var(--ink-4);   /* text: AA-passing; ink-5 is decorative */
   --rule:     var(--ink-8);
   --rule-soft: var(--ink-9);
 

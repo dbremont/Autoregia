@@ -513,7 +513,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .an-heatmap-svg{display:block;min-width:680px}
 .an-heatmap-svg .an-hm-cell{transition:stroke var(--transition-fast),stroke-width var(--transition-fast)}
 .an-heatmap-svg .an-hm-cell:hover{stroke:var(--oxford);stroke-width:1.5}
-.an-hm-axis{font-family:var(--font-mono);font-size:var(--text-2xs);fill:var(--color-text-faint);text-transform:uppercase;letter-spacing:var(--tracking-wide)}
+.an-hm-axis{font-family:var(--font-mono);font-size:var(--text-2xs);fill:var(--color-text-muted);text-transform:uppercase;letter-spacing:var(--tracking-wide)}
 .an-hm-legend{display:flex;align-items:center;gap: var(--space-1);justify-content:flex-end;margin-top:var(--space-2)}
 .an-hm-sw{display:inline-block;width:11px;height:11px;border-radius:var(--radius-xs);border:var(--hairline) solid var(--color-border-light)}
 
