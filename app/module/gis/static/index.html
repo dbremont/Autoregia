@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/ui/css/shell.css?v=21b5ae53">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=e08ec2ce">
 </head>
 <body>
 
@@ -131,6 +132,8 @@
 <!-- ═══ Toast ═══ -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<aside class="minimap" data-minimap aria-label="Minimap"></aside>
+
 <script src="/gis/js/vendor/echarts.min.js"></script>
 <script src="/ui/js/charts.js?v=18045a95"></script>
 <script src="/gis/js/store.js?v=20260917"></script>
@@ -153,5 +156,6 @@
   document.addEventListener('DOMContentLoaded', () => { PT.init(); });
 </script>
 
+<script src="/ui/js/aside.js?v=d1401db1"></script>
 </body>
 </html>

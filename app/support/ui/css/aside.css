@@ -359,6 +359,13 @@ a.mm-row:focus-visible .mm-row-title {
     inset: 0;
     background: var(--scrim-drawer);
   }
+
+  /* floating toasts clear the 44px FAB instead of covering it */
+  body.has-minimap .wm-toast,
+  body.has-minimap .toast {
+    right: var(--space-4);
+    bottom: calc(var(--space-4) + 44px + var(--space-2));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

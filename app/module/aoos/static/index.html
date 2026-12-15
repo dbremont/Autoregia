@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/ui/css/shell.css?v=21b5ae53">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=e08ec2ce">
 </head>
 <body>
 
@@ -217,6 +218,8 @@
 <input type="file" id="importFile" accept="application/json" style="display:none">
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<aside class="minimap" data-minimap aria-label="Minimap"></aside>
+
 <script src="/aoos/js/store.js"></script>
 <script src="/ui/js/icons.js?v=ba794ebf"></script>
 
@@ -240,5 +243,6 @@
   document.addEventListener('DOMContentLoaded', () => { AO.init(); });
 </script>
 
+<script src="/ui/js/aside.js?v=d1401db1"></script>
 </body>
 </html>

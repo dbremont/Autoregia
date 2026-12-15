@@ -172,6 +172,12 @@ WOS.navigate = async function (view) {
     const on = a.dataset.view===base;
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    if (WOS._CHART_VIEWS[a.dataset.view] && !a.dataset.chartPrefetch) {
+      a.dataset.chartPrefetch = '1';
+      const prefetch = () => WOS.ensureCharts();
+      a.addEventListener('pointerenter', prefetch, { once: true });
+      a.addEventListener('focus', prefetch, { once: true });
+    }
   });
   if (WOS._CHART_VIEWS[base]) await WOS.ensureCharts();
   const c = document.getElementById('appContent');

@@ -46,7 +46,16 @@ def get_records():
         filtered = [r for r in filtered if r.get("domain") == domain]
     if search:
         filtered = [r for r in filtered if search in r.get("content", "").lower() or search in r.get("detail", "").lower() or any(search in t.lower() for t in r.get("tags", []))]
-    return jsonify(filtered)
+    total = len(filtered)
+    limit = request.args.get("limit", type=int)
+    offset = max(0, request.args.get("offset", type=int) or 0)
+    if limit and limit > 0:
+        filtered = filtered[offset:offset + limit]
+    elif offset:
+        filtered = filtered[offset:]
+    resp = jsonify(filtered)
+    resp.headers["X-Total-Count"] = str(total)
+    return resp
 
 
 @app.route("/api/records/<record_id>", methods=["GET"])

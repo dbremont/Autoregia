@@ -463,6 +463,31 @@ def lint():
     else:
         print("  ok   active nav anchors carry aria-current")
 
+    chrome_missing = []
+    palette_missing = []
+    for p in html_files:
+        if _skipped(p):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        is_shell = 'class="app-shell"' in text
+        if 'data-minimap' in text or is_shell:
+            if ('data-minimap' not in text or 'aside.css' not in text
+                    or 'aside.js' not in text or '/ui/js/icons.js' not in text):
+                chrome_missing.append(str(p.relative_to(ROOT)))
+        if is_shell and ('command-palette.css' not in text
+                         or ('command-palette.js' not in text and 'cmd-palette' not in text and 'data-command-palette' not in text)):
+            palette_missing.append(str(p.relative_to(ROOT)))
+    if chrome_missing:
+        problems.append(f"app-shell/minimap coverage incomplete: {len(chrome_missing)}")
+        print(f"  FAIL minimap/chrome missing on {len(chrome_missing)} page(s): {', '.join(chrome_missing[:3])}")
+    else:
+        print("  ok   every app shell and minimap page carries shared minimap chrome")
+    if palette_missing:
+        problems.append(f"command palette missing on app shell: {len(palette_missing)}")
+        print(f"  FAIL palette missing on {len(palette_missing)} app shell(s): {', '.join(palette_missing[:3])}")
+    else:
+        print("  ok   every app shell carries the command palette")
+
     # ── shell duplication inventory ──────────────────────────────
     print("\n── shell duplication (Phase-1 inventory) ──────────────────")
     for name in ("components.css", "layout.css", "views.css"):

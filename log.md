@@ -12,21 +12,6 @@
 
 > ...
 
-TODO:
-
-- Recurrence Epistemic Overlay:
-   - Topic Recurrence
-   - Reccurence Intensity
-   - Topic Abstraction and Grouping (- > and More Grouping)
-
-- How does let's say news, commentary feeat in such system? Are they relevant? How much should I Capture the State of the World?
-
-- Record
-
- -> Topic -> Topic Grouping -> ... -> Grouping
- -> ...
- -> Embedding
-
 ## Index
 
 ### 2026 — AGS is an index of grounding notes, not a file browser
@@ -834,7 +819,7 @@ reconciliation. Both share the same durable task journal.
 
 **Trade-offs accepted.** Callback delivery is at-least-once with retries; WOS
 must be idempotent by task id. Public Redlib fallback is less private and
-rate-limited. Manual WOS poll buttons still use the legacy inline path.
+rate-limited. Manual polls now enqueue through CTES as well.
 
 **Implements.**
 [server.py](app/module/ate/tool/ctes/server.py) ·
@@ -3217,8 +3202,8 @@ filters/sorts in Python over a projected metadata window (personal
 scale) — the CouchDB-resident rule is kept where it matters (search).
 Deleting a SOP deletes its embedding but keeps its images (they may be
 shared, and orphans are visible in self-monitoring). No version history
-yet — CouchDB revisions exist but are not surfaced; procedure review
-cadence and stale-SOP surfacing remain future work.
+yet — CouchDB revisions exist but are not surfaced; stale-SOP surfacing
+ships in the dashboard on a 90-day window (`STALE_DAYS`).
 
 **Implements.** [`spec/sopcs/spec.md`](spec/sopcs/spec.md),
 [`app/module/ate/tool/sopcs/`](app/module/ate/tool/sopcs/) (server, shell,
@@ -3511,8 +3496,8 @@ per surface, or change the shared layer so every surface inherits the fix?
    badges, chart labels). The §3.1 ramp values themselves are untouched.
 3. **Honest offline status, not silent fallback.** pbs/aias/gis/pkts
    stores write through to the API and return `{_persisted}`; callers
-   toast "saved locally — sync pending" on failure. pbs delete remains
-   client-only (no server DELETE endpoint) and is reported as unpersisted.
+   toast "saved locally — sync pending" on failure. deletes are
+   server-backed by `/mad/api/records/<id>` (DELETE).
 4. **Behavior fixes** (WCAG 2.1.1/2.1.4): AOOS Space no longer hijacks
    interactive-element activation; `n`/`/`/`?` are inert with modifiers
    held everywhere; `alert()` replaced with inline `role="alert"` errors;
@@ -3620,7 +3605,7 @@ re-implementing the same panel?
    badged) and **Capture** (`POST /mad/api/records`). No task board, no tools
    launcher — the rail is an instrument, not a second navigation.
 2. **The rail is shared chrome.** `/ui/css/aside.css` + `/ui/js/aside.js` are
-   the only implementation; a plate opts in with an empty
+   the only implementation; a page opts in with an empty
    `<aside class="minimap" data-minimap>`. Every API path lives in the JS,
    because plate assets under `prefix_assets.py` have `"/api/…"` rewritten.
 3. **The panel overlays, never reflows.** Opening it must not move the reading
@@ -3652,13 +3637,16 @@ memory substrate — not a PKS note (which requires a Naturgnosis node).
   `aria-expanded`, so the rail is not discoverable by icon alone.
 
 **Implements.** [`spec/ui.spec`](spec/ui.spec) §5.4/§7.13,
-[`design.md` §2.3](design.md), [`app/support/ui/css/aside.css`](../app/support/ui/css/aside.css),
+[`app/support/ui/css/aside.css`](../app/support/ui/css/aside.css),
 [`app/support/ui/js/aside.js`](../app/support/ui/js/aside.js),
 [`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css)
 (`--aside-strip`, `--aside-panel`); mounted in
 [`app/index.html`](../app/index.html),
 [`app/module/pks/static/index.html`](../app/module/pks/static/index.html),
-[`app/module/gwob/index.html`](../app/module/gwob/index.html).
+[`app/module/gwob/index.html`](../app/module/gwob/index.html),
+[`app/module/ate/tool/gss/static/index.html`](../app/module/ate/tool/gss/static/index.html),
+[`app/module/mad/static/index.html`](../app/module/mad/static/index.html) and
+every remaining app shell (lint-enforced).
 
 ### 2026 — Design system closes its machine, accessibility and debt backlog
 
@@ -3696,12 +3684,11 @@ specification and duplicates the log. Removing the forks and eager loads makes
 the shared layer the only place a rule can change, and keeps the policy
 register honest.
 
-**Trade-offs accepted.** Tool-local ACMS, CSS and GSS still expose visible
-navigation without a `Ctrl/Cmd+K` palette; they have no global view list that
-needs command search. Adding a palette there would first require promoting the
-per-tool palette behaviour into one shared component. WOS chart views load
-ECharts on first open instead of at shell parse, so the first chart paint waits
-for the script download.
+**Trade-offs accepted.** Tool-local ACMS and CSS keep compact local palettes
+with the same Ctrl/Cmd+K contract; the other app shells use the shared
+`/ui/css/command-palette.css` grammar. WOS chart views load ECharts on first
+intent (or first chart view open) instead of at shell parse, so the first chart
+paint still waits for the download but never blocks the shell.
 
 **Implements.** [`spec/ui.spec`](spec/ui.spec) §3.4, §7.6, §8.1, §9, §10.11,
 §11.2, §11.7, §14; [`spec/ui.policy.json`](spec/ui.policy.json);
@@ -3711,6 +3698,53 @@ for the script download.
 [`app/module/wos/static/js/app.js`](../app/module/wos/static/js/app.js)
 (`ensureCharts`); [`app/module/ags/chapter.html`](../app/module/ags/chapter.html);
 [`app/support/tools/ui_audit.py`](../app/support/tools/ui_audit.py).
+
+### 2026 — Pending work swept: chrome coverage, GSS palette, WOS prefetch, MAD paging
+
+**Question.** `log.md` still carried pending-work notes — some already stale,
+some genuinely open. Should they stay as open-ended prose, or be closed or
+recorded as explicit non-goals?
+
+**Decision.**
+1. **Minimap everywhere.** Every `.app-shell` now mounts the shared minimap
+   (`data-minimap`, `aside.css`, `aside.js`); ACMS and CSS custom shells carry
+   it too. Mobile toasts clear the FAB via one rule in `aside.css`. The lint
+   fails if an app shell loses the minimap or its shared assets.
+2. **Command palettes.** GSS gains a shared-grammar `Ctrl/Cmd+K` palette over
+   its pages and editor modes; ACMS and CSS keep their compact local palettes
+   (same keyboard/dialog contract). The lint requires every app shell to carry
+   a palette.
+3. **WOS chart prefetch.** Hovering or focusing a chart view in the WOS sidebar
+   calls `WOS.ensureCharts()`, so the lazy ECharts download starts on intent
+   while the shell stays lean.
+4. **MAD pagination.** `GET /api/records` accepts optional `limit`/`offset`
+   and reports `X-Total-Count`; the Records table paginates at 25 rows with a
+   pager, resetting on filter/sort changes.
+5. **Log hygiene.** The top-level `TODO:` block moved to `todo.md`. Stale
+   pending claims (WOS manual poll, SOPCS stale review, pbs delete, Phase-1
+   shell debt) were removed or corrected; the minimap entry now lists GSS and
+   MAD and no longer points at the retired `design.md` sections.
+6. **Explicit non-goals.** PKS Lebrija corrector backend (needs a backend
+   decision), CTES retries/dead-letter and UI editor, GSS archive/library, and
+   ACMS socket-proxy stay documented as unbuilt on purpose, not as pending
+   debt.
+
+**Rationale.** A decision log should record decisions, not an ambient backlog.
+Coverage that matters is now machine-checked; the remaining unbuilt features
+are named choices rather than drift.
+
+**Trade-offs accepted.** Tool-local ACMS/CSS palettes do not share the GSS
+markup, only the keyboard contract. WOS still downloads ECharts on the first
+chart view when the user opens it directly without hovering. The moved research
+TODO lives in `todo.md`, not in the system docs.
+
+**Implements.** [`spec/ui.spec`](spec/ui.spec) §5.4, §7.6, §8.1;
+[`app/support/tools/ui_audit.py`](../app/support/tools/ui_audit.py);
+[`app/support/ui/css/aside.css`](../app/support/ui/css/aside.css);
+[`app/module/ate/tool/gss/static/js/command-palette.js`](../app/module/ate/tool/gss/static/js/command-palette.js);
+[`app/module/wos/static/js/app.js`](../app/module/wos/static/js/app.js);
+[`app/module/mad/server.py`](../app/module/mad/server.py);
+[`app/module/mad/static/js/record.js`](../app/module/mad/static/js/record.js).
 
 ## Terminology
 

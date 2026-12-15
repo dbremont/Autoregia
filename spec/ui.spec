@@ -506,7 +506,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on the application-shell surfaces with global navigation** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP) and shipped on CTES, GCAL, SARL and SOPCS. Tool-local ACMS, CSS and GSS expose visible navigation without a palette (see `log.md`).
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ACSMS, GSS, CTES, GCAL, SARL, SOPCS). ACMS and CSS use compact tool-local palettes with the same Ctrl/Cmd + K and dialog contract; the lint fails if an app shell lacks a palette.
 
 ### 7.7 Scratchpad / Quick Capture
 

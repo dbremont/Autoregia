@@ -10,6 +10,8 @@ MAD.record = {
   rangeLabel: '',
   sortKey: 'created_at',
   sortDir: 'desc',
+  page: 1,
+  pageSize: 25,
   _queryTimer: null
 };
 
@@ -97,7 +99,7 @@ MAD.record.renderList = function() {
               onclick="MAD.record.clearFilters()"${this.hasFilters() ? '' : ' hidden'}>Clear</button>
       <span class="list-count" id="listCount">${this.countLabel(this.visible().length)}</span>
     </div>
-    <div id="recordsBody">${this.tableHTML(this.visible())}</div>`;
+    <div id="recordsBody">${this.recordsHTML()}</div>`;
 };
 
 MAD.record.facetChipHTML = function() {
@@ -152,6 +154,36 @@ MAD.record.tableHTML = function(rows) {
     </div>`;
 };
 
+MAD.record.recordsHTML = function() {
+  const rows = this.visible();
+  const pages = Math.max(1, Math.ceil(rows.length / this.pageSize));
+  this.page = Math.min(Math.max(1, this.page), pages);
+  const start = (this.page - 1) * this.pageSize;
+  const slice = rows.slice(start, start + this.pageSize);
+  return this.tableHTML(slice) + this.pagerHTML(rows.length, pages, start, slice.length);
+};
+
+MAD.record.pagerHTML = function(total, pages, start, shown) {
+  if (total <= this.pageSize) return '';
+  const from = total ? start + 1 : 0;
+  const to = start + shown;
+  return `<nav class="rec-pager" aria-label="Record pages">
+    <span class="rec-pager-status" aria-live="polite">${from}–${to} of ${total}</span>
+    <div class="rec-pager-buttons">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.setPage(${this.page - 1})"${this.page <= 1 ? ' disabled' : ''}>Previous</button>
+      <span class="rec-pager-page">Page ${this.page} of ${pages}</span>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.setPage(${this.page + 1})"${this.page >= pages ? ' disabled' : ''}>Next</button>
+    </div>
+  </nav>`;
+};
+
+MAD.record.setPage = function(page) {
+  const total = this.visible().length;
+  const pages = Math.max(1, Math.ceil(total / this.pageSize));
+  this.page = Math.min(Math.max(1, Number(page) || 1), pages);
+  this.refreshList();
+};
+
 MAD.record.th = function(key, label, cls) {
   const active = this.sortKey === key;
   const dir = active ? (this.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
@@ -197,6 +229,7 @@ MAD.record.date = function(iso) {
 MAD.record.setFilter = function(key, value) {
   this.filters[key] = value || '';
   if (key === 'facet' && !value) this.facetLabel = '';
+  this.page = 1;
   this.refreshList();
 };
 
@@ -204,6 +237,7 @@ MAD.record.onQuery = function(value) {
   clearTimeout(this._queryTimer);
   this._queryTimer = setTimeout(() => {
     this.filters.q = value || '';
+    this.page = 1;
     this.refreshList();
   }, 150);
 };
@@ -211,13 +245,14 @@ MAD.record.onQuery = function(value) {
 MAD.record.setSort = function(key) {
   if (this.sortKey === key) this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
   else { this.sortKey = key; this.sortDir = key === 'updated_at' ? 'desc' : 'asc'; }
+  this.page = 1;
   this.refreshList();
 };
 
 MAD.record.refreshList = function() {
   const body = document.getElementById('recordsBody');
   if (!body) return;
-  body.innerHTML = this.tableHTML(this.visible());
+  body.innerHTML = this.recordsHTML();
   const count = document.getElementById('listCount');
   if (count) count.textContent = this.countLabel(this.visible().length);
   const slot = document.getElementById('facetSlot');
@@ -227,6 +262,7 @@ MAD.record.refreshList = function() {
 };
 
 MAD.record.clearFilters = function() {
+  this.page = 1;
   this.filters = { q: '', type: '', domain: '', facet: '', from: '', to: '' };
   this.facetLabel = '';
   this.rangeLabel = '';
@@ -237,6 +273,7 @@ MAD.record.clearRange = function() {
   this.filters.from = '';
   this.filters.to = '';
   this.rangeLabel = '';
+  this.page = 1;
   this.refreshList();
 };
 
