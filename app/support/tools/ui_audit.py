@@ -77,6 +77,8 @@ SURFACES = [
     ("market-research-firm-method", "/ate/tool/market-research/research/firm/methodology.html"),
     ("market-research-firm-analysis", "/ate/tool/market-research/research/firm/analyses/tesla.html"),
     ("market-research-ontographia", "/ate/tool/market-research/research/ontographia/index.html"),
+    ("market-research-references", "/ate/tool/market-research/references/index.html"),
+    ("market-research-literature", "/ate/tool/market-research/tool/finance/asset-pricing/literature.html"),
     ("market-research-spectral", "/ate/tool/market-research/tool/spectral/src/fourier.html"),
     ("market-research-smoothing", "/ate/tool/market-research/tool/smoothing-toolbox/src/sma.html"),
     ("market-research-filing", "/ate/tool/market-research/datasets/sec/10-k.html"),
