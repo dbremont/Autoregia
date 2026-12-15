@@ -40,10 +40,10 @@ PT.Charts = {
     const entries = Object.entries(data).filter(function (e) { return e[1] > 0; });
     const chart = echarts.init(el);
     chart.setOption(this.base({
-      legend: { bottom: 0, textStyle: { color: this.TEXT, fontSize: 10 }, type: 'scroll' },
+      legend: { bottom: 0, textStyle: { color: this.TEXT, fontSize: 11 }, type: 'scroll' },
       series: [{ type: 'pie', radius: ['42%', '68%'], center: ['50%', '44%'],
         avoidLabelOverlap: true, itemStyle: { borderColor: '#fff', borderWidth: 2 },
-        label: { show: true, color: this.TEXT, fontSize: 10, formatter: '{b}\n{c}' },
+        label: { show: true, color: this.TEXT, fontSize: 11, formatter: '{b}\n{c}' },
         data: entries.map(function (e) { return { name: e[0].replace(/_/g,' '), value: e[1] }; }) }],
     }));
     return chart;

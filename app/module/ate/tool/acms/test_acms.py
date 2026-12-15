@@ -11,7 +11,7 @@ import os
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import pytest
@@ -447,7 +447,8 @@ def test_minute_rollup_accumulates_within_the_hour():
 
 def test_history_reads_rollups_beyond_the_hour():
     monitor, store = make_monitor()
-    stamp = int(datetime(2026, 12, 13, 12, 6, 0, tzinfo=timezone.utc).timestamp() * 1000)
+    recent = datetime.now(timezone.utc) - timedelta(hours=2)
+    stamp = int(recent.replace(minute=6, second=0, microsecond=0).timestamp() * 1000)
     monitor._minute = {"key": "05", "values": {"cpu.percent": [10.0]}}
     monitor._rollup_tick(stamp)
     points = monitor.history("cpu.percent", "24h")

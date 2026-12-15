@@ -17,9 +17,12 @@ Autoregia decomposes self-management into a set of cooperating systems, each map
 ```
 Autoregia/
 ├── README.md            # this document (about)
-├── design.md            # style standard for every plate and module UI
+├── design.md            # front page for the design system (rules live in spec/ui.spec)
 ├── log.md         # decision & design log
 ├── spec/                # conceptual specifications of every sub-system
+│   ├── ui.spec          # normative UI spec (policy register §14, voice §15)
+│   ├── ui.policy.json   # machine-checkable UI policy (contrast, icons, breakpoints)
+│   └── ui.tokens.json   # generated W3C-style token export
 ├── img/                 # images (control-loop diagrams, …)
 ├── requirements.txt     # root application dependencies
 ├── Dockerfile, Makefile  # deployment (build + run the unified container)

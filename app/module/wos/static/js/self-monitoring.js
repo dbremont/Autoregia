@@ -47,7 +47,7 @@ WOS.SelfMonitoring = (() => {
 
   function emptyState(icon, head, line, action = '') {
     return `<div class="empty-state sm-empty">
-      <div class="empty-icon">${WOS.icon(icon, 40)}</div>
+      <div class="empty-icon">${WOS.icon(icon, 32)}</div>
       <h3>${esc(head)}</h3>
       <p>${esc(line)}</p>
       ${action}

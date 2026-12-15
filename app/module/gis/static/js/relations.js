@@ -99,7 +99,7 @@ PT.Graph = (() => {
             formatter: '{n|' + n.name + '}\n{k|' + PT.prettyEnum(n._kind) + '}',
             rich: {
               n: { fontSize: 11, fontWeight: 600, color: '#2C2A26', align: 'center', lineHeight: 15 },
-              k: { fontSize: 9, color: '#8C877B', align: 'center', fontFamily: 'Inter, sans-serif' },
+              k: { fontSize: 11, color: '#8C877B', align: 'center', fontFamily: 'Inter, sans-serif' },
             },
           },
         });
@@ -113,7 +113,7 @@ PT.Graph = (() => {
       edgeSymbol: ['none', 'arrow'], edgeSymbolSize: [0, 7],
       edgeLabel: {
         show: true, formatter: '{c}',
-        color: '#8C877B', fontSize: 9, fontFamily: 'IBM Plex Mono, monospace',
+        color: '#8C877B', fontSize: 11, fontFamily: 'IBM Plex Mono, monospace',
         padding: [1, 2], backgroundColor: 'rgba(250,250,246,0.85)', borderRadius: 2,
       },
       emphasis: { focus: 'adjacency', lineStyle: { width: 2.6 }, label: { show: true } },
@@ -251,19 +251,19 @@ PT.Graph = (() => {
     box.innerHTML =
       '<div class="insp-card">' +
         '<div class="insp-head">' +
-          '<span class="insp-badge" style="color:' + PT.kindColor(e.object_kind) + ';background:' + PT.kindColor(e.object_kind) + '14;border-color:' + PT.kindColor(e.object_kind) + '55">' +
+          '<span class="insp-badge" style="color:var(--ink-1);background:' + PT.kindColor(e.object_kind) + '14;border-color:' + PT.kindColor(e.object_kind) + '55">' +
             PT.icon(PT.KIND_ICONS[e.object_kind] || 'circle', 20) + '</span>' +
           '<div class="insp-head-text">' +
             '<div class="insp-name">' + PT.esc(e.name) + '</div>' +
             '<div class="insp-kind">' + PT.esc(PT.prettyEnum(e.object_kind)) + '</div>' +
           '</div>' +
           PT.badge('badge-status-' + e.status, PT.prettyEnum(e.status)) +
-          '<button class="insp-close" onclick="PT.Graph.clear()" title="Close inspector">' + PT.icon('x', 14) + '</button>' +
+          '<button class="insp-close" onclick="PT.Graph.clear()" title="Close inspector">' + PT.icon('x', 12) + '</button>' +
         '</div>' +
         (tags ? '<div class="insp-tags">' + tags + '</div>' : '') +
         (e.summary ? '<p class="insp-summary">' + PT.esc(e.summary) + '</p>' : '') +
       '</div>' +
-      '<div class="insp-card"><div class="rail-title">' + PT.icon('clipboard-list', 13) + ' Details</div>' +
+      '<div class="insp-card"><div class="rail-title">' + PT.icon('clipboard-list', 12) + ' Details</div>' +
         mi('Type', PT.esc(PT.prettyEnum(e.object_kind))) +
         mi('Domain', PT.esc(e.domain || '—')) +
         mi('Status', PT.esc(PT.prettyEnum(e.status))) +
@@ -272,17 +272,17 @@ PT.Graph = (() => {
         mi('Owner', PT.esc(e.owner || 'self')) +
         mi('Updated', e.updated_at ? new Date(e.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—') +
       '</div>' +
-      '<div class="insp-card"><div class="rail-title">' + PT.icon('git-branch', 13) + ' Key Relationships <span class="insp-count">' + rels.length + '</span></div>' +
+      '<div class="insp-card"><div class="rail-title">' + PT.icon('git-branch', 12) + ' Key Relationships <span class="insp-count">' + rels.length + '</span></div>' +
         (rels.length ? '<div class="insp-rels">' + relRows + '</div>' : '<p class="text-muted text-sm">No relationships.</p>') +
       '</div>' +
-      (sources.length ? '<div class="insp-card"><div class="rail-title">' + PT.icon('external-link', 13) + ' Sources</div>' +
+      (sources.length ? '<div class="insp-card"><div class="rail-title">' + PT.icon('external-link', 12) + ' Sources</div>' +
         sources.map(function (s) {
           return '<a class="insp-source" href="' + PT.esc(s[1]) + '" target="_blank" rel="noopener">' +
             '<span>' + s[0] + '</span><span class="insp-source-url">' + PT.esc(String(s[1]).replace(/^https?:\/\//, '').slice(0, 28)) + ' ↗</span></a>';
         }).join('') + '</div>' : '') +
       '<div class="insp-actions">' +
-        '<button class="btn btn-secondary btn-sm" onclick="PT.Entry.openEditor(PT.Store.getById(\'' + e.id + '\'))">' + PT.icon('edit', 14) + ' Edit</button>' +
-        '<button class="btn btn-ghost btn-sm" onclick="PT.togglePin(\'' + e.id + '\')">' + PT.icon('pin', 14) + ' ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" onclick="PT.Entry.openEditor(PT.Store.getById(\'' + e.id + '\'))">' + PT.icon('edit', 12) + ' Edit</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="PT.togglePin(\'' + e.id + '\')">' + PT.icon('pin', 12) + ' ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
       '</div>';
     if (chart) setTimeout(function () { chart.resize(); }, 0);
   }
@@ -320,8 +320,8 @@ PT.Graph = (() => {
     return '<div class="graph-header">' +
       '<div class="graph-title"><span class="eyebrow">Graph</span><h1>Knowledge Graph</h1></div>' +
       '<div class="dash-tabs graph-tabs">' +
-        '<button class="dash-tab' + (state.mode === 'network' ? ' active' : '') + '" data-mode="network">' + PT.icon('share-2', 14) + ' Network</button>' +
-        '<button class="dash-tab' + (state.mode === 'cluster' ? ' active' : '') + '" data-mode="cluster">' + PT.icon('layers', 14) + ' Cluster</button>' +
+        '<button class="dash-tab' + (state.mode === 'network' ? ' active' : '') + '" data-mode="network">' + PT.icon('share-2', 12) + ' Network</button>' +
+        '<button class="dash-tab' + (state.mode === 'cluster' ? ' active' : '') + '" data-mode="cluster">' + PT.icon('layers', 12) + ' Cluster</button>' +
       '</div>' +
     '</div>' +
     '<div class="graph-layout" id="graphLayout">' +
@@ -331,16 +331,16 @@ PT.Graph = (() => {
             '<select id="gStatus" class="graph-select" aria-label="Filter by status">' + statusOpts + '</select>' +
             '<select id="gRelation" class="graph-select" aria-label="Relation depth">' + relOpts + '</select>' +
             '<div class="graph-search-wrap">' +
-              '<span class="search-glyph"><pt-icon name="search" size="13"></pt-icon></span>' +
+              '<span class="search-glyph"><pt-icon name="search" size="12"></pt-icon></span>' +
               '<input type="search" id="gSearch" class="graph-search" placeholder="Search in graph…" aria-label="Search in graph" value="' + PT.esc(state.q) + '">' +
             '</div>' +
           '</div>' +
           '<div class="graph-canvas">' +
             '<div id="graphChart"></div>' +
             '<div class="graph-zoom">' +
-              '<button id="gZoomIn" title="Zoom in">' + PT.icon('plus', 14) + '</button>' +
-              '<button id="gZoomOut" title="Zoom out">' + PT.icon('minus', 14) + '</button>' +
-              '<button id="gZoomFit" title="Fit">' + PT.icon('target', 14) + '</button>' +
+              '<button id="gZoomIn" title="Zoom in">' + PT.icon('plus', 12) + '</button>' +
+              '<button id="gZoomOut" title="Zoom out">' + PT.icon('minus', 12) + '</button>' +
+              '<button id="gZoomFit" title="Fit">' + PT.icon('target', 12) + '</button>' +
             '</div>' +
             '<div class="graph-legend-card" id="graphLegend"></div>' +
             '<div class="graph-visible" id="graphVisible"></div>' +

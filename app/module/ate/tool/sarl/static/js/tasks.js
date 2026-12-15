@@ -21,12 +21,12 @@ SARL.Tasks = (() => {
   function chipBar() {
     const st = SARL.Store.getState();
     const chips = [];
-    if (st.state) chips.push(`<span class="filter-chip" data-clear="state">${SARL.esc(st.state)} ${SARL.icon('x', 11)}</span>`);
-    if (st.language) chips.push(`<span class="filter-chip" data-clear="language">${SARL.esc(st.language)} ${SARL.icon('x', 11)}</span>`);
-    if (st.q) chips.push(`<span class="filter-chip" data-clear="q">“${SARL.esc(st.q)}” ${SARL.icon('x', 11)}</span>`);
+    if (st.state) chips.push(`<span class="filter-chip" data-clear="state">${SARL.esc(st.state)} ${SARL.icon('x', 12)}</span>`);
+    if (st.language) chips.push(`<span class="filter-chip" data-clear="language">${SARL.esc(st.language)} ${SARL.icon('x', 12)}</span>`);
+    if (st.q) chips.push(`<span class="filter-chip" data-clear="q">“${SARL.esc(st.q)}” ${SARL.icon('x', 12)}</span>`);
     if (!chips.length) return '';
     return `<div class="filter-chips">${chips.join('')}
-      <button class="btn btn-secondary btn-sm" id="clearAll">${SARL.icon('refresh', 13)} clear all</button>
+      <button class="btn btn-secondary btn-sm" id="clearAll">${SARL.icon('refresh', 12)} clear all</button>
     </div>`;
   }
 
@@ -47,18 +47,18 @@ SARL.Tasks = (() => {
     const rows = SARL.Store.tasksPage();
     const summary = SARL.Store.filterSummary();
     const pager = `<div class="pager animate-in">
-        <button class="btn btn-secondary btn-sm" id="pagePrev" ${pg.page > 1 ? '' : 'disabled'}>${SARL.icon('chevron-left', 14)} prev</button>
+        <button class="btn btn-secondary btn-sm" id="pagePrev" ${pg.page > 1 ? '' : 'disabled'}>${SARL.icon('chevron-left', 12)} prev</button>
         <span class="results-meta">page ${pg.page}</span>
-        <button class="btn btn-secondary btn-sm" id="pageNext" ${pg.has_more ? '' : 'disabled'}>next ${SARL.icon('chevron-right', 14)}</button>
+        <button class="btn btn-secondary btn-sm" id="pageNext" ${pg.has_more ? '' : 'disabled'}>next ${SARL.icon('chevron-right', 12)}</button>
       </div>`;
     const list = !rows.length
       ? '<div class="empty-state">no tasks in this slice of the set — define the first one</div>'
       : `<table class="src-table"><thead><tr><th>Task</th><th>State</th><th>Language</th><th>Defined</th></tr></thead><tbody>${rows.map(taskRow).join('')}</tbody></table>${pager}`;
     return `
-      ${v.header('Tasks', `<button class="btn btn-primary btn-sm" id="tkNew">${SARL.icon('plus', 14)} New Task</button>`)}
+      ${v.header('Tasks', `<button class="btn btn-primary btn-sm" id="tkNew">${SARL.icon('plus', 12)} New Task</button>`)}
       <form class="search-bar animate-in" id="tasksForm">
         <div class="search-input-wrap">
-          <span class="search-icon">${SARL.icon('search', 15)}</span>
+          <span class="search-icon">${SARL.icon('search', 16)}</span>
           <input type="search" id="tasksQ" placeholder="Search tasks — title, content, rule fired…" value="${SARL.esc(st.q || '')}" aria-label="Search tasks">
         </div>
         <div class="seg" role="group" aria-label="state filter">
@@ -68,11 +68,11 @@ SARL.Tasks = (() => {
           <option value="">all languages</option>
           ${['es', 'en'].map(l => `<option value="${l}" ${st.language === l ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
-        <button type="submit" class="btn btn-primary">${SARL.icon('search', 15)} Search</button>
+        <button type="submit" class="btn btn-primary">${SARL.icon('search', 16)} Search</button>
       </form>
       <div class="search-controls animate-in">
         <span class="results-meta">${`${rows.length} in view${summary ? ` · filter: ${summary}` : ''}`}</span>
-        <button class="btn btn-ghost btn-sm" id="tkClear" title="Clear the whole set">${SARL.icon('trash-2', 13)} clear log</button>
+        <button class="btn btn-ghost btn-sm" id="tkClear" title="Clear the whole set">${SARL.icon('trash-2', 12)} clear log</button>
       </div>
       ${chipBar()}
       <div class="chart-card animate-in">${list}</div>`;
@@ -139,7 +139,7 @@ SARL.Tasks = (() => {
             <div class="check-list" id="ntGlossaries"><div class="empty-inline">loading…</div></div>
             <span class="form-hint">forbidden terms raise errors; aliases, warnings</span>
           </div>
-          <button type="submit" class="btn btn-primary btn-lg" id="ntSave" style="margin-top:var(--space-2)">${SARL.icon('check', 15)} Define task</button>
+          <button type="submit" class="btn btn-primary btn-lg" id="ntSave" style="margin-top:var(--space-2)">${SARL.icon('check', 16)} Define task</button>
           <div class="form-hint" style="margin-top:var(--space-2)">defining does not run the review — run it from the task detail</div>
         </div>
       </form>`;

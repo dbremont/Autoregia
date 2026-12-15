@@ -288,7 +288,7 @@ body.ags-page .wrap {
 /* The one gesture: at wide widths the eyebrow rule outruns the text block
    into the outer margin. Fixed overhang — never reaches the viewport edge,
    so it cannot create horizontal scroll. */
-@media (min-width: 1250px) {
+@media (min-width: 1240px) {
   .ags-masthead .eyebrow::after {
     margin-right: calc(-1 * var(--space-12));
   }
@@ -828,7 +828,7 @@ body.ags-page .wrap {
 }
 
 /* ── Responsive ───────────────────────────────────────── */
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .policy-doc { display: block; }
   .policy-toc {
     position: static;

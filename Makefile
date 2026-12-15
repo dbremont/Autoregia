@@ -62,7 +62,7 @@ prefix-assets: ## re-bake URL prefixes into static assets (after SUBSYSTEMS chan
 	python3 app/support/tools/prefix_assets.py
 
 audit-ui: ## headless UI audit + policy lint + docs reconciliation (server must be running)
-	env/bin/python app/support/tools/ui_audit.py --check --lint --docs
+	env/bin/python app/support/tools/ui_audit.py --check --lint --docs $(if $(wildcard node_modules/axe-core/axe.min.js),--axe,)
 
 # ── private Nitter (ops/nitter) ───────────────────────────────────────────────
 # Independent of the app container: no SUBSYSTEMS entry, no CouchDB access.

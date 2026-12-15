@@ -80,7 +80,7 @@ CTES.Queue = (() => {
       sub: 'Pending and running work, then its journal.',
       side: `<span class="ov-live"><span class="ov-pulse" id="qPulse"></span><span id="qLive">Loading…</span></span>
         <span class="ov-asof" id="qUpdated">—</span>
-        <button class="btn btn-secondary btn-sm q-refresh" id="queueRefresh">${icon('refresh', 13)} Refresh</button>`,
+        <button class="btn btn-secondary btn-sm q-refresh" id="queueRefresh">${icon('refresh', 12)} Refresh</button>`,
     });
   }
 
@@ -89,14 +89,14 @@ CTES.Queue = (() => {
     return `<div class="q-filterbar animate-in">
       <div class="q-filter-row">
         <div class="search-input-wrap q-search">
-          <span class="search-icon">${icon('search', 15)}</span>
+          <span class="search-icon">${icon('search', 16)}</span>
           <input type="search" id="queueQ" placeholder="Filter tasks, emitters, labels…" value="${esc(filters.q)}" aria-label="Filter tasks">
         </div>
         <select id="queueHandle" class="src-select q-select" aria-label="Filter by handle">
           <option value="">all handles</option>
           ${handles.map(h => `<option value="${esc(h.id)}" ${filters.handle === h.id ? 'selected' : ''}>${esc(h.name || h.id)}</option>`).join('')}
         </select>
-        <button type="button" class="btn btn-ghost btn-sm" id="queueClear" hidden>${icon('x', 13)} Clear</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="queueClear" hidden>${icon('x', 12)} Clear</button>
         <span class="q-count" id="queueCount"></span>
       </div>
       <div class="src-chips" id="queueChips" role="group" aria-label="Filter by task state"></div>
@@ -135,7 +135,7 @@ CTES.Queue = (() => {
         <td class="src-id">${esc(t.emitter || 'operator')}</td>
         <td class="src-id">${esc(t.handle_id)}</td>
         <td class="src-ago">${esc(ageOf(t.submitted_at))}</td>
-        <td class="q-chev">${icon('chevron-right', 15)}</td>
+        <td class="q-chev">${icon('chevron-right', 16)}</td>
       </tr>`).join('')}</tbody></table></div>`;
   }
 
@@ -150,7 +150,7 @@ CTES.Queue = (() => {
         <td class="src-id">${esc(t.handle_id)}</td>
         <td class="src-num">${t.duration_ms != null ? esc(fmtDur(t.duration_ms)) : '—'}</td>
         <td class="src-ago">${esc(fmtTime(t.finished_at || t.updated_at))}</td>
-        <td class="q-chev">${icon('chevron-right', 15)}</td>
+        <td class="q-chev">${icon('chevron-right', 16)}</td>
       </tr>`).join('')}</tbody></table></div>`;
   }
 
@@ -289,7 +289,7 @@ CTES.Queue = (() => {
   /* ── task journal page ────────────────────────────────────── */
   function renderDetailShell() {
     return `<div class="ov-page q-page">
-      <a class="back-link" href="#queue">${icon('arrow-left', 14)} Execution Queue</a>
+      <a class="back-link" href="#queue">${icon('arrow-left', 12)} Execution Queue</a>
       <div id="qJournal"><div class="empty-state">loading task journal…</div></div>
     </div>`;
   }

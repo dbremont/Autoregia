@@ -152,7 +152,7 @@ AUTOREGIA.Markdown.render = function (body) {
       flush(); const buf = []; i++;
       while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
       i++;
-      out.push('<pre><code>' + M._esc(buf.join('\n')) + '</code></pre>');
+      out.push('<pre tabindex="0"><code>' + M._esc(buf.join('\n')) + '</code></pre>');
       continue;
     }
     if (/^\s*$/.test(line)) { flush(); i++; continue; }

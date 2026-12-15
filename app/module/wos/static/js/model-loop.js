@@ -245,7 +245,7 @@ WOS.ModelLoop = (() => {
             <span class="doc-kicker">Observation · Instruments</span>
             <h2 id="loopTitle">Model loop — ${WOS.esc(windowLabel())}</h2>
           </div>
-          <button class="btn-icon" type="button" aria-label="Close" data-loop-close data-autofocus>${WOS.icon('x', 17)}</button>
+          <button class="btn-icon" type="button" aria-label="Close" data-loop-close data-autofocus>${WOS.icon('x', 16)}</button>
         </div>
         <p class="loop-lede">Export the window as JSON, take prompt and payload to any model, and bring the structured reading back. WOS sends nothing anywhere — the copy and the paste are yours.</p>
         <div class="modal-body loop-body">
@@ -431,7 +431,7 @@ WOS.ModelLoop = (() => {
               · ${e.window_hours ? WOS.esc(v.windowLabel(e.window_hours)) : 'all time'}
               · ${e.stats ? `${e.stats.claims} claims · ${e.stats.with_refs} with refs` : ''}</span>
             <span class="sum-reading-actions">
-              <button type="button" class="btn-icon" data-loop-del-brief="${WOS.esc(e.id)}" title="Delete this brief">${WOS.icon('trash', 14)}</button>
+              <button type="button" class="btn-icon" data-loop-del-brief="${WOS.esc(e.id)}" title="Delete this brief">${WOS.icon('trash', 12)}</button>
             </span>
           </div>
         </div>`);
@@ -441,7 +441,7 @@ WOS.ModelLoop = (() => {
             <span class="sum-reading-meta"><b>plain</b> · ${WOS.esc(v.date(e.at_ms))} ${WOS.esc(v.clock(e.at_ms))} (UTC)
               · ${e.window_hours ? WOS.esc(v.windowLabel(e.window_hours)) : 'all time'}</span>
             <span class="sum-reading-actions">
-              <button type="button" class="btn-icon" data-loop-del-reading="${WOS.esc(e.id)}" title="Delete this reading">${WOS.icon('trash', 14)}</button>
+              <button type="button" class="btn-icon" data-loop-del-reading="${WOS.esc(e.id)}" title="Delete this reading">${WOS.icon('trash', 12)}</button>
             </span>
           </div>
         </div>`);

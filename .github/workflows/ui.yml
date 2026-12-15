@@ -26,6 +26,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Install axe-core
+        run: npm install --no-save axe-core
+
       - name: Install Chrome
         id: chrome
         uses: browser-actions/setup-chrome@v1
@@ -44,5 +47,5 @@ jobs:
             sleep 1
           done
 
-      - name: Browser audit at 320-1440
-        run: python app/support/tools/ui_audit.py --check --widths 320,390,768,1024,1280,1440 --url http://127.0.0.1:8090
+      - name: Browser audit at 320-1440 (overflow + axe-core)
+        run: python app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440 --url http://127.0.0.1:8090

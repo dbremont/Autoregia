@@ -81,7 +81,7 @@ SOPCS.History = {
           <span class="pill accent">${SOPCS.esc(d.to_label)}</span>
           <span class="spacer"></span>
           <button class="btn btn-secondary btn-sm" id="histToggle">${vsLabel}</button>
-          <button class="btn btn-primary btn-sm" id="histRestore" ${seq === this._doc.revision ? 'disabled title="this is the current version"' : ''}>${SOPCS.icon('history', 13)} Restore</button>
+          <button class="btn btn-primary btn-sm" id="histRestore" ${seq === this._doc.revision ? 'disabled title="this is the current version"' : ''}>${SOPCS.icon('history', 12)} Restore</button>
         </div>
         <pre class="diff-view">${this.diffHTML(d.diff)}</pre>`;
       el.querySelector('#histToggle').addEventListener('click', () =>

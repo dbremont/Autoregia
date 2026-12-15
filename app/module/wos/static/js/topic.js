@@ -20,7 +20,7 @@ WOS.Topic = (() => {
 
   const el = (id) => document.getElementById(id);
   const empty = (msg) => `<div class="empty-state sem-empty"><h3>No semantic map yet</h3><p>${esc(msg)}</p>
-    <button type="button" class="btn btn-primary btn-sm sem-recompute-empty">${WOS.icon('refresh', 14)} Compute topics</button></div>`;
+    <button type="button" class="btn btn-primary btn-sm sem-recompute-empty">${WOS.icon('refresh', 12)} Compute topics</button></div>`;
 
   const byCount = (a) => ((a.clusters && a.clusters.clusters) || [])
     .slice().sort((x, y) => (y.count || 0) - (x.count || 0));
@@ -44,7 +44,7 @@ WOS.Topic = (() => {
   function render() {
     return `<div class="rep-tab animate-in">
       ${v.quote('<strong>What is the corpus about, and how does it group?</strong> The atlas is a projection of the whole corpus, not a search result; the regions are the topics it recovers.')}
-      ${v.toolbar(`<button type="button" class="btn btn-primary btn-sm" id="semRecompute">${WOS.icon('refresh', 14)} Recompute</button>`)}
+      ${v.toolbar(`<button type="button" class="btn btn-primary btn-sm" id="semRecompute">${WOS.icon('refresh', 12)} Recompute</button>`)}
       <div class="ov-provenance" id="semProvenance"></div>
       <div class="ov-stats is-ledger animate-in" id="topicStats"></div>
       <div class="sem-grid">
@@ -262,10 +262,10 @@ WOS.Topic = (() => {
         grid: { left: 168, right: 8, top: 18, bottom: 24 },
         xAxis: { type: 'category', data: cols, axisTick: { show: false },
           axisLine: { lineStyle: { color: '#DDD8CC' } },
-          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B', interval: 0, margin: 6 } },
+          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B', interval: 0, margin: 6 } },
         yAxis: { type: 'category', data: labels, inverse: true, axisTick: { show: false },
           axisLine: { show: false },
-          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B',
+          axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B',
             width: 150, overflow: 'truncate',
             formatter: (val, i) => `${String(i + 1).padStart(2, '0')} ${val}` } },
         visualMap: { show: false, min: 0, max: 1,
@@ -388,7 +388,7 @@ WOS.Topic = (() => {
       WOS.toast('Recompute failed: ' + e.message);
     } finally {
       _busy = false;
-      if (btn) { btn.disabled = false; btn.innerHTML = WOS.icon('refresh', 14) + ' Recompute'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = WOS.icon('refresh', 12) + ' Recompute'; }
     }
   }
 

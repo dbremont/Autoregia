@@ -51,7 +51,7 @@ WOS.Settings = (() => {
           body:`<p class="set-note">Tried in order for every <code>nitter</code> spec; a failing instance is skipped. A private instance on loopback needs its scheme: <code>http://127.0.0.1:8095</code>.</p>
             <div id="setInstances" class="set-list"><div class="sm-loading">loading…</div></div>
             <div class="set-actions">
-              <button type="button" class="btn btn-secondary btn-sm" id="setInstAdd">${WOS.icon('plus', 14)} Add instance</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="setInstAdd">${WOS.icon('plus', 12)} Add instance</button>
               <button type="button" class="btn btn-primary btn-sm" id="setInstSave">Save instances</button>
             </div>`,
         })}
@@ -109,7 +109,7 @@ WOS.Settings = (() => {
     host.innerHTML = list.length ? list.map((inst, i) => `<div class="set-inst">
         <input class="set-input set-inst-input" value="${esc(inst)}" spellcheck="false"
                aria-label="Nitter instance ${i + 1}" data-inst>
-        <button type="button" class="btn-icon set-remove" data-del aria-label="Remove ${esc(inst)}">${WOS.icon('x', 14)}</button>
+        <button type="button" class="btn-icon set-remove" data-del aria-label="Remove ${esc(inst)}">${WOS.icon('x', 12)}</button>
       </div>`).join('') : '<p class="set-empty">no instances configured</p>';
     host.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
       btn.closest('.set-inst').remove();
@@ -125,7 +125,7 @@ WOS.Settings = (() => {
     const row = document.createElement('div');
     row.className = 'set-inst';
     row.innerHTML = `<input class="set-input set-inst-input" value="${esc(value)}" spellcheck="false" data-inst>
-      <button type="button" class="btn-icon set-remove" data-del aria-label="Remove">${WOS.icon('x', 14)}</button>`;
+      <button type="button" class="btn-icon set-remove" data-del aria-label="Remove">${WOS.icon('x', 12)}</button>`;
     row.querySelector('[data-del]').addEventListener('click', () => {
       row.remove();
       if (!host.querySelector('.set-inst')) drawInstances();
@@ -197,9 +197,9 @@ WOS.Settings = (() => {
           aria-label="Poll ${esc(s.id)}"><span></span></label></td>
         <td>${originLabel(s.origin)}</td>
         <td class="set-row-actions">
-          <button type="button" class="btn-icon" data-poll title="Poll now" aria-label="Poll ${esc(s.id)} now">${WOS.icon('refresh', 14)}</button>
-          <button type="button" class="btn-icon" data-edit title="Edit" aria-label="Edit ${esc(s.id)}">${WOS.icon('edit', 14)}</button>
-          <button type="button" class="btn-icon set-remove" data-del title="Remove" aria-label="Remove ${esc(s.id)}">${WOS.icon('trash-2', 14)}</button>
+          <button type="button" class="btn-icon" data-poll title="Poll now" aria-label="Poll ${esc(s.id)} now">${WOS.icon('refresh', 12)}</button>
+          <button type="button" class="btn-icon" data-edit title="Edit" aria-label="Edit ${esc(s.id)}">${WOS.icon('edit', 12)}</button>
+          <button type="button" class="btn-icon set-remove" data-del title="Remove" aria-label="Remove ${esc(s.id)}">${WOS.icon('trash-2', 12)}</button>
         </td>
       </tr>`).join('')}</tbody></table></div>
       ${pages > 1 ? `<div class="set-pager">

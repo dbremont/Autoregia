@@ -38,7 +38,7 @@ SOPCS.CommandPalette = {
 
     let html = '<div class="cmd-group-label">Commands</div>';
     filtered.forEach((c) => {
-      html += `<div class="cmd-result-item data-cmd"><span class="cmd-result-icon">${SOPCS.icon(c.icon, 17)}</span><div class="cmd-result-text"><div class="cmd-result-title">${c.title}</div><div class="cmd-result-subtitle">${c.sub}</div></div></div>`;
+      html += `<div class="cmd-result-item data-cmd"><span class="cmd-result-icon">${SOPCS.icon(c.icon, 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${c.title}</div><div class="cmd-result-subtitle">${c.sub}</div></div></div>`;
     });
     el.innerHTML = html;
     this._bindCommands(filtered);

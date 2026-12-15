@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AOOS — Documentation</title>
-    <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
+    <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=54d9869f">
 <style>
     :root {
       --paper-warm: var(--ink-10);
@@ -84,13 +86,14 @@
     .doc-foot{max-width:1180px;margin:0 auto;padding:36px 56px 72px;border-top:1px solid var(--rule);font-family:var(--sans);font-size:var(--text-sm);color:var(--muted)}
     .doc-foot a{font-family:inherit} .foot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
     .pill{display:inline-block;font-family:var(--mono);font-size:var(--text-xs);background:var(--paper-warm);border:1px solid var(--rule);color:var(--ink-2);padding:2px 9px;border-radius:20px;margin-left:8px}
-    @media(max-width:860px){.layout{grid-template-columns:1fr} nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--rule)} main{padding:32px 24px 64px} .doc-foot{padding:32px 24px 64px}}
+    @media(max-width:900px){.layout{grid-template-columns:1fr} nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--rule)} main{padding:32px 24px 64px} .doc-foot{padding:32px 24px 64px}}
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#main">Skip to content</a>
 <div class="doc-head">
   <div class="doc-eyebrow">Autoregia · Operations System · VSM S1</div>
   <h1>AOOS — Documentation</h1>
@@ -133,7 +136,7 @@
   <div class="links"><a href="/aoos/">Index</a><a href="/about.html">About</a><a href="/docs.html">Docs</a></div>
 </nav>
 
-<main>
+<main id="main" tabindex="-1">
 
   <h2 id="overview"><span class="num">01</span>Overview</h2>
   <hr class="lead-rule">
@@ -194,7 +197,7 @@ python3 aoos/server.py
   <h3 id="action-constructs">Action constructs</h3>
   <p>An <strong>action construct</strong> is the structured unit of work the agent is (or may be) performing. AOOS recognizes six kinds, forming a logical hierarchy:</p>
   <div class="table-wrap">
-    <table><thead><tr><th>Kind</th><th>Role</th></tr></thead><tbody>
+    <table tabindex="0"><thead><tr><th>Kind</th><th>Role</th></tr></thead><tbody>
       <tr><td><code>Objective</code></td><td>Long-horizon outcome; the top of a hierarchy.</td></tr>
       <tr><td><code>Initiative</code></td><td>A coherent program that advances one or more objectives.</td></tr>
       <tr><td><code>Project</code></td><td>A bounded body of work producing a deliverable.</td></tr>
@@ -208,7 +211,7 @@ python3 aoos/server.py
   <h3 id="dependencies">Dependencies</h3>
   <p>Constructs are connected by typed edges forming a dependency graph. Common edge kinds:</p>
   <div class="table-wrap">
-    <table><thead><tr><th>Edge kind</th><th>Meaning</th></tr></thead><tbody>
+    <table tabindex="0"><thead><tr><th>Edge kind</th><th>Meaning</th></tr></thead><tbody>
       <tr><td><code>part-of</code> / <code>contains</code></td><td>Composition / hierarchy membership.</td></tr>
       <tr><td><code>depends-on</code> / <code>blocked-by</code></td><td>Ordering: cannot start until the target resolves.</td></tr>
       <tr><td><code>enables</code> / <code>required-by</code></td><td>Enabling / requirement relations.</td></tr>
@@ -229,7 +232,7 @@ python3 aoos/server.py
 
   <h3 id="views">Views</h3>
   <div class="table-wrap">
-    <table><thead><tr><th>View</th><th>What it does</th></tr></thead><tbody>
+    <table tabindex="0"><thead><tr><th>View</th><th>What it does</th></tr></thead><tbody>
       <tr><td><strong>Dashboard</strong></td><td>At-a-glance statistics: counts by kind and scheduling state, pinned items, scheduled minutes, conflicts, blocked actions.</td></tr>
       <tr><td><strong>Actions</strong></td><td>The action inventory with filters (kind, scheduling state, project, objective, pinned) and global search.</td></tr>
       <tr><td><strong>Action Hierarchy</strong></td><td>The Objective → Initiative → Project → Task / Routine tree with the dependency graph.</td></tr>
@@ -241,7 +244,7 @@ python3 aoos/server.py
 
   <h3 id="shortcuts">Keyboard shortcuts</h3>
   <div class="table-wrap">
-    <table><thead><tr><th>Action</th><th>Shortcut</th></tr></thead><tbody>
+    <table tabindex="0"><thead><tr><th>Action</th><th>Shortcut</th></tr></thead><tbody>
       <tr><td>Quick help</td><td><span class="kbd">F1</span> &nbsp;or&nbsp; <span class="kbd">?</span></td></tr>
       <tr><td>Command palette</td><td><span class="kbd">Ctrl</span>/<span class="kbd">⌘</span> + <span class="kbd">K</span></td></tr>
       <tr><td>New action</td><td><span class="kbd">Ctrl</span>/<span class="kbd">⌘</span> + <span class="kbd">N</span> &nbsp;·&nbsp; <span class="kbd">N</span></td></tr>
@@ -289,7 +292,7 @@ python3 aoos/server.py
   <h2 id="api"><span class="num">07</span>API reference</h2>
   <p>The Flask backend exposes the three components as a REST API. All endpoints are JSON; times are ISO-8601 (UTC, <code>Z</code> suffix).</p>
   <div class="table-wrap">
-    <table><thead><tr><th>Endpoint</th><th>Comp.</th><th>Description</th></tr></thead><tbody>
+    <table tabindex="0"><thead><tr><th>Endpoint</th><th>Comp.</th><th>Description</th></tr></thead><tbody>
       <tr><td><code>GET&nbsp;/api/actions</code></td><td>A</td><td>List actions (filter: <code>kind</code>, <code>scheduling_state</code>, <code>project</code>, <code>objective</code>, <code>pinned</code>, <code>q</code>).</td></tr>
       <tr><td><code>POST&nbsp;/api/actions</code></td><td>A</td><td>Create an action construct.</td></tr>
       <tr><td><code>GET/PUT/DELETE&nbsp;/api/actions/&lt;id&gt;</code></td><td>A</td><td>Retrieve / update / delete an action.</td></tr>
@@ -332,7 +335,7 @@ python3 aoos/server.py
 
   <h2 id="troubleshooting"><span class="num">10</span>Troubleshooting</h2>
   <div class="table-wrap">
-    <table><thead><tr><th>Symptom</th><th>Resolution</th></tr></thead><tbody>
+    <table tabindex="0"><thead><tr><th>Symptom</th><th>Resolution</th></tr></thead><tbody>
       <tr><td><code>GC: mock</code> in the header</td><td>Expected in mock mode. Add <code>client_secret.json</code> and connect from the Google view to go live.</td></tr>
       <tr><td>Sync reports conflicts</td><td>Open the offending block in the calendar; the detail view lists conflict flags (overlap, overload, policy violation).</td></tr>
       <tr><td>Port already in use</td><td>Set <code>AOOS_PORT</code> to a free port and reopen <code>http://localhost:\&lt\;port\&gt\;\</code\>.\</td\>\</tr\>

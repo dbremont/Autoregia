@@ -132,7 +132,7 @@
 /* ── tables, focus, links ─────────────────────────────────────────────── */
 .css-table-wrap { overflow-x:auto; }
 .css-table tr[data-schedule]:focus-visible { outline:2px solid var(--oxford); outline-offset:-2px; }
-.css-task { color:var(--oxford); font-family:var(--font-mono); font-size:var(--text-2xs); text-decoration:none; }
+.css-task { display:inline-flex; align-items:center; min-height:24px; min-width:24px; padding:0 var(--space-1); color:var(--oxford); font-family:var(--font-mono); font-size:var(--text-2xs); text-decoration:none; }
 .css-task:hover { text-decoration:underline; }
 .css-select { font:inherit; font-size:var(--text-xs); color:var(--ink-2); background:var(--color-surface);
   border:var(--hairline) solid var(--color-border); border-radius:var(--radius-sm);

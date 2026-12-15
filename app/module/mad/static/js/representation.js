@@ -51,12 +51,12 @@ MAD.Representation = {
       ${this.cards.map(c => `
         <button type="button" class="card rep-card animate-in" data-card="${c.key}" onclick="MAD.Representation.openModal('${c.key}')" aria-label="${c.title} — open the complete view">
           <span class="rep-card-head">
-            <span class="rep-card-icon">${MAD.icon(c.icon, 18)}</span>
+            <span class="rep-card-icon">${MAD.icon(c.icon, 16)}</span>
             <span class="rep-card-titles">
               <span class="rep-card-title">${c.title}</span>
               <span class="rep-card-note">${c.note}</span>
             </span>
-            <span class="rep-card-expand">${MAD.icon('external-link', 15)}</span>
+            <span class="rep-card-expand">${MAD.icon('external-link', 16)}</span>
           </span>
           <span class="rep-preview" id="rep-preview-${c.key}"></span>
         </button>`).join('')}
@@ -145,7 +145,7 @@ MAD.Representation = {
         svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--color-border-light)"/>`;
       }
       months.forEach((m, i) => {
-        svg += `<text x="${x(i)}" y="${H - 10}" font-size="9" fill="var(--color-text-muted)" text-anchor="middle">${m}</text>`;
+        svg += `<text x="${x(i)}" y="${H - 10}" font-size="12" fill="var(--color-text-muted)" text-anchor="middle">${m}</text>`;
       });
     }
     stacks.forEach((cat, si) => {
@@ -160,7 +160,7 @@ MAD.Representation = {
       stacks.forEach((c, si) => {
         const lx = W - padR + 8, ly = padT + si * 18;
         svg += `<rect class="rep-swatch" data-c="${si}" x="${lx}" y="${ly}" width="11" height="11"/>`;
-        svg += `<text x="${lx + 16}" y="${ly + 9}" font-size="10" fill="var(--color-text-muted)">${c}</text>`;
+        svg += `<text x="${lx + 16}" y="${ly + 9}" font-size="12" fill="var(--color-text-muted)">${c}</text>`;
       });
     }
     svg += '</svg>';
@@ -185,11 +185,11 @@ MAD.Representation = {
       for (let h = 0; h <= 24; h += 4) {
         const y = padT + (h / 24) * plotH;
         svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--color-border-light)"/>`;
-        svg += `<text x="${padL - 6}" y="${y + 3}" font-size="9" fill="var(--color-text-muted)" text-anchor="end">${String(h).padStart(2, '0')}:00</text>`;
+        svg += `<text x="${padL - 6}" y="${y + 3}" font-size="12" fill="var(--color-text-muted)" text-anchor="end">${String(h).padStart(2, '0')}:00</text>`;
       }
       const fmt = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       [minT, (minT + maxT) / 2, maxT].forEach((t, i) => {
-        svg += `<text x="${xT(t)}" y="${H - 14}" font-size="9" fill="var(--color-text-muted)" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}">${fmt(t)}</text>`;
+        svg += `<text x="${xT(t)}" y="${H - 14}" font-size="12" fill="var(--color-text-muted)" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}">${fmt(t)}</text>`;
       });
     }
     records.forEach(r => {
@@ -230,11 +230,11 @@ MAD.Representation = {
     });
     if (!compact) {
       const lx = 28; const ly = h - 5;
-      svg += `<text x="${lx}" y="${ly}" font-size="10" fill="var(--color-text-muted)">Less</text>`;
+      svg += `<text x="${lx}" y="${ly}" font-size="12" fill="var(--color-text-muted)">Less</text>`;
       [0, 1, 2, 3, 4].forEach(i => {
         svg += `<rect class="heatmap-cell" data-level="${i}" x="${lx + 25 + i * 16}" y="${ly - 10}" width="12" height="12" rx="2"/>`;
       });
-      svg += `<text x="${lx + 105}" y="${ly}" font-size="10" fill="var(--color-text-muted)">More</text>`;
+      svg += `<text x="${lx + 105}" y="${ly}" font-size="12" fill="var(--color-text-muted)">More</text>`;
     }
     svg += '</svg>';
     el.innerHTML = svg;

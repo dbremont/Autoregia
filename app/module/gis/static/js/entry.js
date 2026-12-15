@@ -5,7 +5,7 @@ PT.Entry = {
     const color = PT.kindColor(e.object_kind);
     const kindIcon = PT.KIND_ICONS[e.object_kind] || 'circle';
     const pinned = e.pinned ? ' is-pinned' : '';
-    const pinBtn = '<button class="entry-card-pin' + pinned + '" title="' + (e.pinned ? 'Unpin' : 'Pin to Dashboard') + '" onclick="event.stopPropagation();PT.togglePin(\'' + e.id + '\')">' + PT.icon('pin', 15) + '</button>';
+    const pinBtn = '<button class="entry-card-pin' + pinned + '" title="' + (e.pinned ? 'Unpin' : 'Pin to Dashboard') + '" onclick="event.stopPropagation();PT.togglePin(\'' + e.id + '\')">' + PT.icon('pin', 16) + '</button>';
     return '<div class="entry-card' + pinned + '" style="--kind-color:' + color + '" onclick="PT.openEntry(\'' + e.id + '\')">' +
       '<div class="entry-card-head"><div><div class="entry-card-name">' + PT.esc(e.name) + '</div>' +
       '<div class="entry-card-id">' + PT.esc(e.id) + '</div></div>' +
@@ -16,7 +16,7 @@ PT.Entry = {
         PT.badge('badge-priority-' + e.priority, PT.prettyEnum(e.priority)) +
         '<span class="mini-badge">' + PT.prettyEnum(e.object_kind) + '</span>' +
         (e.domain ? '<span class="mini-badge">' + PT.esc(e.domain) + '</span>' : '') +
-        (e.relations && e.relations.length ? '<span class="mini-badge">' + PT.icon('git-branch',12) + ' ' + e.relations.length + '</span>' : '') +
+        (e.relations && e.relations.length ? '<span class="mini-badge">' + PT.icon('git-branch', 12) + ' ' + e.relations.length + '</span>' : '') +
       '</div></div>';
   },
 
@@ -146,7 +146,7 @@ PT.Entry = {
     const mi = function (k, v) { return '<div class="meta-item"><span class="meta-key">' + k + '</span><span class="meta-val">' + (v == null || v === '' ? '<span class="text-faint">—</span>' : v) + '</span></div>'; };
     const link = function (u) { return u ? '<a href="' + PT.esc(u) + '" target="_blank" rel="noopener">' + PT.esc(u) + '</a>' : '<span class="text-faint">—</span>'; };
     const sec = function (title, open, inner) {
-      return '<div class="meta-section' + (open ? ' open' : '') + '"><div class="meta-section-header"><span class="chevron">' + PT.icon('chevron-right',14) + '</span>' + title + '</div><div class="meta-section-body">' + inner + '</div></div>';
+      return '<div class="meta-section' + (open ? ' open' : '') + '"><div class="meta-section-header"><span class="chevron">' + PT.icon('chevron-right', 12) + '</span>' + title + '</div><div class="meta-section-body">' + inner + '</div></div>';
     };
     let html = '<div class="entry-detail"><div class="detail-header"><div>' +
       '<div class="detail-title">' + PT.esc(e.name) + '</div>' +
@@ -205,10 +205,10 @@ PT.Entry = {
       '<button class="btn btn-primary btn-sm" id="annSubmit">Add</button></div></div>' +
       '</div>';
     // Footer actions
-    html += '<div class="detail-section"><div class="card-footer"><button class="btn btn-secondary btn-sm" onclick="PT.Entry.openEditor(PT.Store.getById(\'' + e.id + '\'))"><pt-icon name="edit" size="15"></pt-icon> Edit</button>' +
-      '<button class="btn ' + (e.pinned ? 'btn-primary' : 'btn-ghost') + ' btn-sm" onclick="PT.togglePin(\'' + e.id + '\')"><pt-icon name="pin" size="15"></pt-icon> ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
-      '<button class="btn btn-ghost btn-sm" onclick="PT.retire(\'' + e.id + '\')"><pt-icon name="inbox" size="15"></pt-icon> Retire</button>' +
-      '<button class="btn btn-ghost btn-sm" onclick="PT.confirmDelete(\'' + e.id + '\')" style="color:var(--color-danger)"><pt-icon name="trash-2" size="15"></pt-icon> Delete</button></div></div>';
+    html += '<div class="detail-section"><div class="card-footer"><button class="btn btn-secondary btn-sm" onclick="PT.Entry.openEditor(PT.Store.getById(\'' + e.id + '\'))"><pt-icon name="edit" size="16"></pt-icon> Edit</button>' +
+      '<button class="btn ' + (e.pinned ? 'btn-primary' : 'btn-ghost') + ' btn-sm" onclick="PT.togglePin(\'' + e.id + '\')"><pt-icon name="pin" size="16"></pt-icon> ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="PT.retire(\'' + e.id + '\')"><pt-icon name="inbox" size="16"></pt-icon> Retire</button>' +
+      '<button class="btn btn-ghost btn-sm" onclick="PT.confirmDelete(\'' + e.id + '\')" style="color:var(--color-danger)"><pt-icon name="trash-2" size="16"></pt-icon> Delete</button></div></div>';
     html += '</div>';
     return html;
     function fmtDate(s) { if (!s) return '<span class="text-faint">—</span>'; const d = new Date(s); if (isNaN(d)) return PT.esc(s); return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }

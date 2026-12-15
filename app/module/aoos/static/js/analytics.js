@@ -51,8 +51,8 @@ AO.AnalyticsView = function () {
   return '<div class="content-header">' +
     '<div><span class="eyebrow">S3* · Audit Surface · app.todoist</span><h1>Analytics Dashboard</h1></div>' +
     '<div class="actions an-toolbar">' + AO.Analytics._filters() +
-    '<button class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute"><ao-icon name="refresh-cw" size="15"></ao-icon> Refresh</button>' +
-    '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON"><ao-icon name="download" size="15"></ao-icon> Export</a>' +
+    '<button class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
+    '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON"><ao-icon name="download" size="16"></ao-icon> Export</a>' +
     '</div></div>' +
     '<div class="an-nav" id="anNav"></div>' +
     '<div id="anBody"><div class="an-skeleton-grid">' +
@@ -155,7 +155,7 @@ AO.Analytics.render = async function () {
     }
     AO.Analytics._paint(D);
   } catch (e) {
-    body.innerHTML = '<div class="empty-state"><div class="empty-icon">' + AO.icon('alert-triangle', 30) + '</div>' +
+    body.innerHTML = '<div class="empty-state"><div class="empty-icon">' + AO.icon('alert-triangle', 32) + '</div>' +
       '<h3>Could not load analytics</h3><p>' + AO.esc(e.message) + '</p></div>';
   }
 };
@@ -341,7 +341,7 @@ AO.Analytics._overviewCards = function (D) {
   };
   const kpi = (label, value, icon, color, sub) =>
     '<div class="card an-kpi"><div class="card-body">' +
-    '<div class="an-kpi-top"><ao-icon name="' + icon + '" size="15" style="color:' + color + '"></ao-icon>' +
+    '<div class="an-kpi-top"><ao-icon name="' + icon + '" size="16" style="color:' + color + '"></ao-icon>' +
     '<span class="an-kpi-label">' + label + '</span></div>' +
     '<div class="an-kpi-value" style="color:' + color + '">' + value + '</div>' +
     '<div class="an-kpi-sub">' + (sub || '') + '</div></div></div>';
@@ -366,32 +366,32 @@ AO._trajReading = d => {
   const first = d.series[0].cumulative, last = d.series[d.series.length - 1].cumulative;
   const delta = last - first;
   const sign = delta > 0 ? 'grew by ' + delta : (delta < 0 ? 'shrank by ' + Math.abs(delta) : 'held steady');
-  return '<ao-icon name="trending-up" size="13"></ao-icon> Backlog ' + sign + ' over the window.';
+  return '<ao-icon name="trending-up" size="12"></ao-icon> Backlog ' + sign + ' over the window.';
 };
 AO._funnelReading = d => {
   const s = d.stages || [];
   if (s.length < 4) return '';
   const dueRate = Math.round(s[1].value / Math.max(1, s[0].value) * 100);
   const compRate = Math.round(s[2].value / Math.max(1, s[0].value) * 100);
-  return '<ao-icon name="activity" size="13"></ao-icon> ' + dueRate + '% get a due date; ' + compRate + '% of created items get completed.';
+  return '<ao-icon name="activity" size="12"></ao-icon> ' + dueRate + '% get a due date; ' + compRate + '% of created items get completed.';
 };
 AO._rhythmReading = d => d.peak_day
-  ? '<ao-icon name="calendar" size="13"></ao-icon> Peak day: <strong>' + d.peak_day + '</strong>.'
+  ? '<ao-icon name="calendar" size="12"></ao-icon> Peak day: <strong>' + d.peak_day + '</strong>.'
   : '';
-AO._hourlyReading = d => '<ao-icon name="clock" size="13"></ao-icon> Peak focus window: <strong>' + d.peak.label + '</strong>.';
+AO._hourlyReading = d => '<ao-icon name="clock" size="12"></ao-icon> Peak focus window: <strong>' + d.peak.label + '</strong>.';
 AO._cycletimeReading = d => {
   const p1 = (d.by_priority || []).find(p => p.priority === 1);
   const p4 = (d.by_priority || []).find(p => p.priority === 4);
   if (!p1 || !p4) return '';
-  return '<ao-icon name="clock" size="13"></ao-icon> P1 median cycle: <strong>' + p1.p50 + 'd</strong>; P4: <strong>' + p4.p50 + 'd</strong>.';
+  return '<ao-icon name="clock" size="12"></ao-icon> P1 median cycle: <strong>' + p1.p50 + 'd</strong>; P4: <strong>' + p4.p50 + 'd</strong>.';
 };
-AO._priorityDebtReading = d => '<ao-icon name="alert-triangle" size="13"></ao-icon> Currently <strong>' + d.current + '</strong> high-priority items open.';
+AO._priorityDebtReading = d => '<ao-icon name="alert-triangle" size="12"></ao-icon> Currently <strong>' + d.current + '</strong> high-priority items open.';
 AO._overdueReading = d => {
   const b = d.overdue_buckets || {};
   const total = (b['0-7d'] || 0) + (b['7-30d'] || 0) + (b['30-90d'] || 0) + (b['90+d'] || 0);
-  return '<ao-icon name="alert-triangle" size="13"></ao-icon> ' + total + ' overdue; ' + (b['90+d'] || 0) + ' past 90 days.';
+  return '<ao-icon name="alert-triangle" size="12"></ao-icon> ' + total + ' overdue; ' + (b['90+d'] || 0) + ' past 90 days.';
 };
-AO._habitsReading = d => '<ao-icon name="flame" size="13"></ao-icon> Current streak <strong>' + d.current_streak + 'd</strong>; longest <strong>' + d.longest_streak + 'd</strong>.';
+AO._habitsReading = d => '<ao-icon name="flame" size="12"></ao-icon> Current streak <strong>' + d.current_streak + 'd</strong>; longest <strong>' + d.longest_streak + 'd</strong>.';
 
 /* ── Insights card (text panel) ──────────────────────────────── */
 AO._anInsightsCard = function (data) {
@@ -424,7 +424,7 @@ AO._markovMatrixReading = function (d) {
   const bits = [];
   if (slip != null) bits.push('<strong>' + Math.round(slip * 100) + '%</strong> of Active items slip to Overdue');
   if (staleTrap != null) bits.push('Stale is a <strong>' + Math.round(staleTrap * 100) + '%</strong> trap');
-  return bits.length ? '<ao-icon name="git-branch" size="13"></ao-icon> ' + bits.join(' · ') + '.' : '';
+  return bits.length ? '<ao-icon name="git-branch" size="12"></ao-icon> ' + bits.join(' · ') + '.' : '';
 };
 
 AO.Analytics._chartMarkovMatrix = function (data) {
@@ -444,16 +444,16 @@ AO.Analytics._chartMarkovMatrix = function (data) {
     grid: { left: 84, right: 16, top: 8, bottom: 60, containLabel: false },
     xAxis: { type: 'category', data: labels, splitArea: { show: false },
       axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono, rotate: 38, interval: 0 } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono, rotate: 38, interval: 0 } },
     yAxis: { type: 'category', data: labels, splitArea: { show: false },
       axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     visualMap: { min: 0, max: maxV, calculable: false, show: false,
       inRange: { color: ['#F4F1EA', '#F4E8EA', '#962030', '#962030', '#7A1A2A'] } },
     series: [{
       type: 'heatmap', data: heatData,
       label: { show: true, formatter: p => p.value[2] >= 0.005 ? (p.value[2] * 100).toFixed(0) + (p.value[2] >= 0.1 ? '%' : '') : '',
-        color: p => p.value[2] > maxV * 0.55 ? t.paperOnAccent : t.ink, fontSize: 10, fontFamily: t.mono },
+        color: p => p.value[2] > maxV * 0.55 ? t.paperOnAccent : t.ink, fontSize: 11, fontFamily: t.mono },
       itemStyle: { borderRadius: 3, borderColor: t.surface, borderWidth: 2 },
       emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(122,26,42,0.3)' } },
     }],
@@ -490,7 +490,7 @@ AO.Analytics._chartMarkovGraph = function (data) {
         formatter: '{name|' + s.label + '}\n{dwell|' + (dwell >= 0.005 ? '↻ ' + Math.round(dwell * 100) + '%' : '') + '}',
         rich: {
           name: { fontSize: 11, fontWeight: 600, color: AO._contrastText(s.color), fontFamily: t.body, lineHeight: 13 },
-          dwell: { fontSize: 10, color: AO._contrastText(s.color), opacity: 0.85, fontFamily: t.mono, lineHeight: 11 },
+          dwell: { fontSize: 11, color: AO._contrastText(s.color), opacity: 0.85, fontFamily: t.mono, lineHeight: 11 },
         },
       },
     };
@@ -508,7 +508,7 @@ AO.Analytics._chartMarkovGraph = function (data) {
           width: 1.2 + v * 9, color: states[i].color, opacity: 0.3 + v * 1.2, curveness: 0.22,
         },
         label: { show: v >= 0.02, formatter: Math.round(v * 100) + '%',
-          fontSize: 9.5, fontFamily: t.mono, color: t.ink,
+          fontSize: 11.5, fontFamily: t.mono, color: t.ink,
           backgroundColor: t.surface, padding: [1.5, 4], borderRadius: 3, borderWidth: 0.5, borderColor: t.border },
       });
     }
@@ -550,7 +550,7 @@ AO.Analytics._goalKpi = function (label, val, color) {
 AO.Analytics._goalsSection = function (G) {
   if (!G || !G.count) {
     return AO._anSection('goals', 'Component G', 'Goals', 'tracked objectives — target vs progress',
-      '<div class="empty-state"><div class="empty-icon"><ao-icon name="target" size="36"></ao-icon></div>' +
+      '<div class="empty-state"><div class="empty-icon"><ao-icon name="target" size="32"></ao-icon></div>' +
       '<h3>No tracked goals</h3><p>Attach a <code>goal</code> extension to an Objective action (see the Goals view) to track target vs progress here.</p></div>');
   }
   const atRisk = (G.at_risk || []).length;
@@ -588,9 +588,9 @@ AO.Analytics._renderGoals = function (G) {
     c1.setOption(AO._anBase({
       tooltip: { trigger: 'axis' },
       xAxis: { type: 'category', data: s.map(d => d.date.slice(5)), boundaryGap: false,
-        axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+        axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
       yAxis: { type: 'value', max: 100, splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-        axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+        axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
       series: [{ type: 'line', data: s.map(d => d.pct), smooth: true, symbol: 'none',
         lineStyle: { color: t.oxford, width: 2.4 }, areaStyle: { color: 'rgba(122,26,42,0.12)' } }],
     }));
@@ -605,7 +605,7 @@ AO.Analytics._renderGoals = function (G) {
       tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
       series: [{ type: 'pie', radius: ['46%', '70%'], center: ['50%', '52%'], padAngle: 2,
         itemStyle: { borderRadius: 4, borderColor: t.surface, borderWidth: 2 },
-        label: { color: t.muted, fontFamily: t.mono, fontSize: 10 },
+        label: { color: t.muted, fontFamily: t.mono, fontSize: 11 },
         data: Object.entries(bs).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: colorMap[k] || t.gold } })) }],
     }));
   }
@@ -642,7 +642,7 @@ AO.Analytics._chartMarkovEvolution = function (data) {
   const colors = [t.success, t.danger, t.info, t.warning];
   c.setOption(AO._anBase({
     legend: { data: kts.map(k => k.name), top: 0, right: 8,
-      textStyle: { color: t.muted, fontSize: 10 }, itemWidth: 12, itemHeight: 8 },
+      textStyle: { color: t.muted, fontSize: 11 }, itemWidth: 12, itemHeight: 8 },
     tooltip: { trigger: 'axis', formatter: p => {
       let s = p[0].axisValue + '<br/>';
       p.forEach(x => { s += x.marker + ' ' + x.seriesName + ': ' + x.value + '%<br/>'; });
@@ -651,9 +651,9 @@ AO.Analytics._chartMarkovEvolution = function (data) {
     grid: { left: 40, right: 20, top: 40, bottom: 28 },
     xAxis: { type: 'category', data: labels, boundaryGap: false,
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'value', name: '%', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: kts.map((k, i) => ({
       name: k.name, type: 'line', data: k.values, smooth: true, symbol: 'circle', symbolSize: 6,
       lineStyle: { color: colors[i % colors.length], width: 2 },
@@ -697,7 +697,7 @@ AO.Analytics._renderGauges = function (idx) {
       }],
       graphic: [{
         type: 'text', left: 'center', top: '72%',
-        style: { text: AO.prettyEnum(band), fill: color, fontSize: 10, fontFamily: t.mono,
+        style: { text: AO.prettyEnum(band), fill: color, fontSize: 11, fontFamily: t.mono,
                  textAlign: 'center', textTransform: 'uppercase' },
       }],
     }));
@@ -719,10 +719,10 @@ AO.Analytics._chartThroughput = function (data) {
     tooltip: { trigger: 'axis' },
     xAxis: { type: 'category', data: days.map(d => d.date.slice(5)),
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono, interval: Math.floor(days.length / 8) },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono, interval: Math.floor(days.length / 8) },
       axisTick: { show: false } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [
       { name: 'Created', type: 'bar', data: days.map(d => d.created),
         itemStyle: { color: t.surface2, borderRadius: [2, 2, 0, 0] } },
@@ -741,9 +741,9 @@ AO.Analytics._chartTrajectory = function (data) {
     tooltip: { trigger: 'axis' },
     xAxis: { type: 'category', data: s.map(d => d.date.slice(5)), boundaryGap: false,
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono, interval: Math.floor(s.length / 6) } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono, interval: Math.floor(s.length / 6) } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [{ type: 'line', data: s.map(d => d.cumulative), smooth: true, symbol: 'none',
       lineStyle: { color: t.info, width: 2 },
       areaStyle: { color: 'rgba(63,96,146,0.12)' } }],
@@ -767,12 +767,12 @@ AO.Analytics._chartRhythm = function (data) {
   const t = AO._theme, wd = data.weekdays || [];
   c.setOption(AO._anBase({
     legend: { data: ['Avg completed', 'Due'], top: 0, right: 4,
-      textStyle: { color: t.muted, fontSize: 10 }, itemWidth: 10, itemHeight: 8 },
+      textStyle: { color: t.muted, fontSize: 11 }, itemWidth: 10, itemHeight: 8 },
     tooltip: { trigger: 'axis' },
     xAxis: { type: 'category', data: wd.map(w => w.name), axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     yAxis: [{ type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } }],
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } }],
     series: [
       { name: 'Avg completed', type: 'bar', data: wd.map(w => w.avg_completed),
         itemStyle: { color: t.oxford, borderRadius: [3, 3, 0, 0] }, barWidth: '38%' },
@@ -793,10 +793,10 @@ AO.Analytics._chartHourly = function (data) {
     grid: { left: 40, right: 12, top: 8, bottom: 24, containLabel: true },
     xAxis: { type: 'category', data: hours.map(AO._fmtHr), splitArea: { show: false },
       axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono, interval: 2 } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono, interval: 2 } },
     yAxis: { type: 'category', data: dows, splitArea: { show: false },
       axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     visualMap: { min: 0, max: maxV, calculable: false, orient: 'horizontal',
       left: 'center', bottom: 0, show: false,
       inRange: { color: ['#F4F1EA', '#F4E8EA', '#962030', '#962030', '#7A1A2A'] } },
@@ -819,15 +819,15 @@ AO.Analytics._chartMonthly = function (data) {
     tooltip: { trigger: 'axis' },
     xAxis: { type: 'category', data: ms.map(m => m.label + ' ' + String(m.year).slice(2)),
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [
       { name: 'Created', type: 'bar', data: ms.map(m => m.created),
         itemStyle: { color: t.surface2, borderRadius: [2, 2, 0, 0] } },
       { name: 'Completed', type: 'bar', data: ms.map(m => m.completed),
         itemStyle: { color: t.oxford, borderRadius: [2, 2, 0, 0] },
-        label: { show: true, position: 'top', color: t.muted, fontSize: 10, fontFamily: t.mono,
+        label: { show: true, position: 'top', color: t.muted, fontSize: 11, fontFamily: t.mono,
           formatter: p => {
             const m = ms[p.dataIndex]; const tr = m.trajectory;
             if (!tr) return ''; const icon = tr === 'improving' ? '↗' : (tr === 'declining' ? '↘' : '→');
@@ -842,13 +842,13 @@ AO.Analytics._chartCycletime = function (data) {
   const t = AO._theme, ps = data.by_priority || [];
   c.setOption(AO._anBase({
     legend: { data: ['p50', 'p90'], top: 0, right: 8,
-      textStyle: { color: t.muted, fontSize: 10 }, itemWidth: 10, itemHeight: 8 },
+      textStyle: { color: t.muted, fontSize: 11 }, itemWidth: 10, itemHeight: 8 },
     tooltip: { trigger: 'axis' },
     xAxis: { type: 'category', data: ps.map(p => p.label.replace('P', '')),
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'value', name: 'days', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [
       { name: 'p50', type: 'bar', data: ps.map(p => p.p50), itemStyle: { color: t.gold, borderRadius: [3, 3, 0, 0] }, barWidth: '30%' },
       { name: 'p90', type: 'bar', data: ps.map(p => p.p90), itemStyle: { color: t.surface2, borderRadius: [3, 3, 0, 0] }, barWidth: '30%' },
@@ -862,9 +862,9 @@ AO.Analytics._chartPriorityDebt = function (data) {
     tooltip: { trigger: 'axis' },
     xAxis: { type: 'category', data: s.map(d => d.date.slice(5)), boundaryGap: false,
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono, interval: Math.floor(s.length / 6) } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono, interval: Math.floor(s.length / 6) } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [{ type: 'line', data: s.map(d => d.open_high_priority), smooth: true, symbol: 'none',
       lineStyle: { color: t.danger, width: 2 }, areaStyle: { color: 'rgba(163,52,52,0.12)' } }],
   }));
@@ -876,12 +876,12 @@ AO.Analytics._chartOverdue = function (data) {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: 36, right: 16, top: 12, bottom: 28 },
     xAxis: { type: 'category', data: order, axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [{ type: 'bar', data: order.map(k => b[k] || 0), barWidth: '52%',
       itemStyle: { color: t.danger, borderRadius: [3, 3, 0, 0] },
-      label: { show: true, position: 'top', color: t.muted, fontSize: 10, fontFamily: t.mono } }],
+      label: { show: true, position: 'top', color: t.muted, fontSize: 11, fontFamily: t.mono } }],
   }));
 };
 AO.Analytics._chartAging = function (data) {
@@ -891,12 +891,12 @@ AO.Analytics._chartAging = function (data) {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: 36, right: 16, top: 12, bottom: 28 },
     xAxis: { type: 'category', data: order, axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     series: [{ type: 'bar', data: order.map((k, i) => ({ value: b[k] || 0, itemStyle: { color: AO._anPalette[i] } })),
       barWidth: '52%', itemStyle: { borderRadius: [3, 3, 0, 0] },
-      label: { show: true, position: 'top', color: t.muted, fontSize: 10, fontFamily: t.mono } }],
+      label: { show: true, position: 'top', color: t.muted, fontSize: 11, fontFamily: t.mono } }],
   }));
 };
 AO.Analytics._chartProjIntel = function (data) {
@@ -906,12 +906,12 @@ AO.Analytics._chartProjIntel = function (data) {
   c.setOption(AO._anBase({
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     legend: { data: ['Recent', 'Baseline'], top: 0, right: 8,
-      textStyle: { color: t.muted, fontSize: 10 }, itemWidth: 10, itemHeight: 8 },
+      textStyle: { color: t.muted, fontSize: 11 }, itemWidth: 10, itemHeight: 8 },
     grid: { left: 8, right: 30, top: 32, bottom: 8, containLabel: true },
     xAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'category', data: ps.map(p => (p.name.length > 22 ? p.name.slice(0, 20) + '…' : p.name)).reverse(),
-      axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.ink, fontSize: 10 } },
+      axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.ink, fontSize: 11 } },
     series: [
       { name: 'Recent', type: 'bar', data: ps.slice().reverse().map(p => p.recent_completed),
         itemStyle: { color: t.oxford }, barWidth: '32%' },
@@ -927,13 +927,13 @@ AO.Analytics._chartLabels = function (data) {
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
     grid: { left: 8, right: 28, top: 8, bottom: 8, containLabel: true },
     xAxis: { type: 'value', splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-      axisLabel: { color: t.faint, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
     yAxis: { type: 'category', data: labs.map(l => l.label).reverse(),
       axisLine: { lineStyle: { color: t.border } },
-      axisLabel: { color: t.ink, fontSize: 10, fontFamily: t.mono } },
+      axisLabel: { color: t.ink, fontSize: 11, fontFamily: t.mono } },
     series: [{ type: 'bar', data: labs.map(l => ({ value: l.count, itemStyle: { color: l.color_hex } })).reverse(),
       barWidth: '54%', itemStyle: { borderRadius: [0, 3, 3, 0] },
-      label: { show: true, position: 'right', color: t.muted, fontSize: 10, fontFamily: t.mono } }],
+      label: { show: true, position: 'right', color: t.muted, fontSize: 11, fontFamily: t.mono } }],
   }));
 };
 AO.Analytics._chartRadar = function (data) {
@@ -941,10 +941,10 @@ AO.Analytics._chartRadar = function (data) {
   const t = AO._theme, dims = data.dimensions || [];
   c.setOption(AO._anBase({
     legend: { data: ['This period', 'Previous'], top: 0, right: 8,
-      textStyle: { color: t.muted, fontSize: 10 }, itemWidth: 10, itemHeight: 8 },
+      textStyle: { color: t.muted, fontSize: 11 }, itemWidth: 10, itemHeight: 8 },
     radar: { indicator: dims.map(d => ({ name: d, max: 100 })),
       radius: '62%', center: ['50%', '56%'],
-      axisName: { color: t.ink, fontSize: 10, fontFamily: t.body },
+      axisName: { color: t.ink, fontSize: 11, fontFamily: t.body },
       splitLine: { lineStyle: { color: t.border } },
       splitArea: { areaStyle: { color: [t.surface, t.surface2] } },
       axisLine: { lineStyle: { color: t.border } } },

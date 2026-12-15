@@ -12,16 +12,18 @@ LOOP.Gap = (() => {
     const g = LOOP.Store.gapOverview();
     const coh = g.coherence;
     const cohCol = coh >= 70 ? 'var(--color-success)' : coh >= 45 ? 'var(--color-warning)' : 'var(--color-danger)';
+    const cohInk = coh >= 70 ? 'var(--color-success)' : coh >= 45 ? 'var(--color-warning-ink)' : 'var(--color-danger)';
     const cohBand = coh >= 70 ? 'coherent' : coh >= 45 ? 'strained' : 'fraying';
 
     const ranked = g.domains.map(d => {
       const col = d.gap >= 60 ? 'var(--color-danger)' : d.gap >= 30 ? 'var(--color-warning)' : 'var(--color-success)';
+      const colInk = d.gap >= 60 ? 'var(--color-danger)' : d.gap >= 30 ? 'var(--color-warning-ink)' : 'var(--color-success)';
       return `<a href="#${d.view}" class="gap-rank" data-view="${d.view}">
-        <span class="gr-icon" style="color:${col}">${LOOP.icon(d.icon, 17)}</span>
+        <span class="gr-icon" style="color:${col}">${LOOP.icon(d.icon, 16)}</span>
         <span class="gr-body"><span class="gr-label">${d.label}</span><span class="gr-detail">${d.detail}</span></span>
         <span class="gr-meter"><span class="gr-meter-fill" style="width:${d.gap}%;background:${col}"></span></span>
-        <span class="gr-val" style="color:${col}">${d.gap}</span>
-        <span class="gr-arrow">${LOOP.icon('arrow-right', 15)}</span>
+        <span class="gr-val" style="color:${colInk}">${d.gap}</span>
+        <span class="gr-arrow">${LOOP.icon('arrow-right', 16)}</span>
       </a>`;
     }).join('');
 
@@ -37,7 +39,7 @@ LOOP.Gap = (() => {
     const queueHtml = queue.length ? queue.map(q => `<a href="#${q.view}" class="queue-item">
       <span class="q-icon" style="color:var(--${q.sev === 'danger' ? 'color-danger' : 'color-warning'})">${LOOP.icon(q.icon, 16)}</span>
       <span class="q-body"><span class="q-title">${LOOP.esc(q.t)}</span><span class="q-sub">${LOOP.esc(q.s)}</span></span>
-      <span class="q-act">reconcile ${LOOP.icon('arrow-right', 13)}</span></a>`).join('')
+      <span class="q-act">reconcile ${LOOP.icon('arrow-right', 12)}</span></a>`).join('')
       : '<div class="empty-state" style="padding:var(--space-8)"><p>Nothing pressing — the agent is holding its intentions.</p></div>';
 
     return `
@@ -53,8 +55,8 @@ LOOP.Gap = (() => {
     <div class="grid-2 animate-in" style="margin-bottom:var(--space-6); align-items:stretch">
       <div class="coherence-card">
         <span class="eyebrow">Coherence reading</span>
-        <div class="coherence-val" style="color:${cohCol}">${coh}</div>
-        <div class="coherence-band" style="color:${cohCol}">${cohBand}</div>
+        <div class="coherence-val" style="color:${cohInk}">${coh}</div>
+        <div class="coherence-band" style="color:${cohInk}">${cohBand}</div>
         <div class="coherence-bar"><div class="coherence-fill" style="width:${coh}%;background:${cohCol}"></div></div>
         <p class="text-xs text-muted" style="margin-top:var(--space-3)">How held-together the agent is against its own intentions this window. Closing gaps restores coherence.</p>
       </div>

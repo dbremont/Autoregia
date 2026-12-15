@@ -88,7 +88,7 @@
 .app-header .header-search .search-icon {
   position: static;
   transform: none;
-  margin: 0 0 0 11px;
+  margin: 0 0 0 var(--space-3);
   flex-shrink: 0;
   display: inline-flex;
   color: var(--color-text-muted);
@@ -109,7 +109,7 @@
 .app-header .header-search input:focus { outline: none; box-shadow: none; }
 .app-header .header-search:focus-within {
   border-color: var(--oxford);
-  box-shadow: var(--ring-focus);
+  outline: 2px solid var(--oxford); outline-offset: 1px;
 }
 
 /* main, footer and rail share the same gutter */

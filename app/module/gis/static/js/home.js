@@ -36,7 +36,7 @@ PT.HomeIndex = (() => {
   }
   function kindBadge(kind) {
     const c = PT.kindColor(kind);
-    return '<span class="ix-kind-badge" style="color:' + c + ';background:' + c + '1A;border-color:' + c + '40">' +
+    return '<span class="ix-kind-badge" style="color:var(--ink-1);background:' + c + '1A;border-color:' + c + '40">' +
       PT.esc(PT.prettyEnum(kind)) + '</span>';
   }
   function localOverview() {
@@ -138,7 +138,7 @@ PT.HomeIndex = (() => {
     state.kinds.forEach(k => chips.push(['kind:' + k, PT.prettyEnum(k)]));
     if (!chips.length) return '';
     return chips.map(c => '<button class="ix-chip" data-clear="' + PT.esc(c[0]) + '">' + PT.esc(c[1]) +
-      '<pt-icon name="x" size="11"></pt-icon></button>').join('');
+      '<pt-icon name="x" size="12"></pt-icon></button>').join('');
   }
 
   function render() {
@@ -160,37 +160,37 @@ PT.HomeIndex = (() => {
         '<div class="home-toolbar">' +
           '<div class="ix-chips" id="ixChips">' + activeChips() + '</div>' +
           '<div class="home-toolbar-right">' +
-            '<label class="ix-sort-label">' + PT.icon('arrow-up-down', 13) + ' Sort</label>' +
+            '<label class="ix-sort-label">' + PT.icon('arrow-up-down', 12) + ' Sort</label>' +
             '<select id="ixSort" aria-label="Sort entries">' + sortOpts + '</select>' +
             '<div class="ix-mode-toggle">' +
-              '<button id="ixModeList" class="ix-mode-btn' + (state.mode === 'list' ? ' active' : '') + '" title="List view" aria-label="List view">' + PT.icon('list', 15) + '</button>' +
-              '<button id="ixModeGrid" class="ix-mode-btn' + (state.mode === 'grid' ? ' active' : '') + '" title="Grid view" aria-label="Grid view">' + PT.icon('layout-grid', 15) + '</button>' +
+              '<button id="ixModeList" class="ix-mode-btn' + (state.mode === 'list' ? ' active' : '') + '" title="List view" aria-label="List view">' + PT.icon('list', 16) + '</button>' +
+              '<button id="ixModeGrid" class="ix-mode-btn' + (state.mode === 'grid' ? ' active' : '') + '" title="Grid view" aria-label="Grid view">' + PT.icon('layout-grid', 16) + '</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div id="homeResults" class="home-results"><p class="text-muted">Consulting the index…</p></div>' +
+        '<div id="homeResults" class="home-results" tabindex="0" role="region" aria-label="Index results"><p class="text-muted">Consulting the index…</p></div>' +
         '<div class="home-pagination" id="homePagination"></div>' +
       '</section>' +
       '<aside class="home-rail">' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('command', 13) + ' Quick Actions</div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('command', 12) + ' Quick Actions</div>' +
           '<div class="rail-quick">' +
-            '<button class="rail-quick-btn" id="railAdd"><pt-icon name="plus" size="15"></pt-icon><span>Add</span></button>' +
-            '<button class="rail-quick-btn" id="railImport"><pt-icon name="upload" size="15"></pt-icon><span>Import</span></button>' +
-            '<button class="rail-quick-btn" id="railGraph"><pt-icon name="share-2" size="15"></pt-icon><span>Graph</span></button>' +
+            '<button class="rail-quick-btn" id="railAdd"><pt-icon name="plus" size="16"></pt-icon><span>Add</span></button>' +
+            '<button class="rail-quick-btn" id="railImport"><pt-icon name="upload" size="16"></pt-icon><span>Import</span></button>' +
+            '<button class="rail-quick-btn" id="railGraph"><pt-icon name="share-2" size="16"></pt-icon><span>Graph</span></button>' +
           '</div></div>' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('sliders-horizontal', 13) + ' Filters <button class="rail-clear" id="railClear">Clear all</button></div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('sliders-horizontal', 12) + ' Filters <button class="rail-clear" id="railClear">Clear all</button></div>' +
           '<div class="rail-sub">Spaces</div>' +
           '<div class="rail-spaces" id="railSpaces"></div>' +
           '<div class="rail-sub">Kinds</div>' +
           '<input type="search" id="railKindSearch" class="rail-search" placeholder="Search kinds…">' +
           '<div class="rail-checks" id="railKinds"></div></div>' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('tag', 13) + ' Tags</div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('tag', 12) + ' Tags</div>' +
           '<input type="search" id="railTagSearch" class="rail-search" placeholder="Search tags…">' +
           '<div class="rail-tags" id="railTags"></div></div>' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('share-2', 13) + ' Knowledge Graph</div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('share-2', 12) + ' Knowledge Graph</div>' +
           '<div id="railGraph" class="rail-graph"></div>' +
-          '<a class="rail-link" href="#graph">Explore relationships between entries <pt-icon name="arrow-right" size="13"></pt-icon></a></div>' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('history', 13) + ' Recent Activity</div>' +
+          '<a class="rail-link" href="#graph">Explore relationships between entries <pt-icon name="arrow-right" size="12"></pt-icon></a></div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('history', 12) + ' Recent Activity</div>' +
           '<div id="railActivity" class="rail-activity"><p class="text-muted text-sm">…</p></div></div>' +
       '</aside>' +
     '</div>';
@@ -203,14 +203,14 @@ PT.HomeIndex = (() => {
     const tags = (e.tags || []).slice(0, 3).map(t =>
       '<span class="ix-tag" data-tag="' + PT.esc(t) + '">#' + PT.esc(t) + '</span>').join('');
     return '<div class="ix-row" onclick="PT.openEntry(\'' + e.id + '\')">' +
-      '<div class="ix-entity"><span class="ix-entity-icon" style="color:' + color + ';background:' + color + '14">' + PT.icon(icon, 17) + '</span>' +
+      '<div class="ix-entity"><span class="ix-entity-icon" style="color:' + color + ';background:' + color + '14">' + PT.icon(icon, 16) + '</span>' +
         '<span class="ix-entity-name">' + PT.esc(e.name) + '</span>' +
         (e.pinned ? '<span class="ix-pin">' + PT.icon('pin', 12) + '</span>' : '') + '</div>' +
       '<div class="ix-desc">' + PT.esc(e.summary || '—') + '</div>' +
       '<div class="ix-kindcell">' + kindBadge(e.object_kind) + '</div>' +
       '<div class="ix-tags">' + tags + '</div>' +
       '<div class="ix-updated">' + fmtDate(e.updated_at) + '</div>' +
-      '<div class="ix-chevron">' + PT.icon('chevron-right', 15) + '</div>' +
+      '<div class="ix-chevron">' + PT.icon('chevron-right', 16) + '</div>' +
     '</div>';
   }
 
@@ -221,7 +221,7 @@ PT.HomeIndex = (() => {
         '<div class="ix-offline-banner" role="status">Server unreachable — showing locally cached entries.</div>');
     }
     if (!data.entries.length) {
-      box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + PT.icon('search', 40) + '</div>' +
+      box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + PT.icon('search', 32) + '</div>' +
         '<h3>Nothing found</h3><p>No entries match the current filters. Clear a filter or add a new entry.</p></div>';
       paintPagination(data); return;
     }
@@ -252,9 +252,9 @@ PT.HomeIndex = (() => {
     });
     box.innerHTML = '<span class="ix-page-info">Showing ' + from + ' – ' + to + ' of ' + data.total + ' entries</span>' +
       '<div class="ix-pages">' +
-      '<button class="ix-page-btn nav" data-page="' + Math.max(1, p - 1) + '"' + (p === 1 ? ' disabled' : '') + '>' + PT.icon('chevron-left', 14) + '</button>' +
+      '<button class="ix-page-btn nav" data-page="' + Math.max(1, p - 1) + '" aria-label="Previous page"' + (p === 1 ? ' disabled' : '') + '>' + PT.icon('chevron-left', 12) + '</button>' +
       nums +
-      '<button class="ix-page-btn nav" data-page="' + Math.min(last, p + 1) + '"' + (p === last ? ' disabled' : '') + '>' + PT.icon('chevron-right', 14) + '</button>' +
+      '<button class="ix-page-btn nav" data-page="' + Math.min(last, p + 1) + '" aria-label="Next page"' + (p === last ? ' disabled' : '') + '>' + PT.icon('chevron-right', 12) + '</button>' +
       '</div>';
   }
 
@@ -264,7 +264,7 @@ PT.HomeIndex = (() => {
     box.innerHTML = PT.SPACES.map(s => {
       const active = s.id === 'favorites' ? state.pinned : state.space === s.id;
       return '<button class="rail-space' + (active ? ' active' : '') + '" data-space="' + s.id + '">' +
-        PT.icon(s.icon, 13) + ' ' + s.label + '</button>';
+        PT.icon(s.icon, 12) + ' ' + s.label + '</button>';
     }).join('');
   }
 
@@ -307,7 +307,7 @@ PT.HomeIndex = (() => {
       const m = meta[ev.kind] || meta.viewed;
       const verb = { added: 'Added', updated: 'Updated', viewed: 'Viewed', deleted: 'Deleted' }[ev.kind] || ev.kind;
       return '<div class="rail-event" onclick="PT.openEntry(\'' + PT.esc(ev.entry_id) + '\')">' +
-        '<span class="rail-event-icon ' + m.cls + '">' + PT.icon(m.icon, 13) + '</span>' +
+        '<span class="rail-event-icon ' + m.cls + '">' + PT.icon(m.icon, 12) + '</span>' +
         '<span class="rail-event-text">' + verb + ': ' + PT.esc(ev.entry_name || ev.entry_id) + '</span>' +
         '<span class="rail-event-time">' + rel(ev.ts) + '</span></div>';
     }).join('');

@@ -11,12 +11,12 @@ GCAL.Executions = (() => {
   function chipBar() {
     const st = GCAL.Store.getState();
     const chips = [];
-    if (st.connection) chips.push(`<span class="filter-chip" data-clear="connection">${GCAL.esc(st.connection)} ${GCAL.icon('x', 11)}</span>`);
-    if (st.status) chips.push(`<span class="filter-chip" data-clear="status">${GCAL.esc(st.status)} ${GCAL.icon('x', 11)}</span>`);
-    if (st.q) chips.push(`<span class="filter-chip" data-clear="q">“${GCAL.esc(st.q)}” ${GCAL.icon('x', 11)}</span>`);
+    if (st.connection) chips.push(`<span class="filter-chip" data-clear="connection">${GCAL.esc(st.connection)} ${GCAL.icon('x', 12)}</span>`);
+    if (st.status) chips.push(`<span class="filter-chip" data-clear="status">${GCAL.esc(st.status)} ${GCAL.icon('x', 12)}</span>`);
+    if (st.q) chips.push(`<span class="filter-chip" data-clear="q">“${GCAL.esc(st.q)}” ${GCAL.icon('x', 12)}</span>`);
     if (!chips.length) return '';
     return `<div class="filter-chips">${chips.join('')}
-      <button class="btn btn-secondary btn-sm" id="clearAll">${GCAL.icon('refresh', 13)} clear all</button>
+      <button class="btn btn-secondary btn-sm" id="clearAll">${GCAL.icon('refresh', 12)} clear all</button>
     </div>`;
   }
 
@@ -37,9 +37,9 @@ GCAL.Executions = (() => {
     const rows = GCAL.Store.execPage();
     const summary = GCAL.Store.filterSummary();
     const pager = `<div class="pager animate-in">
-        <button class="btn btn-secondary btn-sm" id="pagePrev" ${pg.page > 1 ? '' : 'disabled'}>${GCAL.icon('chevron-left', 14)} prev</button>
+        <button class="btn btn-secondary btn-sm" id="pagePrev" ${pg.page > 1 ? '' : 'disabled'}>${GCAL.icon('chevron-left', 12)} prev</button>
         <span class="results-meta">page ${pg.page}</span>
-        <button class="btn btn-secondary btn-sm" id="pageNext" ${pg.has_more ? '' : 'disabled'}>next ${GCAL.icon('chevron-right', 14)}</button>
+        <button class="btn btn-secondary btn-sm" id="pageNext" ${pg.has_more ? '' : 'disabled'}>next ${GCAL.icon('chevron-right', 12)}</button>
       </div>`;
     const list = !rows.length
       ? '<div class="empty-state">no executions in this slice of the log</div>'
@@ -49,7 +49,7 @@ GCAL.Executions = (() => {
       ${selected ? renderDetail(selected) : ''}
       <form class="search-bar animate-in" id="execForm">
         <div class="search-input-wrap">
-          <span class="search-icon">${GCAL.icon('search', 15)}</span>
+          <span class="search-icon">${GCAL.icon('search', 16)}</span>
           <input type="search" id="execQ" placeholder="Search action, error, id…" value="${GCAL.esc(st.q || '')}" aria-label="Search executions">
         </div>
         <select id="execConn" class="src-select" style="max-width:200px" aria-label="Filter by connection">
@@ -59,11 +59,11 @@ GCAL.Executions = (() => {
         <div class="seg" role="group" aria-label="status filter">
           ${['', 'ok', 'error'].map(s => `<button type="button" class="seg-btn ${st.status === s || (!st.status && !s) ? 'active' : ''}" data-execstatus="${s}">${s || 'all'}</button>`).join('')}
         </div>
-        <button type="submit" class="btn btn-primary">${GCAL.icon('search', 15)} Search</button>
+        <button type="submit" class="btn btn-primary">${GCAL.icon('search', 16)} Search</button>
       </form>
       <div class="search-controls animate-in">
         <span class="results-meta">${loading ? 'searching…' : `${rows.length} in view${summary ? ` · filter: ${summary}` : ''}`}</span>
-        <button class="btn btn-ghost btn-sm" id="execClear" title="Clear the whole log">${GCAL.icon('trash-2', 13)} clear log</button>
+        <button class="btn btn-ghost btn-sm" id="execClear" title="Clear the whole log">${GCAL.icon('trash-2', 12)} clear log</button>
       </div>
       ${chipBar()}
       <div class="chart-card animate-in">${list}</div>`;

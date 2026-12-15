@@ -1029,16 +1029,16 @@ GSS.renderShare = function () {
       '<span class="share-perm ' + (editable ? 'is-edit' : 'is-view') + '" title="Permission">' +
       '<gss-icon name="' + (editable ? 'pencil-line' : 'book-open') + '" size="12"></gss-icon> ' + s.permission + '</span>' +
       '<input class="input share-url" value="' + GSS.esc(url) + '" readonly onclick="this.select()">' +
-      '<button class="btn-icon-inline" title="Open in new tab" data-open="' + GSS.esc(url) + '"><gss-icon name="external-link" size="14"></gss-icon></button>' +
-      '<button class="btn-icon-inline" title="Copy link" data-copy="' + GSS.esc(url) + '"><gss-icon name="clipboard-list" size="14"></gss-icon></button>' +
-      '<button class="btn-icon-inline" title="Revoke" data-revoke="' + GSS.esc(s.token) + '"><gss-icon name="trash-2" size="14"></gss-icon></button>' +
+      '<button class="btn-icon-inline" title="Open in new tab" data-open="' + GSS.esc(url) + '"><gss-icon name="external-link" size="12"></gss-icon></button>' +
+      '<button class="btn-icon-inline" title="Copy link" data-copy="' + GSS.esc(url) + '"><gss-icon name="clipboard-list" size="12"></gss-icon></button>' +
+      '<button class="btn-icon-inline" title="Revoke" data-revoke="' + GSS.esc(s.token) + '"><gss-icon name="trash-2" size="12"></gss-icon></button>' +
       '</div>';
   }).join('');
   panel.innerHTML =
     '<div class="share-create">' +
     '<span class="share-label">Create a link:</span>' +
-    '<button class="btn btn-ghost btn-sm" id="btnShareView"><gss-icon name="book-open" size="13"></gss-icon> View-only</button>' +
-    '<button class="btn btn-ghost btn-sm" id="btnShareEdit"><gss-icon name="pencil-line" size="13"></gss-icon> Editable</button>' +
+    '<button class="btn btn-ghost btn-sm" id="btnShareView"><gss-icon name="book-open" size="12"></gss-icon> View-only</button>' +
+    '<button class="btn btn-ghost btn-sm" id="btnShareEdit"><gss-icon name="pencil-line" size="12"></gss-icon> Editable</button>' +
     '<span class="share-hint">view links are read-only; edit links can change this page.</span>' +
     '</div>' +
     (shares.length ? '<div class="share-list">' + rows + '</div>'

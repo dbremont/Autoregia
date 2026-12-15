@@ -11,7 +11,7 @@
    belongs to the detail dialog, not to the list. */
 .page-sub { font-size: var(--text-sm); color: var(--color-text-secondary); margin: var(--space-1) 0 0; max-width: var(--measure); }
 
-.obs-sheet { display: flex; flex-direction: column; height: 100%; min-height: 0; --obs-row-h: 34px; }
+.obs-sheet { display: flex; flex-direction: column; height: 100%; min-height: 0; --obs-row-h: var(--row-h-instrument); }
 /* Only while the stream is mounted: pin the shell to the viewport so the
    sheet gets a definite height to measure against and the page itself never
    scrolls. Other views keep the ordinary scrolling document. */
@@ -228,7 +228,7 @@ body.wos-sheet-view .app-main { overflow: hidden; }
   position: sticky; bottom: 0; z-index: 1; }
 
 @media (max-width: 760px) {
-  .obs-sheet { --obs-row-h: 30px; }
+  .obs-sheet { --obs-row-h: var(--row-h-compact); }
   /* A fixed sheet cannot scroll, so the shell's bottom gutter is dead space
      on a phone; give it back to the list. */
   body.wos-sheet-view .app-main { padding-bottom: var(--space-4); }
@@ -462,7 +462,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 
 .empty-inline{font-family:var(--font-body);font-size:var(--text-xs);color:var(--color-text-muted);padding: var(--space-1) 0}
 
-@media (max-width:1280px){
+@media (max-width:1240px){
   .ov-grid{grid-template-columns:1fr 1fr}
   .ov-c-cloud{grid-column:1/-1}
   .ov-c-recent,.ov-c-highlight,.ov-c-flow,.ov-c-topicflow,.ov-c-insights,.ov-c-comp,.ov-c-semantic{grid-column:auto}
@@ -680,7 +680,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .src-page-ind{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted);min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
 
 /* ── plate responsiveness ───────────────────────────────────── */
-@media (max-width:1280px){
+@media (max-width:1240px){
   .src-panels{grid-template-columns:1fr 1fr}
   .src-panel-activity{grid-column:1 / -1;order:-1}
 }
@@ -1246,7 +1246,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .ov-clear > div span { display: block; font-size: var(--text-xs); color: var(--color-text-muted); }
 
 /* ── responsive ───────────────────────────────────────────── */
-@media (max-width: 1280px) {
+@media (max-width: 1240px) {
   .ov-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ov-grid { grid-template-columns: 1fr 1fr; }
   .ov-c-hero, .ov-c-attention { grid-column: 1 / -1; }
@@ -1618,7 +1618,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .doc-def dd { margin: 0; font-size: var(--text-sm); line-height: var(--leading-relaxed);
   color: var(--color-text-secondary); }
 .doc-def dd b { display: block; font-weight: 600; color: var(--ink-1); }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .doc-def { grid-template-columns: 1fr; gap: 2px; }
   .doc-def dt { padding-top: 0; }
 }
@@ -1697,7 +1697,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .ov-page .doc-toc-chapter-k { display: block; margin: var(--space-2) 0 var(--space-1);
   font-family: var(--font-mono); font-size: var(--text-2xs);
   letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--gold-ink); }
-@media (min-width: 561px) and (max-width: 1099px) {
+@media (min-width: 480px) and (max-width: 1100px) {
   .ov-page .doc-page { display: block; }
   .ov-page .doc-toc { display: flex; flex-wrap: wrap; align-items: center;
     gap: var(--space-1); position: static; margin-bottom: var(--space-5);
@@ -1712,7 +1712,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 }
 
 /* ── responsive overrides for the grammar ──────────────────── */
-@media (max-width: 1280px) {
+@media (max-width: 1240px) {
   .ov-stats.is-compact { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); }
 }
 @media (max-width: 1100px) {
@@ -1788,7 +1788,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .sem-regions .ov-pbody { scrollbar-gutter: stable; }
 .sem-regions .ov-pbody::after { content: ''; display: block; height: var(--space-1); }
 
-@media (max-width: 1280px) {
+@media (max-width: 1240px) {
   .src-panels { grid-template-columns: 1fr 1fr; }
   .src-panel-activity { grid-column: 1 / -1; order: -1; }
 }
@@ -2031,7 +2031,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
   color: var(--color-text-muted); }
 .src-config dd { margin: 0; font-size: var(--text-sm); color: var(--ink-2); min-width: 0; }
 .src-config-query, .src-config-id { overflow-wrap: anywhere; }
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .src-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
@@ -2180,7 +2180,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .em-data { grid-area: data; font-family: var(--font-mono); font-size: var(--text-2xs);
   color: var(--color-text-muted); text-align: right; white-space: nowrap;
   font-variant-numeric: tabular-nums; }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .em-row { grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "name" "score" "bar" "data"; }
   .em-score, .em-data { text-align: left; }

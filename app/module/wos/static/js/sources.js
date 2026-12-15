@@ -66,7 +66,7 @@ WOS.Sources = (() => {
     // second line says what the action does, which is what a reader needs.
     const act = (id, icon, label, hint) =>
       `<button class="src-action" id="${id}">
-        <span class="src-action-ic">${WOS.icon(icon, 15)}</span>
+        <span class="src-action-ic">${WOS.icon(icon, 16)}</span>
         <span class="src-action-txt"><b>${label}</b><i>${hint}</i></span>
       </button>`;
     return v.panel({
@@ -103,7 +103,7 @@ WOS.Sources = (() => {
   function toolbar() {
     return `<div class="src-filterbar">
       <div class="src-filter-row src-filter-top">
-        <div class="src-search"><span class="src-search-ic">${WOS.icon('search', 14)}</span>
+        <div class="src-search"><span class="src-search-ic">${WOS.icon('search', 12)}</span>
           <input type="search" id="srcSearchInput" placeholder="Search sources by name, id or query…" autocomplete="off"></div>
         <div class="src-filter-selects">
           <select class="src-select" id="srcTypeSel" aria-label="Filter by type"><option value="all">Type</option></select>
@@ -326,9 +326,9 @@ WOS.Sources = (() => {
         <tbody>${slice.map(tr).join('')}</tbody>
       </table>
       ${rows.length ? `<div class="src-pager" id="srcPager">
-        <button class="src-page-btn" id="srcPrev" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">${WOS.icon('chevron-left', 15)}</button>
+        <button class="src-page-btn" id="srcPrev" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">${WOS.icon('chevron-left', 16)}</button>
         <span class="src-page-ind">${page + 1} / ${pc}</span>
-        <button class="src-page-btn" id="srcNext" ${page < pc - 1 ? '' : 'disabled'} aria-label="Next page">${WOS.icon('chevron-right', 15)}</button>
+        <button class="src-page-btn" id="srcNext" ${page < pc - 1 ? '' : 'disabled'} aria-label="Next page">${WOS.icon('chevron-right', 16)}</button>
       </div>` : `<div class="empty-state"><h3>No sources match</h3><p>Adjust the search or filters.</p></div>`}`;
 
     document.getElementById('srcPrev')?.addEventListener('click', () => { page--; drawTable(); });
@@ -425,9 +425,9 @@ WOS.Sources = (() => {
       tooltip: { trigger: 'axis' },
       xAxis: { type: 'category', data: labels, boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
+        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' } },
       yAxis: { type: 'value', minInterval: 1,
-        axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
+        axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
       series: series.map(s => ({ name: s.type, type: 'line', smooth: true, symbol: 'none',
         lineStyle: { width: 1.4, color: WOS.view.sourceColor(s.type) },
@@ -466,7 +466,7 @@ WOS.Sources = (() => {
     if (!s) return;
     const menu = document.createElement('div');
     menu.className = 'src-menu';
-    const item = (act, icon, label) => `<button data-act="${act}">${WOS.icon(icon, 14)} ${label}</button>`;
+    const item = (act, icon, label) => `<button data-act="${act}">${WOS.icon(icon, 12)} ${label}</button>`;
     menu.innerHTML = item('detail', 'history', 'View source history')
       + item('poll', 'refresh', 'Poll now')
       + item('view', 'eye', 'View observations')
@@ -595,10 +595,10 @@ WOS.Sources = (() => {
         side:`<span class="src-health"><span class="src-dot ${dot}"></span>${WOS.esc(health)}</span>`,
       })}
       <div class="src-detail-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="srcDetailPoll">${WOS.icon('refresh', 14)} Poll now</button>
-        <a class="btn btn-secondary btn-sm" href="#settings">${WOS.icon('settings', 14)} Edit in Settings</a>
-        <button type="button" class="btn btn-secondary btn-sm" id="srcDetailObs">${WOS.icon('radio', 14)} View observations</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="srcDetailCopy">${WOS.icon('fingerprint', 14)} Copy ID</button>
+        <button type="button" class="btn btn-primary btn-sm" id="srcDetailPoll">${WOS.icon('refresh', 12)} Poll now</button>
+        <a class="btn btn-secondary btn-sm" href="#settings">${WOS.icon('settings', 12)} Edit in Settings</a>
+        <button type="button" class="btn btn-secondary btn-sm" id="srcDetailObs">${WOS.icon('radio', 12)} View observations</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="srcDetailCopy">${WOS.icon('fingerprint', 12)} Copy ID</button>
       </div>
       <div class="ov-stats is-ledger animate-in">
         ${v.stat('clock', 'ink', fmtInterval(st.interval_effective_s), 'interval')}
@@ -608,7 +608,7 @@ WOS.Sources = (() => {
         ${v.stat('check', 'ink', count(state.fetched_count), 'fetches')}
         ${v.stat('alert-triangle', 'ink', count(state.error_count), 'errors')}
       </div>
-      ${state.last_error ? `<div class="src-detail-error">${WOS.icon('alert-triangle', 15)} <span>${WOS.esc(state.last_error)}</span></div>` : ''}
+      ${state.last_error ? `<div class="src-detail-error">${WOS.icon('alert-triangle', 16)} <span>${WOS.esc(state.last_error)}</span></div>` : ''}
       <div class="src-detail-grid">
         ${v.panel({
           title:'Polling history', cap:`${history.length} recorded attempt${history.length === 1 ? '' : 's'} · newest first`,

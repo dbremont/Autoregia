@@ -76,7 +76,7 @@ MAD.Dashboard = {
       <span class="stat-value">${value}</span>
       <span class="stat-label">${label}</span>
       <span class="dash-kpi-note">${note}</span>
-      <span class="dash-kpi-go" aria-hidden="true">View <mad-icon name="arrow-right" size="11"></mad-icon></span>
+      <span class="dash-kpi-go" aria-hidden="true">View <mad-icon name="arrow-right" size="12"></mad-icon></span>
     </button>`;
   },
 
@@ -184,12 +184,12 @@ MAD.Dashboard = {
   emptyHTML() {
     return `
     <div class="empty-state dash-empty">
-      <div class="empty-icon"><mad-icon name="brain" size="46"></mad-icon></div>
+      <div class="empty-icon"><mad-icon name="brain" size="32"></mad-icon></div>
       <h3>No records yet</h3>
       <p>The archive starts empty. Capture a thought or create a record; the ledger and the charts will explain themselves once there is something to count.</p>
       <div class="dash-empty-actions">
-        <button class="btn btn-primary btn-sm" onclick="MAD.record.openEditor()"><mad-icon name="plus" size="15"></mad-icon> New record</button>
-        <button class="btn btn-secondary btn-sm" onclick="MAD.scratchpad.open()"><mad-icon name="pencil-line" size="15"></mad-icon> Quick capture</button>
+        <button class="btn btn-primary btn-sm" onclick="MAD.record.openEditor()"><mad-icon name="plus" size="16"></mad-icon> New record</button>
+        <button class="btn btn-secondary btn-sm" onclick="MAD.scratchpad.open()"><mad-icon name="pencil-line" size="16"></mad-icon> Quick capture</button>
       </div>
     </div>`;
   },

@@ -15,7 +15,7 @@ SOPCS.Editor = {
     this._id = id || null;
     this._dirty = false;
     return `<div class="animate-in" id="editorWrap">
-      <a class="back-link" href="${this._id ? `#doc/${SOPCS.esc(this._id)}` : '#library'}">${SOPCS.icon('chevron-left', 14)} ${this._id ? 'Back to the procedure' : 'Library'}</a>
+      <a class="back-link" href="${this._id ? `#doc/${SOPCS.esc(this._id)}` : '#library'}">${SOPCS.icon('chevron-left', 12)} ${this._id ? 'Back to the procedure' : 'Library'}</a>
       <div class="content-header">
         <div><span class="eyebrow">${this._id ? 'Editing' : 'New procedure'}</span>
         <h1 id="edHeading">${this._id ? 'Edit SOP' : 'Write a Standard Operating Procedure'}</h1></div>
@@ -58,14 +58,14 @@ SOPCS.Editor = {
             <span class="tb-sep"></span>
             <button class="tb-btn" data-md="bold" title="Bold"><strong>B</strong></button>
             <button class="tb-btn" data-md="italic" title="Italic"><em>I</em></button>
-            <button class="tb-btn" data-md="code" title="Inline code">${SOPCS.icon('code', 13)}</button>
+            <button class="tb-btn" data-md="code" title="Inline code">${SOPCS.icon('code', 12)}</button>
             <span class="tb-sep"></span>
-            <button class="tb-btn" data-md="link" title="Link">${SOPCS.icon('link-2', 13)}</button>
-            <button class="tb-btn" data-md="ul" title="Bullet list">${SOPCS.icon('list', 13)}</button>
-            <button class="tb-btn" data-md="task" title="Task list">${SOPCS.icon('check', 13)}</button>
-            <button class="tb-btn" data-md="table" title="Table">${SOPCS.icon('table', 13)}</button>
+            <button class="tb-btn" data-md="link" title="Link">${SOPCS.icon('link-2', 12)}</button>
+            <button class="tb-btn" data-md="ul" title="Bullet list">${SOPCS.icon('list', 12)}</button>
+            <button class="tb-btn" data-md="task" title="Task list">${SOPCS.icon('check', 12)}</button>
+            <button class="tb-btn" data-md="table" title="Table">${SOPCS.icon('table', 12)}</button>
             <span class="tb-sep"></span>
-            <button class="tb-btn" data-md="image" id="edImgBtn" title="Insert image (picker · paste · drag-and-drop)">${SOPCS.icon('upload', 13)} Image</button>
+            <button class="tb-btn" data-md="image" id="edImgBtn" title="Insert image (picker · paste · drag-and-drop)">${SOPCS.icon('upload', 12)} Image</button>
             <div class="seg editor-toggle" id="edToggle" role="group" aria-label="Editor mode">
               <button class="seg-btn active" data-pane="write">write</button>
               <button class="seg-btn" data-pane="preview">preview</button>
@@ -81,7 +81,7 @@ SOPCS.Editor = {
           <span class="uploading-note" id="edNote"></span>
           <span class="spacer"></span>
           <button class="btn btn-secondary" id="edCancel">Cancel</button>
-          <button class="btn btn-primary" id="edSave">${SOPCS.icon('check', 15)} Save</button>
+          <button class="btn btn-primary" id="edSave">${SOPCS.icon('check', 16)} Save</button>
         </div>
       </div>
     </div>`;

@@ -43,12 +43,12 @@ MAD.Summary = {
     </div>
     <div class="summary-nav animate-in">
       <div class="summary-stepper">
-        <button type="button" class="summary-step" onclick="MAD.Summary.step(-1)" aria-label="Previous period"><mad-icon name="chevron-left" size="15"></mad-icon></button>
+        <button type="button" class="summary-step" onclick="MAD.Summary.step(-1)" aria-label="Previous period"><mad-icon name="chevron-left" size="16"></mad-icon></button>
         <div class="summary-period">
           <span class="summary-period-label" id="summaryLabel">${this.label()}</span>
           <span class="summary-period-kind" id="summaryKind">${this.kind()}</span>
         </div>
-        <button type="button" class="summary-step" onclick="MAD.Summary.step(1)" aria-label="Next period"><mad-icon name="chevron-right" size="15"></mad-icon></button>
+        <button type="button" class="summary-step" onclick="MAD.Summary.step(1)" aria-label="Next period"><mad-icon name="chevron-right" size="16"></mad-icon></button>
       </div>
       <div class="summary-nav-right">
         <div class="summary-seg" role="group" aria-label="Period">${seg}</div>

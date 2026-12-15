@@ -25,7 +25,7 @@ GCAL.Runner = (() => {
           <div class="form-group"><label for="rnAction">action</label>
             <select id="rnAction"><option value="">— pick an action —</option></select></div>
           <div id="rnParams"></div>
-          <button class="btn btn-primary" id="rnRun" disabled>${GCAL.icon('play', 15)} Run</button>
+          <button class="btn btn-primary" id="rnRun" disabled>${GCAL.icon('play', 16)} Run</button>
           <span class="form-hint" id="rnStatus" style="margin-left:8px"></span>
         </div>
         <div class="chart-card">

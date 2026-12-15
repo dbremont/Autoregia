@@ -78,6 +78,14 @@ make test              # = python3 -m pytest app/module/ate/tool/ctes/test_ctes.
 
 # after changing any URL prefix in app/app.py SUBSYSTEMS — MANDATORY:
 make prefix-assets
+
+# after editing anything under app/support/ui/ — MANDATORY:
+env/bin/python app/support/tools/version_assets.py   # content-hash ?v= stamps
+env/bin/python app/support/tools/export_tokens.py    # after tokens.css changes
+
+# policy lint + docs reconciliation + browser/axe audit (server running):
+env/bin/python app/support/tools/ui_audit.py --lint --docs
+env/bin/python app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440
 ```
 
 **Agents may only deploy with `make deploy-local`.** `make deploy-server`
@@ -259,9 +267,14 @@ everything else runs out-of-band:
   `shell.css` owns `.ov-kpis`/`.ov-kpi*` — do not rename them back.
   Bump the `?v=` cache-busters in `app/module/wos/static/index.html`
   when editing `wos.css`, `dashboard.js` or `views.js`.
-- **Shared design-system layer:** tokens, fonts, base (and the standalone
-  alias layer) live ONLY in `app/support/ui/`, served by the `/ui/` route
-  in `app/app.py`. Never re-declare tokens/fonts per surface — link
+- **Shared design-system layer:** tokens, fonts, base, components, views,
+  the shared command palette and `/ui/styleguide.html` live ONLY in
+  `app/support/ui/`, served by the `/ui/` route in `app/app.py` (matching
+  content-hash `?v=` is immutable, otherwise no-cache). `spec/ui.spec` is
+  normative, `spec/ui.policy.json` is the machine policy read by
+  `ui_audit.py --lint --docs`; `design.md` is a front page that restates no
+  rule. Editing `/ui/` files requires `version_assets.py` (and
+  `export_tokens.py` for `tokens.css`). Never re-declare tokens/fonts per surface — link
   `/ui/css/{tokens,fonts,base,standalone}.css` (with `?v=YYYYMMDD`
   cache-busters; bump `v` when editing the layer). Shared JS behaviors too:
   `confirmDialog`/`toast` in `/ui/js/ui.js`, the icon registry in

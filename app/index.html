@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Autoregia — Self-Management System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214m">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=20261214">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=54d9869f">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=1f4b67f1">
 <style>
 
   :root{
@@ -131,7 +133,7 @@
   .sit-card::after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:22px;border-radius:0 0 15px 15px;background:linear-gradient(to top,var(--surface),rgba(255,255,255,0));pointer-events:none;opacity:0;transition:opacity .15s}
   .sit-card.scrolls::after{opacity:1}
 
-  @media(max-width:860px){
+  @media(max-width:900px){
     .sit-item{grid-template-columns:1fr auto;column-gap:var(--space-3);row-gap:0;padding:var(--space-2) 0}
     .sit-q{grid-column:1;grid-row:1}
     .sit-src{grid-column:2;grid-row:1;justify-self:end}
@@ -156,7 +158,7 @@
 
   /* The plate is a scrolling document; below ~800px of width, reflow
      the masthead to a single column. */
-  @media(max-width:799px){
+  @media(max-width:900px){
     .wrap{padding:0 22px}
     header.masthead{grid-template-columns:1fr}
     .eyebrow,h1.title,.lede,.action-grid{grid-column:1;grid-row:auto}
@@ -187,12 +189,13 @@
   .sit-close:focus-visible{outline:2px solid var(--oxford);outline-offset:-2px}
   .sit-close:hover{color:var(--accent);background:var(--gold-tint)}
 </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#main">Skip to content</a>
 <!-- ═══ Nav bar ═══ -->
 <nav class="topnav">
   <div class="wrap topnav-in">
@@ -206,7 +209,7 @@
     </a>
   </div>
 </nav>
-  <main>
+  <main id="main" tabindex="-1">
 
 <div class="wrap page-col">
 
@@ -238,7 +241,7 @@
     </div>
     <figure class="plate">
       <div class="plate-scroll">
-        <svg viewBox="0 0 1400 820" role="img" aria-label="The agent control loop. Top: the Deliberative Cycle — Perception (MAD; GWOB, the General World and Self Observation System, gateway to WOS, PKTS and PWTS) → Situation Model (the brief, read from MAD, AOOS, GWOB, AGS, ACSMS, GIS and PKS) → Intent Management (MAD) → Action Organization (AOOS) → commit → Execution (ATE, the Agent Toolbox Ecosystem, hosting its tools). Middle band: the World — the environment, perceived and acted upon. Bottom band, the Adaptation &amp; Improvement Cycle: Grounding System (AGS, the Agency Grounding System), Agent Knowledge (PKS, the Personal Knowledge System — home of the Naturgnosis Index; GIS, the general index), Capability Growth (ACSMS) and Feedback. Feedback compares the observed outcome against intention and returns it to the World; adaptations feed Capability Growth. Each chip opens its system.">
+        <svg viewBox="0 0 1400 820" role="group" aria-label="The agent control loop. Top: the Deliberative Cycle — Perception (MAD; GWOB, the General World and Self Observation System, gateway to WOS, PKTS and PWTS) → Situation Model (the brief, read from MAD, AOOS, GWOB, AGS, ACSMS, GIS and PKS) → Intent Management (MAD) → Action Organization (AOOS) → commit → Execution (ATE, the Agent Toolbox Ecosystem, hosting its tools). Middle band: the World — the environment, perceived and acted upon. Bottom band, the Adaptation &amp; Improvement Cycle: Grounding System (AGS, the Agency Grounding System), Agent Knowledge (PKS, the Personal Knowledge System — home of the Naturgnosis Index; GIS, the general index), Capability Growth (ACSMS) and Feedback. Feedback compares the observed outcome against intention and returns it to the World; adaptations feed Capability Growth. Each chip opens its system.">
           <defs>
             <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--gold)"/></marker>
             <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--oxford)"/></marker>
@@ -492,13 +495,12 @@
       })
       .then(function(){sitBusy=false});
   }
-  var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   function fmtAsOf(iso){
     var d=new Date(iso);
     if(isNaN(d.getTime()))return '';
-    function two(n){return (n<10?'0':'')+n}
-    return (DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+' · '+two(d.getHours())+':'+two(d.getMinutes())).toLowerCase();
+    try{
+      return new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).toLowerCase();
+    }catch(e){return d.toDateString().toLowerCase()}
   }
   /* one figure per row carries the claim; everything else stays quiet */
   function emph(text, figure){
@@ -611,10 +613,10 @@
   q.addEventListener('keydown',function(e){if(e.key==='Enter'){clearTimeout(timer);run(q.value)}});
 })();
 </script>
-<script src="/ui/js/ui.js?v=20260917"></script>
+<script src="/ui/js/ui.js?v=6011135b"></script>
 
 <aside class="minimap" data-minimap aria-label="Minimap"></aside>
-<script src="/ui/js/icons.js?v=20261214"></script>
-<script src="/ui/js/aside.js?v=20261214"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
+<script src="/ui/js/aside.js?v=d1401db1"></script>
 </body>
 </html>

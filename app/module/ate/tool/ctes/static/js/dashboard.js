@@ -92,7 +92,7 @@ CTES.Dashboard = (() => {
     return `<div class="q-attention">${items.map(([title, note, href]) =>
       `<a class="q-attention-row" href="${href}"><span class="src-dot" style="background:var(--color-warning)"></span>
         <span><b>${CTES.esc(title)}</b><span>${CTES.esc(note)}</span></span>
-        ${CTES.icon('chevron-right', 14)}</a>`).join('')}</div>`;
+        ${CTES.icon('chevron-right', 12)}</a>`).join('')}</div>`;
   }
 
   function draw() {
@@ -120,7 +120,7 @@ CTES.Dashboard = (() => {
           <span class="q-feed-main"><b>${CTES.esc(t.objective || t.handle_id)}</b>
             <span>${CTES.esc(t.emitter || 'operator')} · ${CTES.esc(t.handle_id)} · ${CTES.esc(t.state)}</span></span>
           <span class="q-feed-age">${CTES.esc(CTES.Store.fmtTime(t.submitted_at).slice(11))}</span>
-          ${CTES.icon('chevron-right', 14)}</a>`).join('');
+          ${CTES.icon('chevron-right', 12)}</a>`).join('');
       } else {
         const last = lastTerminal();
         qHost.innerHTML = `<div class="q-empty"><div class="q-empty-title">Queue is clear.</div>
@@ -201,7 +201,7 @@ CTES.Dashboard = (() => {
       <span class="src-dot" style="background:${statusColor(r.status)}"></span>
       <span class="q-feed-main"><b>${CTES.esc(r.handle_id)}</b><span>${CTES.esc(r.status)} · ${CTES.esc(CTES.Store.fmtDur(r.duration_ms))}</span></span>
       <span class="q-feed-age">${CTES.esc(CTES.Store.fmtTime(r.started_at).slice(11))}</span>
-      ${CTES.icon('chevron-right', 14)}</a>`).join('');
+      ${CTES.icon('chevron-right', 12)}</a>`).join('');
     host.querySelectorAll('[data-run]').forEach(el => el.addEventListener('click', (e) => {
       e.preventDefault();
       CTES.Queue.showRun(el.dataset.run);

@@ -85,7 +85,7 @@
 .detail-function { background: var(--color-gold-light); border-left: 2px solid var(--gold); }
 
 .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4) var(--space-6); }
-@media (max-width: 600px) { .meta-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } }
 .meta-grid .meta-item { display: flex; flex-direction: column; gap: 2px; }
 .meta-grid .meta-key { font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--color-text-muted);}
 .meta-grid .meta-val { font-size: var(--text-sm); color: var(--ink-1); font-variant-numeric: tabular-nums; }
@@ -134,7 +134,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 .graph-tabs { margin-bottom: 0; }
 .graph-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .graph-layout.has-inspector { grid-template-columns: minmax(0, 1fr) 300px; }
-@media (max-width: 1160px) { .graph-layout.has-inspector { grid-template-columns: 1fr; } .graph-inspector { position: static; } }
+@media (max-width: 1240px) { .graph-layout.has-inspector { grid-template-columns: 1fr; } .graph-inspector { position: static; } }
 .graph-stage { position: relative; background: var(--color-surface); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
 .graph-canvas-toolbar { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--color-border-light); background: var(--color-surface-1); }
 .graph-select {
@@ -239,7 +239,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 
 /* ── Form fields ────────────────────────────────────── */
 .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); }
-@media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
 .form-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .form-field.full { grid-column: 1 / -1; }
 .form-field label { font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: var(--tracking-wide);}
@@ -289,7 +289,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
    General Index Home — hero, stats, tabs, table, rail
    ════════════════════════════════════════════════════════════ */
 .home { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: var(--space-6); align-items: start; }
-@media (max-width: 1400px) { .home { grid-template-columns: 1fr; } .home-rail { order: 2; } }
+@media (max-width: 1240px) { .home { grid-template-columns: 1fr; } .home-rail { order: 2; } }
 
 /* ── Hero ───────────────────────────────────────────── */
 .home-hero { padding: var(--space-2) 0 var(--space-6); }
@@ -311,7 +311,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 .ix-tab { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; color: var(--color-text-secondary); background: var(--color-surface); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-pill); padding: var(--space-1) var(--space-3); cursor: pointer; transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast); }
 .ix-tab:hover { border-color: var(--oxford); color: var(--oxford-deep); }
 .ix-tab.active { background: var(--oxford); border-color: var(--oxford); color: var(--paper-on-accent); }
-.ix-tab-count { font-family: var(--font-mono); font-size: var(--text-2xs); opacity: 0.75; }
+.ix-tab-count { font-family: var(--font-mono); font-size: var(--text-2xs); color: inherit; opacity: 1; }
 
 /* ── Toolbar (chips · sort · mode) ──────────────────── */
 .home-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); min-height: 34px; }
@@ -322,7 +322,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 .ix-sort-label { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
 .home-toolbar select { font-family: var(--font-body); font-size: var(--text-sm); padding: var(--space-1) var(--space-2); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--ink-1); }
 .ix-mode-toggle { display: inline-flex; border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; }
-.ix-mode-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; border: none; background: var(--color-surface); color: var(--color-text-muted); cursor: pointer; }
+.ix-mode-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; min-width: 32px; height: 32px; min-height: 32px; border: none; background: var(--color-surface); color: var(--color-text-muted); cursor: pointer; }
 .ix-mode-btn + .ix-mode-btn { border-left: var(--hairline) solid var(--color-border); }
 .ix-mode-btn.active { background: var(--color-surface-2); color: var(--oxford); }
 
@@ -370,7 +370,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 
 /* ── Right rail ─────────────────────────────────────── */
 .home-rail { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: var(--header-height); }
-@media (max-width: 1160px) { .home-rail { position: static; } }
+@media (max-width: 1240px) { .home-rail { position: static; } }
 .rail-card { background: var(--color-surface); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); box-shadow: var(--shadow-sm); }
 .rail-title { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-2xs); font-weight: 600; text-transform: uppercase; letter-spacing: var(--tracking-widest); color: var(--gold-ink);padding-bottom: var(--space-2); margin-bottom: var(--space-3); border-bottom: var(--hairline) solid var(--color-border-light); }
 .rail-title .pt-icon, .rail-title pt-icon { color: var(--gold-ink); }

@@ -26,7 +26,7 @@ PKTS.Overview = {
       ${v.chartCard('chartProd','Composite Metric','Productivity Telemetry','Per-session throughput vs. revision burden.')}
     </div>
     <div class="meta-section animate-in">
-      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right',16)}</span> Session Rhythm Profile &amp; Derived Scalars</div>
+      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Session Rhythm Profile &amp; Derived Scalars</div>
       <div class="meta-section-body">
         <div class="grid-3">
           ${v.statCard(o.dwell.mean + ' ms', 'Mean Dwell Time')}

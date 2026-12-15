@@ -31,7 +31,7 @@ GCAL.Connectors = (() => {
       </div>
       <div class="pg-params"></div>
       <div class="conn-pg-run">
-        <button type="button" class="btn btn-primary btn-sm pg-run" disabled>${GCAL.icon('play', 14)} Run</button>
+        <button type="button" class="btn btn-primary btn-sm pg-run" disabled>${GCAL.icon('play', 12)} Run</button>
         <span class="pg-status form-hint"></span>
       </div>
       <pre class="code-view pg-result" hidden></pre>
@@ -122,7 +122,7 @@ GCAL.Connectors = (() => {
             <div><span class="eyebrow">${esc(c.type)} · ${esc(c.auth_scheme)}</span>
               <h3>${esc(c.name)} ${v.pill(c.status)}</h3></div>
             <div class="actions">
-              <button class="btn btn-primary btn-sm" data-connect="${esc(c.id)}">${GCAL.icon('plug', 14)} Connect</button>
+              <button class="btn btn-primary btn-sm" data-connect="${esc(c.id)}">${GCAL.icon('plug', 12)} Connect</button>
             </div>
           </div>
           <div class="chart-sub">${esc(c.summary)}</div>

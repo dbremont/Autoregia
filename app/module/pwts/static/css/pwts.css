@@ -61,7 +61,7 @@ table.pwts-table tr:hover td { background: var(--color-surface-2); }
 .pwts-timeline-value, .pwts-idle-value, .pwts-kbd { font-variant-numeric: tabular-nums; }
 
 /* ── Responsive (§5.3: collapse at 650px) ───────────────── */
-@media (max-width: 650px) {
+@media (max-width: 760px) {
   .pwts-totals { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
   .pwts-card { padding: var(--space-4); }
   .pwts-chart { height: 240px; }

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system — Autoregia</title>
+<link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+<link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+<link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+<link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
+<link rel="stylesheet" href="/ui/css/views.css?v=a2b8072e">
+<style>
+  .sg-wrap { max-width: var(--rail); margin: 0 auto; padding: var(--space-10) var(--space-6) var(--space-16); }
+  .sg-head { border-bottom: var(--hairline) solid var(--color-border); padding-bottom: var(--space-6); margin-bottom: var(--space-8); }
+  .sg-head h1 { margin: var(--space-2) 0; }
+  .sg-sec { margin: var(--space-10) 0; }
+  .sg-sec > h2 { font-size: var(--text-xl); margin-bottom: var(--space-4); }
+  .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+  .sg-swatch { border: var(--hairline) solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); }
+  .sg-chip { height: 56px; }
+  .sg-swatch span { display: block; padding: var(--space-2); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-secondary); }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; }
+  .sg-note { color: var(--color-text-secondary); font-size: var(--text-sm); max-width: 62ch; margin-bottom: var(--space-4); }
+  .sg-rule { height: 1px; background: var(--color-border); margin: var(--space-8) 0; }
+  .sg-mono { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); }
+  .sg-wrap a { text-decoration: underline; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<main id="main" tabindex="-1" class="sg-wrap">
+  <header class="sg-head">
+    <div class="eyebrow">Autoregia · /ui/ shared layer</div>
+    <h1 class="type-headline">Design system</h1>
+    <p class="sg-note">The living reference for tokens, type roles, components and states.
+      Normative rules live in <a href="/docs.html">the spec</a>; this page shows them rendered by the
+      shared layer every surface links.</p>
+    <p class="sg-mono">/ui/css/tokens.css?v=8203ca9a · base.css · components.css · views.css</p>
+  </header>
+
+  <section class="sg-sec" id="colour">
+    <h2 class="type-title">Colour</h2>
+    <p class="sg-note">Ink ramp, paper and surface, oxford accent, gold accent, editorial tints, semantic status.</p>
+    <div class="sg-grid">
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--paper)"></div><span>--paper #FAFAF6</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-surface)"></div><span>--color-surface</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-0)"></div><span>--ink-0</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-1)"></div><span>--ink-1</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-3)"></div><span>--ink-3</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-4)"></div><span>--ink-4</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-5)"></div><span>--ink-5</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--oxford)"></div><span>--oxford</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--oxford-tint)"></div><span>--oxford-tint</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold)"></div><span>--gold</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold-ink)"></div><span>--gold-ink</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold-tint)"></div><span>--gold-tint</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-success)"></div><span>--color-success</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-warning-ink)"></div><span>--color-warning-ink</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-danger)"></div><span>--color-danger</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-info)"></div><span>--color-info</span></div>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="type">
+    <h2 class="type-title">Type roles</h2>
+    <p class="sg-note">Family + size + leading + tracking + weight. Use a role class rather than recombining primitives.</p>
+    <p class="type-display">Display — Spectral 49</p>
+    <p class="type-headline">Headline — Spectral 39</p>
+    <p class="type-title">Title — Spectral 31</p>
+    <p class="type-subtitle">Subtitle — Spectral 24</p>
+    <p class="type-body">Body — Inter 14. The quick brown fox jumps over the lazy dog.</p>
+    <p class="type-body-sm">Body small — Inter 13. The quick brown fox jumps over the lazy dog.</p>
+    <p class="type-caption">Caption — Inter 12. The quick brown fox jumps over the lazy dog.</p>
+    <p class="type-label">Label · Inter 11 uppercase</p>
+    <p class="type-micro">Micro — IBM Plex Mono 10 · AR-014 · 2026-12-14</p>
+  </section>
+
+  <section class="sg-sec" id="buttons">
+    <h2 class="type-title">Buttons &amp; states</h2>
+    <p class="sg-note">Default, hover, focus-visible (Tab), active, disabled, busy, pressed/expanded.</p>
+    <div class="sg-row">
+      <button class="btn btn-primary" type="button">Save changes</button>
+      <button class="btn btn-secondary" type="button">Cancel</button>
+      <button class="btn btn-ghost" type="button">Ghost</button>
+      <button class="btn btn-sm btn-secondary" type="button">Small</button>
+      <button class="btn btn-lg btn-primary" type="button">Large</button>
+      <button class="btn btn-primary" type="button" disabled>Disabled</button>
+      <button class="btn btn-secondary" type="button" aria-busy="true">Saving…</button>
+      <button class="btn btn-secondary" type="button" aria-pressed="true">Pressed</button>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="badges">
+    <h2 class="type-title">Badges &amp; status</h2>
+    <div class="sg-row">
+      <span class="badge badge-active">active</span>
+      <span class="badge badge-draft">draft</span>
+      <span class="badge badge-pending">pending</span>
+      <span class="badge badge-blocked">blocked</span>
+      <span class="badge badge-completed">completed</span>
+      <span class="badge badge-archived">archived</span>
+      <span class="badge pri-critical">critical</span>
+      <span class="badge pri-high">high</span>
+      <span class="badge pri-medium">medium</span>
+      <span class="badge pri-low">low</span>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="forms">
+    <h2 class="type-title">Forms</h2>
+    <div class="form-group">
+      <label for="sg-name">Document title</label>
+      <input id="sg-name" type="text" placeholder="Untitled scratchpad">
+      <div class="form-hint">Sentence case; a placeholder is never the label.</div>
+    </div>
+    <div class="form-group">
+      <label for="sg-disabled">Disabled field</label>
+      <input id="sg-disabled" type="text" value="Read only" disabled>
+    </div>
+    <div class="sg-row">
+      <span class="tag-chip">scratchpad <button class="remove-tag" type="button" aria-label="Remove tag">×</button></span>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="surfaces">
+    <h2 class="type-title">Surfaces</h2>
+    <div class="sg-row" style="align-items:stretch">
+      <div class="card" style="flex:1 1 220px"><div class="card-header"><h3 class="type-subtitle">Card</h3><span class="eyebrow">Note</span></div><div class="card-body">A surface with hairline border and editorial spacing.</div></div>
+      <div class="empty-state" style="flex:1 1 220px; padding: var(--space-8) var(--space-4)"><h3 class="type-subtitle">Nothing here yet</h3><p>Add the first item to begin.</p></div>
+    </div>
+  </section>
+
+  <div class="sg-rule"></div>
+  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: /ui/css/tokens.css?v=8203ca9a>
+</main>
+</body>
+</html>

@@ -34,7 +34,7 @@ input[type="number"]:focus, input[type="url"]:focus {
 /* ── Skill / practice form grid ──────────────────────── */
 .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); }
 .form-grid .span-2 { grid-column: 1 / -1; }
-@media (max-width: 720px) { .form-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .form-grid { grid-template-columns: 1fr; } }
 .form-grid input[type="number"] { width: 100%; }
 .form-grid input[type="date"] { width: 100%; }
 .form-row-inline { display: flex; gap: var(--space-4); align-items: flex-end; flex-wrap: wrap; }
@@ -104,7 +104,7 @@ td.num { font-family: var(--font-mono); font-size: var(--text-xs); font-variant-
 /* stat cards */
 .dash-stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
 @media (max-width: 1100px) { .dash-stat-row { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 650px) { .dash-stat-row { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .dash-stat-row { grid-template-columns: 1fr; } }
 .dash-card {
   display: flex; gap: var(--space-3); align-items: flex-start;
   background: var(--color-surface); border: var(--hairline) solid var(--color-border);

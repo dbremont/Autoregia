@@ -121,7 +121,7 @@ ACSMS.Practice = (() => {
                 : `<span class="rc-tag">${ACSMS.esc(doc.evidence_url)}</span>`)
       : '';
     return `<div class="record-card animate-in" data-id="${doc.id}" data-open="${doc.id}" title="Open the session detail">
-      <button class="btn-icon rc-del" data-del="${doc.id}" aria-label="Delete practice report">${ACSMS.icon('trash-2', 15)}</button>
+      <button class="btn-icon rc-del" data-del="${doc.id}" aria-label="Delete practice report">${ACSMS.icon('trash-2', 16)}</button>
       <div class="rc-title"><a href="#skills/${doc.skill_id}">${ACSMS.esc(doc.skill_name || nameOf(doc))}</a></div>
       ${doc.notes ? `<div class="rc-preview">${ACSMS.esc(doc.notes)}</div>` : ''}
       <div class="rc-meta">

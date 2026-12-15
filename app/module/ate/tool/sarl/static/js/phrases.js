@@ -11,7 +11,7 @@ SARL.Phrases = (() => {
   function render() {
     const ps = SARL.Store.phrases();
     return `
-      ${v.header('Phrase Catalog', `<button class="btn btn-primary btn-sm" id="phrNew">${SARL.icon('plus', 14)} New Collection</button>`)}
+      ${v.header('Phrase Catalog', `<button class="btn btn-primary btn-sm" id="phrNew">${SARL.icon('plus', 12)} New Collection</button>`)}
       <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">The engine's phrase lists, made editable: enabled collections feed the <span class="dim-tag">estilística</span> muletilla rule at review time — disable a collection and its phrases stop firing on the next task.</p>
       ${!ps.length ? '<div class="empty-state">no phrase collections — create the first list</div>' : ps.map(p => `
         <div class="chart-card animate-in" style="margin-bottom:var(--space-4)">
@@ -20,8 +20,8 @@ SARL.Phrases = (() => {
               <h3>${SARL.esc(p.name)} ${p.enabled ? '' : v.pill('disabled')}</h3></div>
             <div class="actions">
               <span class="results-meta">${(p.phrases || []).length} phrases</span>
-              <button class="btn btn-secondary btn-sm" data-edit="${SARL.esc(p.id)}">${SARL.icon('pencil', 13)} edit</button>
-              <button class="btn btn-ghost btn-sm" data-del="${SARL.esc(p.id)}">${SARL.icon('trash-2', 13)} delete</button>
+              <button class="btn btn-secondary btn-sm" data-edit="${SARL.esc(p.id)}">${SARL.icon('pencil', 12)} edit</button>
+              <button class="btn btn-ghost btn-sm" data-del="${SARL.esc(p.id)}">${SARL.icon('trash-2', 12)} delete</button>
             </div>
           </div>
           ${(p.note) ? `<div class="chart-sub">${SARL.esc(p.note)}</div>` : ''}
@@ -53,7 +53,7 @@ SARL.Phrases = (() => {
       </div>`;
     document.getElementById('modalFooter').innerHTML = `
       <button class="btn btn-secondary btn-sm" id="peCancel">Cancel</button>
-      <button class="btn btn-primary btn-sm" id="peSave">${SARL.icon('check', 13)} Save</button>`;
+      <button class="btn btn-primary btn-sm" id="peSave">${SARL.icon('check', 12)} Save</button>`;
     document.getElementById('peCancel').addEventListener('click', closeModal);
     document.getElementById('peSave').addEventListener('click', async () => {
       editing.name = document.getElementById('peName').value;

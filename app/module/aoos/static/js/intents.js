@@ -8,7 +8,7 @@ AO.IntentsView = function () {
   return '<div class="content-header"><div><span class="eyebrow">Intent Management · MAD</span>' +
     '<h1>Intents</h1></div><div class="actions">' +
     '<button class="btn btn-ghost btn-sm" id="btnIntentsRefresh">' +
-    '<ao-icon name="refresh-cw" size="15"></ao-icon> Refresh</button></div></div>' +
+    '<ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div></div>' +
     '<div id="intentsBoard"></div>';
 };
 
@@ -62,13 +62,13 @@ AO.renderIntents = async function () {
     if (!response.ok) throw new Error('HTTP ' + response.status);
     data = await response.json();
   } catch (error) {
-    board.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="alert-triangle" size="40"></ao-icon></div>' +
+    board.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="alert-triangle" size="32"></ao-icon></div>' +
       '<h3>Could not load intents</h3><p>' + AO.esc(error.message) +
       ' — MAD is the source of truth; check that /mad/ is reachable.</p></div>';
     return;
   }
   if (!data.total) {
-    board.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="lightbulb" size="40"></ao-icon></div>' +
+    board.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="lightbulb" size="32"></ao-icon></div>' +
       '<h3>No intents yet</h3><p>Create an <code>Intent</code> record in MAD; it appears here with its derived status.</p></div>';
     return;
   }

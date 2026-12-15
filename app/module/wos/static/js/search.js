@@ -93,11 +93,11 @@ WOS.Observation = (() => {
       parts.push(`<button type="button" class="obs-chip${s.source === name ? ' on' : ''}" data-src="${WOS.esc(name)}">
         <i style="background:${v.sourceColor(name)}"></i>${WOS.esc(name)} <b>${n}</b></button>`);
     });
-    if (s.cluster) parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="cluster">cluster ${WOS.esc(s.cluster)} ${WOS.icon('x', 10)}</button>`);
-    if (s.term) parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="term">“${WOS.esc(s.term)}” ${WOS.icon('x', 10)}</button>`);
+    if (s.cluster) parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="cluster">cluster ${WOS.esc(s.cluster)} ${WOS.icon('x', 12)}</button>`);
+    if (s.term) parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="term">“${WOS.esc(s.term)}” ${WOS.icon('x', 12)}</button>`);
     if (s.ivsBand) {
       const b = (WOS.Store.ivs()?.bands || []).find(x => x.slug === s.ivsBand);
-      parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="ivsBand">IVS · ${WOS.esc(b ? b.label : s.ivsBand)} ${WOS.icon('x', 10)}</button>`);
+      parts.push(`<button type="button" class="obs-chip obs-chip-x" data-clear="ivsBand">IVS · ${WOS.esc(b ? b.label : s.ivsBand)} ${WOS.icon('x', 12)}</button>`);
     }
     return parts.join('');
   }
@@ -113,11 +113,11 @@ WOS.Observation = (() => {
     const slice = Math.min(limit, Math.max(0, total - pg.offset));
     const hidden = slice > shown ? slice - shown : 0;
     return `<button type="button" class="btn btn-secondary btn-sm" id="obsPrev"${pg.page > 1 ? '' : ' disabled'}>
-        ${WOS.icon('chevron-left', 14)} prev</button>
+        ${WOS.icon('chevron-left', 12)} prev</button>
       <span class="obs-range">${from}–${to} of ${totalLabel}</span>
       <span class="obs-pagen">p${pg.page}/${pages}</span>
       <button type="button" class="btn btn-secondary btn-sm" id="obsNext"${pg.has_more ? '' : ' disabled'}>
-        next ${WOS.icon('chevron-right', 14)}</button>
+        next ${WOS.icon('chevron-right', 12)}</button>
       <span class="obs-keys">j k move · ↵ open · m read · f flag · ← → page</span>
       ${hidden ? `<span class="obs-hidden">${hidden} hidden</span>` : ''}${pg.capped ? '<span class="obs-hidden">bounded search window</span>' : ''}`;
   }
@@ -406,7 +406,7 @@ WOS.Observation = (() => {
           </div>
           <div class="obs-brief-headright">
             <span class="obs-brief-status"><i></i>Collected</span>
-            <button class="btn-icon" type="button" aria-label="Close" data-autofocus data-obs-close>${WOS.icon('x', 17)}</button>
+            <button class="btn-icon" type="button" aria-label="Close" data-autofocus data-obs-close>${WOS.icon('x', 16)}</button>
           </div>
         </div>
         <div class="obs-brief-titleblock">
@@ -666,7 +666,7 @@ WOS.Observation = (() => {
         })}
         <div class="obs-controls">
           <form class="obs-query" id="obsQueryForm" role="search">
-            <span class="obs-query-ic">${WOS.icon('search', 15)}</span>
+            <span class="obs-query-ic">${WOS.icon('search', 16)}</span>
             <input type="search" id="obsQuery" placeholder="search titles, bodies, authors — ↵" autocomplete="off"
                    value="${WOS.esc(s.q || '')}" aria-label="Search observations">
             <button type="button" class="obs-clear" id="obsQueryClear" aria-label="Clear query"${s.q ? '' : ' hidden'}>${WOS.icon('x', 12)}</button>

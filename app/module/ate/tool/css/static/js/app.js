@@ -284,7 +284,7 @@ window.CSSApp = (() => {
           <span>·</span>
           <span>${nextOne ? `next <b>${esc(displayName(nextOne))}</b> ${inFuture(nextOne.next_run_ms)}` : 'no enabled schedule'}</span></p>
         <p class="css-now-sub">${last ? `last run <b>${esc(displayName(last))}</b> ${statusPill(last.status)} ${rel(startMs(last))} · ${esc(resultSummary(last))}` : 'No runs recorded yet.'}</p>
-        ${lastFail ? `<p class="css-now-alert">${icon('alert-triangle', 14)} <b>${esc(displayName(lastFail))}</b> failed ${rel(startMs(lastFail))} — ${esc(lastFail.error || 'see run history')} <a href="#schedule/${esc(lastFail.schedule_id)}/runs">open run history</a></p>` : ''}
+        ${lastFail ? `<p class="css-now-alert">${icon('alert-triangle', 12)} <b>${esc(displayName(lastFail))}</b> failed ${rel(startMs(lastFail))} — ${esc(lastFail.error || 'see run history')} <a href="#schedule/${esc(lastFail.schedule_id)}/runs">open run history</a></p>` : ''}
         <div class="css-now-actions">
           ${nextOne ? `<a class="css-btn primary" href="#schedule/${esc(nextOne.id)}">Open ${esc(displayName(nextOne))}</a>` : ''}
           ${last ? `<a class="css-btn" href="#schedule/${esc(last.schedule_id)}/runs">Run history</a>` : ''}
@@ -436,7 +436,7 @@ window.CSSApp = (() => {
     const rows = paletteCommands.filter(c => !needle || c.label.toLowerCase().includes(needle));
     paletteIndex = Math.min(paletteIndex, Math.max(0, rows.length - 1));
     list.innerHTML = rows.length ? rows.map((c, i) => `<button type="button" class="css-palette-item${i === paletteIndex ? ' active' : ''}" data-cmd="${paletteCommands.indexOf(c)}">
-      <span class="css-palette-icon">${icon(c.iconName, 15)}</span><span>${esc(c.label)}</span></button>`).join('')
+      <span class="css-palette-icon">${icon(c.iconName, 16)}</span><span>${esc(c.label)}</span></button>`).join('')
       : '<div class="css-empty">No command.</div>';
   }
   function openPalette() {

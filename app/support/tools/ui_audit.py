@@ -66,6 +66,8 @@ SURFACES = [
     ("sarl", "/ate/tool/sarl/"),
     ("sopcs", "/ate/tool/sopcs/"),
     ("acms", "/ate/tool/acms/"),
+    ("css", "/ate/tool/css/"),
+    ("styleguide", "/ui/styleguide.html"),
 ]
 
 # Hash views inside a SPA surface. SURFACES only measures the page the server
@@ -249,6 +251,9 @@ def lint():
         for m in re.finditer(r'size="(\d+)"', text):
             if int(m.group(1)) not in icon_sizes:
                 off_icons.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
+        for m in re.finditer(r"\bicon\([^()\n]*?,\s*(\d+)\)", text):
+            if int(m.group(1)) not in icon_sizes:
+                off_icons.append(f"{p.relative_to(ROOT)}:icon({m.group(1)})")
     print("\n── icon sizes (ui.spec §6: " + "/".join(str(x) for x in sorted(icon_sizes)) + ") ──")
     baseline = policy["icons"].get("debt_baseline", 0)
     print(f"  off-grid: {len(off_icons)} (baseline {baseline})")
@@ -266,11 +271,150 @@ def lint():
         for m in re.finditer(r"@media[^{]*\((?:max|min)-width:\s*(\d+)px", text):
             if int(m.group(1)) not in allowed:
                 off_bp.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
+        for m in re.finditer(r"matchMedia\(['\"]\((?:max|min)-width:\s*(\d+)px", text):
+            if int(m.group(1)) not in allowed:
+                off_bp.append(f"{p.relative_to(ROOT)}:js:{m.group(1)}")
     print("\n── breakpoints (ui.spec §5.3) ──────────────────────────────")
     bbaseline = policy["breakpoints"].get("debt_baseline", 0)
     print(f"  off-list media widths: {len(off_bp)} (baseline {bbaseline})")
     if len(off_bp) > bbaseline:
         problems.append(f"off-list breakpoints grew: {len(off_bp)} > {bbaseline}")
+
+    # ── policy checks (P-03, P-06, P-10, P-12, P-15, P-17) ───────
+    print("\n── policy checks ──────────────────────────────────────────")
+    shared_dir = ROOT / "app/support/ui/css"
+
+    # P-12 light-only: no prefers-color-scheme branch anywhere first-party
+    pcs = [str(p.relative_to(ROOT)) for p in css_files + html_files + js_files
+           if not _skipped(p, {"tokens.css", "fonts.css"})
+           and "prefers-color-scheme" in p.read_text(encoding="utf-8", errors="ignore")]
+    if pcs:
+        problems.append(f"prefers-color-scheme found in {len(pcs)} file(s)")
+        print(f"  FAIL prefers-color-scheme: {', '.join(pcs[:3])}")
+    else:
+        print("  ok   light-only (no prefers-color-scheme branch)")
+
+    # P-06 shared-layer spacing: no raw px margins/paddings
+    raw_space = []
+    for p in sorted(shared_dir.glob("*.css")):
+        if p.name == "tokens.css":
+            continue
+        t = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"(margin|padding)(?:-(?:top|right|bottom|left))?:\s*([^;]*?)\b\d+px", t):
+            raw_space.append(f"{p.name}: {m.group(0)}")
+    if raw_space:
+        problems.append(f"{len(raw_space)} raw px spacing value(s) in shared css")
+        print(f"  FAIL raw px spacing in shared layer: {len(raw_space)}")
+        for item in raw_space[:5]:
+            print("       ", item)
+    else:
+        print("  ok   shared-layer spacing uses --space-* tokens")
+
+    # P-03 control boundary
+    comp = (shared_dir / "components.css").read_text(encoding="utf-8")
+    ctrl_ok = bool(re.search(r'input\[type="text"\][^{]*\{[^}]*var\(--color-border-control\)', comp, re.S)) \
+        and bool(re.search(r'\.btn-secondary\s*\{[^}]*var\(--color-border-control\)', comp, re.S))
+    if not ctrl_ok:
+        problems.append("control boundary does not use --color-border-control")
+        print("  FAIL controls missing --color-border-control")
+    else:
+        print("  ok   controls draw their boundary with --color-border-control")
+
+    # P-17 seven states present in the shared component catalog
+    states = [":active", ":disabled", '[aria-busy="true"]', '[aria-pressed="true"]', ":hover", ":focus-visible"]
+    missing_states = [x for x in states if x not in comp]
+    if missing_states:
+        problems.append(f"component states missing: {', '.join(missing_states)}")
+        print("  FAIL component states missing:", ", ".join(missing_states))
+    else:
+        print("  ok   shared components declare hover/active/focus/disabled/busy/selected states")
+
+    # P-11 motion guards present in both base and standalone
+    motion_ok = all("prefers-reduced-motion" in (shared_dir / f).read_text(encoding="utf-8")
+                    for f in ("base.css", "standalone.css"))
+    if not motion_ok:
+        problems.append("prefers-reduced-motion guard missing from base.css/standalone.css")
+        print("  FAIL reduced-motion guard missing")
+    else:
+        print("  ok   reduced-motion guard present in both layers")
+
+    # P-08 / icon tokens actually consumed by the layer
+    ui_text = "\n".join(x.read_text(encoding="utf-8") for x in
+                        list(shared_dir.glob("*.css")) + list(ROOT.glob("app/support/ui/js/*.js"))
+                        if x.name != "tokens.css")
+    unused = [t for t in ("--control-h-sm", "--control-h-md", "--control-h-lg", "--target-min", "--icon-lg")
+              if f"var({t})" not in ui_text]
+    if unused:
+        problems.append(f"declared tokens never consumed: {', '.join(unused)}")
+        print("  FAIL unused primitives:", ", ".join(unused))
+    else:
+        print("  ok   control, target and icon tokens are consumed by the shared layer")
+
+    # P-10 focus: no :focus rule strips the outline without a replacement
+    focus_bad = []
+    for p in css_files + html_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"([^{}]*:focus[^{}]*)\{([^{}]*)\}", text):
+            sel, body = m.group(1).strip(), m.group(2)
+            if not re.search(r"outline:\s*(?:none|0)", body):
+                continue
+            if re.search(r"box-shadow|border|background", body):
+                continue
+            if any(k in sel for k in (".doc-section", ".sit-title", ".obs-modal", "tabindex")):
+                continue
+            focus_bad.append(f"{p.relative_to(ROOT)}: {sel[-50:]}")
+    if focus_bad:
+        problems.append(f"{len(focus_bad)} focus rule(s) remove the outline without replacement")
+        print(f"  FAIL outline stripped without replacement: {len(focus_bad)}")
+        for item in focus_bad[:5]:
+            print("       ", item)
+    else:
+        print("  ok   no focus rule strips the outline without a replacement")
+
+    # chart text floor in JS (no fontSize < 10)
+    tiny_chart = []
+    for p in js_files:
+        if _skipped(p):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"fontSize:\s*(\d+)", text):
+            if int(m.group(1)) < 10:
+                tiny_chart.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
+    if tiny_chart:
+        problems.append(f"chart/JS fontSize below 10px: {len(tiny_chart)}")
+        print(f"  FAIL JS fontSize < 10px: {len(tiny_chart)}")
+    else:
+        print("  ok   JS fontSize floor >= 10px")
+
+    # toast live regions
+    toast_bad = []
+    for p in html_files:
+        if _skipped(p):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if 'id="toast"' in text and not ('role="status"' in text and 'aria-live' in text):
+            toast_bad.append(str(p.relative_to(ROOT)))
+    if toast_bad:
+        problems.append(f"toast without live region: {', '.join(toast_bad)}")
+        print(f"  FAIL toast live region missing: {', '.join(toast_bad)}")
+    else:
+        print("  ok   every #toast is a polite live region")
+
+    # skip link and main target on every page
+    skip_bad = []
+    for p in html_files:
+        if _skipped(p):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        if 'class="skip-link"' not in text:
+            skip_bad.append(str(p.relative_to(ROOT)))
+    if skip_bad:
+        problems.append(f"pages without skip link: {', '.join(skip_bad)}")
+        print(f"  FAIL skip link missing: {len(skip_bad)} page(s)")
+    else:
+        print("  ok   every page starts with a skip link")
 
     # ── shell duplication inventory ──────────────────────────────
     print("\n── shell duplication (Phase-1 inventory) ──────────────────")
@@ -340,6 +484,49 @@ def lint_docs():
     if "spec/ui.policy.json" not in spec:
         problems.append("ui.spec does not reference spec/ui.policy.json")
         print("  FAIL ui.spec does not reference policy.json")
+
+    # 4. every /ui/ css+js reference carries the current content hash
+    import hashlib as _h
+    ui_dir = ROOT / "app" / "support" / "ui"
+    ref_re = re.compile(r"/(ui/(?:css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(\?v=([0-9a-f]+))?")
+    stale = []
+    for html in sorted(ROOT.glob("app/**/*.html")):
+        if "vendor" in html.parts:
+            continue
+        text = html.read_text(encoding="utf-8", errors="ignore")
+        for m in ref_re.finditer(text):
+            rel = m.group(1)
+            target = ui_dir / rel[len("ui/"):]
+            if not target.is_file():
+                stale.append(f"{html.relative_to(ROOT)}: missing {rel}")
+                continue
+            want = _h.md5(target.read_bytes()).hexdigest()[:8]
+            if m.group(3) != want:
+                stale.append(f"{html.relative_to(ROOT)}: {rel} v={m.group(3) or 'none'} != {want}")
+    if stale:
+        problems.append(f"{len(stale)} stale /ui asset reference(s) — run version_assets.py")
+        print(f"  FAIL stale /ui asset stamps: {len(stale)}")
+        for item in stale[:3]:
+            print("       ", item)
+    else:
+        print("  ok   /ui asset references carry current content hashes")
+
+    # 5. generated token export is current
+    import subprocess as _sp
+    exp = _sp.run([sys.executable, str(ROOT / "app/support/tools/export_tokens.py"), "--check"],
+                  capture_output=True, text=True)
+    if exp.returncode != 0:
+        problems.append("spec/ui.tokens.json is stale")
+        print("  FAIL tokens export stale — run export_tokens.py")
+    else:
+        print("  ok   spec/ui.tokens.json matches tokens.css")
+
+    # 6. living style guide exists
+    if not (ui_dir / "styleguide.html").is_file():
+        problems.append("shared style guide missing")
+        print("  FAIL /ui/styleguide.html missing")
+    else:
+        print("  ok   living style guide at /ui/styleguide.html")
     return problems
 
 
@@ -408,7 +595,7 @@ def _http_json(url, method="GET"):
 
 def _evaluate(cdp, expression):
     probe = cdp.send("Runtime.evaluate", {
-        "expression": expression, "returnByValue": True})
+        "expression": expression, "returnByValue": True, "awaitPromise": True})
     return probe.get("result", {}).get("value")
 
 
@@ -441,7 +628,7 @@ PROBE = (
 )
 
 
-def browser_check(base_url, widths, capture_dir, only=None, views=False):
+def browser_check(base_url, widths, capture_dir, only=None, views=False, axe_js=None):
     exe = _chromium()
     if not exe:
         print("\n!! Chromium not found — browser pass skipped (lint only).")
@@ -472,6 +659,10 @@ def browser_check(base_url, widths, capture_dir, only=None, views=False):
         cdp.send("Page.enable")
         cdp.send("Runtime.enable")
         cdp.send("Page.addScriptToEvaluateOnNewDocument", {"source": INIT_SCRIPT})
+        # Audit in the reduced-motion state: animations settle immediately
+        # (deterministic screenshots + axe reads final opacity, not a fade).
+        cdp.send("Emulation.setEmulatedMedia", {"features": [
+            {"name": "prefers-reduced-motion", "value": "reduce"}]})
         cdp.send("Emulation.setDeviceMetricsOverride", {
             "width": widths[0], "height": VIEWPORT_H,
             "deviceScaleFactor": 1, "mobile": False,
@@ -511,6 +702,22 @@ def browser_check(base_url, widths, capture_dir, only=None, views=False):
                 if errs:
                     problems.append(f"{sid}@{width}: {errs[0]}")
 
+                if axe_js:
+                    _evaluate(cdp, axe_js)
+                    violations = json.loads(_evaluate(cdp, (
+                        "(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});"
+                        "return JSON.stringify(r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,"
+                        "target:v.nodes[0]&&v.nodes[0].target})));})()"
+                    )) or "[]")
+                    if violations:
+                        for v in violations:
+                            target = (v.get("target") or [""])[0]
+                            msg = f"{sid}@{width}: axe {v['id']} x{v['nodes']} {target}"
+                            problems.append(msg)
+                            print(f"       axe {v['id']} ({v.get('impact')}) x{v['nodes']} {target}")
+                    else:
+                        print("       axe: 0 violations")
+
                 if capture_dir is not None:
                     out = capture_dir / f"{sid.replace('#', '-')}-{width}.png"
                     shot = cdp.send("Page.captureScreenshot", {"format": "png"})
@@ -542,6 +749,8 @@ def main():
     ap.add_argument("--only", metavar="IDS", help="comma-separated surface ids (browser pass)")
     ap.add_argument("--views", action="store_true",
                     help="audit SPA hash views (VIEWS) instead of surfaces")
+    ap.add_argument("--axe", action="store_true",
+                    help="run axe-core accessibility checks (needs node_modules/axe-core/axe.min.js or AXE_PATH)")
     args = ap.parse_args()
     if not args.check and not args.lint and not args.docs:
         args.check = True
@@ -553,6 +762,18 @@ def main():
     if args.docs:
         problems += lint_docs()
     if args.check:
+        axe_js = None
+        if args.axe:
+            candidates = [os.environ.get("AXE_PATH", ""),
+                          str(ROOT / "node_modules/axe-core/axe.min.js"),
+                          str(ROOT / "app/support/tools/vendor/axe.min.js")]
+            axe_path = next((Path(c) for c in candidates if c and Path(c).is_file()), None)
+            if not axe_path:
+                problems.append("axe requested but axe.min.js not found (npm install axe-core)")
+                print("\n!! axe-core not found — run `npm install axe-core` or set AXE_PATH.")
+            else:
+                axe_js = axe_path.read_text(encoding="utf-8")
+                print(f"\naxe-core: {axe_path.relative_to(ROOT) if str(axe_path).startswith(str(ROOT)) else axe_path}")
         capture = None
         if args.capture:
             stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -561,7 +782,7 @@ def main():
             print(f"\nscreenshots → {capture}")
         problems += browser_check(args.url, widths, capture,
                                   {s.strip() for s in args.only.split(",") if s.strip()} if args.only else None,
-                                  views=args.views)
+                                  views=args.views, axe_js=axe_js)
 
     print("\n" + ("PASS — no problems" if not problems else f"FAIL — {len(problems)} problem(s)"))
     for p in problems[:40]:

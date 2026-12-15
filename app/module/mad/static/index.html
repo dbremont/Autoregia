@@ -4,21 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MAD — Memory Aid System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=5aefee0a">
+  <link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
+  <link rel="stylesheet" href="/ui/css/views.css?v=a2b8072e">
   <link rel="stylesheet" href="/mad/css/views.css?v=20261212j">
   <link rel="stylesheet" href="/mad/css/command-palette.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=144e24c5">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#appContent">Skip to content</a>
 <div class="app-shell">
 
   <!-- ═══ Header ═══ -->
@@ -32,8 +35,8 @@
       <input type="search" id="globalSearch" placeholder="Search records…" aria-label="Search records" autocomplete="off">
     </div>
     <div class="header-actions">
-      <button class="btn btn-ghost btn-sm" id="btnScratchpad" title="Quick Capture (Ctrl+Shift+N)"><mad-icon name="pencil-line" size="15"></mad-icon> Capture</button>
-      <button class="btn btn-primary btn-sm" id="btnNewRecord" title="New Record (N)"><mad-icon name="plus" size="15"></mad-icon> New Record</button>
+      <button class="btn btn-ghost btn-sm" id="btnScratchpad" title="Quick Capture (Ctrl+Shift+N)"><mad-icon name="pencil-line" size="16"></mad-icon> Capture</button>
+      <button class="btn btn-primary btn-sm" id="btnNewRecord" title="New Record (N)"><mad-icon name="plus" size="16"></mad-icon> New Record</button>
     </div>
   </header>
 
@@ -42,16 +45,16 @@
     <nav class="sidebar-section">
       <div class="sidebar-label">Main</div>
       <ul class="sidebar-nav">
-        <li><a href="#dashboard" data-view="dashboard" class="active"><span class="nav-icon"><mad-icon name="gauge" size="17"></mad-icon></span> Dashboard</a></li>
-        <li><a href="#records" data-view="records"><span class="nav-icon"><mad-icon name="list" size="17"></mad-icon></span> All Records</a></li>
-        <li><a href="#summary" data-view="summary"><span class="nav-icon"><mad-icon name="clipboard-list" size="17"></mad-icon></span> Record Summary</a></li>
+        <li><a href="#dashboard" data-view="dashboard" class="active"><span class="nav-icon"><mad-icon name="gauge" size="16"></mad-icon></span> Dashboard</a></li>
+        <li><a href="#records" data-view="records"><span class="nav-icon"><mad-icon name="list" size="16"></mad-icon></span> All Records</a></li>
+        <li><a href="#summary" data-view="summary"><span class="nav-icon"><mad-icon name="clipboard-list" size="16"></mad-icon></span> Record Summary</a></li>
       </ul>
     </nav>
 
     <nav class="sidebar-section">
       <div class="sidebar-label">Representation</div>
       <ul class="sidebar-nav">
-        <li><a href="#representation" data-view="representation"><span class="nav-icon"><mad-icon name="layers" size="17"></mad-icon></span> Representation</a></li>
+        <li><a href="#representation" data-view="representation"><span class="nav-icon"><mad-icon name="layers" size="16"></mad-icon></span> Representation</a></li>
       </ul>
     </nav>
 
@@ -63,7 +66,7 @@
   </aside>
 
   <!-- ═══ Main Content ═══ -->
-  <main class="app-main" id="appContent">
+  <main class="app-main" id="appContent" tabindex="-1">
     <!-- Views rendered here by JS -->
   </main>
 
@@ -80,7 +83,7 @@
 <div class="cmd-palette-overlay hidden" id="cmdPalette">
   <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cmd-palette-search">
-      <span><mad-icon name="search" size="17"></mad-icon></span>
+      <span><mad-icon name="search" size="16"></mad-icon></span>
       <input type="text" id="cmdInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmdResults" aria-label="Search commands" placeholder="Type a command or search…" autocomplete="off">
       <span class="kbd">ESC</span>
     </div>
@@ -93,7 +96,7 @@
   <div class="scratchpad">
     <div class="scratchpad-header">
       <h3 style="margin:0;font-size:var(--text-base);">Quick Capture</h3>
-      <button class="btn-icon" aria-label="Close quick capture" onclick="MAD.scratchpad.close()"><mad-icon name="x" size="17"></mad-icon></button>
+      <button class="btn-icon" aria-label="Close quick capture" onclick="MAD.scratchpad.close()"><mad-icon name="x" size="16"></mad-icon></button>
     </div>
     <div class="scratchpad-body">
       <div class="scratch-field">
@@ -129,7 +132,7 @@
   <div class="modal" style="max-width:800px;">
     <div class="modal-header">
       <h2 id="modalTitle">New Record</h2>
-      <button class="btn-icon" aria-label="Close record editor" onclick="MAD.record.closeModal()"><mad-icon name="x" size="17"></mad-icon></button>
+      <button class="btn-icon" aria-label="Close record editor" onclick="MAD.record.closeModal()"><mad-icon name="x" size="16"></mad-icon></button>
     </div>
     <div class="modal-body" id="modalBody"></div>
     <div class="modal-footer">
@@ -144,7 +147,7 @@
   <div class="modal" style="max-width:820px;">
     <div class="modal-header">
       <h2 id="detailTitle">Record Detail</h2>
-      <button class="btn-icon" aria-label="Close record detail" onclick="MAD.record.closeDetail()"><mad-icon name="x" size="17"></mad-icon></button>
+      <button class="btn-icon" aria-label="Close record detail" onclick="MAD.record.closeDetail()"><mad-icon name="x" size="16"></mad-icon></button>
     </div>
     <div class="modal-body" id="detailBody"></div>
   </div>
@@ -158,7 +161,7 @@
         <h2 id="repModalTitle">Representation</h2>
         <span class="rep-card-note" id="repModalNote"></span>
       </div>
-      <button class="btn-icon" aria-label="Close representation" onclick="MAD.Representation.closeModal()"><mad-icon name="x" size="17"></mad-icon></button>
+      <button class="btn-icon" aria-label="Close representation" onclick="MAD.Representation.closeModal()"><mad-icon name="x" size="16"></mad-icon></button>
     </div>
     <div class="modal-body" id="repModalBody"></div>
   </div>
@@ -166,9 +169,9 @@
 
 <div class="wm-toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/ui/js/ui.js?v=20261210"></script>
+<script src="/ui/js/ui.js?v=6011135b"></script>
 <script src="/mad/js/store.js"></script>
-<script src="/ui/js/icons.js?v=20260917"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
 
 <script src="/mad/js/icons.js"></script>
 <script src="/mad/js/app.js"></script>

@@ -5,9 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Autoregia — Abstract Agency Framework</title>
-    <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
+    <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=54d9869f">
 <style>
     
 
@@ -548,14 +550,14 @@
       line-height: 1.35
     }
 
-    @media (max-width:1279px) {
+    @media (max-width:1240px) {
       .toc {
         display: none
       }
       main > section { margin-left: auto; margin-right: auto; }
     }
 
-    @media (max-width:560px) {
+    @media (max-width:640px) {
       header.masthead {
         padding: 16px 0 32px
       }
@@ -569,13 +571,14 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 
 <body>
-  <div class="wrap">
+    <a class="skip-link" href="#main">Skip to content</a>
+<div class="wrap">
     <nav class="topnav">
       <div class="topnav-in">
         <a class="lockup" href="/index.html">Autoregia</a>
@@ -586,7 +589,7 @@
         </div>
       </div>
     </nav>
-  <main>
+  <main id="main" tabindex="-1">
 
     <a class="back" href="/">Index</a>
 
@@ -686,7 +689,7 @@
         the structure of an agency framework.
       </div>
 
-      <table class="t">
+      <table class="t" tabindex="0">
         <thead>
           <tr>
             <th>Category</th>
@@ -962,7 +965,7 @@
       <blockquote>The <strong>Control Loop Mapping</strong> column names the stages of the Control Loop — as laid out in
         the diagram above — that each element realizes. One element may serve several stages; some stages are served by
         the agent directly and remain unexternalized.</blockquote>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Element</th>
@@ -1059,7 +1062,7 @@
         designed, plate only; the <strong>General Scratchpad System</strong> (GSS) is the working surface — a list of
         persistent markdown + LaTeX pages, edited, rendered, and shared by link.
       </blockquote>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Element</th>
@@ -1111,7 +1114,7 @@
         <strong>Personal Workstation Tracking System</strong> (PWTS) records the agent's own workstation interaction — mouse, windows,
         and focus. GWOB aggregates the three into a single view of the state of affairs.
       </blockquote>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Element</th>
@@ -1157,7 +1160,7 @@
       </blockquote>
 
       <div class="section-label" style="margin-top:40px">In Scope</div>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Provided</th>
@@ -1191,7 +1194,7 @@
       <p class="body">Autoregia is a functional and architectural framework, not a theory of the agent's substrate. It
         specifies <em>which</em> functions every agent must implement and <em>how</em> they interrelate; it is silent on
         the empirical details of how any particular agent is built. It deliberately does not address:</p>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Out of Scope</th>
@@ -1805,7 +1808,7 @@
         set of interacting subsystems any viable system must implement to keep that loop running. Autoregia uses the VSM
         as its reference architecture, mapping every personal system to one of these functions.</blockquote>
       <div class="section-label" style="margin-top:40px">The Five Systems</div>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>System</th>
@@ -1858,7 +1861,7 @@
         them, drawn from the sections above, not from external sources. Systems and acronyms are included in the
         same table, alphabetically.</blockquote>
 
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Term</th>

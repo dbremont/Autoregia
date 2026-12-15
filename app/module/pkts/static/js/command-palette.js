@@ -28,7 +28,7 @@ PKTS.CommandPalette = {
     const filtered = commands.filter(c => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q));
     filtered.forEach(c => {
       html += `<div class="cmd-result-item">
-        <span class="cmd-result-icon">${PKTS.icon(c.icon,17)}</span>
+        <span class="cmd-result-icon">${PKTS.icon(c.icon, 16)}</span>
         <div class="cmd-result-text"><div class="cmd-result-title">${c.title}</div><div class="cmd-result-subtitle">${c.sub}</div></div>
       </div>`;
     });
@@ -38,7 +38,7 @@ PKTS.CommandPalette = {
         html += '<div class="cmd-group-label">Events</div>';
         evs.forEach(e => {
           html += `<div class="cmd-result-item">
-            <span class="cmd-result-icon" style="color:var(--oxford)">${PKTS.icon('circle-dot',16)}</span>
+            <span class="cmd-result-icon" style="color:var(--oxford)">${PKTS.icon('circle-dot', 16)}</span>
             <div class="cmd-result-text"><div class="cmd-result-title">${PKTS.esc(e.event.key||e.event.key_code)} · ${PKTS.esc(e.session_id)}</div>
             <div class="cmd-result-subtitle">${PKTS.esc(e.event_id)} · dwell ${e.timing.hold_time_ms}ms</div></div>
           </div>`;

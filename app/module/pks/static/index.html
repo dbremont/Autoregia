@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PKS — Personal Knowledge System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261214m">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261214">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261214">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261214">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=20261214">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=54d9869f">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=1f4b67f1">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
@@ -118,7 +120,7 @@
     .pks-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .entry-card{min-height:164px}
   }
-  @media (max-width:780px){
+  @media (max-width:900px){
     .wrap{padding:0 22px}
     .pks-masthead{padding-top:var(--space-10)}
     .index-rule{margin-top:var(--space-10)}
@@ -131,12 +133,13 @@
     .entry-card.is-apex .entry-card-meta{align-self:auto}
   }
 </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261214">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#main">Skip to content</a>
 <nav class="topnav" aria-label="Primary">
   <div class="wrap pks-topnav">
     <a class="pks-mark" href="/index.html" aria-label="Autoregia">
@@ -147,11 +150,11 @@
       </svg>
     </a>
     <span class="pks-topnav-rule" aria-hidden="true"></span>
-    <a class="pks-context" href="/pks/" aria-label="Personal Knowledge System">PKS</a>
+    <a class="pks-context" href="/pks/" aria-label="PKS — Personal Knowledge System">PKS</a>
   </div>
 </nav>
 
-<main>
+<main id="main" tabindex="-1">
   <div class="wrap">
 
     <header class="pks-masthead">
@@ -235,8 +238,8 @@
 </footer>
 
 <aside class="minimap" data-minimap aria-label="Minimap"></aside>
-<script src="/ui/js/icons.js?v=20261214"></script>
-<script src="/ui/js/aside.js?v=20261214"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
+<script src="/ui/js/aside.js?v=d1401db1"></script>
 
 </body>
 </html>

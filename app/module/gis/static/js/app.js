@@ -173,7 +173,7 @@ PT.importFile = async function (e) {
 
 PT.ExportView = function () {
   return '<div class="content-header"><div><span class="eyebrow">Derivative</span><h1>Export</h1></div>' +
-    '<div class="actions"><a class="btn btn-primary btn-sm" href="/gis/api/export"><pt-icon name="download" size="15"></pt-icon> Download JSON</a></div></div>' +
+    '<div class="actions"><a class="btn btn-primary btn-sm" href="/gis/api/export"><pt-icon name="download" size="16"></pt-icon> Download JSON</a></div></div>' +
     '<div class="card"><div class="card-body"><p>Export the entire catalog as a JSON array of entry objects. Use the Import button (top-right) to merge entries back in by id.</p>' +
     '<p class="text-muted text-sm">Total entries: ' + PT.Store.getStats().total + '.</p></div></div>';
 };

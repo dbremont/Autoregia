@@ -3,7 +3,7 @@ window.AO = window.AO || {};
 
 AO.HierarchyView = function () {
   return '<div class="content-header"><div><span class="eyebrow">Component A · Action Hierarchy</span><h1>Objective Tree</h1></div>' +
-    '<button class="btn btn-ghost btn-sm" onclick="AO.renderHierarchy()"><ao-icon name="refresh-cw" size="15"></ao-icon> Refresh</button></div>' +
+    '<button class="btn btn-ghost btn-sm" onclick="AO.renderHierarchy()"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div>' +
     '<div id="hierTree" class="tree-container"></div>';
 };
 

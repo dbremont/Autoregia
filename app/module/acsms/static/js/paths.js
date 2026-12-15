@@ -8,7 +8,7 @@
 window.ACSMS = window.ACSMS || {};
 ACSMS.Paths = {
   render() {
-    const actions = `<button class="btn btn-primary btn-sm" id="definePathBtn">${ACSMS.icon('plus', 15)} Define path</button>`;
+    const actions = `<button class="btn btn-primary btn-sm" id="definePathBtn">${ACSMS.icon('plus', 16)} Define path</button>`;
     return `<div class="animate-in">${ACSMS.view.header('Skill Paths', actions)}
       <p class="catalog-lede">Ordered curricula: sequence skills into programs, follow the current step, and let progress emerge from the practice stream.</p>
       </div>
@@ -38,9 +38,9 @@ ACSMS.Paths = {
         </div>
         <div class="path-actions">
           ${archived ? '<span class="pill">archived</span>' : ''}
-          <button class="btn-icon" data-edit="${p.id}" title="Edit path" aria-label="Edit path">${ACSMS.icon('pencil', 14)}</button>
-          <button class="btn-icon" data-lifecycle="${p.id}" title="${archived ? 'Restore' : 'Archive'}" aria-label="Archive path">${ACSMS.icon(archived ? 'play' : 'archive', 14)}</button>
-          <button class="btn-icon" data-del="${p.id}" title="Delete path" aria-label="Delete path">${ACSMS.icon('trash-2', 14)}</button>
+          <button class="btn-icon" data-edit="${p.id}" title="Edit path" aria-label="Edit path">${ACSMS.icon('pencil', 12)}</button>
+          <button class="btn-icon" data-lifecycle="${p.id}" title="${archived ? 'Restore' : 'Archive'}" aria-label="Archive path">${ACSMS.icon(archived ? 'play' : 'archive', 12)}</button>
+          <button class="btn-icon" data-del="${p.id}" title="Delete path" aria-label="Delete path">${ACSMS.icon('trash-2', 12)}</button>
         </div>
       </div>
       <div class="path-progress">
@@ -143,9 +143,9 @@ ACSMS.Paths = {
             <span class="pick-idx num">${i + 1}</span>
             <span class="pick-name">${ACSMS.esc(s ? s.name : sid)}</span>
             <span class="pick-btns">
-              <button class="btn-icon" data-move="-1" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">${ACSMS.icon('arrow-up', 13)}</button>
-              <button class="btn-icon" data-move="1" data-i="${i}" ${i === ordered.length - 1 ? 'disabled' : ''} aria-label="Move down">${ACSMS.icon('arrow-down', 13)}</button>
-              <button class="btn-icon" data-remove="${i}" aria-label="Remove">${ACSMS.icon('x', 13)}</button>
+              <button class="btn-icon" data-move="-1" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">${ACSMS.icon('arrow-up', 12)}</button>
+              <button class="btn-icon" data-move="1" data-i="${i}" ${i === ordered.length - 1 ? 'disabled' : ''} aria-label="Move down">${ACSMS.icon('arrow-down', 12)}</button>
+              <button class="btn-icon" data-remove="${i}" aria-label="Remove">${ACSMS.icon('x', 12)}</button>
             </span></div>`;
         }).join('')
         : '<p class="rail-empty">No skills yet — add the first step.</p>';

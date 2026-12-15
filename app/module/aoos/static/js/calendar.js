@@ -8,12 +8,12 @@ AO.CalendarView = function () {
     '<div class="actions cal-toolbar">' +
       AO.Calendar._viewSwitch() +
       '<span class="cal-nav">' +
-        '<button class="btn btn-ghost btn-sm" id="btnCalPrev" title="Previous"><ao-icon name="chevron-left" size="15"></ao-icon></button>' +
+        '<button class="btn btn-ghost btn-sm" id="btnCalPrev" title="Previous"><ao-icon name="chevron-left" size="16"></ao-icon></button>' +
         '<button class="btn btn-ghost btn-sm" id="btnCalToday">Today</button>' +
-        '<button class="btn btn-ghost btn-sm" id="btnCalNext" title="Next"><ao-icon name="chevron-right" size="15"></ao-icon></button>' +
+        '<button class="btn btn-ghost btn-sm" id="btnCalNext" title="Next"><ao-icon name="chevron-right" size="16"></ao-icon></button>' +
       '</span>' +
       '<span id="calLabel" class="cal-label"></span>' +
-      '<button class="btn btn-primary btn-sm" onclick="AO.Calendar.openBlockEditor()"><ao-icon name="plus" size="15"></ao-icon> Schedule Block</button>' +
+      '<button class="btn btn-primary btn-sm" onclick="AO.Calendar.openBlockEditor()"><ao-icon name="plus" size="16"></ao-icon> Schedule Block</button>' +
     '</div></div>' +
     '<div id="calGrid"></div>';
 };
@@ -318,7 +318,7 @@ AO.Calendar.showBlock = function (id) {
     '<div class="detail-field"><label>Status</label><span>' + AO.prettyEnum(b.status) + '</span></div>' +
     '</div>' +
     (cf ? '<div class="detail-section"><h3>Conflicts</h3>' + cf + '</div>' : '') +
-    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" onclick="AO.Calendar.deleteBlock(\'' + b.id + '\')"><ao-icon name="trash-2" size="14"></ao-icon> Delete</button></div>';
+    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" onclick="AO.Calendar.deleteBlock(\'' + b.id + '\')"><ao-icon name="trash-2" size="12"></ao-icon> Delete</button></div>';
   AO._detailDlg = AO.openDialog('detailModal', 'Block detail');
 };
 

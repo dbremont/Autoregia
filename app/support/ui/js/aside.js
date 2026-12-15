@@ -256,7 +256,7 @@
     tile.setAttribute('aria-label', app.label);
     tile.setAttribute('aria-controls', 'minimapPanel');
     tile.setAttribute('aria-expanded', 'false');
-    tile.innerHTML = icon(app.icon, 19) +
+    tile.innerHTML = icon(app.icon, 24) +
       (app.badge ? '<span class="minimap-badge" hidden></span>' : '') +
       '<span class="minimap-tooltip" role="tooltip" id="mmitip-' + app.id + '" hidden>' +
       esc(app.label) + '</span>';

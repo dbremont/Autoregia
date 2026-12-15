@@ -255,7 +255,7 @@ window.ACMSApp = (() => {
       <p class="acms-now-sub">Docker view <b>${c.docker?.available ? 'available' : 'unavailable'}</b>
         · ${(c.docker?.containers || []).length} containers visible
         · checked ${rel(c.checked_ms)}${c.suppressed ? ` · ${c.suppressed} check incident${c.suppressed === 1 ? '' : 's'} collapsed under nodes` : ''}</p>
-      ${worst ? `<p class="acms-now-alert">${icon('alert-triangle', 14)} <b>${esc(worst.target_name)}</b> is ${esc(worst.severity)} — ${esc(worst.error || worst.title)}
+      ${worst ? `<p class="acms-now-alert">${icon('alert-triangle', 12)} <b>${esc(worst.target_name)}</b> is ${esc(worst.severity)} — ${esc(worst.error || worst.title)}
         · <a href="${worstHref}">root cause →</a></p>` : ''}
       <div class="acms-now-actions">
         <button type="button" class="acms-btn primary" id="acmsCheckAll">Check cluster</button>
@@ -321,11 +321,11 @@ window.ACMSApp = (() => {
     const seen = (c.docker?.containers || []).map(x => x.name);
     const unmanaged = seen.filter(name => !declared.has(name));
     dockerHost.innerHTML = `<div class="acms-facts">
-      <div class="acms-fact"><dt>engine</dt><dd>${c.docker?.available ? 'read-only view' : 'unavailable'}</dd></div>
-      <div class="acms-fact"><dt>socket</dt><dd class="acms-mono">${esc(c.docker?.socket || '—')}</dd></div>
-      <div class="acms-fact"><dt>declared</dt><dd>${(c.nodes || []).filter(n => n.container).length} containers</dd></div>
-      <div class="acms-fact"><dt>unmanaged</dt><dd>${unmanaged.length ? unmanaged.length + ' ignored: ' + esc(unmanaged.slice(0, 6).join(', ')) : 'none'}</dd></div>
-      <div class="acms-fact"><dt>reason</dt><dd>${esc(c.docker?.reason || '—')}</dd></div>
+      <div class="acms-fact"><span class="acms-dt">engine</span><span class="acms-dd">${c.docker?.available ? 'read-only view' : 'unavailable'}</span></div>
+      <div class="acms-fact"><span class="acms-dt">socket</span><span class="acms-dd acms-mono">${esc(c.docker?.socket || '—')}</span></div>
+      <div class="acms-fact"><span class="acms-dt">declared</span><span class="acms-dd">${(c.nodes || []).filter(n => n.container).length} containers</span></div>
+      <div class="acms-fact"><span class="acms-dt">unmanaged</span><span class="acms-dd">${unmanaged.length ? unmanaged.length + ' ignored: ' + esc(unmanaged.slice(0, 6).join(', ')) : 'none'}</span></div>
+      <div class="acms-fact"><span class="acms-dt">reason</span><span class="acms-dd">${esc(c.docker?.reason || '—')}</span></div>
       <p class="acms-deps-note">${esc(c.docker?.available
         ? 'ACMS reads container state and stats only; environment variables are never read.'
         : 'Without the socket the cluster falls back to service checks: containers are invisible.')}</p>
@@ -384,17 +384,17 @@ window.ACMSApp = (() => {
         <button type="button" class="acms-btn" id="acmsNodeRequired">${n.required === false ? 'Mark required' : 'Mark optional'}</button>
       </div></div>
       <div class="acms-pbody"><div class="acms-facts">
-        <div class="acms-fact"><dt>description</dt><dd>${esc(n.description || '—')}</dd></div>
-        <div class="acms-fact"><dt>container</dt><dd>${esc(container.status || (n.container ? 'unknown' : 'host service'))}${container.health ? ' · ' + esc(container.health) : ''}</dd></div>
-        <div class="acms-fact"><dt>image</dt><dd class="acms-mono">${esc(container.image || '—')} ${container.image_id ? '<span class="acms-muted">' + esc(container.image_id) + '</span>' : ''}</dd></div>
-        <div class="acms-fact"><dt>restarts</dt><dd>${container.restart_count ?? '—'}</dd></div>
-        <div class="acms-fact"><dt>started</dt><dd>${container.started_at ? fmt(container.started_at) : '—'}</dd></div>
-        <div class="acms-fact"><dt>exit</dt><dd>${container.exit_code == null ? '—' : esc(container.exit_code)} ${esc(container.error || '')}</dd></div>
-        <div class="acms-fact"><dt>depends on</dt><dd>${(n.depends_on || []).length ? n.depends_on.map(d => `<a class="acms-task" href="#nodes/${encodeURIComponent(d)}">${esc(d)}</a>`).join(', ') : '—'}</dd></div>
-        <div class="acms-fact"><dt>own health</dt><dd>${esc(n.own_status || 'unknown')} <span class="acms-muted">(container + dependencies)</span></dd></div>
-        <div class="acms-fact"><dt>last checked</dt><dd>${n.last_probe_ms ? rel(n.last_probe_ms) : 'never'}</dd></div>
-        <div class="acms-fact"><dt>error</dt><dd>${esc(n.last_error || '—')}</dd></div>
-        <div class="acms-fact"><dt>required</dt><dd>${n.required === false ? 'no — excluded from posture' : 'yes'}</dd></div>
+        <div class="acms-fact"><span class="acms-dt">description</span><span class="acms-dd">${esc(n.description || '—')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">container</span><span class="acms-dd">${esc(container.status || (n.container ? 'unknown' : 'host service'))}${container.health ? ' · ' + esc(container.health) : ''}</span></div>
+        <div class="acms-fact"><span class="acms-dt">image</span><span class="acms-dd acms-mono">${esc(container.image || '—')} ${container.image_id ? '<span class="acms-muted">' + esc(container.image_id) + '</span>' : ''}</span></div>
+        <div class="acms-fact"><span class="acms-dt">restarts</span><span class="acms-dd">${container.restart_count ?? '—'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">started</span><span class="acms-dd">${container.started_at ? fmt(container.started_at) : '—'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">exit</span><span class="acms-dd">${container.exit_code == null ? '—' : esc(container.exit_code)} ${esc(container.error || '')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">depends on</span><span class="acms-dd">${(n.depends_on || []).length ? n.depends_on.map(d => `<a class="acms-task" href="#nodes/${encodeURIComponent(d)}">${esc(d)}</a>`).join(', ') : '—'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">own health</span><span class="acms-dd">${esc(n.own_status || 'unknown')} <span class="acms-muted">(container + dependencies)</span></span></div>
+        <div class="acms-fact"><span class="acms-dt">last checked</span><span class="acms-dd">${n.last_probe_ms ? rel(n.last_probe_ms) : 'never'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">error</span><span class="acms-dd">${esc(n.last_error || '—')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">required</span><span class="acms-dd">${n.required === false ? 'no — excluded from posture' : 'yes'}</span></div>
       </div></div>
       ${nodeSeriesCharts(n)}
       <div class="acms-pbody">
@@ -524,14 +524,14 @@ window.ACMSApp = (() => {
       const c = res.container || {};
       const rates = res.rates || {};
       containerHost.innerHTML = `<div class="acms-facts">
-        <div class="acms-fact"><dt>memory</dt><dd>${c.used_mb == null ? 'not delegated' : c.used_mb + ' MB' + (c.limit_mb ? ' of ' + c.limit_mb + ' MB' : '')}</dd></div>
-        <div class="acms-fact"><dt>share</dt><dd>${c.percent == null ? '—' : c.percent + '%'}</dd></div>
-        <div class="acms-fact"><dt>disk read</dt><dd>${fmtVal(rates['disk.read_mbps'], 'MB/s')}</dd></div>
-        <div class="acms-fact"><dt>disk write</dt><dd>${fmtVal(rates['disk.write_mbps'], 'MB/s')}</dd></div>
-        <div class="acms-fact"><dt>net in</dt><dd>${fmtVal(rates['net.rx_mbps'], 'MB/s')}</dd></div>
-        <div class="acms-fact"><dt>net out</dt><dd>${fmtVal(rates['net.tx_mbps'], 'MB/s')}</dd></div>
-        <div class="acms-fact"><dt>uptime</dt><dd>${res.uptime_s == null ? '—' : fmtDur(res.uptime_s * 1000)}</dd></div>
-        <div class="acms-fact"><dt>scope</dt><dd>${esc(res.scope_note || '')}</dd></div>
+        <div class="acms-fact"><span class="acms-dt">memory</span><span class="acms-dd">${c.used_mb == null ? 'not delegated' : c.used_mb + ' MB' + (c.limit_mb ? ' of ' + c.limit_mb + ' MB' : '')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">share</span><span class="acms-dd">${c.percent == null ? '—' : c.percent + '%'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">disk read</span><span class="acms-dd">${fmtVal(rates['disk.read_mbps'], 'MB/s')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">disk write</span><span class="acms-dd">${fmtVal(rates['disk.write_mbps'], 'MB/s')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">net in</span><span class="acms-dd">${fmtVal(rates['net.rx_mbps'], 'MB/s')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">net out</span><span class="acms-dd">${fmtVal(rates['net.tx_mbps'], 'MB/s')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">uptime</span><span class="acms-dd">${res.uptime_s == null ? '—' : fmtDur(res.uptime_s * 1000)}</span></div>
+        <div class="acms-fact"><span class="acms-dt">scope</span><span class="acms-dd">${esc(res.scope_note || '')}</span></div>
       </div>`;
     }
 
@@ -546,11 +546,11 @@ window.ACMSApp = (() => {
     const settingsHost = document.getElementById('acmsSettings');
     if (settingsHost) {
       settingsHost.innerHTML = `<div class="acms-pbody"><div class="acms-facts">
-        <div class="acms-fact"><dt>sample</dt><dd>every ${state.self?.sample_interval_s ?? '—'}s</dd></div>
-        <div class="acms-fact"><dt>node check</dt><dd>every ${state.self?.node_interval_s ?? '—'}s</dd></div>
-        <div class="acms-fact"><dt>base url</dt><dd class="acms-mono">${esc(state.self?.base_url || '—')}</dd></div>
-        <div class="acms-fact"><dt>storage</dt><dd class="acms-mono">${esc(state.self?.storage?.db || '—')} · ${state.self?.storage?.docs ?? '—'} docs</dd></div>
-        <div class="acms-fact"><dt>collectors</dt><dd>${state.self?.collectors?.psutil ? 'psutil' : 'unavailable'}</dd></div>
+        <div class="acms-fact"><span class="acms-dt">sample</span><span class="acms-dd">every ${state.self?.sample_interval_s ?? '—'}s</span></div>
+        <div class="acms-fact"><span class="acms-dt">node check</span><span class="acms-dd">every ${state.self?.node_interval_s ?? '—'}s</span></div>
+        <div class="acms-fact"><span class="acms-dt">base url</span><span class="acms-dd acms-mono">${esc(state.self?.base_url || '—')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">storage</span><span class="acms-dd acms-mono">${esc(state.self?.storage?.db || '—')} · ${state.self?.storage?.docs ?? '—'} docs</span></div>
+        <div class="acms-fact"><span class="acms-dt">collectors</span><span class="acms-dd">${state.self?.collectors?.psutil ? 'psutil' : 'unavailable'}</span></div>
       </div></div>`;
     }
   }
@@ -718,16 +718,16 @@ window.ACMSApp = (() => {
         </div>
       </div>
       <div class="acms-pbody"><div class="acms-facts">
-        <div class="acms-fact"><dt>node</dt><dd>${t.node ? `<a class="acms-task" href="#nodes/${encodeURIComponent(t.node)}">${esc(nodeName)} →</a>` : '—'}</dd></div>
-        <div class="acms-fact"><dt>description</dt><dd>${esc(t.description || '—')}</dd></div>
-        <div class="acms-fact"><dt>every</dt><dd>${t.interval_s}s</dd></div>
-        <div class="acms-fact"><dt>status since</dt><dd>${t.status_since ? fmt(t.status_since) : '—'}</dd></div>
-        <div class="acms-fact"><dt>last checked</dt><dd>${t.last_probe_ms ? rel(t.last_probe_ms) : 'never'}</dd></div>
-        <div class="acms-fact"><dt>latency</dt><dd>${t.last_latency_ms == null ? '—' : t.last_latency_ms + 'ms'}</dd></div>
-        <div class="acms-fact"><dt>today</dt><dd>${availability == null ? '—' : availability + '% up'}</dd></div>
-        <div class="acms-fact"><dt>last error</dt><dd>${esc(t.last_error || '—')}</dd></div>
-        <div class="acms-fact"><dt>spec</dt><dd class="acms-mono">${esc(JSON.stringify(t.spec || {}))}</dd></div>
-        <div class="acms-fact"><dt>thresholds</dt><dd class="acms-mono">${esc(JSON.stringify(t.thresholds || {}))}</dd></div>
+        <div class="acms-fact"><span class="acms-dt">node</span><span class="acms-dd">${t.node ? `<a class="acms-task" href="#nodes/${encodeURIComponent(t.node)}">${esc(nodeName)} →</a>` : '—'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">description</span><span class="acms-dd">${esc(t.description || '—')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">every</span><span class="acms-dd">${t.interval_s}s</span></div>
+        <div class="acms-fact"><span class="acms-dt">status since</span><span class="acms-dd">${t.status_since ? fmt(t.status_since) : '—'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">last checked</span><span class="acms-dd">${t.last_probe_ms ? rel(t.last_probe_ms) : 'never'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">latency</span><span class="acms-dd">${t.last_latency_ms == null ? '—' : t.last_latency_ms + 'ms'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">today</span><span class="acms-dd">${availability == null ? '—' : availability + '% up'}</span></div>
+        <div class="acms-fact"><span class="acms-dt">last error</span><span class="acms-dd">${esc(t.last_error || '—')}</span></div>
+        <div class="acms-fact"><span class="acms-dt">spec</span><span class="acms-dd acms-mono">${esc(JSON.stringify(t.spec || {}))}</span></div>
+        <div class="acms-fact"><span class="acms-dt">thresholds</span><span class="acms-dd acms-mono">${esc(JSON.stringify(t.thresholds || {}))}</span></div>
       </div></div>
       <div class="acms-pbody">
         ${table(['When', 'Status', 'Latency', 'Trigger', 'Detail'],

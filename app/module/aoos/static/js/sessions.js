@@ -39,7 +39,7 @@ AO.Session._actionChip = function (id) {
   if (!id) return '';
   const a = AO.Store.getById(id);
   const label = a ? AO.esc(a.record_id) : AO.esc(id);
-  return '<span class="sess-action-chip" title="linked action"><ao-icon name="link" size="11"></ao-icon> ' + label + '</span>';
+  return '<span class="sess-action-chip" title="linked action"><ao-icon name="link" size="12"></ao-icon> ' + label + '</span>';
 };
 AO.Session._todayMinutes = function () {
   const today = new Date().toISOString().slice(0, 10);
@@ -85,13 +85,13 @@ AO.Session.renderTimer = function () {
       '<span class="timer-dot" aria-hidden="true"></span>' +
       '<span class="timer-time" id="timerTime">' + AO.Session._fmt(AO.Session._duration(active)) + '</span>' +
       (label ? '<span class="timer-label">' + AO.esc(label) + '</span>' : '') +
-      '<button class="timer-stop" onclick="event.stopPropagation();AO.Session.stop()" title="Stop (Space)"><ao-icon name="square" size="11"></ao-icon></button>' +
+      '<button class="timer-stop" onclick="event.stopPropagation();AO.Session.stop()" title="Stop (Space)"><ao-icon name="square" size="12"></ao-icon></button>' +
       '</div>';
     AO.Session._startTick();
   } else {
     AO.Session._stopTick();
     el.innerHTML = '<button class="timer-pill" onclick="AO.Session.openStart()" title="Start a session (Space)">' +
-      '<ao-icon name="play" size="13"></ao-icon> Track</button>';
+      '<ao-icon name="play" size="12"></ao-icon> Track</button>';
   }
 };
 AO.Session._startTick = function () {
@@ -124,7 +124,7 @@ AO.Session.openStart = function () {
       '<select class="sp-action" id="spAction" aria-label="Action">' + actionOpts + '</select>' +
       '<div class="sp-actions">' +
         '<button class="btn btn-ghost btn-sm" onclick="AO.Session.saveRunning()">Save</button>' +
-        '<button class="btn btn-primary btn-sm" onclick="AO.Session.stop()"><ao-icon name="square" size="13"></ao-icon> Stop</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="AO.Session.stop()"><ao-icon name="square" size="12"></ao-icon> Stop</button>' +
       '</div>' +
       '<div class="sp-hint">Esc to close</div>';
   } else {
@@ -134,7 +134,7 @@ AO.Session.openStart = function () {
       '<select class="sp-action" id="spAction" aria-label="Action">' + actionOpts + '</select>' +
       '<div class="sp-actions">' +
         '<button class="btn btn-ghost btn-sm" onclick="AO.Session.closeStart()">Cancel</button>' +
-        '<button class="btn btn-primary btn-sm" onclick="AO.Session.startFromPopover()"><ao-icon name="play" size="13"></ao-icon> Start</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="AO.Session.startFromPopover()"><ao-icon name="play" size="12"></ao-icon> Start</button>' +
       '</div>' +
       '<div class="sp-hint">Enter to start · Esc to close</div>';
   }
@@ -191,7 +191,7 @@ AO.Session.stop = async function () {
 AO.SessionsView = function () {
   return '<div class="content-header"><div><span class="eyebrow">Execution · time tracking</span><h1>Sessions</h1>' +
     '<p class="content-sub">A log of focused work — what you did, and for how long.</p></div>' +
-    '<div class="actions"><button class="btn btn-ghost btn-sm" onclick="AO.Session.openEditor()"><ao-icon name="plus" size="14"></ao-icon> Add manually</button></div></div>' +
+    '<div class="actions"><button class="btn btn-ghost btn-sm" onclick="AO.Session.openEditor()"><ao-icon name="plus" size="12"></ao-icon> Add manually</button></div></div>' +
     '<div id="sessionOverview"></div>' +
     '<div class="filter-bar" id="sessionFilters"></div>' +
     '<div id="sessionList"></div>';
@@ -229,7 +229,7 @@ AO.Session._renderChart = function (seven) {
   ch.setOption({
     grid: { left: 10, right: 10, top: 14, bottom: 20 },
     xAxis: { type: 'category', data: seven.labels, axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: '#8C877B', fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' } },
+      axisLabel: { color: '#6B665B', fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' } },
     yAxis: { type: 'value', show: false },
     series: [{ type: 'bar', data: seven.minutes, barWidth: '46%',
       itemStyle: { color: '#A8854A', borderRadius: [3, 3, 0, 0] },
@@ -260,7 +260,7 @@ AO.renderSessionList = function () {
   if (AO._sfAction) sessions = sessions.filter(function (s) { return s.action_id === AO._sfAction; });
   if (AO._sfStatus) sessions = sessions.filter(function (s) { return s.status === AO._sfStatus; });
   if (!sessions.length) {
-    el.innerHTML = '<div class="empty-state" style="padding:48px 16px"><div class="empty-icon" style="font-size:36px;opacity:.3;margin-bottom:8px"><ao-icon name="timer" size="36"></ao-icon></div>' +
+    el.innerHTML = '<div class="empty-state" style="padding:48px 16px"><div class="empty-icon" style="font-size:36px;opacity:.3;margin-bottom:8px"><ao-icon name="timer" size="32"></ao-icon></div>' +
       '<h3 style="color:var(--color-text-muted);font-family:var(--font-display);font-weight:500;margin:0 0 4px">No sessions yet</h3>' +
       '<p style="font-size:var(--text-sm);color:var(--color-text-muted);max-width:320px;margin:0 auto">Start one from the <strong>Track</strong> button in the header, or add one manually.</p></div>';
     return;
@@ -291,10 +291,10 @@ AO.Session._row = function (s) {
     '<div class="sess-dur">' + dur + '</div>' +
     '<div class="sess-main"><div class="sess-title">' + AO.Session._title(s) + '</div>' +
       '<div class="sess-sub">' + AO.Session._actionChip(s.action_id) +
-        '<span class="sess-src"><ao-icon name="' + srcIcon + '" size="11"></ao-icon>' + s.source + '</span></div></div>' +
+        '<span class="sess-src"><ao-icon name="' + srcIcon + '" size="12"></ao-icon>' + s.source + '</span></div></div>' +
     '<div class="sess-act">' + badge +
-      '<button class="btn-icon-inline" title="Edit" aria-label="Edit session" onclick="AO.Session.openEditor(\'' + s.id + '\')"><ao-icon name="pencil-line" size="14"></ao-icon></button>' +
-      '<button class="btn-icon-inline" title="Delete" aria-label="Delete session" onclick="AO.Session.confirmDelete(\'' + s.id + '\')"><ao-icon name="trash-2" size="14"></ao-icon></button></div>' +
+      '<button class="btn-icon-inline" title="Edit" aria-label="Edit session" onclick="AO.Session.openEditor(\'' + s.id + '\')"><ao-icon name="pencil-line" size="12"></ao-icon></button>' +
+      '<button class="btn-icon-inline" title="Delete" aria-label="Delete session" onclick="AO.Session.confirmDelete(\'' + s.id + '\')"><ao-icon name="trash-2" size="12"></ao-icon></button></div>' +
   '</div>';
 };
 

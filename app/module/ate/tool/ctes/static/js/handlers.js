@@ -52,7 +52,7 @@ CTES.Handlers = (() => {
         eyebrow: 'System',
         title: 'Handler',
         sub: 'The register of runnable packages: status, contract, dependencies and execution history.',
-        side: `<button class="btn btn-primary btn-sm" id="regToggle">${CTES.icon('edit', 14)} Register</button>`,
+        side: `<button class="btn btn-primary btn-sm" id="regToggle">${CTES.icon('edit', 12)} Register</button>`,
       })}
       ${v.statRow([
         ['box', 'ink', counts.all, 'Handles', 'registered'],
@@ -63,14 +63,14 @@ CTES.Handlers = (() => {
       <div class="q-filterbar">
         <div class="q-filter-row">
           <div class="search-input-wrap q-search">
-            <span class="search-icon">${CTES.icon('search', 15)}</span>
+            <span class="search-icon">${CTES.icon('search', 16)}</span>
             <input type="search" id="hQ" placeholder="Filter the register…" value="${CTES.esc(state.q)}" aria-label="Filter handles">
           </div>
           <div class="src-chips" role="group" aria-label="Filter by status">
             ${[['all', 'all'], ['active', 'active'], ['inactive', 'inactive'], ['missing', 'missing']].map(([key, label]) =>
               `<button type="button" class="src-chip${state.status === key ? ' on' : ''}" data-status="${key}">${label} <b>${counts[key] || 0}</b></button>`).join('')}
           </div>
-          <button class="btn btn-secondary btn-sm" id="scanBtn" title="Re-read packages/ manifests">${CTES.icon('refresh', 13)} Scan</button>
+          <button class="btn btn-secondary btn-sm" id="scanBtn" title="Re-read packages/ manifests">${CTES.icon('refresh', 12)} Scan</button>
         </div>
       </div>
       ${v.panel({
@@ -102,10 +102,10 @@ CTES.Handlers = (() => {
     if (!h) return `<div class="ov-page q-page animate-in">${v.masthead({ eyebrow: 'System · Handler', title: 'Handler', sub: 'Loading registration…' })}<div class="q-empty">Loading…</div></div>`;
     const inactive = (h.status || 'active') !== 'active';
     const actions = `
-      <button class="btn btn-primary btn-sm" id="dRun" ${inactive || h.code_on_disk === false ? 'disabled title="handle is inactive or code missing"' : ''}>${CTES.icon('play', 13)} Run</button>
-      <button class="btn btn-secondary btn-sm" id="dEdit">${CTES.icon('edit', 13)} Edit</button>
-      <button class="btn btn-secondary btn-sm" id="dStatus">${CTES.icon(inactive ? 'check-circle' : 'pause', 13)} ${inactive ? 'Activate' : 'Inactivate'}</button>
-      <button class="btn btn-ghost btn-sm" id="dDelete" style="color:var(--color-danger)">${CTES.icon('trash-2', 13)} Delete</button>`;
+      <button class="btn btn-primary btn-sm" id="dRun" ${inactive || h.code_on_disk === false ? 'disabled title="handle is inactive or code missing"' : ''}>${CTES.icon('play', 12)} Run</button>
+      <button class="btn btn-secondary btn-sm" id="dEdit">${CTES.icon('edit', 12)} Edit</button>
+      <button class="btn btn-secondary btn-sm" id="dStatus">${CTES.icon(inactive ? 'check-circle' : 'pause', 12)} ${inactive ? 'Activate' : 'Inactivate'}</button>
+      <button class="btn btn-ghost btn-sm" id="dDelete" style="color:var(--color-danger)">${CTES.icon('trash-2', 12)} Delete</button>`;
     const files = (h.files || []).map(f =>
       `<span class="facet-chip data-file" data-file="${CTES.esc(f)}">${CTES.icon('file-text', 12)} ${CTES.esc(f)}</span>`).join('') ||
       '<span class="text-faint text-sm">no code on disk</span>';
@@ -114,7 +114,7 @@ CTES.Handlers = (() => {
       ${v.masthead({
         eyebrow: 'System · Handler',
         title: CTES.esc(h.name || h.id),
-        sub: `<a href="#handlers" class="back-link">${CTES.icon('arrow-left', 14)} Handler</a> · <code class="text-mono text-xs">${CTES.esc(h.id)}</code> · ${CTES.esc(h.entry_point)}`,
+        sub: `<a href="#handlers" class="back-link">${CTES.icon('arrow-left', 12)} Handler</a> · <code class="text-mono text-xs">${CTES.esc(h.id)}</code> · ${CTES.esc(h.entry_point)}`,
         side: `<div class="q-mast-actions">${statusPill(h)}<div class="q-actions">${actions}</div></div>`,
       })}
       ${v.statRow([
@@ -166,7 +166,7 @@ CTES.Handlers = (() => {
               <div class="form-group"><label for="dBackend">backend</label>
                 <select id="dBackend"><option value="">default</option><option value="docker">docker</option><option value="subprocess">subprocess</option></select></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('play', 13)} Run</button>
+            <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('play', 12)} Run</button>
             <div class="form-hint" id="dRunStatus" style="margin-top:8px"></div>
           </form>
           <div class="q-code-head">Latest outcome</div>
@@ -414,7 +414,7 @@ CTES.Handlers = (() => {
         <td class="src-id">${h.dependencies && h.dependencies.length ? CTES.esc(h.dependencies.join(', ')) : 'shared env'}</td>
         <td class="src-ago">${h.stats && h.stats.last_run ? CTES.esc(CTES.Store.fmtTime(h.stats.last_run.started_at)) + ' · ' + CTES.esc(h.stats.last_run.status) : '—'}</td>
         <td class="src-num">${h.stats ? h.stats.total : '—'}</td>
-        <td class="q-chev">${CTES.icon('chevron-right', 15)}</td>
+        <td class="q-chev">${CTES.icon('chevron-right', 16)}</td>
       </tr>`).join('')}</tbody></table></div>`;
   }
   function bindTableRows() {

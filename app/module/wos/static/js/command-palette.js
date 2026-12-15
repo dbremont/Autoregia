@@ -24,7 +24,7 @@ WOS.CommandPalette = {
     let html='<div class="cmd-group-label">Commands</div>';
     const filtered=commands.filter(c=>!q||c.title.toLowerCase().includes(q)||c.sub.toLowerCase().includes(q));
     filtered.forEach(c=>{
-      html+=`<div class="cmd-result-item"><span class="cmd-result-icon">${WOS.icon(c.icon,17)}</span><div class="cmd-result-text"><div class="cmd-result-title">${c.title}</div><div class="cmd-result-subtitle">${c.sub}</div></div></div>`;
+      html+=`<div class="cmd-result-item"><span class="cmd-result-icon">${WOS.icon(c.icon, 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${c.title}</div><div class="cmd-result-subtitle">${c.sub}</div></div></div>`;
     });
     // stream search
     if(q.length>1){
@@ -33,7 +33,7 @@ WOS.CommandPalette = {
       if(obs.length){
         html+='<div class="cmd-group-label">Observations</div>';
         obs.forEach(o=>{
-          html+=`<div class="cmd-result-item" data-id="${o.id}"><span class="cmd-result-icon" style="color:var(--oxford)">${WOS.icon('circle-dot',16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${WOS.esc(o.title||o.body||'(no title)')}</div><div class="cmd-result-subtitle">${o.source} · ${WOS.fmtTime(WOS.view.when(o))}</div></div></div>`;
+          html+=`<div class="cmd-result-item" data-id="${o.id}"><span class="cmd-result-icon" style="color:var(--oxford)">${WOS.icon('circle-dot', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${WOS.esc(o.title||o.body||'(no title)')}</div><div class="cmd-result-subtitle">${o.source} · ${WOS.fmtTime(WOS.view.when(o))}</div></div></div>`;
         });
       }
     }

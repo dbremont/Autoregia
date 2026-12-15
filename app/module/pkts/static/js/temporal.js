@@ -31,7 +31,7 @@ PKTS.Temporal = {
       ${v.statCard(PKTS.Store.overview().flight.mean+' ms', 'Mean Flight')}
     </div>
     <div class="meta-section animate-in">
-      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right',16)}</span> Normalized Temporal Stream &amp; N-Gram Timing Sequence</div>
+      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Normalized Temporal Stream &amp; N-Gram Timing Sequence</div>
       <div class="meta-section-body">
         <p class="text-sm text-muted" style="max-width:var(--measure);">
           The <strong>Normalized Temporal Stream</strong> z-scores dwell/flight per user, detrends, and removes pauses for cross-session comparison.

@@ -26,7 +26,7 @@ PKTS.Workflow = {
       ${v.chartCard('chartCmd','Behavioral Profile','Command Fluency','Shortcut/chord usage &amp; modifier fluency.')}
     </div>
     <div class="meta-section animate-in">
-      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right',16)}</span> Expertise Classifier &amp; Navigation Rhythm</div>
+      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Expertise Classifier &amp; Navigation Rhythm</div>
       <div class="meta-section-body">
         <p class="text-sm text-muted" style="max-width:var(--measure);">
           The <strong>Expertise Classifier</strong> projects typing regularity, revision structure, and command fluency onto a proficiency ordinal.

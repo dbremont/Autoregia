@@ -116,7 +116,7 @@ WOS.renderSidebar = function () {
     `<div class="sidebar-label">${g.name}</div>` + g.sections.map(s =>
       (s.name ? `<div class="sidebar-sublabel">${s.name}</div>` : '') +
       s.views.map(v => {
-        const inner = `<span class="nav-icon">${WOS.icon(v.icon,16)}</span><span>${v.label}</span>`;
+        const inner = `<span class="nav-icon">${WOS.icon(v.icon, 16)}</span><span>${v.label}</span>`;
         return v.action
           ? `<a href="#" data-action="${v.action}">${inner}</a>`
           : `<a href="#${v.id}" data-view="${v.id}">${inner}</a>`;

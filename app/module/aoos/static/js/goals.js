@@ -6,7 +6,7 @@ window.AO = window.AO || {};
 AO.GoalsView = function () {
   return '<div class="content-header"><div><span class="eyebrow">Component G · Goal Tracking</span>' +
     '<h1>Goals</h1></div><div class="actions"><button class="btn btn-ghost btn-sm" id="btnGoalsRefresh">' +
-    '<ao-icon name="refresh-cw" size="15"></ao-icon> Refresh</button></div></div>' +
+    '<ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div></div>' +
     '<div id="goalsGrid"></div>';
 };
 
@@ -34,7 +34,7 @@ AO.renderGoals = async function () {
     goals = await fetch('/aoos/api/goals').then(r => r.json());
   } catch (e) { grid.innerHTML = '<div class="empty-state"><h3>Could not load goals</h3><p>' + AO.esc(e.message) + '</p></div>'; return; }
   if (!goals.length) {
-    grid.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="target" size="40"></ao-icon></div>' +
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="target" size="32"></ao-icon></div>' +
       '<h3>No tracked goals</h3><p>Attach a <code>goal</code> extension to an Objective action to start tracking it.</p></div>';
     return;
   }
@@ -64,7 +64,7 @@ AO.renderGoals = async function () {
 
 AO._goalCard = function (g) {
   const sc = AO._GOAL_STATUS_COLOR[g.status] || '#8C877B';
-  const mg = AO.icon(AO._GOAL_MOMENTUM_ICON[g.momentum] || 'arrow-right', 11);
+  const mg = AO.icon(AO._GOAL_MOMENTUM_ICON[g.momentum] || 'arrow-right', 12);
   const mc = g.momentum === 'advancing' ? '#3F6E50' : g.momentum === 'regressing' ? '#A33434' : '#B4742A';
   const dir = (g.target || {}).direction === 'lte' ? '≤' : '≥';
   const tval = (g.target || {}).value, tunit = (g.target || {}).unit || '';
@@ -88,7 +88,7 @@ AO._goalCard = function (g) {
     '<div class="goal-prog-label"><strong>' + g.progress_pct + '%</strong> · current ' + g.current + ' ' + tunit + ' ' + dir + ' target ' + tval + ' ' + tunit + '</div></div>' +
     (krs ? '<div class="goal-krs"><div class="goal-kr-label">Key Results</div>' + krs + '</div>' : '') +
     '<div class="goal-foot"><span class="text-muted text-sm">Deadline ' + dl + '</span>' +
-    '<button class="btn btn-secondary btn-sm" data-checkin="' + g.id + '"><ao-icon name="edit" size="13"></ao-icon> Check in</button></div>' +
+    '<button class="btn btn-secondary btn-sm" data-checkin="' + g.id + '"><ao-icon name="edit" size="12"></ao-icon> Check in</button></div>' +
     '<div class="checkin-form hidden" id="checkin-' + g.id + '">' +
     '<label class="form-label" for="cin-' + g.id + '">New current value (' + AO.esc(tunit || 'value') + ')</label>' +
     '<input type="number" step="any" id="cin-' + g.id + '" value="' + g.current + '">' +

@@ -3,7 +3,7 @@ window.AO = window.AO || {};
 
 AO.ActionsView = function () {
   return '<div class="content-header"><div><span class="eyebrow">Component A · Work Organization</span><h1>Action Constructs</h1></div>' +
-    '<div class="actions"><button class="btn btn-primary btn-sm" onclick="AO.Action.openEditor()"><ao-icon name="plus" size="15"></ao-icon> New Action</button></div></div>' +
+    '<div class="actions"><button class="btn btn-primary btn-sm" onclick="AO.Action.openEditor()"><ao-icon name="plus" size="16"></ao-icon> New Action</button></div></div>' +
     '<div class="filter-bar" id="actionFilters"></div>' +
     '<div id="actionList"></div>';
 };
@@ -46,7 +46,7 @@ AO._actionCard = function (a) {
   return '<div class="card action-card" onclick="AO.Action.showDetail(\'' + a.id + '\')">' +
     '<div class="card-body">' +
     '<div class="card-row"><span class="rc-type" style="background:' + color + '15;color:' + color + '">' + a.kind + '</span>' +
-    (a.pinned ? '<ao-icon name="bookmark" size="14" style="color:#B4742A"></ao-icon>' : '') +
+    (a.pinned ? '<ao-icon name="bookmark" size="12" style="color:#B4742A"></ao-icon>' : '') +
     (blocked ? '<span class="badge badge-danger">blocked</span>' : '') +
     '<span class="text-muted text-sm mono" style="margin-left:auto">' + a.id + '</span></div>' +
     '<div class="card-title">' + AO.esc(a.record_id) + '</div>' +
@@ -123,9 +123,9 @@ AO.Action.showDetail = function (id) {
     '<div class="detail-field"><label>Updated</label><span>' + AO.fmtDate(a.updated_at) + '</span></div>' +
     '</div>' +
     '<div class="detail-section"><h3>Dependencies</h3>' + deps + '</div>' +
-    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" onclick="AO.Action.edit(\'' + a.id + '\')"><ao-icon name="pencil-line" size="14"></ao-icon> Edit</button> ' +
-    '<button class="btn btn-ghost btn-sm" onclick="AO.Store.togglePin(\'' + a.id + '\');AO.Action.closeDetail()"><ao-icon name="bookmark" size="14"></ao-icon> Pin</button> ' +
-    '<button class="btn btn-ghost btn-sm" onclick="AO.confirmDelete(\'' + a.id + '\')"><ao-icon name="trash-2" size="14"></ao-icon> Delete</button></div>';
+    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" onclick="AO.Action.edit(\'' + a.id + '\')"><ao-icon name="pencil-line" size="12"></ao-icon> Edit</button> ' +
+    '<button class="btn btn-ghost btn-sm" onclick="AO.Store.togglePin(\'' + a.id + '\');AO.Action.closeDetail()"><ao-icon name="bookmark" size="12"></ao-icon> Pin</button> ' +
+    '<button class="btn btn-ghost btn-sm" onclick="AO.confirmDelete(\'' + a.id + '\')"><ao-icon name="trash-2" size="12"></ao-icon> Delete</button></div>';
   AO._detailDlg = AO.openDialog('detailModal', 'Action detail');
 };
 AO.Action.closeDetail = function () { AO._detailDlg = AO.closeDialog(AO._detailDlg, 'detailModal'); };

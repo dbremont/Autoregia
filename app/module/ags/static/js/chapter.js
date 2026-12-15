@@ -74,7 +74,7 @@
       return '<a class="' + (h.level === 3 ? 'is-sub' : '') + '" href="#' + h.id + '">' +
         esc(h.text) + '</a>';
     }).join('');
-    tocEl.open = window.matchMedia('(min-width: 1000px)').matches;
+    tocEl.open = window.matchMedia('(min-width: 980px)').matches;
   } else {
     var doc = document.querySelector('.policy-doc');
     if (doc) doc.classList.add('no-toc');

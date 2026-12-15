@@ -11,7 +11,7 @@ SARL.Glossaries = (() => {
   function render() {
     const gs = SARL.Store.glossaries();
     return `
-      ${v.header('Glossaries', `<button class="btn btn-primary btn-sm" id="gloNew">${SARL.icon('plus', 14)} New Glossary</button>`)}
+      ${v.header('Glossaries', `<button class="btn btn-primary btn-sm" id="gloNew">${SARL.icon('plus', 12)} New Glossary</button>`)}
       <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">A glossary is a terminological authority: forbidden terms raise <em>errors</em>, unpreferred aliases <em>warnings</em>, and terminology drift across one text is flagged. Attach glossaries when submitting a task.</p>
       ${!gs.length ? '<div class="empty-state">no glossaries — create the first authority</div>' : gs.map(g => `
         <div class="chart-card animate-in" style="margin-bottom:var(--space-4)">
@@ -19,8 +19,8 @@ SARL.Glossaries = (() => {
             <div><span class="eyebrow">${SARL.esc(g.language)} · ${SARL.esc(g.domain || 'general')}</span>
               <h3>${SARL.esc(g.name)} ${g.enabled ? '' : v.pill('disabled')}</h3></div>
             <div class="actions">
-              <button class="btn btn-secondary btn-sm" data-edit="${SARL.esc(g.id)}">${SARL.icon('pencil', 13)} edit</button>
-              <button class="btn btn-ghost btn-sm" data-del="${SARL.esc(g.id)}">${SARL.icon('trash-2', 13)} delete</button>
+              <button class="btn btn-secondary btn-sm" data-edit="${SARL.esc(g.id)}">${SARL.icon('pencil', 12)} edit</button>
+              <button class="btn btn-ghost btn-sm" data-del="${SARL.esc(g.id)}">${SARL.icon('trash-2', 12)} delete</button>
             </div>
           </div>
           ${(g.note) ? `<div class="chart-sub">${SARL.esc(g.note)}</div>` : ''}
@@ -55,10 +55,10 @@ SARL.Glossaries = (() => {
       </div>
       <div class="form-group"><label>entries — preferred · forbidden · aliases · note</label></div>
       <div id="geEntries"></div>
-      <button class="btn btn-secondary btn-sm" id="geAdd">${SARL.icon('plus', 13)} add entry</button>`;
+      <button class="btn btn-secondary btn-sm" id="geAdd">${SARL.icon('plus', 12)} add entry</button>`;
     document.getElementById('modalFooter').innerHTML = `
       <button class="btn btn-secondary btn-sm" id="geCancel">Cancel</button>
-      <button class="btn btn-primary btn-sm" id="geSave">${SARL.icon('check', 13)} Save</button>`;
+      <button class="btn btn-primary btn-sm" id="geSave">${SARL.icon('check', 12)} Save</button>`;
     const drawEntries = () => {
       document.getElementById('geEntries').innerHTML = (editing.entries || []).map((e, i) => `
         <div class="entry-edit-grid">
@@ -66,7 +66,7 @@ SARL.Glossaries = (() => {
           <input type="text" data-ei="${i}" data-ek="forbidden" placeholder="forbidden (comma-sep)" value="${SARL.esc((e.forbidden || []).join(', '))}">
           <input type="text" data-ei="${i}" data-ek="aliases" placeholder="aliases (comma-sep)" value="${SARL.esc((e.aliases || []).join(', '))}">
           <input type="text" data-ei="${i}" data-ek="note" placeholder="note" value="${SARL.esc(e.note || '')}">
-          <button class="btn-icon" data-erm="${i}" aria-label="Remove entry">${SARL.icon('x', 14)}</button>
+          <button class="btn-icon" data-erm="${i}" aria-label="Remove entry">${SARL.icon('x', 12)}</button>
         </div>`).join('');
       document.querySelectorAll('[data-ek]').forEach(inp => inp.addEventListener('input', () => {
         const e = editing.entries[+inp.dataset.ei];

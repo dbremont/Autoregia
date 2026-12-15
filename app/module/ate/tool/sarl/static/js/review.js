@@ -78,13 +78,13 @@ SARL.ReviewDetail = (() => {
       let actions = '';
       if (task.state === 'created') {
         actions = `
-          <button class="btn btn-primary btn-sm" id="tdReview">${SARL.icon('play', 14)} Run review</button>
-          <button class="btn btn-ghost btn-sm" id="tdDiscard">${SARL.icon('archive', 14)} Discard</button>`;
+          <button class="btn btn-primary btn-sm" id="tdReview">${SARL.icon('play', 12)} Run review</button>
+          <button class="btn btn-ghost btn-sm" id="tdDiscard">${SARL.icon('archive', 12)} Discard</button>`;
       } else if (task.state === 'reviewed') {
         actions = `
           <span class="results-meta">${pending ? `${pending} pending` : 'all resolved'}</span>
-          <button class="btn btn-primary btn-sm" id="tdApply">${SARL.icon('check-circle', 14)} Complete review</button>
-          <button class="btn btn-ghost btn-sm" id="tdDiscard">${SARL.icon('archive', 14)} Discard</button>`;
+          <button class="btn btn-primary btn-sm" id="tdApply">${SARL.icon('check-circle', 12)} Complete review</button>
+          <button class="btn btn-ghost btn-sm" id="tdDiscard">${SARL.icon('archive', 12)} Discard</button>`;
       } else if (task.state === 'applied') {
         actions = v_pill('completed');
       } else {
@@ -119,10 +119,10 @@ SARL.ReviewDetail = (() => {
           <div class="pl-title">${SARL.esc(task.title || 'Revisión lingüística')}</div>
           <div class="pl-meta">defined ${SARL.esc(SARL.Store.fmtTime(task.created_at))} · by you</div>
           <nav class="pl-nav">
-            <a href="#tasks/${SARL.esc(task.id)}" data-nav="document" class="active">${SARL.icon('file-text', 15)} Document</a>
-            <a href="#tasks/${SARL.esc(task.id)}" data-nav="findings">${SARL.icon('flag', 15)} Findings <span class="nav-count">${(task.findings || []).length}</span></a>
-            <a href="#tasks/${SARL.esc(task.id)}" data-nav="criteria">${SARL.icon('check-circle', 15)} Criteria</a>
-            <a href="#audit">${SARL.icon('history', 15)} History</a>
+            <a href="#tasks/${SARL.esc(task.id)}" data-nav="document" class="active">${SARL.icon('file-text', 16)} Document</a>
+            <a href="#tasks/${SARL.esc(task.id)}" data-nav="findings">${SARL.icon('flag', 16)} Findings <span class="nav-count">${(task.findings || []).length}</span></a>
+            <a href="#tasks/${SARL.esc(task.id)}" data-nav="criteria">${SARL.icon('check-circle', 16)} Criteria</a>
+            <a href="#audit">${SARL.icon('history', 16)} History</a>
           </nav>
           <div class="pl-criteria" id="criteriaBlock">
             <div class="pl-crit-head">CRITERIA (${dims.length + (gidList.length ? 1 : 0)})</div>
@@ -188,9 +188,9 @@ SARL.ReviewDetail = (() => {
           <div class="doc-foot">
             <span class="results-meta">${visible.length} finding(s) in view</span>
             <div class="pager" style="padding:0">
-              <button class="btn btn-secondary btn-sm" id="docPrev" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-left', 14)}</button>
+              <button class="btn btn-secondary btn-sm" id="docPrev" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-left', 12)}</button>
               <span class="results-meta">${visible.length ? `${pos} / ${visible.length}` : '—'}</span>
-              <button class="btn btn-secondary btn-sm" id="docNext" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-right', 14)}</button>
+              <button class="btn btn-secondary btn-sm" id="docNext" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-right', 12)}</button>
             </div>
             <span class="results-meta">${md.length} chars · markdown</span>
           </div>

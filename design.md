@@ -53,6 +53,8 @@ and forced colors are honoured.
 | Policy register — the enforced rules | `spec/ui.spec` §14 + `spec/ui.policy.json` |
 | Voice, labels, errors, empty states | `spec/ui.spec` §15 |
 | Legacy → canonical value map | `spec/ui.spec` §16 |
+| Rendered tokens, roles, components, states | `/ui/styleguide.html` |
+| Generated design-token export | `spec/ui.tokens.json` |
 
 The four archetypes are defined in `spec/ui.spec` §12:
 
@@ -103,27 +105,27 @@ not a claim in a document.
 
 ## 4. Tracked debt
 
-Debt is recorded here, not hidden in prose. The lint **ratchets** the first
-two — the off-list count may not grow.
+Debt is recorded here, not hidden in prose. The machine tier is green:
+lint + docs pass, zero off-grid icons, zero off-list breakpoints, every page
+has a skip link and a `main` target, every `/ui/` reference is content-hashed,
+and axe-core runs in CI.
 
-- **Icon sizes** — 161 off-grid `size="N"` attributes in module markup
-  (target set: 12/16/20/24/32). The shared layer, GSS, and new components are
-  on the grid.
-- **Breakpoints** — 44 off-list media widths in module and plate css; the
-  shared layer is on the closed list.
-- **Skip link** — `.skip-link` ships in `base.css` (visually hidden until
-  focused); the anchor is not yet the first focusable element on every surface
-  (ui.spec §10.10).
+- **Chrome duplication** — the canonical palette is now shared at
+  `/ui/css/command-palette.css` (7 duplicates removed); 4 tool-specific
+  variants remain, plus 3 `layout.css` and tool-owned `views.css` files
+  (ui.spec §11.3, Phase 1).
 - **Command palette** — required on shell surfaces with global navigation;
   tool-local `/ate/tool/*` surfaces do not carry one yet (ui.spec §7.6).
-- **Internationalisation** — `Intl` migration incomplete; the Situation modal
-  still carries date arrays (ui.spec §10.17).
 - **Third-party weight** — AGS loads KaTeX on every chapter with no math in
-  the corpus (ui.spec §11.7).
+  the corpus; WOS loads ECharts (~1 MB) on every route, not only chart views
+  (ui.spec §11.7).
 - **Deprecated alias** — `--color-text-faint` equals `--color-text-muted`;
-  kept one cycle (ui.spec §13, P-14).
-- **Document plates** — layout px grandfathered (ui.spec §5.1); AGS and some
-  plates still use `em` in rendered prose, which is the sanctioned exception.
+  kept one cycle (ui.spec §13, P-14) and still referenced by legacy module css.
+- **Document plates** — layout px grandfathered (ui.spec §5.1); raw hex
+  remains in a few plate inline styles (`index.html`, `about.html`,
+  `aoos/docs.html`); `em` in rendered prose is the sanctioned exception.
+- **Navigation semantics** — `aria-current` is present on only a few shells;
+  other modules still mark the active route visually only.
 
 ---
 
@@ -134,12 +136,13 @@ two — the off-list count may not grow.
 | WCAG 2.2 AA | `spec/ui.spec` §10.0 matrix, §10.1–10.18 | every applicable A/AA criterion listed; lint covers contrast; browser covers reflow widths; the rest is review |
 | ARIA APG | §10.6 dialogs, §8.4 widget patterns | contracts written; enforced by review |
 | Nielsen heuristics | §10.18 | standing rubric, walked per surface review |
-| Modular type scale | §4.2 | roles replace the ratio claim; raw font sizes lint-checked |
-| W3C Design Tokens | §3.11 | tier rule; machine export optional |
+| Modular type scale | §4.2 | `.type-*` roles shipped and rendered in the style guide; raw font sizes lint-checked |
+| W3C Design Tokens | §3.11 | tier rule; `spec/ui.tokens.json` generated from `tokens.css` and checked by lint |
 | Print | §10.15 | contract; AGS is the reference implementation |
-| Internationalization | §10.17 | policy; `Intl` debt tracked above |
-| Performance | §11.7 | budget documented; no size check in CI yet |
-| Governance | §13 | versioning, deprecation, three enforcement tiers; CI wired |
+| Internationalization | §10.17 | `Intl` dates in WOS and the landing plate; no month arrays remain |
+| Accessibility | §10.0 | WCAG 2.2 AA matrix; axe-core in CI on every surface at 6 widths; charts aria-enabled |
+| Performance | §11.7 | font preloads on every page; immutable content-hashed `/ui/` assets; ECharts lazy-loading still debt |
+| Governance | §13 | versioning, deprecation, three enforcement tiers; CI runs lint + docs + browser + axe |
 
 ---
 
@@ -147,6 +150,8 @@ two — the off-list count may not grow.
 
 - [`spec/ui.spec`](spec/ui.spec) — the normative specification.
 - [`spec/ui.policy.json`](spec/ui.policy.json) — machine-checkable policy.
+- [`/ui/styleguide.html`](/ui/styleguide.html) — the living style guide.
+- [`spec/ui.tokens.json`](spec/ui.tokens.json) — generated W3C-style token export.
 - [`app/support/ui/css/tokens.css`](app/support/ui/css/tokens.css) — the token source of truth.
 - [`spec/todo/`](spec/todo/) — personal notes, not system docs.
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [ARIA APG](https://www.w3.org/WAI/ARIA/apg/) · [Lucide](https://lucide.dev) · [Nielsen heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/).

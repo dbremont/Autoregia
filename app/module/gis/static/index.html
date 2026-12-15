@@ -4,22 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GIS — General Index System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=5aefee0a">
   <link rel="stylesheet" href="/gis/css/layout.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
+  <link rel="stylesheet" href="/ui/css/views.css?v=a2b8072e">
   <link rel="stylesheet" href="/gis/css/views.css?v=20261212j">
   <link rel="stylesheet" href="/gis/css/command-palette.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=144e24c5">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#appContent">Skip to content</a>
 <div class="app-shell">
 
   <!-- ═══ Header ═══ -->
@@ -29,12 +32,12 @@
       <span class="brand-wordmark">General <em>Index</em> System</span>
     </div>
     <div class="header-search">
-      <span class="search-glyph"><pt-icon name="search" size="13"></pt-icon></span>
+      <span class="search-glyph"><pt-icon name="search" size="12"></pt-icon></span>
       <input type="search" id="globalSearch" aria-label="Search the index" placeholder='Search the index… (e.g. "python", "database", "DR")' autocomplete="off">
     </div>
     <div class="header-actions">
-      <button class="btn btn-ghost btn-sm" id="btnImport" title="Import (JSON)"><pt-icon name="upload" size="15"></pt-icon> Import</button>
-      <button class="btn btn-primary btn-sm" id="btnNewEntry" title="New Entry (N)"><pt-icon name="plus" size="15"></pt-icon> New Entry</button>
+      <button class="btn btn-ghost btn-sm" id="btnImport" title="Import (JSON)"><pt-icon name="upload" size="16"></pt-icon> Import</button>
+      <button class="btn btn-primary btn-sm" id="btnNewEntry" title="New Entry (N)"><pt-icon name="plus" size="16"></pt-icon> New Entry</button>
     </div>
   </header>
 
@@ -43,25 +46,25 @@
     <nav class="sidebar-section">
       <div class="sidebar-label">Main</div>
       <ul class="sidebar-nav">
-        <li><a href="#index" data-view="index"><span class="nav-icon"><pt-icon name="list" size="17"></pt-icon></span> Index</a></li>
-        <li><a href="#dashboard" data-view="dashboard"><span class="nav-icon"><pt-icon name="gauge" size="17"></pt-icon></span> Dashboard</a></li>
-        <li><a href="#graph" data-view="graph"><span class="nav-icon"><pt-icon name="share-2" size="17"></pt-icon></span> Graph</a></li>
+        <li><a href="#index" data-view="index"><span class="nav-icon"><pt-icon name="list" size="16"></pt-icon></span> Index</a></li>
+        <li><a href="#dashboard" data-view="dashboard"><span class="nav-icon"><pt-icon name="gauge" size="16"></pt-icon></span> Dashboard</a></li>
+        <li><a href="#graph" data-view="graph"><span class="nav-icon"><pt-icon name="share-2" size="16"></pt-icon></span> Graph</a></li>
       </ul>
     </nav>
 
     <nav class="sidebar-section">
       <div class="sidebar-label">Reference</div>
       <ul class="sidebar-nav">
-        <li><a href="#sources" data-view="sources"><span class="nav-icon"><pt-icon name="database" size="17"></pt-icon></span> Data Sources</a></li>
-        <li><a href="#handbook" data-view="handbook"><span class="nav-icon"><pt-icon name="book-open" size="17"></pt-icon></span> Documentation</a></li>
-        <li><a href="#about" data-view="about"><span class="nav-icon"><pt-icon name="info" size="17"></pt-icon></span> About</a></li>
+        <li><a href="#sources" data-view="sources"><span class="nav-icon"><pt-icon name="database" size="16"></pt-icon></span> Data Sources</a></li>
+        <li><a href="#handbook" data-view="handbook"><span class="nav-icon"><pt-icon name="book-open" size="16"></pt-icon></span> Documentation</a></li>
+        <li><a href="#about" data-view="about"><span class="nav-icon"><pt-icon name="info" size="16"></pt-icon></span> About</a></li>
       </ul>
     </nav>
 
     <nav class="sidebar-section">
       <div class="sidebar-label">Toolbox</div>
       <ul class="sidebar-nav">
-        <li><a href="#export" data-view="export"><span class="nav-icon"><pt-icon name="download" size="17"></pt-icon></span> Export</a></li>
+        <li><a href="#export" data-view="export"><span class="nav-icon"><pt-icon name="download" size="16"></pt-icon></span> Export</a></li>
       </ul>
     </nav>
 
@@ -73,7 +76,7 @@
   </aside>
 
   <!-- ═══ Main Content ═══ -->
-  <main class="app-main" id="appContent"></main>
+  <main class="app-main" id="appContent" tabindex="-1"></main>
 
   <footer class="app-footer">
     <div class="footer-rule"></div>
@@ -88,7 +91,7 @@
 <div class="cmd-palette-overlay hidden" id="cmdPalette">
   <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cmd-palette-search">
-      <span><pt-icon name="search" size="18"></pt-icon></span>
+      <span><pt-icon name="search" size="16"></pt-icon></span>
       <input type="text" id="cmdInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmdResults" aria-label="Search commands" placeholder="Type a command or search entries…" autocomplete="off">
       <span class="kbd-hint">ESC</span>
     </div>
@@ -101,7 +104,7 @@
   <div class="modal" style="max-width:860px;">
     <div class="modal-header">
       <h2 id="entryModalTitle">New Entry</h2>
-      <button class="btn-icon" aria-label="Close editor" onclick="PT.Entry.closeEditor()"><pt-icon name="x" size="17"></pt-icon></button>
+      <button class="btn-icon" aria-label="Close editor" onclick="PT.Entry.closeEditor()"><pt-icon name="x" size="16"></pt-icon></button>
     </div>
     <div class="modal-body" id="entryModalBody"></div>
     <div class="modal-footer">
@@ -116,7 +119,7 @@
   <div class="modal" style="max-width:880px;">
     <div class="modal-header">
       <h2 id="detailTitle">Entry Detail</h2>
-      <button class="btn-icon" aria-label="Close details" onclick="PT.Entry.closeDetail()"><pt-icon name="x" size="17"></pt-icon></button>
+      <button class="btn-icon" aria-label="Close details" onclick="PT.Entry.closeDetail()"><pt-icon name="x" size="16"></pt-icon></button>
     </div>
     <div class="modal-body" id="detailBody"></div>
   </div>
@@ -126,15 +129,16 @@
 <input type="file" id="importFile" accept="application/json" style="display:none">
 
 <!-- ═══ Toast ═══ -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/gis/js/vendor/echarts.min.js"></script>
+<script src="/ui/js/charts.js?v=671284c9"></script>
 <script src="/gis/js/store.js?v=20260917"></script>
-<script src="/ui/js/icons.js?v=20260917"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
 
 <script src="/gis/js/icons.js?v=20260917"></script>
 <script src="/gis/js/charts.js?v=20260917"></script>
-<script src="/ui/js/ui.js?v=20260917"></script>
+<script src="/ui/js/ui.js?v=6011135b"></script>
 
 <script src="/gis/js/app.js?v=20260917"></script>
 <script src="/gis/js/search.js?v=20260917"></script>

@@ -27,12 +27,13 @@ system, surfaced here through one router.
 Run:   python3 app.py
 Open:  http://localhost:8080
 """
+import hashlib
 import importlib.util
 import os
 import sys
 
 from dotenv import load_dotenv
-from flask import Flask, Response, jsonify, redirect, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, render_template_string, request, send_from_directory
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(ROOT)  # repository root: docs, spec, img/ live here
@@ -62,7 +63,77 @@ def _load_app(module_name, server_rel_path):
     mod = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
+    _install_error_handlers(mod.app)
     return mod.app
+
+
+# ── branded error surfaces (404 / 500) ──────────────────────────────────────
+_ERROR_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} — Autoregia</title>
+<link rel="stylesheet" href="/ui/css/tokens.css">
+<link rel="stylesheet" href="/ui/css/fonts.css">
+<link rel="stylesheet" href="/ui/css/standalone.css">
+<link rel="stylesheet" href="/ui/css/base.css">
+<style>
+  body { min-height: 100vh; display: grid; place-items: center; padding: var(--space-8); background: var(--paper); }
+  .wrap { max-width: 34rem; }
+  .code { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-widest);
+          text-transform: uppercase; color: var(--gold-ink); }
+  h1 { font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight);
+       letter-spacing: var(--tracking-tight); color: var(--ink-0); margin: var(--space-3) 0 var(--space-2); }
+  p { color: var(--color-text-secondary); line-height: var(--leading-normal); max-width: 40ch; }
+  .rule { width: 48px; height: 2px; background: var(--gold); margin: var(--space-5) 0; }
+  a.home { display: inline-flex; align-items: center; min-height: var(--target-min); color: var(--oxford);
+           font-size: var(--text-sm); text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <div class="rule"></div>
+    <p>{{ message }}</p>
+    <p><a class="home" href="/index.html">Return to Autoregia</a></p>
+  </main>
+</body>
+</html>"""
+
+
+def _wants_json():
+    accept = request.accept_mimetypes.best or ""
+    return request.path.startswith("/api/") or "/api/" in request.path or accept == "application/json"
+
+
+def _handle_http_error(err):
+    status = getattr(err, "code", 500) or 500
+    if _wants_json():
+        return jsonify(error=err.description if hasattr(err, "description") else "server error", status=status), status
+    if status == 404:
+        code, title, message = ("404 · not found", "Nothing here",
+            "The address does not match a page or resource. Check the link, or return to the index.")
+    elif status == 403:
+        code, title, message = ("403 · forbidden", "That door is locked",
+            "This resource is not available from this address.")
+    elif status == 405:
+        code, title, message = ("405 · method", "Not available that way",
+            "The address exists but does not accept this request method.")
+    else:
+        code, title, message = (f"{status} · error", "Something went wrong",
+            "The request could not be completed. Try again; if it persists, the page owner can check the server log.")
+    html = render_template_string(_ERROR_PAGE, code=code, title=title, message=message)
+    return Response(html, status=status, mimetype="text/html")
+
+
+def _install_error_handlers(flask_app):
+    for code in (403, 404, 405, 500):
+        flask_app.register_error_handler(code, _handle_http_error)
+
+
+_install_error_handlers(app)
 
 
 # (url-prefix, human name, server.py path). Prefixes are also baked into each
@@ -162,7 +233,21 @@ def ui_assets(filename):
     # source of truth served to every surface. See spec/ui.spec §11.2.
     # NOTE: prefix_assets.py must never learn the "ui" segment — /ui/
     # is global, not per-tool.
-    return send_from_directory(os.path.join(ROOT, "support", "ui"), filename)
+    base = os.path.join(ROOT, "support", "ui")
+    full = os.path.normpath(os.path.join(base, filename))
+    if not full.startswith(base + os.sep) or not os.path.isfile(full):
+        return render_template_string(_ERROR_PAGE, code="404 · asset not found",
+            title="Asset not found",
+            message="The design-system asset does not exist. Reload the page; if it persists, the URL is stale."), 404
+    resp = send_from_directory(base, filename)
+    version = request.args.get("v", "")
+    with open(full, "rb") as fh:
+        digest = hashlib.md5(fh.read()).hexdigest()[:8]
+    if version and version == digest:
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.route("/docs.html")

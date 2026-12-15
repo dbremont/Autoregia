@@ -43,7 +43,7 @@ WOS.Representation = (() => {
         const tabs = TABS.filter(t => t.family === fam.name);
         return `${i ? '<span class="rep-nav-sep" role="presentation" aria-hidden="true"></span>' : ''}
         <div class="rep-nav-group${fam.name === activeFam ? ' is-active' : ''}" role="presentation" data-family="${fam.name}">
-          <span class="rep-nav-icon" aria-hidden="true">${WOS.icon(fam.icon, 18)}</span>
+          <span class="rep-nav-icon" aria-hidden="true">${WOS.icon(fam.icon, 16)}</span>
           <div class="rep-nav-tabs" role="tablist" aria-label="${fam.name}">${tabs.map(t=>
             `<button class="rep-tabbtn${t.id===active?' active':''}" id="repTab-${t.id}" data-tab="${t.id}" role="tab" aria-selected="${t.id===active}" aria-controls="ovTabHost" tabindex="${t.id===active?0:-1}">${t.label}</button>`).join('')}</div>
         </div>`;

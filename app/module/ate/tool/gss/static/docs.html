@@ -5,9 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GSS — Guide</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=54d9869f">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0 }
 
@@ -138,7 +140,7 @@
     footer a { color: var(--muted); text-decoration: none }
     footer a:hover { color: var(--accent) }
 
-    @media (max-width: 560px) {
+    @media (max-width: 640px) {
       nav.topnav .links { gap: 16px }
       .wrap { padding: 0 18px 60px }
     }
@@ -148,6 +150,7 @@
 </head>
 
 <body>
+  <a class="skip-link" href="#what">Skip to content</a>
 
   <div class="wrap">
     <nav class="topnav">
@@ -170,7 +173,7 @@
       <div class="gold-rule"></div>
     </header>
 
-    <section id="what">
+    <section id="what" tabindex="-1">
       <h2>What it is</h2>
       <blockquote>GSS holds a short, flat list of Markdown + LaTeX pages. Each page is a working surface: you open it,
         write, and close it. There is no folder, tag, or hierarchy — the list is ordered by hand and kept short.</blockquote>
@@ -211,7 +214,7 @@
       <h2>Editor</h2>
       <p class="body">Three modes: <b>Write</b> (Markdown source only), <b>Split</b> (source and rendered side by
         side), and <b>Preview</b> (rendered only). Split is the default on wide screens.</p>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Action</th>
@@ -247,7 +250,7 @@
       <p class="body">Toggle <b>Vim</b> in the editor toolbar for modal editing. The footer shows
         <b>-- NORMAL --</b>, <b>-- INSERT --</b>, <b>-- VISUAL --</b>, or <b>-- VISUAL LINE --</b>;
         <kbd>Esc</kbd> returns to normal mode.</p>
-      <table class="t">
+      <table tabindex="0" class="t">
         <thead>
           <tr>
             <th>Normal mode</th>

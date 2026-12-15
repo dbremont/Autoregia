@@ -43,7 +43,7 @@ SARL.Settings = (() => {
               <div class="form-group"><label for="sLT">languagetool_url (empty = dormant)</label>
                 <input id="sLT" type="text" data-key="languagetool_url" placeholder="https://languagetool:8010"></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">${SARL.icon('check', 13)} Save</button>
+            <button type="submit" class="btn btn-primary btn-sm">${SARL.icon('check', 12)} Save</button>
             <span class="form-hint" id="setStatus" style="margin-left:10px"></span>
           </form>
         </div>

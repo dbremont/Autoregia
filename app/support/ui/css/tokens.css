@@ -142,6 +142,7 @@
   /* ── Spacing — 4/8 baseline grid ───────────────────────── */
   --space-0:  0;
   --space-px: 1px;
+  --space-0-5: 2px;  /* optical nudge — chips, seals */
   --space-1:  0.25rem;  /* 4 */
   --space-2:  0.5rem;   /* 8 */
   --space-3:  0.75rem;  /* 12 */
@@ -154,6 +155,11 @@
   --space-16: 4rem;     /* 64 */
   --space-20: 5rem;     /* 80 */
   --space-24: 6rem;     /* 96 */
+
+  /* Row density (ui.spec §7.11): editorial / instrument / compact. */
+  --row-h-default: 44px;
+  --row-h-instrument: 34px;
+  --row-h-compact: 30px;
 
   /* ── Layout ────────────────────────────────────────────── */
   --sidebar-width: 268px;

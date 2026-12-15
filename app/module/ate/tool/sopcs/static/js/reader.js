@@ -10,7 +10,7 @@ SOPCS.Reader = {
   render(id) {
     this._id = id;
     return `<div class="animate-in" id="readerWrap">
-      <a class="back-link" href="#library">${SOPCS.icon('chevron-left', 14)} Library</a>
+      <a class="back-link" href="#library">${SOPCS.icon('chevron-left', 12)} Library</a>
       <div class="empty-state"><h3>Loading…</h3></div>
     </div>`;
   },
@@ -48,9 +48,9 @@ SOPCS.Reader = {
           </div>
         </div>
         <div class="actions">
-          <button class="btn btn-secondary btn-sm" id="docHistory">${SOPCS.icon('history', 14)} History</button>
-          <button class="btn btn-secondary btn-sm" id="docEdit">${SOPCS.icon('pencil', 14)} Edit</button>
-          <button class="btn btn-secondary btn-sm" id="docDelete">${SOPCS.icon('trash-2', 14)} Delete</button>
+          <button class="btn btn-secondary btn-sm" id="docHistory">${SOPCS.icon('history', 12)} History</button>
+          <button class="btn btn-secondary btn-sm" id="docEdit">${SOPCS.icon('pencil', 12)} Edit</button>
+          <button class="btn btn-secondary btn-sm" id="docDelete">${SOPCS.icon('trash-2', 12)} Delete</button>
         </div>
       </div>
       ${doc.summary ? `<p class="rc-preview" style="max-width:var(--measure);margin-bottom:var(--space-6)">${SOPCS.esc(doc.summary)}</p>` : ''}

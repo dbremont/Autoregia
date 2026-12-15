@@ -21,7 +21,7 @@ WOS.Dashboard = (() => {
   const esc = (...a) => WOS.esc(...a);
   const charts = {};
   let flowH = 24, status = null, a = {}, flowObs = [], recent = [], highlights = [], semantic = null;
-  let loading = false, lastLoadAt = 0, lastAnalyticsAt = 0, refreshTimer = null, freshnessTimer = null;
+  let loading = false, lastLoadAt = 0, lastAnalyticsAt = 0, refreshTimer = null, freshnessTimer = null, paused = false;
 
   const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cap = (s) => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
@@ -79,6 +79,7 @@ WOS.Dashboard = (() => {
         title:'Global Observation Overview',
         sub:'What the world is signaling, and what it means.<span class="ov-asof" id="ovAsOf"></span>',
         side:`<span class="ov-live" title="auto-refreshes every 60 seconds"><i class="ov-pulse"></i> live · <span id="ovUpdated">reading</span></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="ovPause" aria-pressed="false" title="Pause auto-refresh">Pause refresh</button>
           <span class="ov-date" id="ovDate"></span>`,
       })}
 
@@ -88,7 +89,7 @@ WOS.Dashboard = (() => {
       <div class="ov-grid">
         <section class="panel ov-panel ov-c-hero animate-in delay-2">
           <div class="ov-hero-head">
-            <span class="ov-hero-eyebrow">${WOS.icon('sparkles', 13)} What's happening now?</span>
+            <span class="ov-hero-eyebrow">${WOS.icon('sparkles', 12)} What's happening now?</span>
             <span class="ov-hero-live"><i class="ov-pulse"></i><span id="ovHeroLive">reading the stream</span></span>
           </div>
           <div class="ov-hero-grid">
@@ -467,8 +468,8 @@ WOS.Dashboard = (() => {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', lineStyle: { color: '#A8854A' } } },
       xAxis: { type: 'category', data: data.buckets.map(label), boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
-      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
+        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' } },
+      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
       series: data.series.map((s, i) => ({
         name: s.name, type: 'line', smooth: true, symbol: 'circle', showSymbol: false, symbolSize: 4,
@@ -597,8 +598,8 @@ WOS.Dashboard = (() => {
       tooltip: { trigger: 'axis', axisPointer: { type: 'cross', lineStyle: { color: '#A8854A' } } },
       xAxis: { type: 'category', data: buckets, boundaryGap: false,
         axisTick: { show: false }, axisLine: { lineStyle: { color: '#C9C4B8' } },
-        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' } },
-      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 9, color: '#8C877B' },
+        axisLabel: { hideOverlap: true, fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' } },
+      yAxis: { type: 'value', axisLabel: { fontFamily: 'IBM Plex Mono', fontSize: 11, color: '#6B665B' },
         splitLine: { lineStyle: { color: '#EEEAE0' } } },
       series: series.map((s, i) => ({
         name: s.name, type: 'line', stack: 'ov', smooth: true, symbol: 'none',
@@ -832,11 +833,21 @@ WOS.Dashboard = (() => {
         clearInterval(freshnessTimer);
         return;
       }
-      if (!document.hidden) load({ quiet: true });
+      if (!paused && !document.hidden) load({ quiet: true });
     }, 60000);
   }
 
   function afterRender() {
+    const pauseBtn = document.getElementById('ovPause');
+    if (pauseBtn) pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      pauseBtn.textContent = paused ? 'Resume refresh' : 'Pause refresh';
+      pauseBtn.title = paused ? 'Resume auto-refresh' : 'Pause auto-refresh';
+      const live = document.querySelector('.ov-live');
+      if (live) live.title = paused ? 'auto-refresh paused' : 'auto-refreshes every 60 seconds';
+      WOS.toast(paused ? 'Auto-refresh paused' : 'Auto-refresh resumed');
+    });
     document.getElementById('ovFlowSeg')?.querySelectorAll('button').forEach(b =>
       b.addEventListener('click', () => {
         if (flowH === parseInt(b.dataset.h, 10)) return;
@@ -880,7 +891,7 @@ WOS.Dashboard = (() => {
     if (!WOS._ovVisBound) {
       WOS._ovVisBound = true;
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && document.getElementById('ovKpis') && Date.now() - lastLoadAt > 60000) load({ quiet: true });
+        if (!paused && !document.hidden && document.getElementById('ovKpis') && Date.now() - lastLoadAt > 60000) load({ quiet: true });
       });
     }
 

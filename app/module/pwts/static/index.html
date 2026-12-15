@@ -4,21 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PWTS — Personal Workstation Tracking System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=5aefee0a">
+  <link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
   <link rel="stylesheet" href="/pkts/css/views.css">
   <link rel="stylesheet" href="/pwts/css/pwts.css">
-  <link rel="stylesheet" href="/pkts/css/command-palette.css">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/command-palette.css?v=2571ea4c">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=144e24c5">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#viewRoot">Skip to content</a>
 <div class="app-shell">
 
   <!-- ═══ Header ═══ -->
@@ -77,7 +80,7 @@
     </div>
   </aside>
 
-  <main class="app-main" id="viewRoot">
+  <main class="app-main" id="viewRoot" tabindex="-1">
 
       <section class="pwts-empty hidden" id="emptyState">
         <h2>No interaction data yet</h2>
@@ -101,7 +104,7 @@
       <!-- Per-app breakdown -->
       <section class="pwts-card" id="appsCard">
         <header class="pwts-card-head"><h3>Application breakdown</h3></header>
-        <div class="pwts-table-wrap" id="appsTable"></div>
+        <div class="pwts-table-wrap" id="appsTable" tabindex="0" role="region" aria-label="Apps table"></div>
       </section>
 
       <!-- Activity timeline -->
@@ -113,7 +116,7 @@
       <!-- Idle gaps -->
       <section class="pwts-card">
         <header class="pwts-card-head"><h3>Idle gaps</h3><span class="pwts-card-sub text-muted">≥ 60 s of no input</span></header>
-        <div class="pwts-table-wrap" id="idleTable"></div>
+        <div class="pwts-table-wrap" id="idleTable" tabindex="0" role="region" aria-label="Idle apps table"></div>
       </section>
 
     </main>
@@ -124,9 +127,10 @@
   </footer>
 </div>
 
-<script src="/ui/js/ui.js?v=20260917"></script>
-<script src="/ui/js/icons.js?v=20260917"></script>
+<script src="/ui/js/ui.js?v=6011135b"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
 <script src="/pkts/js/vendor/echarts.min.js"></script>
+<script src="/ui/js/charts.js?v=671284c9"></script>
 <script src="/pwts/js/store.js"></script>
 <script src="/pwts/js/views.js"></script>
 <script src="/pwts/js/command-palette.js"></script>

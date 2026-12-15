@@ -41,7 +41,7 @@ ACSMS.Skills = {
   // ══ Catalog ══════════════════════════════════════════════
   renderCatalog() {
     const C = ACSMS.Catalog;
-    const actions = `<button class="btn btn-primary btn-sm" id="defineSkillBtn">${ACSMS.icon('plus', 15)} Define skill</button>`;
+    const actions = `<button class="btn btn-primary btn-sm" id="defineSkillBtn">${ACSMS.icon('plus', 16)} Define skill</button>`;
     return `<div class="catalog-layout">
       <div class="catalog-main">
         <div class="animate-in">${ACSMS.view.header('Skill Catalog', actions)}
@@ -50,7 +50,7 @@ ACSMS.Skills = {
         <div class="chip-row animate-in delay-1" id="domainChips"></div>
         <div class="catalog-toolbar animate-in delay-1">
           <div class="catalog-filter">
-            <span class="search-icon">${ACSMS.icon('search', 15)}</span>
+            <span class="search-icon">${ACSMS.icon('search', 16)}</span>
             <input type="search" id="catalogFilter" placeholder="Filter skills by name, description, or tags…" value="${ACSMS.esc(C.q)}">
           </div>
           <select id="catalogSort" class="sort-select" aria-label="Sort skills">
@@ -144,9 +144,9 @@ ACSMS.Skills = {
       <div class="skill-row-target num">${s.target_per_week ? s.target_per_week + '×/wk' : '—'}</div>
       <div class="skill-row-last num">${retired ? '—' : last}</div>
       <div class="skill-row-actions">
-        <button class="btn-icon" data-stats="${s.id}" title="Statistics" aria-label="Open skill detail">${ACSMS.icon('bar-chart-3', 15)}</button>
-        <button class="btn-icon" data-edit="${s.id}" title="Edit" aria-label="Edit skill">${ACSMS.icon('pencil', 15)}</button>
-        <button class="btn-icon" data-kebab="${s.id}" title="More" aria-label="More actions">${ACSMS.icon('ellipsis', 15)}</button>
+        <button class="btn-icon" data-stats="${s.id}" title="Statistics" aria-label="Open skill detail">${ACSMS.icon('bar-chart-3', 16)}</button>
+        <button class="btn-icon" data-edit="${s.id}" title="Edit" aria-label="Edit skill">${ACSMS.icon('pencil', 16)}</button>
+        <button class="btn-icon" data-kebab="${s.id}" title="More" aria-label="More actions">${ACSMS.icon('ellipsis', 16)}</button>
       </div>
     </div>`;
   },
@@ -201,7 +201,7 @@ ACSMS.Skills = {
     const menu = document.createElement('div');
     menu.className = 'kebab-menu';
     menu.innerHTML = items.filter(i => !i.hide).map((i, idx) =>
-      `<button class="kebab-item" data-idx="${idx}">${ACSMS.icon(i.icon, 15)} ${i.label}</button>`).join('');
+      `<button class="kebab-item" data-idx="${idx}">${ACSMS.icon(i.icon, 16)} ${i.label}</button>`).join('');
     document.body.appendChild(menu);
     const r = ev.currentTarget.getBoundingClientRect();
     menu.style.top = Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8) + 'px';
@@ -369,10 +369,10 @@ ACSMS.Skills = {
           ${s.description ? `<p class="detail-desc">${ACSMS.esc(s.description)}</p>` : ''}
         </div>
         <div class="detail-hero-actions">
-          <button class="btn btn-primary btn-sm" id="detailLogBtn" ${retired ? 'disabled title="Skill is retired"' : ''}>${ACSMS.icon('plus', 15)} Log practice</button>
-          ${skillId === 'SKILL-typing' && !retired ? `<button class="btn btn-secondary btn-sm" id="detailPracticeBtn" title="Open the practice surface">${ACSMS.icon('play', 14)} Practice</button>` : ''}
-          <button class="btn btn-secondary btn-sm" id="detailEditBtn">${ACSMS.icon('pencil', 14)} Edit</button>
-          <button class="btn-icon" id="detailKebab" aria-label="More actions">${ACSMS.icon('ellipsis', 15)}</button>
+          <button class="btn btn-primary btn-sm" id="detailLogBtn" ${retired ? 'disabled title="Skill is retired"' : ''}>${ACSMS.icon('plus', 16)} Log practice</button>
+          ${skillId === 'SKILL-typing' && !retired ? `<button class="btn btn-secondary btn-sm" id="detailPracticeBtn" title="Open the practice surface">${ACSMS.icon('play', 12)} Practice</button>` : ''}
+          <button class="btn btn-secondary btn-sm" id="detailEditBtn">${ACSMS.icon('pencil', 12)} Edit</button>
+          <button class="btn-icon" id="detailKebab" aria-label="More actions">${ACSMS.icon('ellipsis', 16)}</button>
         </div>
       </div>
       <div class="stat-row animate-in delay-1" id="detailStats"></div>
@@ -440,7 +440,7 @@ ACSMS.Skills = {
     const pathsEl = document.getElementById('detailPaths');
     if (pathsEl) pathsEl.innerHTML = pathsIn.length
       ? pathsIn.map(p => `<a class="path-chip" href="#paths" data-path="${p.id}">
-          <span>${ACSMS.icon('route', 14)}</span> ${ACSMS.esc(p.name)}
+          <span>${ACSMS.icon('route', 12)}</span> ${ACSMS.esc(p.name)}
           <span class="num">${p.completion_pct}%</span></a>`).join('')
       : `<p class="rail-empty">Not part of any path — <a href="#paths">browse skill paths</a>.</p>`;
     pathsEl?.querySelectorAll('[data-path]').forEach(a =>

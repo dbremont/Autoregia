@@ -117,7 +117,7 @@ SOPCS.Dashboard = {
 
       <div class="card">
         <div class="card-header"><h3>Latest revisions</h3><span class="eyebrow">across the catalog</span></div>
-        <div class="data-table-scroll">
+        <div class="data-table-scroll" tabindex="0" role="region" aria-label="Latest revisions table">
           <table class="data-table">
             <thead><tr><th>when</th><th>procedure</th><th>rev</th><th>note</th><th class="num">words</th></tr></thead>
             <tbody>
@@ -154,11 +154,11 @@ SOPCS.Dashboard = {
       el.innerHTML = `
         <div class="card-header"><h3>Semantic clusters</h3><span class="eyebrow">topic graph</span></div>
         <div class="empty-state" style="padding:var(--space-8) var(--space-5)">
-          <div class="empty-icon">${SOPCS.icon('scatter-chart', 30)}</div>
+          <div class="empty-icon">${SOPCS.icon('scatter-chart', 32)}</div>
           <h3>${tooFew ? 'Too few to cluster' : 'No cluster map yet'}</h3>
           <p>${tooFew ? SOPCS.esc(reason)
             : 'Compute a semantic map of the catalog — SOPs grouped by meaning, positioned by similarity.'}</p>
-          ${tooFew ? '' : `<button class="btn btn-primary btn-sm" id="clusterCompute" style="margin-top:var(--space-3)">${SOPCS.icon('sparkles', 14)} Compute clusters</button>
+          ${tooFew ? '' : `<button class="btn btn-primary btn-sm" id="clusterCompute" style="margin-top:var(--space-3)">${SOPCS.icon('sparkles', 12)} Compute clusters</button>
           <div class="form-hint" style="margin-top:var(--space-2)">requires numpy (lexical) or fastembed + reindex (semantic)</div>`}
         </div>`;
       const btn = document.getElementById('clusterCompute');
@@ -200,7 +200,7 @@ SOPCS.Dashboard = {
         ${Object.entries(clusters).map(([cid, c]) =>
           `<span class="facet-chip" style="cursor:default"><span class="lg-dot" style="background:${c.color}"></span>${SOPCS.esc(c.label)} <span class="rc-tag">${c.count}</span></span>`).join('')}
       </div>
-      <div id="topicGraph" class="topic-graph"></div>
+      <div id="topicGraph" class="topic-graph" role="img" aria-label="Semantic topic graph"></div>
       <div class="card-footer"><span class="stat-label">click a node to open the procedure</span>
         <span class="rc-tag">position = semantic similarity (PCA)</span></div>`;
 
@@ -231,7 +231,7 @@ SOPCS.Dashboard = {
         : `${p.data.name} <span style="opacity:.6">(${p.data.id})</span>` },
       series: [{
         type: 'graph', layout: 'none', roam: true,
-        label: { show: true, position: 'right', fontSize: 9, color: '#44413B',
+        label: { show: true, position: 'right', fontSize: 11, color: '#44413B',
                  formatter: (p) => p.data.name.length > 34 ? p.data.name.slice(0, 33) + '…' : p.data.name },
         lineStyle: { color: '#C9C4B8', opacity: 0.55, width: 1.1, curveness: 0 },
         emphasis: { focus: 'adjacency', label: { fontWeight: 600 } },
@@ -259,7 +259,7 @@ SOPCS.Dashboard = {
       <span class="dash-doc-title">${SOPCS.esc(d.title)}</span>
       <span class="rc-tag">${SOPCS.esc(SOPCS.Store.readTime(d.reading_minutes))}</span>
       <span class="rc-tag">${SOPCS.esc(SOPCS.Store.fmtDate(d.updated_at))}</span>
-      <span class="dash-doc-arrow">${SOPCS.icon('chevron-right', 14)}</span>
+      <span class="dash-doc-arrow">${SOPCS.icon('chevron-right', 12)}</span>
     </div>`;
   },
 };

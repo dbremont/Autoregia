@@ -33,7 +33,7 @@ MAD.CommandPalette = {
     commands.filter(c => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q))
       .forEach(c => {
         html += `<div class="cmd-result-item" data-action="cmd">
-          <span class="cmd-result-icon">${MAD.icon(c.icon,17)}</span>
+          <span class="cmd-result-icon">${MAD.icon(c.icon, 16)}</span>
           <div class="cmd-result-text"><div class="cmd-result-title">${c.title}</div><div class="cmd-result-subtitle">${c.sub}</div></div>
         </div>`;
       });
@@ -44,7 +44,7 @@ MAD.CommandPalette = {
         html += '<div class="cmd-group-label">Records</div>';
         results.forEach(r => {
           html += `<div class="cmd-result-item" onclick="MAD.CommandPalette.close();MAD.record.showDetail('${r.id}')">
-            <span class="cmd-result-icon">${MAD.icon('file-text',16)}</span>
+            <span class="cmd-result-icon">${MAD.icon('file-text', 16)}</span>
             <div class="cmd-result-text"><div class="cmd-result-title">${MAD.record.esc(r.content).substring(0,60)}</div><div class="cmd-result-subtitle">${MAD.record.esc(r.record_type)} · ${r.id} · ${MAD.record.esc(r.domain || '—')}</div></div>
           </div>`;
         });

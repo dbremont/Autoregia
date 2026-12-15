@@ -41,7 +41,7 @@ CTES.Settings = (() => {
               <span class="form-hint">the container backend still isolates each run unless the handle opts in</span>
             </div>
             <div class="q-save-row">
-              <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('check', 13)} Save</button>
+              <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('check', 12)} Save</button>
               <span class="form-hint" id="setStatus"></span>
             </div>
           </form>`,

@@ -115,7 +115,7 @@ ACSMS.Dashboard = {
     const reasons = np.reasons.length ? np.reasons : ['Most due right now'];
     const pct = Math.round((np.level || 0) / 5 * 100);
     el.innerHTML = `<div class="hero-card">
-      <div class="hero-eyebrow">${ACSMS.icon('target', 15)} NEXT PRACTICE</div>
+      <div class="hero-eyebrow">${ACSMS.icon('target', 16)} NEXT PRACTICE</div>
       <div class="hero-grid">
         <div class="hero-main">
           <div class="hero-skill">
@@ -136,13 +136,13 @@ ACSMS.Dashboard = {
             <div><label>Last practiced</label><b>${np.last_practiced_ms ? ACSMS.fmtAgo(np.last_practiced_ms) : 'never'}</b></div>
             <div><label>Reports</label><b>${np.practice_count}</b></div>
           </div>
-          <button class="btn btn-primary" id="heroStart">Start practice ${ACSMS.icon('arrow-right', 15)}</button>
+          <button class="btn btn-primary" id="heroStart">Start practice ${ACSMS.icon('arrow-right', 16)}</button>
         </div>
         <div class="hero-why">
           <h4>Why this one?</h4>
           <ul>${reasons.map(r =>
             `<li><span class="act-dot">${ACSMS.icon(reasonIcon(r), 12)}</span><span>${ACSMS.esc(r)}</span></li>`).join('')}</ul>
-          <a class="hero-details" href="#skills/${np.id}">View details ${ACSMS.icon('arrow-right', 13)}</a>
+          <a class="hero-details" href="#skills/${np.id}">View details ${ACSMS.icon('arrow-right', 12)}</a>
         </div>
       </div>
     </div>`;
@@ -226,7 +226,7 @@ ACSMS.Dashboard = {
         return `<a class="queue-item q-${a.state}" href="#skills/${a.id}" data-skill="${a.id}">
           <span class="q-icon">${ACSMS.icon(neglected ? 'alert-triangle' : 'clock', 16)}</span>
           <span class="q-body"><span class="q-title">${ACSMS.esc(a.name)}</span><span class="q-sub">${sub}</span></span>
-          <span class="q-act">view skill ${ACSMS.icon('arrow-right', 13)}</span>
+          <span class="q-act">view skill ${ACSMS.icon('arrow-right', 12)}</span>
         </a>`;
       }).join('');
       q.querySelectorAll('[data-skill]').forEach(a => a.addEventListener('click', (e) => {
@@ -271,22 +271,22 @@ ACSMS.Dashboard = {
         <div class="rail-domain-head"><span>Overall progress</span><span class="num">${overall}%</span></div>
         <div class="rail-domain-bar"><i style="width:${overall}%"></i></div>
         <div style="margin-top:var(--space-4)">${domainRows}</div>
-        <a class="hero-details" href="#skills" style="margin-top:var(--space-3)">View full capability map ${ACSMS.icon('arrow-right', 13)}</a>
+        <a class="hero-details" href="#skills" style="margin-top:var(--space-3)">View full capability map ${ACSMS.icon('arrow-right', 12)}</a>
       </div>
       <div class="rail-card">
         <h4>Quick actions</h4>
         <div class="quick-actions">${actions.map((a, i) =>
           `<button class="quick-action" data-qa="${i}">
-             <span class="act-dot">${ACSMS.icon(a[0], 13)}</span>
+             <span class="act-dot">${ACSMS.icon(a[0], 12)}</span>
              <span class="act-body"><span class="act-title">${a[1]}</span><span class="act-sub">${a[2]}</span></span>
-             <span class="q-act">${ACSMS.icon('arrow-right', 13)}</span>
+             <span class="q-act">${ACSMS.icon('arrow-right', 12)}</span>
            </button>`).join('')}</div>
       </div>
       <div class="rail-card rail-keepgoing">
         <h4>Keep going</h4>
         <p>You're ${w.pct}% consistent this week. ${keepSub}</p>
         <div class="rail-domain-bar"><i style="width:${w.pct}%"></i></div>
-        <button class="btn btn-primary btn-sm" id="viewProgress" style="margin-top:var(--space-3)">View progress ${ACSMS.icon('arrow-right', 13)}</button>
+        <button class="btn btn-primary btn-sm" id="viewProgress" style="margin-top:var(--space-3)">View progress ${ACSMS.icon('arrow-right', 12)}</button>
       </div>`;
     rail.querySelectorAll('[data-qa]').forEach(b =>
       b.addEventListener('click', () => actions[parseInt(b.dataset.qa, 10)][3]()));

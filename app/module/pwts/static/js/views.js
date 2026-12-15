@@ -98,9 +98,9 @@ PWTS.views.renderTimeline = function (timeline) {
     legend: { data: ["Keystrokes", "Clicks", "Scrolls"], top: 0, textStyle: { color: "#5B574E", fontSize: 11 } },
     tooltip: { trigger: "axis" },
     xAxis: { type: "category", data: buckets.map(b => b.name),
-             axisLabel: { color: "#5B574E", fontSize: 10 }, axisLine: { lineStyle: { color: "#C9C4B8" } } },
+             axisLabel: { color: "#5B574E", fontSize: 11 }, axisLine: { lineStyle: { color: "#C9C4B8" } } },
     yAxis: { type: "value", splitLine: { lineStyle: { color: "#E2DED4" } },
-             axisLabel: { color: "#5B574E", fontSize: 10 } },
+             axisLabel: { color: "#5B574E", fontSize: 11 } },
     series: [
       { name: "Keystrokes", type: "line", smooth: true, symbol: "none",
         data: buckets.map(b => b.keys), itemStyle: { color: "#7A1A2A" },

@@ -4,7 +4,7 @@
 
 > Its purpose is **standardization and consistency**: a single visual language, a single design-token vocabulary, and a single component grammar shared across all surfaces, so that any Autoregia tool is instantly recognizable and behaves predictably.
 
-> The reference implementation is **MAD** (`app/module/mad/static/`); its predecessor, the Personal Binnacle System (PBS) prototype, no longer exists in the tree. The canonical token file is `app/support/ui/css/tokens.css` (§11.2): every value, name, and pattern below is lifted from that implementation. MAD is the source of truth; all other sub-projects must converge on it.
+> The reference implementation is **MAD** (`app/module/mad/static/`) for composition; its predecessor, the Personal Binnacle System (PBS) prototype, no longer exists in the tree. The canonical token file is `app/support/ui/css/tokens.css` (§11.2) — the source of truth for values. This spec wins on intent and `spec/ui.policy.json` wins on enforcement (§11.6); all other sub-projects converge on them.
 
 > **Relation to other specs:** This is the *project-wide* UI layer. Sub-project conceptual/architectural specs live alongside it: [`spec/pbs/`](pbs/) (PBS foundations & functionality) and [`spec/pkts/`](pkts/) (PKTS client behavior). Where a sub-project spec describes *what* a screen must do, this document specifies *how every screen must look and feel*.
 >
@@ -232,20 +232,20 @@ Eleven size steps live in `/ui/css/tokens.css` (the primitive tier):
 hand-tuned per role, not one ratio — the display range widens at `--text-lg`
 (20) and `--text-xl` (24) by design, the way Material's title/headline roles
 do. **A role is the unit surfaces use**: family + size + leading + tracking +
-weight, shipped as `.t-*` classes in `base.css`. Use a role rather than
+weight, shipped as `.type-*` classes in `base.css`. Use a role rather than
 recombining the primitives:
 
 | Role | Class | Size | Leading | Tracking | Weight | Family |
 | --- | --- | --- | --- | --- | --- | --- |
-| display | `.t-display` | `--text-3xl` | 1.18 | -0.02em | 600 | display |
-| headline | `.t-headline` | `--text-2xl` | 1.18 | -0.02em | 600 | display |
-| title | `.t-title` | `--text-xl` | 1.18 | -0.02em | 600 | display |
-| subtitle | `.t-subtitle` | `--text-lg` | 1.35 | -0.01em | 500 | display |
-| body | `.t-body` | `--text-base` | 1.5 | 0 | 400 | body |
-| body-sm | `.t-body-sm` | `--text-sm` | 1.5 | 0 | 400 | body |
-| caption | `.t-caption` | `--text-2sm` | 1.35 | 0 | 400 | body |
-| label | `.t-label` | `--text-xs` | 1.35 | 0.16em | 600 uppercase | body |
-| micro | `.t-micro` | `--text-2xs` | 1.35 | 0.04em | 400 | mono |
+| display | `.type-display` | `--text-3xl` | 1.18 | -0.02em | 600 | display |
+| headline | `.type-headline` | `--text-2xl` | 1.18 | -0.02em | 600 | display |
+| title | `.type-title` | `--text-xl` | 1.18 | -0.02em | 600 | display |
+| subtitle | `.type-subtitle` | `--text-lg` | 1.35 | -0.01em | 500 | display |
+| body | `.type-body` | `--text-base` | 1.5 | 0 | 400 | body |
+| body-sm | `.type-body-sm` | `--text-sm` | 1.5 | 0 | 400 | body |
+| caption | `.type-caption` | `--text-2sm` | 1.35 | 0 | 400 | body |
+| label | `.type-label` | `--text-xs` | 1.35 | 0.16em | 600 uppercase | body |
+| micro | `.type-micro` | `--text-2xs` | 1.35 | 0.04em | 400 | mono |
 
 | Token          | Size        | ≈px | Role                          |
 | -------------- | ----------- | --- | ----------------------------- |
@@ -401,8 +401,8 @@ query (a `+1px` companion for `min-width` is allowed):
 minimap rail, `980` collapses the app shell, `900` collapses content grids,
 `760` wraps the header, `640` is the phone floor, `480`/`360` are small-phone
 steps. The shared layer is on the list; module and plate css still carry
-off-list values — tracked debt in `design.md` §5 and ratcheted by the lint
-(off-list count may not grow).
+off-list values in any first-party stylesheet, page or JS `matchMedia` — the
+lint fails on any value outside the list.
 
 Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 640px). Detail/reading views center within `max-width: 760px` (manuscript column). Content padding scales down at 980px; below 640px the sidebar hides and grids collapse to a single column.
 
@@ -472,9 +472,8 @@ mirrored in `spec/ui.policy.json`: `--icon-2xs` `12px` (dense inline glyphs) ·
 buttons, card marks) · `--icon-lg` `24px` (standalone action tiles,
 empty-state marks) · `--icon-xl` `32px` (hero / empty-state marks). Stroke
 scales with the box in Lucide's 24-grid; the optical target is ~1.6px at
-16px. Any other size is a conformance error — module markup still carrying
-off-grid `size="9…19"` values is tracked debt, ratcheted by the lint
-(off-grid count may not grow). Inline SVG is acceptable on document plates
+16px. Any other size is a conformance error — the lint scans both `size="N"`
+attributes and JS `icon(name, N)` calls; zero off-grid values remain. Inline SVG is acceptable on document plates
 and read-only modules; app shells use the registry.
 
 ---
@@ -542,7 +541,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   opacity, a one-line headline, one sentence of *why*, and one primary
   action. Panels collapse to their content height — a blank dashboard never
   reserves five empty rectangles.
-- **Editorial table.** One table component: `min-height: 44px` rows (never a fixed `height`, §10.12), hairline row rules,
+- **Editorial table.** One table component: rows sized from the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — never a fixed `height`, §10.12), hairline row rules,
   2px `--ink-2` head rule, numeric columns right-aligned and tabular, dates
   and IDs in mono, hover `--gold-tint`. Columns degrade by priority
   (tags → date → description) and the table scrolls inside its card before it
@@ -562,6 +561,9 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.12 Component state matrix
 
+The shared catalog implements default, hover, focus-visible, active, disabled,
+busy (`aria-busy`), and selected/expanded (`aria-pressed` / `aria-expanded`) in
+`components.css`; a module that re-invents a control mirrors them.
 Every interactive component declares all seven states; an undeclared state is
 an unstyled state.
 
@@ -788,6 +790,12 @@ hit area via padding and negative margin.
 
 ### 10.5 Names, roles, labels (WCAG 1.1.1, 1.3.1, 3.3.2, 4.1.2)
 
+**Charts.** ECharts canvas charts load `/ui/js/charts.js` immediately after
+the library; it enables ECharts' `aria` option so every chart exposes a
+generated description of its series. Chart axis labels use `--ink-4` (AA) and
+never drop below 11px mono; chart text also respects the 10px JS floor checked
+by the lint.
+
 - Icon-only controls carry `aria-label` (a `title` is the floor, not the
   pattern); decorative icons are `aria-hidden`.
 - Every input has a programmatic label (`<label for>` or `aria-label`) —
@@ -816,6 +824,11 @@ container, never the page chrome.
 
 ### 10.8 Async feedback (heuristics: visibility of system status)
 
+HTTP failures render a branded error surface (404 / 403 / 405 / 500) with
+the same paper/oxford tokens as the rest of the system; `/api/` paths return
+JSON (`{error, status}`) instead of HTML. The shared error handler is
+installed on the root app and every mounted sub-app (`app/app.py`).
+
 Every asynchronous surface renders **loading**, **empty** (§7.8), and
 **error** states — never a silent blank. Optimistic updates are reverted
 visibly on failure.
@@ -831,7 +844,9 @@ visibly on failure.
   (to `--ink-4`), `--color-border` and `--color-text-muted` in `tokens.css`; no
   surface re-declares those overrides.
 - **Forced colors:** `forced-colors: active` hands control and divider
-  boundaries to the platform palette (`CanvasText`).
+  boundaries to the platform palette (`CanvasText`); component rules in
+  `base.css` and `standalone.css` add badge borders, underlines and a
+  `Highlight` focus ring.
 - **Data legibility:** tabular figures on all numeric data (§4.4); reading
   measure enforced on prose.
 
@@ -841,9 +856,9 @@ Every page's first focusable element is a skip link to its main region
 (`<a class="skip-link" href="#main">`), visually hidden until focused. The
 target carries `tabindex="-1"` so focus actually lands there.
 
-**Tracked debt.** No shared `.skip-link` component ships yet and no surface
-carries the anchor — the rule stands and is added as each plate or shell is
-touched (`design.md` §5).
+Implemented: the shell and plate layers style `.skip-link`, every page in
+`app/` carries it as the first body element, and the lint fails a page without
+one.
 
 ### 10.11 Focus not obscured (WCAG 2.4.11)
 
@@ -901,9 +916,9 @@ The AGS print block is the reference implementation.
 - The interface language is English; a passage in another language carries
   `lang` (WCAG 3.1.2) — Lebrija's Spanish content is the live case.
 - Dates, times, numbers and plurals are formatted with `Intl.DateTimeFormat`
-  / `Intl.NumberFormat` against the page's locale. Hand-rolled month or
-  plural arrays are a conformance error (the Situation modal's `MONTHS` /
-  `DAYS` arrays are tracked debt).
+  / `Intl.NumberFormat` against the page's locale. Hand-rolled month/plural
+  arrays are a conformance error; the WOS and landing-plate arrays have been
+  replaced with `Intl` date formatting.
 - No text is assembled from fragments that assume English word order.
 - Right-to-left is out of scope until a surface needs it; then logical
   properties (`margin-inline`, `padding-inline`) are the rule.
@@ -948,7 +963,7 @@ The design system has a **shared layer** and a **per-tool layer**.
 ```
 /ui/css/tokens.css        # §3 tokens — the single source of truth (values)
 /ui/css/fonts.css         # @font-face, self-hosted (/ui/fonts/*.woff2)
-/ui/css/base.css          # reset, typography, type roles (.t-*), grain, eyebrow, kbd
+/ui/css/base.css          # reset, typography, type roles (.type-*), grain, eyebrow, kbd
 /ui/css/standalone.css    # alias layer for document plates (--ink, --accent, …)
 /ui/css/layout.css        # app shell: header, sidebar, grids, icon elements
 /ui/css/components.css    # §7 component catalog
@@ -956,6 +971,9 @@ The design system has a **shared layer** and a **per-tool layer**.
 /ui/css/responsive.css    # responsive contract
 /ui/css/shell.css         # shared refinements, loaded last
 /ui/css/aside.css         # §5.4 minimap rail + panel
+/ui/css/command-palette.css # §7.6 shared command palette
+/ui/js/charts.js          # chart accessibility bridge (ECharts aria)
+/ui/styleguide.html       # living component + token reference
 ```
 
 Every surface links the shared layer instead of defining its own tokens or
@@ -974,9 +992,13 @@ genuinely its own:
 ```
 css/
 ├── views.css             # view/route-specific styles (tool-owned)
-├── command-palette.css   # palette + scratchpad overlays
 └── <tool>.css            # optional additive delta (wos.css, pwts.css, gss.css, …)
 ```
+
+The command palette styles live in the shared layer (`/ui/css/command-palette.css`)
+so every shell with a palette uses the same overlay grammar; a tool only keeps
+a local `command-palette.css` when it carries a real variant (currently MAD,
+AOOS/GIS and SOPCS).
 
 Standalone document plates keep one self-contained `<style>` block for page
 rules only — tokens and fonts come from the shared layer.
@@ -1015,11 +1037,13 @@ side is silently overruled.
 ### 11.7 Performance budget
 
 - **Fonts** — self-hosted, `font-display: swap`, and only the weights a
-  surface actually sets are loaded (300/400/500/600 + 400 italic). Preload
-  the display and body faces a page uses; subsetting is optional.
+  surface actually sets are loaded (300/400/500/600 + 400 italic). Every page
+  preloads the Spectral 400 and Inter 400 faces; subsetting is optional.
 - **Third-party weight** — no render-blocking vendored css/js on a surface
-  that does not use it. A vendored library (KaTeX, ECharts) loads only where
-  it is needed; AGS loads KaTeX on every chapter and uses none — tracked debt.
+  that does not use it. A vendored library loads only where it is needed:
+  AGS still loads KaTeX on every chapter without math, and WOS loads ECharts
+  (~1 MB) on every route rather than only chart views — both tracked debt
+  in `design.md` §4.
 - **Layout stability** — fonts and images reserve their box; CLS target
   < 0.1.
 - **Interaction** — no main-thread work over 50ms on navigation or keypress;
@@ -1114,20 +1138,30 @@ Policies are the enforced rules (policy IDs are cited across this spec and
 | P-02 | Only sanctioned text-on-surface pairs; gold text is `--gold-ink` | machine |
 | P-03 | Interactive controls use `--color-border-control`; `--color-border` is a divider | machine |
 | P-04 | Every `font-size` is a `--text-*` token, `clamp()`, or prose-relative `em` | machine |
-| P-05 | Type floor: 12px UI text, 11px labels, 10px mono metadata; nothing below 10px | machine + review |
-| P-06 | App-shell spacing is `--space-*` only | machine |
-| P-07 | Icons use the 4px set 12/16/20/24/32; off-grid markup may not grow | machine (ratchet) |
-| P-08 | Targets: `--target-min` 24px fine / 44px coarse; controls from `--control-h-*` | machine + review |
-| P-09 | Breakpoints: `360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240` only; off-list may not grow | machine (ratchet) |
-| P-10 | Focus is 2px Oxford with 2px offset, never removed | review |
-| P-11 | Motion is guarded in every file that animates; ≤ 360ms; ≤ 24px travel | review |
+| P-05 | Type floor: 12px UI text, 11px labels, 10px mono metadata; JS/chart `fontSize` ≥ 10px | machine + review |
+| P-06 | Shared-layer spacing uses `--space-*` only; optical nudges use `--space-px` / `--space-0-5` | machine |
+| P-07 | Icons use the 4px set 12/16/20/24/32; zero off-grid in markup, JS `icon()` calls and CSS | machine |
+| P-08 | Targets: `--target-min` 24px fine / 44px coarse; controls from `--control-h-*`; tokens consumed by the shared layer | machine + review |
+| P-09 | Breakpoints: `360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240` only — CSS, pages and JS `matchMedia`; zero off-list | machine |
+| P-10 | Focus is 2px Oxford with 2px offset; no `:focus` rule strips the outline without a replacement | machine + review |
+| P-11 | Motion guarded under `prefers-reduced-motion` in `base.css` and `standalone.css`; ≤ 360ms; ≤ 24px travel | machine + review |
 | P-12 | Light-only theme; no `prefers-color-scheme` branch; `prefers-contrast` and `forced-colors` honoured | machine + review |
 | P-13 | Token tiers point one way: primitive → semantic → alias → component | review |
 | P-14 | One semantic name per value; a deprecated alias lives one cycle and is commented | review |
-| P-15 | Nav + footer (or shell); the skip link is the first focusable element | review |
+| P-15 | Nav + footer (or shell); the skip link is the first body element on every page and points at a `tabindex="-1"` main | machine + review |
 | P-16 | Sentence case; verb-first button labels; error anatomy "what failed → why → what to do" | review |
-| P-17 | Every interactive component declares the seven states of §7.12 | review |
+| P-17 | Every interactive component declares the seven states of §7.12; catalog presence is linted | machine + review |
 | P-18 | Change = spec + implementation in one diff; deprecated alias kept one cycle | review |
+| P-19 | Every `/ui/` CSS/JS reference carries its content hash; matching versions are immutable, everything else no-cache | machine |
+| P-20 | Canvas charts enable ECharts `aria` via `/ui/js/charts.js`; axis labels are `--ink-4` and ≥ 11px | machine + review |
+| P-21 | Row density is tokenised (`--row-h-default` / `--row-h-instrument` / `--row-h-compact`), never a fixed row height | review |
+
+**Living references.** `/ui/styleguide.html` renders every token, type role,
+component and state; `spec/ui.tokens.json` is the generated token export,
+checked by `export_tokens.py --check` in the lint. **Cache stamping:**
+`app/support/tools/version_assets.py` rewrites every `/ui/` css/js reference
+to `?v=<content-hash>`; the `/ui/` route serves a matching hash as
+`immutable` and everything else `no-cache`.
 
 **Today's standing decisions, recorded as policy:** the minimap rail toggle
 persists in `localStorage['gss.rail']` and is applied before first paint;
@@ -1144,7 +1178,7 @@ The editorial register is part of the system, not a per-page choice.
 
 - **Capitalisation.** Sentence case for headings, labels, buttons, and empty
   states — *The situation*, *New scratchpad*, *Save changes*. Uppercase is a
-  styling decision owned by `.eyebrow` / `.t-label`, never typed into content.
+  styling decision owned by `.eyebrow` / `.type-label`, never typed into content.
   The brief register (§Situation) uses lowercase questions as section labels.
 - **Buttons.** Verb + object, in the user's language: *Save changes*,
   *New scratchpad*, *Delete document* — never *Submit*, *OK*, *Yes*.

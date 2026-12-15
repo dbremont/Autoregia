@@ -226,7 +226,7 @@
 .session-modal .sm-notes {
   margin-top: var(--space-5); font-size: var(--text-sm); color: var(--color-text-secondary);
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .session-modal .ses-hero { grid-template-columns: 1fr; gap: var(--space-5); }
   .session-modal .ses-cells { grid-template-columns: repeat(2, 1fr); }
   .session-modal .ses-key { width: clamp(26px, 8vw, 44px); height: clamp(30px, 9.5vw, 48px); }

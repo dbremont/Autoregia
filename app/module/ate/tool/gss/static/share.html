@@ -7,16 +7,19 @@
   <title>Scratchpad — shared · GSS</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261212j">
 </head>
 
 <body class="share-page">
-  <nav class="topnav">
+    <a class="skip-link" href="#main">Skip to content</a>
+<nav class="topnav">
       <div class="topnav-in">
         <a class="lockup" href="/ate/tool/gss/" title="Open GSS">
           <span class="lockup-text">General <em>Scratch</em>pad System</span>
@@ -25,7 +28,7 @@
   </nav>
 
   <div class="share-wrap">
-    <main class="share-main">
+    <main class="share-main" id="main" tabindex="-1">
       <div class="share-masthead">
         <h1 class="share-title" id="shareTitle">—</h1>
         <div class="share-subrow">
@@ -43,9 +46,9 @@
 
   <div id="toast" class="wm-toast" role="status" aria-live="polite"></div>
 
-  <script src="/ui/js/icons.js?v=20261210"></script>
-  <script src="/ui/js/md.js?v=20261215a"></script>
-  <script src="/ui/js/ui.js?v=20261210"></script>
+  <script src="/ui/js/icons.js?v=ba794ebf"></script>
+  <script src="/ui/js/md.js?v=6fa46aa4"></script>
+  <script src="/ui/js/ui.js?v=6011135b"></script>
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="/ate/tool/gss/js/icons.js?v=20261210"></script>
   <script>
@@ -97,10 +100,10 @@
       const edit = mode === 'edit';
       el.innerHTML =
         '<div class="seg">' +
-        '<button class="seg-btn' + (edit ? ' is-active' : '') + '" id="mEdit"><gss-icon name="pencil-line" size="14"></gss-icon> Edit</button>' +
-        '<button class="seg-btn' + (!edit ? ' is-active' : '') + '" id="mPrev"><gss-icon name="book-open" size="14"></gss-icon> Preview</button>' +
+        '<button class="seg-btn' + (edit ? ' is-active' : '') + '" id="mEdit"><gss-icon name="pencil-line" size="12"></gss-icon> Edit</button>' +
+        '<button class="seg-btn' + (!edit ? ' is-active' : '') + '" id="mPrev"><gss-icon name="book-open" size="12"></gss-icon> Preview</button>' +
         '</div>' +
-        '<button class="btn btn-primary btn-sm" id="mSave"><gss-icon name="check" size="14"></gss-icon> Save</button>';
+        '<button class="btn btn-primary btn-sm" id="mSave"><gss-icon name="check" size="12"></gss-icon> Save</button>';
       document.getElementById('mEdit').onclick = function () { setMode('edit'); };
       document.getElementById('mPrev').onclick = function () { setMode('preview'); };
       document.getElementById('mSave').onclick = save;
@@ -167,7 +170,7 @@
       document.getElementById('shareStatus').innerHTML = '';
       document.getElementById('shareBody').innerHTML =
         '<article class="share-card"><div class="share-msg">' +
-        '<div class="share-msg-icon"><gss-icon name="' + icon + '" size="34"></gss-icon></div>' +
+        '<div class="share-msg-icon"><gss-icon name="' + icon + '" size="32"></gss-icon></div>' +
         '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p></div></article>';
     }
 

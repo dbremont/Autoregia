@@ -4,22 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Autoregia — Capability Self-Management (ACSMS)</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=5aefee0a">
+  <link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
+  <link rel="stylesheet" href="/ui/css/views.css?v=a2b8072e">
   <link rel="stylesheet" href="css/views.css">
-  <link rel="stylesheet" href="css/command-palette.css">
+  <link rel="stylesheet" href="/ui/css/command-palette.css?v=2571ea4c">
   <link rel="stylesheet" href="css/acsms.css">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=144e24c5">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#appContent">Skip to content</a>
 <div class="app-shell">
 
   <!-- ═══ Header ═══ -->
@@ -50,7 +53,7 @@
   </aside>
 
   <!-- ═══ Main ═══ -->
-  <main class="app-main" id="appContent"></main>
+  <main class="app-main" id="appContent" tabindex="-1"></main>
 
   <!-- ═══ Footer ═══ -->
   <footer class="app-footer">
@@ -66,7 +69,7 @@
 <div class="cmd-palette-overlay hidden" id="cmdPalette">
   <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cmd-palette-search">
-      <span><acsms-icon name="search" size="18"></acsms-icon></span>
+      <span><acsms-icon name="search" size="16"></acsms-icon></span>
       <input type="text" id="cmdInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmdResults" aria-label="Search commands" placeholder="Type a command or search the catalog…" autocomplete="off">
       <span class="kbd-hint">ESC</span>
     </div>
@@ -79,7 +82,7 @@
   <div class="scratchpad">
     <div class="scratchpad-header">
       <h3 style="margin:0;font-size:var(--text-base);">Log practice — quick capture</h3>
-      <button class="btn-icon" aria-label="Close quick capture" onclick="ACSMS.capture.close()"><acsms-icon name="x" size="17"></acsms-icon></button>
+      <button class="btn-icon" aria-label="Close quick capture" onclick="ACSMS.capture.close()"><acsms-icon name="x" size="16"></acsms-icon></button>
     </div>
     <div class="scratchpad-body" id="captureForm"></div>
     <div class="modal-footer">
@@ -94,8 +97,8 @@
 
 <!-- ═══ Scripts ═══ -->
 <script src="js/store.js"></script>
-<script src="/ui/js/ui.js?v=20260917"></script>
-<script src="/ui/js/icons.js?v=20260917"></script>
+<script src="/ui/js/ui.js?v=6011135b"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
 
 <script src="js/icons.js"></script>
 <script src="js/views.js"></script>

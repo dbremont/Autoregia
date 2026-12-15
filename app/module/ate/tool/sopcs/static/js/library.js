@@ -19,7 +19,7 @@ SOPCS.Library = {
       <div class="lib-controls">
         <div class="search-bar lib-search-row">
           <div class="search-input-wrap">
-            <span class="search-icon">${SOPCS.icon('search', 15)}</span>
+            <span class="search-icon">${SOPCS.icon('search', 16)}</span>
             <input type="search" id="libSearch" placeholder="Search the catalog… (full text)" aria-label="Search the catalog" autocomplete="off">
           </div>
         </div>
@@ -186,7 +186,7 @@ SOPCS.Library = {
         <h3>${searching ? 'Nothing matches' : 'The catalog is empty'}</h3>
         <p>${searching ? `No procedure matches “${SOPCS.esc(st.q)}”${st.status ? ' with the current filter' : ''}.` : 'Write the first standard operating procedure.'}</p>
         ${searching ? `<button class="btn btn-secondary btn-sm" id="libClear">Clear search</button>`
-                    : `<button class="btn btn-primary btn-sm" id="libNewEmpty">${SOPCS.icon('plus', 14)} New SOP</button>`}
+                    : `<button class="btn btn-primary btn-sm" id="libNewEmpty">${SOPCS.icon('plus', 12)} New SOP</button>`}
       </div>`;
       document.getElementById('libClear')?.addEventListener('click', () => {
         document.getElementById('libSearch').value = '';
@@ -201,9 +201,9 @@ SOPCS.Library = {
     const pager = document.getElementById('docPager');
     if (!searching && res.pages > 1) {
       pager.innerHTML = `
-        <button class="btn btn-secondary btn-sm" data-page="${res.page - 1}" ${res.page <= 1 ? 'disabled' : ''}>${SOPCS.icon('chevron-left', 14)} Prev</button>
+        <button class="btn btn-secondary btn-sm" data-page="${res.page - 1}" ${res.page <= 1 ? 'disabled' : ''}>${SOPCS.icon('chevron-left', 12)} Prev</button>
         <span class="pager-ind">page ${res.page} / ${res.pages}</span>
-        <button class="btn btn-secondary btn-sm" data-page="${res.page + 1}" ${!res.has_more ? 'disabled' : ''}>Next ${SOPCS.icon('chevron-right', 14)}</button>`;
+        <button class="btn btn-secondary btn-sm" data-page="${res.page + 1}" ${!res.has_more ? 'disabled' : ''}>Next ${SOPCS.icon('chevron-right', 12)}</button>`;
     } else {
       pager.innerHTML = '';
     }
@@ -219,7 +219,7 @@ SOPCS.Library = {
     const accent = d.status === 'active' ? 'var(--color-success)'
       : d.status === 'draft' ? 'var(--gold)' : 'var(--ink-6)';
     return `<div class="record-card" data-doc="${SOPCS.esc(d.id)}" style="--rc-accent: ${accent}">
-      <span class="rc-type">${SOPCS.icon('book-open', 11)} sop · ${SOPCS.esc(d.id)}</span>
+      <span class="rc-type">${SOPCS.icon('book-open', 12)} sop · ${SOPCS.esc(d.id)}</span>
       <div class="rc-title"><a class="rc-title-link" href="#doc/${SOPCS.esc(d.id)}">${SOPCS.esc(d.title)}</a></div>
       <div class="rc-preview">${SOPCS.esc(d.summary || '')}</div>
       <div class="rc-meta">

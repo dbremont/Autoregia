@@ -19,7 +19,7 @@ GCAL.Connections = (() => {
   function renderList() {
     const cs = GCAL.Store.connections();
     return `
-      ${v.header('Connections', `<button class="btn btn-primary btn-sm" id="conNew">${GCAL.icon('plus', 14)} New Connection</button>`)}
+      ${v.header('Connections', `<button class="btn btn-primary btn-sm" id="conNew">${GCAL.icon('plus', 12)} New Connection</button>`)}
       ${!cs.length ? '<div class="empty-state">no connections — connect the first app from the registry</div>' : `
       <div class="conn-grid animate-in">${cs.map(c => `
         <div class="conn-card st-${GCAL.esc(c.state)}" data-id="${GCAL.esc(c.id)}" role="button" tabindex="0">
@@ -47,16 +47,16 @@ GCAL.Connections = (() => {
     if (c.state === 'disconnected') {
       actions.push(`<button class="btn btn-primary btn-sm" id="cdTest" disabled title="reconnect first">Test</button>`);
       if ((GCAL.Store.connectorById(c.connector_id) || {}).auth_scheme === 'oauth2') {
-        actions.push(`<button class="btn btn-primary btn-sm" id="cdConsent">${GCAL.icon('lock', 14)} Connect (consent)</button>`);
+        actions.push(`<button class="btn btn-primary btn-sm" id="cdConsent">${GCAL.icon('lock', 12)} Connect (consent)</button>`);
       } else {
         actions.push(`<span class="form-hint">reconnect by editing credentials — delete and re-create for now</span>`);
       }
     } else {
-      actions.push(`<button class="btn btn-primary btn-sm" id="cdTest">${GCAL.icon('activity', 14)} Test</button>`);
+      actions.push(`<button class="btn btn-primary btn-sm" id="cdTest">${GCAL.icon('activity', 12)} Test</button>`);
       actions.push(`<button class="btn btn-secondary btn-sm" id="cdRun">Run an action →</button>`);
-      actions.push(`<button class="btn btn-ghost btn-sm" id="cdDisconnect">${GCAL.icon('x', 14)} Disconnect</button>`);
+      actions.push(`<button class="btn btn-ghost btn-sm" id="cdDisconnect">${GCAL.icon('x', 12)} Disconnect</button>`);
     }
-    actions.push(`<button class="btn btn-ghost btn-sm" id="cdDelete">${GCAL.icon('trash-2', 13)} delete</button>`);
+    actions.push(`<button class="btn btn-ghost btn-sm" id="cdDelete">${GCAL.icon('trash-2', 12)} delete</button>`);
     return `
       <div class="chart-card animate-in" id="connDetail">
         <div class="chart-head">
@@ -197,7 +197,7 @@ GCAL.Connections = (() => {
         <div id="ccCreds"></div></div>`;
     document.getElementById('modalFooter').innerHTML = `
       <button class="btn btn-secondary btn-sm" id="ccCancel">Cancel</button>
-      <button class="btn btn-primary btn-sm" id="ccSave">${GCAL.icon('check', 13)} Connect</button>`;
+      <button class="btn btn-primary btn-sm" id="ccSave">${GCAL.icon('check', 12)} Connect</button>`;
     const drawSchemas = () => {
       const c = GCAL.Store.connectorById(document.getElementById('ccConnector').value);
       document.getElementById('ccSetup').innerHTML = (c.setup_schema || []).map(f => `

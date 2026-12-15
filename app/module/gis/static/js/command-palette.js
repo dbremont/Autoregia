@@ -25,7 +25,7 @@ PT.CommandPalette = {
     let html = '<div class="cmd-group-label">Commands</div>';
     const visible = commands.filter(function (c) { return !q || c.title.toLowerCase().indexOf(q) >= 0 || c.sub.toLowerCase().indexOf(q) >= 0; });
     visible.forEach(function (c) {
-      html += '<div class="cmd-result-item" data-action="cmd"><span class="cmd-result-icon">' + PT.icon(c.icon, 17) + '</span>' +
+      html += '<div class="cmd-result-item" data-action="cmd"><span class="cmd-result-icon">' + PT.icon(c.icon, 16) + '</span>' +
         '<div class="cmd-result-text"><div class="cmd-result-title">' + c.title + '</div><div class="cmd-result-subtitle">' + c.sub + '</div></div></div>';
     });
     if (q.length > 1) {

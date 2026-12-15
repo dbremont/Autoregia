@@ -143,7 +143,7 @@ AO.renderKindNav = function () {
   const nav = document.getElementById('kindNav'); if (!nav || !stats.by_kind) return;
   nav.innerHTML = Object.entries(stats.by_kind).sort((a, b) => b[1] - a[1]).map(kc =>
     '<li><a href="#actions" data-view="actions" onclick="AO.filterKind(\'' + kc[0] + '\')">' +
-    '<span class="nav-icon"><ao-icon name="' + (AO.KIND_ICONS[kc[0]] || 'circle') + '" size="15"></ao-icon></span>' +
+    '<span class="nav-icon"><ao-icon name="' + (AO.KIND_ICONS[kc[0]] || 'circle') + '" size="16"></ao-icon></span>' +
     kc[0] + '<span class="sidebar-count">' + kc[1] + '</span></a></li>').join('');
 };
 
@@ -173,7 +173,7 @@ AO.refreshGoogleStatus = async function () {
     const pill = document.getElementById('gcPill');
     if (pill) {
       pill.textContent = 'GC: ' + d.status;
-      pill.style.color = d.status === 'connected' ? '#2D6A4F' : (d.status === 'mock' ? '#8C877B' : '#B4742A');
+      pill.style.color = d.status === 'connected' ? 'var(--status-active)' : (d.status === 'mock' ? 'var(--color-text-muted)' : 'var(--color-warning-ink)');
     }
   } catch (e) { /* ignore */ }
 };
@@ -193,7 +193,7 @@ AO.doGoogleSync = async function () {
 AO.ExportView = function () {
   const s = AO.Store.getStats();
   return '<div class="content-header"><div><span class="eyebrow">Derivative</span><h1>Export</h1></div>' +
-    '<div class="actions"><a class="btn btn-primary btn-sm" href="/aoos/api/export"><ao-icon name="download" size="15"></ao-icon> Download JSON</a></div></div>' +
+    '<div class="actions"><a class="btn btn-primary btn-sm" href="/aoos/api/export"><ao-icon name="download" size="16"></ao-icon> Download JSON</a></div></div>' +
     '<div class="card"><div class="card-body"><p>Export all actions and calendar blocks as JSON conforming to <code>spec/aoos/schema.json</code>. Use Import to merge back in by id.</p>' +
     '<p class="text-muted text-sm">Actions: ' + (s.total_actions || 0) + ' · Blocks: ' + (s.total_blocks || 0) + '.</p></div></div>';
 };

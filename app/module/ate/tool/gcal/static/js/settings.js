@@ -27,7 +27,7 @@ GCAL.Settings = (() => {
               <div class="form-group"><label for="sLimit">response limit · chars</label>
                 <input id="sLimit" type="number" min="512" max="100000" step="512" data-key="response_limit"></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm">${GCAL.icon('check', 13)} Save</button>
+            <button type="submit" class="btn btn-primary btn-sm">${GCAL.icon('check', 12)} Save</button>
             <span class="form-hint" id="setStatus" style="margin-left:10px"></span>
           </form>
         </div>

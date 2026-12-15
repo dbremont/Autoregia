@@ -4,22 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AOOS — Agent Operation Organization System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/fonts.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/base.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=8203ca9a">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=f454b2f3">
+  <link rel="stylesheet" href="/ui/css/base.css?v=571caf18">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=5aefee0a">
   <link rel="stylesheet" href="/aoos/css/layout.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/components.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/views.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/components.css?v=efd356f5">
+  <link rel="stylesheet" href="/ui/css/views.css?v=a2b8072e">
   <link rel="stylesheet" href="/aoos/css/views.css">
   <link rel="stylesheet" href="/aoos/css/command-palette.css">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=20261212j">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=20261212j">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=7e562482">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=144e24c5">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
 <body>
 
+  <a class="skip-link" href="#appContent">Skip to content</a>
 <div class="app-shell">
 
   <!-- ═══ Header ═══ -->
@@ -39,10 +42,10 @@
       <div class="header-actions">
         <div class="timer" id="timer" title="Time tracking"></div>
         <span class="gc-pill" id="gcPill" title="Google Calendar status">GC: …</span>
-        <button class="btn btn-ghost btn-sm" id="btnHelp" title="Help &amp; Shortcuts (F1)"><ao-icon name="help-circle" size="15"></ao-icon> Help</button>
-        <button class="btn btn-ghost btn-sm" id="btnSync" title="Sync Google Calendar"><ao-icon name="refresh-cw" size="15"></ao-icon> Sync</button>
-        <button class="btn btn-ghost btn-sm" id="btnImport" title="Import (JSON)"><ao-icon name="upload" size="15"></ao-icon> Import</button>
-        <button class="btn btn-primary btn-sm" id="btnNewAction" title="New Action (N)"><ao-icon name="plus" size="15"></ao-icon> New Action</button>
+        <button class="btn btn-ghost btn-sm" id="btnHelp" title="Help &amp; Shortcuts (F1)"><ao-icon name="help-circle" size="16"></ao-icon> Help</button>
+        <button class="btn btn-ghost btn-sm" id="btnSync" title="Sync Google Calendar"><ao-icon name="refresh-cw" size="16"></ao-icon> Sync</button>
+        <button class="btn btn-ghost btn-sm" id="btnImport" title="Import (JSON)"><ao-icon name="upload" size="16"></ao-icon> Import</button>
+        <button class="btn btn-primary btn-sm" id="btnNewAction" title="New Action (N)"><ao-icon name="plus" size="16"></ao-icon> New Action</button>
       </div>
     </div>
   </header>
@@ -52,21 +55,21 @@
     <nav class="sidebar-section">
       <div class="sidebar-label">Main</div>
       <ul class="sidebar-nav">
-        <li><a href="#dashboard" data-view="dashboard"><span class="nav-icon"><ao-icon name="gauge" size="17"></ao-icon></span> Dashboard</a></li>
-        <li><a href="#analytics" data-view="analytics"><span class="nav-icon"><ao-icon name="bar-chart-3" size="17"></ao-icon></span> Analytics</a></li>
-        <li><a href="#actions" data-view="actions" class="active"><span class="nav-icon"><ao-icon name="list-checks" size="17"></ao-icon></span> Actions</a></li>
-        <li><a href="#intents" data-view="intents"><span class="nav-icon"><ao-icon name="lightbulb" size="17"></ao-icon></span> Intents</a></li>
-        <li><a href="#hierarchy" data-view="hierarchy"><span class="nav-icon"><ao-icon name="git-fork" size="17"></ao-icon></span> Action Hierarchy</a></li>
-        <li><a href="#goals" data-view="goals"><span class="nav-icon"><ao-icon name="target" size="17"></ao-icon></span> Goals</a></li>
-        <li><a href="#calendar" data-view="calendar"><span class="nav-icon"><ao-icon name="calendar" size="17"></ao-icon></span> Calendar</a></li>
-        <li><a href="#sessions" data-view="sessions"><span class="nav-icon"><ao-icon name="timer" size="17"></ao-icon></span> Sessions</a></li>
+        <li><a href="#dashboard" data-view="dashboard"><span class="nav-icon"><ao-icon name="gauge" size="16"></ao-icon></span> Dashboard</a></li>
+        <li><a href="#analytics" data-view="analytics"><span class="nav-icon"><ao-icon name="bar-chart-3" size="16"></ao-icon></span> Analytics</a></li>
+        <li><a href="#actions" data-view="actions" class="active"><span class="nav-icon"><ao-icon name="list-checks" size="16"></ao-icon></span> Actions</a></li>
+        <li><a href="#intents" data-view="intents"><span class="nav-icon"><ao-icon name="lightbulb" size="16"></ao-icon></span> Intents</a></li>
+        <li><a href="#hierarchy" data-view="hierarchy"><span class="nav-icon"><ao-icon name="git-fork" size="16"></ao-icon></span> Action Hierarchy</a></li>
+        <li><a href="#goals" data-view="goals"><span class="nav-icon"><ao-icon name="target" size="16"></ao-icon></span> Goals</a></li>
+        <li><a href="#calendar" data-view="calendar"><span class="nav-icon"><ao-icon name="calendar" size="16"></ao-icon></span> Calendar</a></li>
+        <li><a href="#sessions" data-view="sessions"><span class="nav-icon"><ao-icon name="timer" size="16"></ao-icon></span> Sessions</a></li>
       </ul>
     </nav>
 
     <nav class="sidebar-section">
       <div class="sidebar-label">Platforms</div>
       <ul class="sidebar-nav">
-        <li><a href="#google" data-view="google"><span class="nav-icon"><ao-icon name="cloud" size="17"></ao-icon></span> Google Calendar</a></li>
+        <li><a href="#google" data-view="google"><span class="nav-icon"><ao-icon name="cloud" size="16"></ao-icon></span> Google Calendar</a></li>
       </ul>
     </nav>
 
@@ -78,7 +81,7 @@
     <nav class="sidebar-section">
       <div class="sidebar-label">Complementary</div>
       <ul class="sidebar-nav">
-        <li><a href="#export" data-view="export"><span class="nav-icon"><ao-icon name="download" size="17"></ao-icon></span> Export</a></li>
+        <li><a href="#export" data-view="export"><span class="nav-icon"><ao-icon name="download" size="16"></ao-icon></span> Export</a></li>
       </ul>
     </nav>
 
@@ -90,7 +93,7 @@
   </aside>
 
   <!-- ═══ Main Content ═══ -->
-  <main class="app-main" id="appContent"></main>
+  <main class="app-main" id="appContent" tabindex="-1"></main>
 
   <footer class="app-footer">
     <div class="footer-rule"></div>
@@ -105,7 +108,7 @@
 <div class="cmd-palette-overlay hidden" id="cmdPalette">
   <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cmd-palette-search">
-      <span><ao-icon name="search" size="18"></ao-icon></span>
+      <span><ao-icon name="search" size="16"></ao-icon></span>
       <input type="text" id="cmdInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmdResults" aria-label="Search commands" placeholder="Type a command or search actions…" autocomplete="off">
       <span class="kbd-hint">ESC</span>
     </div>
@@ -118,7 +121,7 @@
   <div class="modal" style="max-width:860px;">
     <div class="modal-header">
       <h2 id="actionModalTitle">New Action</h2>
-      <button class="btn-icon" aria-label="Close editor" onclick="AO.Action.closeEditor()"><ao-icon name="x" size="17"></ao-icon></button>
+      <button class="btn-icon" aria-label="Close editor" onclick="AO.Action.closeEditor()"><ao-icon name="x" size="16"></ao-icon></button>
     </div>
     <div class="modal-body" id="actionModalBody"></div>
     <div class="modal-footer">
@@ -133,7 +136,7 @@
   <div class="modal" style="max-width:880px;">
     <div class="modal-header">
       <h2 id="detailTitle">Action Detail</h2>
-      <button class="btn-icon" aria-label="Close details" onclick="AO.Action.closeDetail()"><ao-icon name="x" size="17"></ao-icon></button>
+      <button class="btn-icon" aria-label="Close details" onclick="AO.Action.closeDetail()"><ao-icon name="x" size="16"></ao-icon></button>
     </div>
     <div class="modal-body" id="detailBody"></div>
   </div>
@@ -150,7 +153,7 @@
   <div class="modal" style="max-width:640px;">
     <div class="modal-header">
       <h2 id="sessionModalTitle">New Session</h2>
-      <button class="btn-icon" aria-label="Close session editor" onclick="AO.Session.closeEditor()"><ao-icon name="x" size="17"></ao-icon></button>
+      <button class="btn-icon" aria-label="Close session editor" onclick="AO.Session.closeEditor()"><ao-icon name="x" size="16"></ao-icon></button>
     </div>
     <div class="modal-body" id="sessionModalBody"></div>
     <div class="modal-footer">
@@ -165,7 +168,7 @@
   <div class="modal" style="max-width:680px;">
     <div class="modal-header">
       <h2><span class="help-title-icon"><ao-icon name="help-circle" size="20"></ao-icon></span> Help &amp; Keyboard Shortcuts</h2>
-      <button class="btn-icon" aria-label="Close help" onclick="AO.Help.close()"><ao-icon name="x" size="17"></ao-icon></button>
+      <button class="btn-icon" aria-label="Close help" onclick="AO.Help.close()"><ao-icon name="x" size="16"></ao-icon></button>
     </div>
     <div class="modal-body help-body">
       <p class="help-lede">AOOS — the <strong>Agent Operation Organization System</strong> — organizes your action constructs (tasks, projects, routines, commitments, initiatives, objectives), resolves them against the real calendar, and syncs with Google Calendar.</p>
@@ -185,14 +188,14 @@
       <div class="help-section">
         <h3>Views</h3>
         <div class="shortcut-grid">
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="gauge" size="15"></ao-icon></span> Dashboard</span><span>at-a-glance stats &amp; summaries</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="bar-chart-3" size="15"></ao-icon></span> Analytics</span><span>throughput, backlog, deadline adherence (app.todoist)</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="list-checks" size="15"></ao-icon></span> Actions</span><span>filter, search, create, edit</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="git-fork" size="15"></ao-icon></span> Hierarchy</span><span>Objective → Initiative → Project → Task</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="target" size="15"></ao-icon></span> Goals</span><span>tracked objectives · target vs progress · key results</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="calendar" size="15"></ao-icon></span> Calendar</span><span>day / week / month / year blocks</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="timer" size="15"></ao-icon></span> Sessions</span><span>time tracking · start/stop timer · actuals</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="cloud" size="15"></ao-icon></span> Google Calendar</span><span>OAuth connect &amp; two-way sync</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="gauge" size="16"></ao-icon></span> Dashboard</span><span>at-a-glance stats &amp; summaries</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="bar-chart-3" size="16"></ao-icon></span> Analytics</span><span>throughput, backlog, deadline adherence (app.todoist)</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="list-checks" size="16"></ao-icon></span> Actions</span><span>filter, search, create, edit</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="git-fork" size="16"></ao-icon></span> Hierarchy</span><span>Objective → Initiative → Project → Task</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="target" size="16"></ao-icon></span> Goals</span><span>tracked objectives · target vs progress · key results</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="calendar" size="16"></ao-icon></span> Calendar</span><span>day / week / month / year blocks</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="timer" size="16"></ao-icon></span> Sessions</span><span>time tracking · start/stop timer · actuals</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="cloud" size="16"></ao-icon></span> Google Calendar</span><span>OAuth connect &amp; two-way sync</span></div>
         </div>
       </div>
 
@@ -205,21 +208,22 @@
       </div>
     </div>
     <div class="modal-footer">
-      <a class="btn btn-secondary btn-sm" href="/aoos/docs" target="_blank" rel="noopener"><ao-icon name="book-open" size="15"></ao-icon> Open full documentation</a>
+      <a class="btn btn-secondary btn-sm" href="/aoos/docs" target="_blank" rel="noopener"><ao-icon name="book-open" size="16"></ao-icon> Open full documentation</a>
       <button class="btn btn-primary btn-sm" onclick="AO.Help.close()">Got it</button>
     </div>
   </div>
 </div>
 
 <input type="file" id="importFile" accept="application/json" style="display:none">
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/aoos/js/store.js"></script>
-<script src="/ui/js/icons.js?v=20260917"></script>
+<script src="/ui/js/icons.js?v=ba794ebf"></script>
 
 <script src="/aoos/js/icons.js"></script>
 <script src="/aoos/js/vendor/echarts.min.js"></script>
-<script src="/ui/js/ui.js?v=20260917"></script>
+<script src="/ui/js/charts.js?v=671284c9"></script>
+<script src="/ui/js/ui.js?v=6011135b"></script>
 
 <script src="/aoos/js/app.js"></script>
 <script src="/aoos/js/intents.js"></script>

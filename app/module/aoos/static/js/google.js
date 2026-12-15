@@ -38,9 +38,9 @@ AO.Google.render = async function () {
     calList +
     '<div class="card"><div class="card-body"><div class="stat-label">Actions</div>' +
     (status.status === 'connected'
-      ? '<button class="btn btn-primary btn-sm" onclick="AO.doGoogleSync()"><ao-icon name="refresh-cw" size="15"></ao-icon> Sync Now</button>'
-      : '<button class="btn btn-primary btn-sm" onclick="AO.Google.startAuth()"><ao-icon name="cloud" size="15"></ao-icon> Connect Google Calendar</button>') +
-    ' <button class="btn btn-ghost btn-sm" onclick="AO.doGoogleSync()"><ao-icon name="refresh-cw" size="15"></ao-icon> Test Sync</button>' +
+      ? '<button class="btn btn-primary btn-sm" onclick="AO.doGoogleSync()"><ao-icon name="refresh-cw" size="16"></ao-icon> Sync Now</button>'
+      : '<button class="btn btn-primary btn-sm" onclick="AO.Google.startAuth()"><ao-icon name="cloud" size="16"></ao-icon> Connect Google Calendar</button>') +
+    ' <button class="btn btn-ghost btn-sm" onclick="AO.doGoogleSync()"><ao-icon name="refresh-cw" size="16"></ao-icon> Test Sync</button>' +
     '</div></div>' +
     (status.status === 'mock'
       ? '<div class="card"><div class="card-body"><p class="text-muted text-sm"><strong>Mock mode.</strong> No <code>client_secret.json</code> found. To enable live two-way sync:</p>' +

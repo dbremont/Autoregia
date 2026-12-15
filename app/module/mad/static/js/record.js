@@ -79,7 +79,7 @@ MAD.record.renderList = function() {
     <div class="content-header">
       <div><span class="eyebrow">Archive</span><h1>Records</h1></div>
       <div class="actions">
-        <button class="btn btn-secondary btn-sm" onclick="MAD.record.openEditor()"><mad-icon name="plus" size="15"></mad-icon> New Record</button>
+        <button class="btn btn-secondary btn-sm" onclick="MAD.record.openEditor()"><mad-icon name="plus" size="16"></mad-icon> New Record</button>
       </div>
     </div>
     <div class="list-toolbar">
@@ -104,12 +104,12 @@ MAD.record.facetChipHTML = function() {
   let html = '';
   if (this.filters.facet && this.facetLabel) {
     html += `<span class="filter-chip">${this.esc(this.facetLabel)}
-      <button type="button" class="filter-chip-x" aria-label="Clear filter" onclick="MAD.record.setFilter('facet','')"><mad-icon name="x" size="11"></mad-icon></button>
+      <button type="button" class="filter-chip-x" aria-label="Clear filter" onclick="MAD.record.setFilter('facet','')"><mad-icon name="x" size="12"></mad-icon></button>
     </span>`;
   }
   if (this.filters.from && this.filters.to && this.rangeLabel) {
     html += `<span class="filter-chip">${this.esc(this.rangeLabel)}
-      <button type="button" class="filter-chip-x" aria-label="Clear date range" onclick="MAD.record.clearRange()"><mad-icon name="x" size="11"></mad-icon></button>
+      <button type="button" class="filter-chip-x" aria-label="Clear date range" onclick="MAD.record.clearRange()"><mad-icon name="x" size="12"></mad-icon></button>
     </span>`;
   }
   return html;
@@ -298,7 +298,7 @@ MAD.record.editorForm = function(rec) {
     </div>
     <div class="meta-section open">
       <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
-        <span class="chevron"><mad-icon name="chevron-right" size="14"></mad-icon></span> Tags
+        <span class="chevron"><mad-icon name="chevron-right" size="12"></mad-icon></span> Tags
       </div>
       <div class="meta-section-body">
         <div class="tag-input-container" id="tagInputContainer" onclick="this.querySelector('input').focus()">
@@ -313,7 +313,7 @@ MAD.record.editorForm = function(rec) {
 };
 
 MAD.record.tagChipHTML = function(t) {
-  return `<span class="tag-chip" data-tag="${this.esc(t)}">@${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" onclick="event.stopPropagation();this.parentElement.remove()"><mad-icon name="x" size="11"></mad-icon></button></span>`;
+  return `<span class="tag-chip" data-tag="${this.esc(t)}">@${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" onclick="event.stopPropagation();this.parentElement.remove()"><mad-icon name="x" size="12"></mad-icon></button></span>`;
 };
 
 /* ── Tag mentions (@) and autocomplete ─────────────────
@@ -517,7 +517,7 @@ MAD.record.detailHTML = function(r) {
       </div>
     </div>
     <div class="detail-meta-bar">
-      ${r.domain?`<span class="rc-domain"><mad-icon name="folder" size="14"></mad-icon> ${this.esc(r.domain)}</span>`:''}
+      ${r.domain?`<span class="rc-domain"><mad-icon name="folder" size="12"></mad-icon> ${this.esc(r.domain)}</span>`:''}
       ${r.created_at?`<span class="detail-when">recorded ${this.date(r.created_at)}</span>`:''}
       ${r.updated_at?`<span class="detail-when">last entry ${this.date(r.updated_at)}</span>`:''}
     </div>
@@ -554,14 +554,14 @@ MAD.record.detailHTML = function(r) {
         const when = l.created_at ? new Date(l.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
         return `<li class="link-item" onclick="MAD.record.showDetail('${l.target}')">
           <span class="link-type">${this.esc(l.type)}</span>
-          <mad-icon name="arrow-right" size="13"></mad-icon>
+          <mad-icon name="arrow-right" size="12"></mad-icon>
           <span class="link-target">${this.esc(title)}</span>
           ${when ? `<span class="link-when">${when}</span>` : ''}
         </li>`;
       }).join('')}</ul>` : `<p class="text-xs text-muted">No relations yet.</p>`}
       <div class="rel-composer">
         <div class="rel-picker" id="relPicker" data-self="${r.id}">
-          <span class="rel-search-icon" aria-hidden="true"><mad-icon name="search" size="14"></mad-icon></span>
+          <span class="rel-search-icon" aria-hidden="true"><mad-icon name="search" size="12"></mad-icon></span>
           <input type="text" id="relTargetSearch" role="combobox" aria-expanded="false"
                  aria-controls="relTargetList" aria-autocomplete="list" aria-label="Target record"
                  placeholder="Search a record…" autocomplete="off"
@@ -579,7 +579,7 @@ MAD.record.detailHTML = function(r) {
 
     <div class="meta-section">
       <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
-        <span class="chevron"><mad-icon name="chevron-right" size="14"></mad-icon></span> All Metadata
+        <span class="chevron"><mad-icon name="chevron-right" size="12"></mad-icon></span> All Metadata
       </div>
       <div class="meta-section-body">
         <div class="meta-grid" style="font-size:var(--text-sm);color:var(--color-text-secondary);">

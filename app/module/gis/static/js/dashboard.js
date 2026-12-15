@@ -25,10 +25,10 @@ PT.Dashboard = {
 
   render() {
     return '<div class="content-header"><div><span class="eyebrow">Analytics</span><h1>Dashboard</h1></div>' +
-      '<div class="actions"><button class="btn btn-secondary btn-sm" id="dashRefresh"><pt-icon name="refresh-cw" size="15"></pt-icon> Refresh</button></div></div>' +
+      '<div class="actions"><button class="btn btn-secondary btn-sm" id="dashRefresh"><pt-icon name="refresh-cw" size="16"></pt-icon> Refresh</button></div></div>' +
       '<div class="dash-tabs" id="dashTabs">' + this.TABS.map(t =>
         '<button class="dash-tab' + (t.id === this._tab ? ' active' : '') + '" data-tab="' + t.id + '">' +
-        PT.icon(t.icon, 14) + ' ' + t.label + '</button>').join('') + '</div>' +
+        PT.icon(t.icon, 12) + ' ' + t.label + '</button>').join('') + '</div>' +
       '<div id="dashTabContent"><p class="text-muted">Computing projections…</p></div>';
   },
 
@@ -76,7 +76,7 @@ PT.Dashboard = {
     const row = function (e, withIcon) {
       return '<div class="dash-list-row" onclick="PT.openEntry(\'' + e.id + '\')">' +
         '<span class="dash-dot" style="background:' + PT.kindColor(e.object_kind) + '"></span>' +
-        (withIcon ? PT.icon('pin', 14) : '') +
+        (withIcon ? PT.icon('pin', 12) : '') +
         '<span class="dash-list-name">' + PT.esc(e.name) + '</span>' +
         '<span class="dash-list-kind">' + PT.prettyEnum(e.object_kind).substring(0, 10) + '</span></div>';
     };
@@ -137,7 +137,7 @@ PT.Dashboard = {
       events.map(function (ev) {
         const m = meta[ev.kind] || meta.viewed;
         return '<div class="rail-event" onclick="PT.openEntry(\'' + PT.esc(ev.entry_id) + '\')">' +
-          '<span class="rail-event-icon ' + m.cls + '">' + PT.icon(m.icon, 13) + '</span>' +
+          '<span class="rail-event-icon ' + m.cls + '">' + PT.icon(m.icon, 12) + '</span>' +
           '<span class="rail-event-text">' + m.verb + ': ' + PT.esc(ev.entry_name || ev.entry_id) + '</span>' +
           '<span class="dash-activity-kind">' + PT.prettyEnum(ev.object_kind) + '</span>' +
           '<span class="rail-event-time">' + PT.Dashboard._rel(ev.ts) + '</span></div>';

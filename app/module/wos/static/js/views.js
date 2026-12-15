@@ -213,7 +213,6 @@ WOS.view.clusterColor = function (key) {
 };
 
 // ── timestamps ───────────────────────────────────────────────
-const WOS_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 WOS.view.clock = (ms) => {
   const d = new Date(ms);
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -221,7 +220,11 @@ WOS.view.clock = (ms) => {
 WOS.view.date = (ms) => {
   const d = new Date(ms), now = new Date();
   const sameYear = d.getFullYear() === now.getFullYear();
-  return d.getDate() + ' ' + WOS_MONTHS[d.getMonth()] + (sameYear ? '' : ' ' + d.getFullYear());
+  try {
+    return d.toLocaleDateString(undefined, sameYear
+      ? { day: 'numeric', month: 'short' }
+      : { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch (e) { return d.toDateString(); }
 };
 // Age-aware: minutes for the last hour, clock time for today,
 // weekday / date beyond that. Never an ISO string.
