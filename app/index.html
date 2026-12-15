@@ -42,12 +42,14 @@
   .lede a:hover{border-color:var(--accent)}
 
   /* ── Quick actions — icon rail, 3 × 3, names on hover ── */
-  .action-grid{grid-column:2;grid-row:1 / span 3;display:grid;grid-template-columns:repeat(3,44px);gap:8px;align-content:start;justify-content:end;padding-top:2px}
+  .action-grid{grid-column:2;grid-row:1 / span 3;display:grid;grid-template-columns:repeat(4,44px);gap:8px;align-content:start;justify-content:end;padding-top:2px}
   .action{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--rule);border-radius:10px;cursor:pointer;transition:transform .16s,box-shadow .16s,border-color .16s}
   .action:hover{transform:translateY(-2px);box-shadow:0 12px 26px -18px rgba(28,25,22,.4);border-color:var(--gold)}
   .action svg{flex:0 0 auto;width:19px;height:19px;color: var(--gold-ink)}
   .action .a-label{position:absolute;left:50%;bottom:calc(100% + 7px);transform:translate(-50%,4px);z-index:var(--z-dropdown);font-family:var(--sans);font-size:var(--text-2sm);font-weight:600;letter-spacing: var(--tracking-ui);white-space:nowrap;color:var(--paper-on-accent);background:var(--ink-0);padding:4px 8px;border-radius:5px;box-shadow:0 6px 16px -10px rgba(30,28,25,.6);opacity:0;pointer-events:none;transition:opacity .14s ease,transform .14s ease}
   .action:hover .a-label,.action:focus-visible .a-label{opacity:1;transform:translate(-50%,0)}
+  .action.action-empty{border-style:dashed;border-color:var(--rule-soft);background:transparent;pointer-events:none}
+  .action.action-empty:hover{transform:none;box-shadow:none;border-color:var(--rule-soft)}
 
   /* ── sections ── */
   .section-head{display:flex;align-items:baseline;gap:18px}
@@ -227,6 +229,9 @@
       <a class="action" href="/pks/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg><span class="a-label">Knowledge</span></a>
       <a class="action" href="/acsms/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h6v6"/></svg><span class="a-label">Grow</span></a>
       <button class="action" id="sitBtn" type="button" aria-haspopup="dialog"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span class="a-label">Situation</span></button>
+      <a class="action" href="/ate/tool/market-research/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/><path d="M14 8h5v5"/></svg><span class="a-label">Market Research</span></a>
+      <span class="action action-empty" aria-hidden="true"></span>
+      <span class="action action-empty" aria-hidden="true"></span>
     </div>
   </header>
 
