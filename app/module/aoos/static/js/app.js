@@ -32,10 +32,9 @@ AO.init = async function () {
   this.setupGlobalSearch();
   this.setupKeyboard();
   this.setupHeaderButtons();
-  this.renderKindNav();
   this.refreshGoogleStatus();
   AO.Session.renderTimer();
-  AO.Store.subscribe(() => { this.renderKindNav(); AO.Session.renderTimer(); });
+  AO.Store.subscribe(() => { AO.Session.renderTimer(); });
   this.navigate(this.getHashView() || 'dashboard');
 };
 
@@ -136,21 +135,6 @@ AO.Help.toggle = function () {
   const m = document.getElementById('helpModal');
   if (!m) return;
   if (m.classList.contains('hidden')) AO.Help.open(); else AO.Help.close();
-};
-
-AO.renderKindNav = function () {
-  const stats = AO.Store.getStats();
-  const nav = document.getElementById('kindNav'); if (!nav || !stats.by_kind) return;
-  nav.innerHTML = Object.entries(stats.by_kind).sort((a, b) => b[1] - a[1]).map(kc =>
-    '<li><a href="#actions" data-view="actions" data-ui-click="AO.filterKind" data-ui-arg1="' + kc[0] + '">' +
-    '<span class="nav-icon"><ao-icon name="' + (AO.KIND_ICONS[kc[0]] || 'circle') + '" size="16"></ao-icon></span>' +
-    kc[0] + '<span class="sidebar-count">' + kc[1] + '</span></a></li>').join('');
-};
-
-AO.filterKind = function (k) {
-  AO.navigate('actions');
-  AO._kindFilter = k;
-  setTimeout(() => AO.renderActionList(), 0);
 };
 
 AO.importFile = async function (e) {
