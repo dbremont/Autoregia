@@ -209,7 +209,6 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .toast.show { opacity: 1; transform: translateY(0); }
 .badge-kind { background: var(--color-surface-2); color: var(--color-text-secondary); border-color: var(--color-border-light); }
 /* ═══ AOOS-specific views ═══ */
-.gc-pill{font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-text-muted);padding: var(--space-1) var(--space-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--paper);margin-right: var(--space-1);letter-spacing: var(--tracking-ui);text-transform:uppercase;white-space:nowrap}
 .filter-bar{display:flex;gap: var(--space-2);align-items:center;margin-bottom: var(--space-4);flex-wrap:wrap;padding: var(--space-3) var(--space-3);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg)}
 .filter-bar .select,.filter-bar .input{font-size:var(--text-sm);padding: var(--space-1) var(--space-2)}
 .filter-check{font-size:var(--text-sm);color:var(--color-text-secondary);display:inline-flex;align-items:center;gap: var(--space-1);cursor:pointer}
@@ -528,58 +527,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 @media(max-width:1100px){.an-section-body,.an-gauges{grid-template-columns:repeat(2,1fr)}.an-span-2,.an-span-3{grid-column:span 2}.an-skeleton-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){.an-section-body,.an-gauges,.an-skeleton-grid{grid-template-columns:1fr}.an-span-2,.an-span-3{grid-column:span 1}.an-chart{height:220px}.an-kpis{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 
-/* ═══ Component D — Timer & Sessions ═══ */
-
-/* ── Timer pill (header) ───────────────────────────────── */
-.timer{display:inline-flex;align-items:center;margin-right:var(--space-1)}
-.timer-pill{
-  display:inline-flex;align-items:center;gap: var(--space-2);
-  font-family:var(--font-body);font-size:var(--text-xs);font-weight:600;
-  letter-spacing:var(--tracking-wide);text-transform:uppercase;
-  padding: var(--space-1) var(--space-3);border-radius:var(--radius-pill);
-  border:1px solid var(--color-border);background:var(--color-surface);
-  color:var(--ink-3);cursor:pointer;
-  transition:border-color var(--transition-fast),color var(--transition-fast),background var(--transition-fast);
-}
-.timer-pill:hover{border-color:var(--gold);color:var(--oxford)}
-.timer-pill ao-icon{color: var(--gold-ink);transition:color var(--transition-fast)}
-.timer-pill.is-running{background:var(--oxford);border-color:var(--oxford);color:var(--paper-on-accent)}
-.timer-pill.is-running:hover{background:var(--oxford-deep);border-color:var(--oxford-deep)}
-.timer-pill.is-running ao-icon{color:var(--paper-on-accent)}
-.timer-pill.is-paused{background:var(--gold-tint);border-color:var(--gold-soft);color:var(--gold-ink)}
-.timer-pill.is-paused:hover{background:var(--gold-soft);border-color:var(--gold)}
-.timer-pill.is-paused ao-icon{color:var(--gold-ink)}
-.timer-dot{width:8px;height:8px;border-radius:50%;background:var(--color-warning);flex-shrink:0;animation:timerPulse 1.6s var(--ease-out-soft) infinite}
-@media (prefers-reduced-motion: reduce){ .timer-dot { animation: none; } }
-@keyframes timerPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
-.timer-time{font-family:var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing: var(--tracking-ui);font-size:var(--text-sm);text-transform:none;font-weight:600}
-.timer-label{font-family:var(--font-display);font-style:italic;font-size:var(--text-sm);text-transform:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.94;letter-spacing:0}
-.timer-stop{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left: 2px;border:none;border-radius:var(--radius-pill);background:rgba(250,241,230,.16);color:var(--paper-on-accent);cursor:pointer;transition:background var(--transition-fast)}
-.timer-stop:hover{background:rgba(250,241,230,.32)}
-
-/* ── Start popover ──────────────────────────────────────── */
-.popover-root{position:fixed;inset:0;z-index:var(--z-overlay);display:none}
-.popover-root.open{display:block}
-.popover-backdrop{position:absolute;inset:0}
-.start-popover{
-  position:absolute;top:calc(var(--header-height) + 12px);right:var(--space-6);
-  width:330px;background:var(--color-surface);
-  border:1px solid var(--color-border);border-top:3px solid var(--gold);
-  border-radius:var(--radius-lg);box-shadow:var(--shadow-xl);
-  padding:var(--space-5);animation:popIn .18s var(--ease-out-soft);
-}
-@keyframes popIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-.sp-label{font-family:var(--font-mono);font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-widest);color: var(--gold-ink);font-weight:600;margin-bottom:var(--space-3)}
-.sp-desc{width:100%;font-family:var(--font-display);font-size:var(--text-md);color:var(--ink-1);
-  padding:var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);
-  background:var(--color-surface-2);margin-bottom:var(--space-3)}
-.sp-desc:focus{outline:none;border-color:var(--oxford);background:var(--color-surface);box-shadow:var(--ring-focus)}
-.sp-action{width:100%;font-family:var(--font-body);font-size:var(--text-sm);color:var(--ink-2);
-  padding: var(--space-2) var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);
-  background:var(--color-surface-2);margin-bottom:var(--space-4)}
-.sp-action:focus{outline:none;border-color:var(--oxford);box-shadow:var(--ring-focus)}
-.sp-actions{display:flex;gap:var(--space-2);justify-content:flex-end}
-.sp-hint{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted);margin-top:var(--space-2);text-align:right;letter-spacing:var(--tracking-wide)}
+/* ═══ Component D — Sessions ═══ */
 
 /* ── Sessions view (editorial timesheet) ────────────────── */
 .content-sub{font-family:var(--font-display);font-style:italic;font-size:var(--text-md);color:var(--color-text-secondary);margin:var(--space-1) 0 0;max-width:var(--measure)}

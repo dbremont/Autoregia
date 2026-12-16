@@ -1,24 +1,16 @@
 /* AOOS Work Sessions - Component D (Execution & Actuals)
  *
  * A session is just a session — a span of focused work described in free text,
- * with an optional link to an action. This module provides:
- *   • a compact timer pill in the header (Track button / running pill)
- *   • a click-to-open start popover (description + optional action)
+ * with an optional link to an action. The minimap's Work Session mini app runs
+ * the timer; this module provides:
  *   • an editorial Sessions view: a 7-day overview + a timesheet grouped by day
+ *   • the manual session editor (add / edit / delete)
  *
  * Design: Autoregia UI spec — Oxford/parchment, Spectral/Inter/DM Mono. */
 window.AO = window.AO || {};
 AO.Session = AO.Session || {};
-AO._timerTick = null;
 
 /* ── Helpers ─────────────────────────────────────────────── */
-AO.Session._fmt = function (ms) {
-  if (!ms || ms < 0) ms = 0;
-  const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  const pad = function (n) { return (n < 10 ? '0' : '') + n; };
-  return pad(h) + ':' + pad(m) + ':' + pad(sec);
-};
 AO.Session._fmtShort = function (ms) {
   if (!ms || ms < 0) ms = 0;
   const m = Math.round(ms / 60000);
@@ -76,150 +68,6 @@ AO.Session._dayLabel = function (iso) {
 AO.Session._dow = function (iso) {
   if (!iso) return '—';
   return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 3).toUpperCase();
-};
-
-/* ── Timer pill (header) ─────────────────────────────────── */
-AO.Session.renderTimer = function () {
-  const el = document.getElementById('timer');
-  if (!el) return;
-  const active = AO.Store.getActiveSession();
-  if (active) {
-    const label = (active.description || '').trim();
-    const paused = active.status === 'paused';
-    el.innerHTML = '<div class="timer-pill ' + (paused ? 'is-paused' : 'is-running') + '" data-ui-click="AO.Session.openStart" title="' + (paused ? 'Resume / stop' : 'Edit / stop') + '">' +
-      (paused ? '' : '<span class="timer-dot" aria-hidden="true"></span>') +
-      '<span class="timer-time" id="timerTime">' + AO.Session._fmt(AO.Session._duration(active)) + '</span>' +
-      (label ? '<span class="timer-label">' + AO.esc(label) + '</span>' : '') +
-      '<button class="timer-stop" data-ui-click="AO.Session.stop" title="Stop (Space)"><ao-icon name="square" size="12"></ao-icon></button>' +
-      '</div>';
-    if (paused) AO.Session._stopTick(); else AO.Session._startTick();
-  } else {
-    AO.Session._stopTick();
-    el.innerHTML = '<button class="timer-pill" data-ui-click="AO.Session.openStart" title="Start a session (Space)">' +
-      '<ao-icon name="play" size="12"></ao-icon> Track</button>';
-  }
-};
-AO.Session._startTick = function () {
-  AO.Session._stopTick();
-  AO._timerTick = setInterval(function () {
-    const active = AO.Store.getActiveSession();
-    const el = document.getElementById('timerTime');
-    if (!active || active.status === 'paused' || !el) { AO.Session._stopTick(); return; }
-    el.textContent = AO.Session._fmt(AO.Session._duration(active));
-  }, 1000);
-};
-AO.Session._stopTick = function () {
-  if (AO._timerTick) { clearInterval(AO._timerTick); AO._timerTick = null; }
-};
-
-/* ── Start popover ───────────────────────────────────────── */
-AO.Session.openStart = function () {
-  const root = document.getElementById('popoverRoot');
-  const pop = document.getElementById('startPopover');
-  if (!root || !pop) return;
-  // If a session is running, the popover becomes a quick edit/stop panel.
-  const active = AO.Store.getActiveSession();
-  const activeIds = active
-    ? (Array.isArray(active.action_ids) ? active.action_ids : (active.action_id ? [active.action_id] : []))
-    : [];
-  const actionOpts = AO.Store.getActions().map(function (a) {
-    return '<option value="' + a.id + '"' + (activeIds.indexOf(a.id) !== -1 ? ' selected' : '') + '>' + AO.esc(a.record_id) + ' · ' + a.kind + '</option>';
-  }).join('');
-  if (active) {
-    const paused = active.status === 'paused';
-    pop.innerHTML =
-      '<div class="sp-label">' + (paused ? 'Paused session' : 'Running session') + '</div>' +
-      '<input class="sp-desc" id="spDesc" value="' + AO.esc(active.description || '') + '" placeholder="What are you working on?" aria-label="Session description" autocomplete="off">' +
-      '<select class="sp-action" id="spAction" multiple aria-label="Subject Action">' + actionOpts + '</select>' +
-      '<div class="sp-actions">' +
-        '<button class="btn btn-ghost btn-sm" data-ui-click="AO.Session.saveRunning"><ao-icon name="check" size="12"></ao-icon> Save</button>' +
-        '<button class="btn btn-ghost btn-sm" data-ui-click="' + (paused ? 'AO.Session.resume' : 'AO.Session.pause') + '"><ao-icon name="' + (paused ? 'play' : 'pause') + '" size="12"></ao-icon> ' + (paused ? 'Resume' : 'Pause') + '</button>' +
-        '<button class="btn btn-primary btn-sm" data-ui-click="AO.Session.stop"><ao-icon name="square" size="12"></ao-icon> Stop</button>' +
-      '</div>' +
-      '<div class="sp-hint">Esc to close</div>';
-  } else {
-    pop.innerHTML =
-      '<div class="sp-label">Start a session</div>' +
-      '<input class="sp-desc" id="spDesc" placeholder="What are you working on?" aria-label="Session description" autocomplete="off">' +
-      '<select class="sp-action" id="spAction" multiple aria-label="Subject Action">' + actionOpts + '</select>' +
-      '<div class="sp-actions">' +
-        '<button class="btn btn-ghost btn-sm" data-ui-click="AO.Session.closeStart"><ao-icon name="x" size="12"></ao-icon> Cancel</button>' +
-        '<button class="btn btn-primary btn-sm" data-ui-click="AO.Session.startFromPopover"><ao-icon name="play" size="12"></ao-icon> Start</button>' +
-      '</div>' +
-      '<div class="sp-hint">Enter to start · Esc to close</div>';
-  }
-  root.classList.add('open');
-  root.setAttribute('aria-hidden', 'false');
-  const inp = document.getElementById('spDesc');
-  if (inp) {
-    inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); active ? AO.Session.saveRunning() : AO.Session.startFromPopover(); }
-    });
-    setTimeout(function () { inp.focus(); if (!active) inp.select(); }, 30);
-  }
-};
-AO.Session.closeStart = function () {
-  const root = document.getElementById('popoverRoot');
-  if (root) { root.classList.remove('open'); root.setAttribute('aria-hidden', 'true'); }
-};
-AO.Session._selectedActionIds = function () {
-  const sel = document.getElementById('spAction');
-  if (!sel || !sel.selectedOptions) return [];
-  return Array.from(sel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
-};
-AO.Session.startFromPopover = async function () {
-  const desc = (document.getElementById('spDesc') || {}).value || '';
-  await AO.Session.start(desc, AO.Session._selectedActionIds());
-};
-AO.Session.saveRunning = async function () {
-  const active = AO.Store.getActiveSession();
-  if (!active) { AO.Session.closeStart(); return; }
-  const desc = (document.getElementById('spDesc') || {}).value || '';
-  const ids = AO.Session._selectedActionIds();
-  await AO.Store.updateSession(active.id, { description: desc, action_id: ids[0] || null, action_ids: ids });
-  AO.Session.closeStart();
-  AO.Session.renderTimer();
-  AO.toast('Session updated');
-};
-
-/* ── Start / stop ────────────────────────────────────────── */
-AO.Session.start = async function (description, actionIds, blockId) {
-  const active = AO.Store.getActiveSession();
-  if (active && !(await AO.confirmDialog({ title: 'Stop running session', message: 'Stop the running session and start a new one?', confirmText: 'Stop & start' }))) return;
-  const ids = Array.isArray(actionIds) ? actionIds.filter(Boolean) : (actionIds ? [actionIds] : []);
-  await AO.Store.startSession({
-    description: description || '', action_id: ids[0] || null, action_ids: ids,
-    block_id: blockId || null
-  });
-  AO.Session.closeStart();
-  AO.Session.renderTimer();
-  AO.toast('Timer started');
-};
-AO.Session.pause = async function () {
-  const active = AO.Store.getActiveSession();
-  if (!active || active.status !== 'active') return;
-  await AO.Store.pauseSession(active.id);
-  AO.Session.closeStart();
-  AO.Session.renderTimer();
-  AO.toast('Session paused');
-};
-AO.Session.resume = async function () {
-  const active = AO.Store.getActiveSession();
-  if (!active || active.status !== 'paused') return;
-  await AO.Store.resumeSession(active.id);
-  AO.Session.closeStart();
-  AO.Session.renderTimer();
-  AO.toast('Session resumed');
-};
-AO.Session.stop = async function () {
-  const active = AO.Store.getActiveSession();
-  if (!active) return;
-  const dur = AO.Session._duration(active);
-  await AO.Store.stopSession(active.description || '');
-  AO.Session.closeStart();
-  AO.Session.renderTimer();
-  if (AO.currentView === 'sessions') AO.renderSessions();
-  AO.toast('Session stopped · ' + AO.Session._fmtShort(dur));
 };
 
 /* ── Sessions view (editorial timesheet) ─────────────────── */
@@ -299,7 +147,7 @@ AO.renderSessionList = function () {
     el.innerHTML = AUTOREGIA.stateHTML('empty', {
       iconHTML: '<ao-icon name="timer" size="32"></ao-icon>',
       title: 'No sessions yet',
-      description: 'Start one from the Track button in the header, or add one manually.',
+      description: 'Start one from the Work Session mini app in the minimap, or add one manually.',
     });
     return;
   }

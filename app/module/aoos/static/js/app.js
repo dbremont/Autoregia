@@ -32,9 +32,6 @@ AO.init = async function () {
   this.setupGlobalSearch();
   this.setupKeyboard();
   this.setupHeaderButtons();
-  this.refreshGoogleStatus();
-  AO.Session.renderTimer();
-  AO.Store.subscribe(() => { AO.Session.renderTimer(); });
   this.navigate(this.getHashView() || 'dashboard');
 };
 
@@ -59,7 +56,7 @@ AO.navigate = function (view) {
   const c = document.getElementById('appContent');
   const views = { dashboard: 'Dashboard', actions: 'Actions', intents: 'Intents', hierarchy: 'Hierarchy',
                   goals: 'Goals', calendar: 'Calendar', sessions: 'Sessions',
-                  google: 'Google', analytics: 'Analytics', export: 'Export', about: 'About' };
+                  analytics: 'Analytics', about: 'About' };
   if (view === 'dashboard') c.innerHTML = AO.DashboardView();
   else if (view === 'actions') c.innerHTML = AO.ActionsView();
   else if (view === 'intents') { c.innerHTML = AO.IntentsView(); AO.bindIntents(); }
@@ -67,9 +64,7 @@ AO.navigate = function (view) {
   else if (view === 'goals') { c.innerHTML = AO.GoalsView(); AO.bindGoals(); }
   else if (view === 'calendar') { c.innerHTML = AO.CalendarView(); AO.Calendar.bind(); }
   else if (view === 'sessions') { c.innerHTML = AO.SessionsView(); AO.bindSessions(); }
-  else if (view === 'google') { c.innerHTML = AO.GoogleView(); AO.Google.bind(); }
   else if (view === 'analytics') { c.innerHTML = AO.AnalyticsView(); AO.Analytics.bind(); }
-  else if (view === 'export') c.innerHTML = AO.ExportView();
   else if (view === 'about') { c.innerHTML = AO.About.render(); AO.About.afterRender(); }
   else c.innerHTML = '<div class="content-header"><h1>Not found</h1></div>';
   if (view === 'dashboard') AO.bindDashboard();
@@ -90,18 +85,10 @@ AO.setupKeyboard = function () {
     else if (meta && e.key.toLowerCase() === 'n') { e.preventDefault(); AO.Action.openEditor(); }
     else if (e.key === 'n' && !isInputFocused() && !isInteractive(e.target) && AO.currentView === 'actions') { AO.Action.openEditor(); }
     else if (e.key === '/' && !isInputFocused() && !e.altKey && !e.shiftKey) { e.preventDefault(); document.getElementById('globalSearch').focus(); }
-    // Space — toggle the timer, but never steal Space from an
-    // interactive control (button/link/checkbox activation, WCAG 2.1.1)
-    else if (e.key === ' ' && !isInputFocused() && !isInteractive(e.target)) {
-      e.preventDefault();
-      const active = AO.Store.getActiveSession();
-      if (active) AO.Session.stop();
-      else AO.Session.openStart();
-    }
     // F1 (?) — quick help
     else if (e.key === 'F1') { e.preventDefault(); AO.Help.toggle(); }
     else if (e.key === '?' && !isInputFocused() && !e.shiftKey) { AO.Help.open(); }
-    if (e.key === 'Escape') { AO.CommandPalette.close(); AO.Action.closeEditor(); AO.Action.closeDetail(); AO.Help.close(); AO.Session.closeStart(); }
+    if (e.key === 'Escape') { AO.CommandPalette.close(); AO.Action.closeEditor(); AO.Action.closeDetail(); AO.Help.close(); }
   });
 };
 function isInputFocused() {
@@ -116,11 +103,8 @@ function isInteractive(el) {
 
 AO.setupHeaderButtons = function () {
   const na = document.getElementById('btnNewAction'); if (na) na.addEventListener('click', () => AO.Action.openEditor());
-  const im = document.getElementById('btnImport'); if (im) im.addEventListener('click', () => document.getElementById('importFile').click());
-  const fi = document.getElementById('importFile'); if (fi) fi.addEventListener('change', e => AO.importFile(e));
   const sv = document.getElementById('btnSaveAction'); if (sv) sv.addEventListener('click', () => AO._blockEditing ? AO.Calendar.saveBlock() : AO.Action.saveEditor());
-  const sy = document.getElementById('btnSync'); if (sy) sy.addEventListener('click', () => AO.doGoogleSync());
-  const hp = document.getElementById('btnHelp'); if (hp) hp.addEventListener('click', () => AO.Help.toggle());
+  const hp = document.getElementById('btnHelp'); if (hp) hp.addEventListener('click', e => { e.preventDefault(); AO.Help.toggle(); });
 };
 
 /* ── Help modal (F1 / ?) — quick in-app guidance ─────────────── */
@@ -139,51 +123,6 @@ AO.Help.toggle = function () {
   const m = document.getElementById('helpModal');
   if (!m) return;
   if (m.classList.contains('hidden')) AO.Help.open(); else AO.Help.close();
-};
-
-AO.importFile = async function (e) {
-  const file = e.target.files[0]; if (!file) return;
-  const text = await file.text();
-  try {
-    const data = JSON.parse(text);
-    const res = await fetch('/aoos/api/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-    const r = await res.json();
-    AO.toast('Imported ' + (r.imported_actions || 0) + ' actions, ' + (r.imported_blocks || 0) + ' blocks');
-    await AO.Store.refreshFromAPI();
-  } catch (err) { AO.toast('Import failed: invalid JSON'); }
-  e.target.value = '';
-};
-
-AO.refreshGoogleStatus = async function () {
-  try {
-    const res = await fetch('/aoos/api/calendar/google/status');
-    const d = await res.json();
-    const pill = document.getElementById('gcPill');
-    if (pill) {
-      pill.textContent = 'GC: ' + d.status;
-      pill.style.color = d.status === 'connected' ? 'var(--status-active)' : (d.status === 'mock' ? 'var(--color-text-muted)' : 'var(--color-warning-ink)');
-    }
-  } catch (e) { /* ignore */ }
-};
-
-AO.doGoogleSync = async function () {
-  AO.toast('Syncing Google Calendar…');
-  try {
-    const res = await fetch('/aoos/api/calendar/google/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
-    const d = await res.json();
-    if (d.status === 'mock') AO.toast('Mock mode — local data only. Add client_secret.json to enable live sync.');
-    else AO.toast('Synced: pulled ' + d.pulled + ', pushed ' + d.pushed);
-    await AO.Store.refreshFromAPI();
-  } catch (e) { AO.toast('Sync failed'); }
-  AO.refreshGoogleStatus();
-};
-
-AO.ExportView = function () {
-  const s = AO.Store.getStats();
-  return '<div class="content-header"><div><span class="eyebrow">Derivative</span><h1>Export</h1></div>' +
-    '<div class="actions"><a class="btn btn-primary btn-sm" href="/aoos/api/export"><ao-icon name="download" size="16"></ao-icon> Download JSON</a></div></div>' +
-    '<div class="card"><div class="card-body"><p>Export all actions and calendar blocks as JSON conforming to <code>spec/aoos/schema.json</code>. Use import to merge back in by id.</p>' +
-    '<p class="text-muted text-sm">Actions: ' + (s.total_actions || 0) + ' · Blocks: ' + (s.total_blocks || 0) + '.</p></div></div>';
 };
 
 AO.esc = function (s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; };

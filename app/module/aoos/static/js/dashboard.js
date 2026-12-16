@@ -2,7 +2,7 @@
 window.AO = window.AO || {};
 
 AO.DashboardView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Component A/B/C · Overview</span><h1>Dashboard</h1></div></div>' +
+  return '<div class="content-header"><div><span class="eyebrow">Component A/B · Overview</span><h1>Dashboard</h1></div></div>' +
     '<div id="dashGrid"></div>';
 };
 
@@ -42,11 +42,7 @@ AO.renderDashboard = async function () {
     '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By kind</div>' +
     AO._barList(s.by_kind) + '</div></div>' +
     '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By scheduling state</div>' +
-    AO._barList(s.by_scheduling_state) + '</div></div>' +
-    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">Google Calendar</div>' +
-    '<p>Status: <strong>' + AO.prettyEnum(s.google_status) + '</strong></p>' +
-    (s.google_status === 'mock' ? '<p class="text-muted text-sm">Mock mode — no credentials configured. See Google Calendar view to connect.</p>' : '') +
-    '</div></div>';
+    AO._barList(s.by_scheduling_state) + '</div></div>';
 };
 
 AO._statCard = function (label, val, icon, color) {

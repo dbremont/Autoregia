@@ -4,16 +4,13 @@ Agent Operation Organization System (AOOS) — Prototype Server.
 Flask backend implementing the AOOS components:
   [A] Work Organization & Registration  — /api/actions (CRUD, search, dependencies)
   [B] Work Calendarization               — /api/blocks, /api/calendar, conflict detection
-  [C] Platforms Integration              — /api/calendar/google/* (OAuth + sync; mock-safe)
   [D] Execution & Actuals                — /api/sessions (timer + manual; deviation signal)
 
 Actions, blocks, and sessions are persisted in CouchDB (db ``aoos``),
 discriminated by their id prefix (``ACT-`` / ``BLK-`` / ``SES-``).
 The read-only Todoist analytics dataset remains a local JSON file. All
 collections seed from data/mock_*.json on first run against an empty database.
-
-Runs in *mock mode* when Google credentials are absent, so the prototype is fully
-usable offline. Conforms to spec/aoos/schema.json.
+Conforms to spec/aoos/schema.json.
 
 Run:   python3 aoos/server.py
 Open:  http://localhost:5005
@@ -54,13 +51,6 @@ if Store is not None:
     except StoreError as _exc:
         print(f"[aoos] CouchDB connect failed; using JSON-fixture fallback ({_exc}).")
         store = None
-
-# Google credentials (Component C). Brought in out-of-band; never committed.
-CLIENT_SECRET_PATH = os.environ.get(
-    "AOOS_GC_CLIENT_SECRET",
-    os.path.join(HERE, "config", "client_secret.json"))
-TOKEN_PATH = os.path.join(HERE, "config", "token.json")
-SCOPES = ["https://www.googleapis.com/auth/calendar"]
 
 
 # ── Helpers ─────────────────────────────────────────────────────────────────
@@ -921,193 +911,6 @@ def sessions_totals():
     grand = round(sum(b["minutes"] for b in totals), 1)
     return jsonify({"group": group, "totals": totals,
                     "grand_minutes": grand, "count": sum(b["count"] for b in totals)})
-
-
-# ============================================================================
-# Component C -- Platforms Integration (Google Calendar)
-#
-# Mock-safe: if no OAuth client secret is present (config/client_secret.json or
-# AOOS_GC_CLIENT_SECRET env var), the adapter reports status "mock" and the
-# prototype runs entirely on local block data. When credentials ARE present and
-# the consent flow has completed, two-way incremental sync is performed.
-# ============================================================================
-def _gc_status():
-    has_secret = os.path.exists(CLIENT_SECRET_PATH)
-    has_token = os.path.exists(TOKEN_PATH)
-    if has_secret and has_token:
-        return "connected"
-    if has_secret:
-        return "authorized_pending"
-    return "mock"
-
-
-# In-process store mapping OAuth `state` -> {code_verifier, created_at}.
-# AOOS is a single-user local prototype, so an in-memory dict keyed by the
-# per-flow CSRF `state` value is sufficient to carry the PKCE code_verifier
-# across the two-step OAuth redirect (start -> callback).
-_GC_PKCE_STORE = {}
-
-
-def _gc_build_service():
-    """Build an authorized Google Calendar service, or None in mock mode."""
-    if not (os.path.exists(CLIENT_SECRET_PATH) and os.path.exists(TOKEN_PATH)):
-        return None
-    try:
-        from google.oauth2.credentials import Credentials
-        from googleapiclient.discovery import build
-        with open(TOKEN_PATH, "r") as f:
-            token = json.load(f)
-        creds = Credentials.from_authorized_user_info(token, SCOPES)
-        return build("calendar", "v3", credentials=creds)
-    except Exception as exc:
-        print(f"[AOOS] Google Calendar service unavailable: {exc}")
-        return None
-
-
-@app.route("/api/calendar/google/status", methods=["GET"])
-def gc_status():
-    return jsonify({"platform": "google-calendar", "status": _gc_status(),
-                    "client_secret_path": CLIENT_SECRET_PATH,
-                    "token_path": TOKEN_PATH, "scopes": SCOPES})
-
-
-@app.route("/api/calendar/google/auth", methods=["POST"])
-def gc_auth_start():
-    """Begin the OAuth consent flow. Requires client_secret.json to be present."""
-    if not os.path.exists(CLIENT_SECRET_PATH):
-        return jsonify({"status": "mock",
-                        "detail": ("No client_secret.json found at %s. "
-                                   "See spec/aoos/README.md Google Calendar setup."
-                                   % CLIENT_SECRET_PATH)}), 400
-    try:
-        from google_auth_oauthlib.flow import Flow
-    except ImportError:
-        return jsonify({"status": "error",
-                        "detail": "google-auth-oauthlib not installed; run: pip install -r aoos/requirements.txt"}), 500
-    redirect = "http://localhost:5005/api/calendar/google/callback"
-    flow = Flow.from_client_secrets_file(CLIENT_SECRET_PATH, scopes=SCOPES, redirect_uri=redirect)
-    url, state = flow.authorization_url(prompt="consent", access_type="offline")
-    # Carry the PKCE code_verifier across the redirect into the callback.
-    # authorization_url() auto-generates flow.code_verifier (and embeds the
-    # matching code_challenge in `url`). Without persisting it, the callback's
-    # fresh Flow has no verifier and Google rejects the token exchange with
-    # "(invalid_grant) Missing code verifier.".
-    _GC_PKCE_STORE[state] = {
-        "code_verifier": flow.code_verifier,
-        "created_at": now_iso(),
-    }
-    return jsonify({"authorization_url": url})
-
-
-@app.route("/api/calendar/google/callback", methods=["GET"])
-def gc_auth_callback():
-    """OAuth redirect endpoint: exchanges the code for a stored refresh token."""
-    code = request.args.get("code")
-    if not code:
-        return jsonify({"error": "missing code"}), 400
-    state = request.args.get("state")
-    # Resolve the PKCE code_verifier persisted by the /auth start step.
-    # Single-use: pop immediately so a state cannot be replayed.
-    pkce = _GC_PKCE_STORE.pop(state, None) if state else None
-    if not pkce:
-        return jsonify({"status": "error",
-                        "detail": ("Missing or expired OAuth state. "
-                                   "Restart the Connect flow from the app.")}), 400
-    try:
-        from google_auth_oauthlib.flow import Flow
-        redirect = "http://localhost:5005/api/calendar/google/callback"
-        flow = Flow.from_client_secrets_file(CLIENT_SECRET_PATH, scopes=SCOPES, redirect_uri=redirect)
-        # Restore the verifier that produced the code_challenge in the consent URL.
-        flow.code_verifier = pkce["code_verifier"]
-        flow.fetch_token(code=code)
-        creds = flow.credentials
-        os.makedirs(os.path.dirname(TOKEN_PATH), exist_ok=True)
-        with open(TOKEN_PATH, "w") as f:
-            json.dump(json.loads(creds.to_json()), f, indent=2)
-        return jsonify({"status": "connected", "detail": "Token stored. You can close this tab."})
-    except Exception as exc:
-        return jsonify({"status": "error", "detail": str(exc)}), 500
-
-
-@app.route("/api/calendar/google/calendars", methods=["GET"])
-def gc_list_calendars():
-    svc = _gc_build_service()
-    if svc is None:
-        return jsonify({"status": "mock", "calendars": []})
-    try:
-        cals = svc.calendarList().list().execute()
-        out = [{"id": c.get("id"), "summary": c.get("summary"),
-                "primary": c.get("primary", False)} for c in cals.get("items", [])]
-        return jsonify({"status": "connected", "calendars": out})
-    except Exception as exc:
-        return jsonify({"status": "error", "detail": str(exc)}), 500
-
-
-@app.route("/api/calendar/google/sync", methods=["POST"])
-def gc_sync():
-    """Two-way incremental sync: pull remote events, push local dirty blocks.
-
-    In mock mode, reports the sync as a no-op so the prototype is functional offline.
-    """
-    svc = _gc_build_service()
-    if svc is None:
-        return jsonify({"status": "mock", "pulled": 0, "pushed": 0,
-                        "detail": "Mock mode - local blocks only. Add client_secret.json to enable live sync."})
-    body = request.get_json() or {}
-    calendar_id = body.get("calendar_id", "primary")
-    pulled = 0
-    try:
-        events = svc.events().list(calendarId=calendar_id, singleEvents=True, orderBy="startTime").execute()
-        for ev in events.get("items", []):
-            pulled += 1
-            start = ev.get("start", {}).get("dateTime") or ev.get("start", {}).get("date")
-            end = ev.get("end", {}).get("dateTime") or ev.get("end", {}).get("date")
-            blocks = load(BLOCKS_PATH)
-            existing = next((b for b in blocks
-                             if (b.get("external_mapping") or {}).get("external_id") == ev.get("id")), None)
-            if existing:
-                existing["starts_at"] = start
-                existing["ends_at"] = end
-                existing["title"] = ev.get("summary")
-            else:
-                now = now_iso()
-                blocks.append({
-                    "id": f"BLK-{now[:4]}-{uuid.uuid4().hex[:5].upper()}",
-                    "action_id": None, "starts_at": start, "ends_at": end,
-                    "all_day": "date" in ev.get("start", {}),
-                    "calendar_id": calendar_id, "recurrence_source": None,
-                    "external_mapping": {"platform": "google-calendar",
-                                         "external_id": ev.get("id"), "sync_state": "synced",
-                                         "synced_at": now, "url": ev.get("htmlLink")},
-                    "conflict_flags": [], "status": ev.get("status", "confirmed"),
-                    "title": ev.get("summary"), "domain": None})
-            save(BLOCKS_PATH, blocks)
-    except Exception as exc:
-        return jsonify({"status": "error", "detail": str(exc)}), 500
-
-    pushed = 0
-    blocks = load(BLOCKS_PATH)
-    for b in blocks:
-        em = b.get("external_mapping")
-        if not em or em.get("platform") != "google-calendar" or em.get("sync_state") == "synced":
-            continue
-        body = {"summary": b.get("title"),
-                "start": {"dateTime": b["starts_at"]},
-                "end": {"dateTime": b["ends_at"]}}
-        try:
-            if em.get("external_id"):
-                svc.events().update(calendarId=b.get("calendar_id", "primary"),
-                                    eventId=em["external_id"], body=body).execute()
-            else:
-                created = svc.events().insert(calendarId=b.get("calendar_id", "primary"), body=body).execute()
-                em["external_id"] = created.get("id")
-            em["sync_state"] = "synced"
-            em["synced_at"] = now_iso()
-            pushed += 1
-        except Exception:
-            em["sync_state"] = "conflict"
-    save(BLOCKS_PATH, blocks)
-    return jsonify({"status": "connected", "pulled": pulled, "pushed": pushed})
 
 
 # ============================================================================
@@ -2645,7 +2448,7 @@ def analytics_markov_evolution():
 
 
 # ============================================================================
-# Dashboard stats & Derivative (export/import)
+# Dashboard stats
 # ============================================================================
 @app.route("/api/dashboard/stats", methods=["GET"])
 def dashboard_stats():
@@ -2668,47 +2471,7 @@ def dashboard_stats():
         "conflicts": sum(len(b.get("conflict_flags", [])) for b in blocks),
         "scheduled_minutes": total_minutes,
         "blocked_actions": blocked,
-        "google_status": _gc_status(),
     })
-
-
-@app.route("/api/export", methods=["GET"])
-def export_data():
-    payload = {"actions": load(ACTIONS_PATH), "blocks": load(BLOCKS_PATH),
-               "sessions": load(SESSIONS_PATH)}
-    return Response(json.dumps(payload, indent=2, default=str),
-                    mimetype="application/json",
-                    headers={"Content-Disposition": "attachment;filename=aoos_export.json"})
-
-
-@app.route("/api/import", methods=["POST"])
-def import_data():
-    data = request.get_json()
-    if not isinstance(data, dict):
-        return jsonify({"error": "Expected {actions:[...], blocks:[...], sessions:[...]}"}), 400
-    actions = load(ACTIONS_PATH)
-    blocks = load(BLOCKS_PATH)
-    sessions = load(SESSIONS_PATH)
-    a_existing = {a["id"] for a in actions}
-    b_existing = {b["id"] for b in blocks}
-    s_existing = {s["id"] for s in sessions}
-    ai = bi = si = 0
-    for item in data.get("actions", []):
-        if item.get("id") and item["id"] not in a_existing:
-            actions.append(item); a_existing.add(item["id"]); ai += 1
-    for item in data.get("blocks", []):
-        if item.get("id") and item["id"] not in b_existing:
-            blocks.append(item); b_existing.add(item["id"]); bi += 1
-    for item in data.get("sessions", []):
-        if item.get("id") and item["id"] not in s_existing:
-            sessions.append(item); s_existing.add(item["id"]); si += 1
-    save(ACTIONS_PATH, actions)
-    save(BLOCKS_PATH, blocks)
-    save(SESSIONS_PATH, sessions)
-    return jsonify({"imported_actions": ai, "imported_blocks": bi,
-                    "imported_sessions": si,
-                    "total_actions": len(actions), "total_blocks": len(blocks),
-                    "total_sessions": len(sessions)})
 
 
 # ============================================================================
