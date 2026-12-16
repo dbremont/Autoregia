@@ -128,6 +128,8 @@ VIEWS = [
     ("wos#about", "/wos/#about", ".doc-section h2"),
     ("aoos#intents", "/aoos/#intents", "#intentsBoard"),
     ("aoos#about", "/aoos/#about", ".doc-section h2"),
+    ("aoos#representation", "/aoos/#representation", "#representationBody"),
+    ("aoos#representation-sessions", "/aoos/#sessions", "#sessionList"),
     ("acms#cluster", "/ate/tool/acms/#cluster", "#acmsNow .acms-now"),
     ("acms#node", "/ate/tool/acms/#nodes/node-autoregia", "#acmsDetail .acms-panel"),
     ("acms#resources", "/ate/tool/acms/#resources", "#acmsDisks .acms-panel"),

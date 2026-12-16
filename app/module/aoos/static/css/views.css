@@ -529,6 +529,9 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 
 /* ═══ Component D — Sessions ═══ */
 
+.rep-panel-bar{justify-content:space-between}
+.rep-panel-bar .content-sub{margin:0}
+
 /* ── Sessions view (editorial timesheet) ────────────────── */
 .content-sub{font-family:var(--font-display);font-style:italic;font-size:var(--text-md);color:var(--color-text-secondary);margin:var(--space-1) 0 0;max-width:var(--measure)}
 

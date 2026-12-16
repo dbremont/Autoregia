@@ -18,7 +18,7 @@ AO._echartsTheme = function () {
     paper: tok('--paper', '#FAFAF6'), paperOnAccent: tok('--paper-on-accent', '#FAF1E6'),
     oxford: tok('--oxford', '#7A1A2A'),
     gold: tok('--gold', '#A8854A'), success: tok('--color-success', '#3F6E50'),
-    warning: tok('--color-warning', '#B4742A'), danger: tok('--color-danger', '#A33434'),
+    warning: tok('--color-warning-ink', '#8F5A1E'), danger: tok('--color-danger', '#A33434'),
     info: tok('--color-info', '#3F6092'),
     serif: tok('--font-display', 'Spectral, Georgia, serif').split(',')[0],
     body: tok('--font-body', 'Inter, sans-serif').split(',')[0],
@@ -48,12 +48,7 @@ AO._anBase = function (extra) {
 
 /* ── View scaffold + filter state ────────────────────────────── */
 AO.AnalyticsView = function () {
-  return '<div class="content-header">' +
-    '<div><span class="eyebrow">S3* · Audit surface · app.todoist</span><h1>Analytics dashboard</h1></div>' +
-    '<div class="actions an-toolbar">' + AO.Analytics._filters() +
-    '<button class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
-    '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON"><ao-icon name="download" size="16"></ao-icon> Export</a>' +
-    '</div></div>' +
+  return '<div class="filter-bar an-toolbar">' + AO.Analytics._toolbar() + '</div>' +
     '<div class="an-nav" id="anNav"></div>' +
     '<div id="anBody"><div class="an-skeleton-grid">' +
       Array(8).fill('<div class="an-skeleton"></div>').join('') + '</div></div>';
@@ -70,8 +65,13 @@ AO.Analytics._filters = function () {
   return '<div class="view-switch">' + wins.map(w =>
     '<button class="view-switch-btn' + (AO.Analytics._window === w[0] ? ' is-active' : '') +
     '" data-ui-click="AO.Analytics.setWindow" data-ui-num1="' + w[0] + '">' + w[1] + '</button>').join('') + '</div>' +
-    '<select class="select an-select" id="anProject" data-ui-change="AO.Analytics.onProjectChange">' +
+    '<select class="select an-select" id="anProject" aria-label="Filter by project" data-ui-change="AO.Analytics.onProjectChange">' +
     '<option value="">All projects</option></select>';
+};
+AO.Analytics._toolbar = function () {
+  return AO.Analytics._filters() +
+    '<button class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
+    '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON"><ao-icon name="download" size="16"></ao-icon> Export</a>';
 };
 AO.Analytics.setWindow = function (w) { AO.Analytics._window = w; AO.Analytics.render(); };
 AO.Analytics.onProjectChange = function (el) { AO.Analytics.setProject(el.value || ''); };
@@ -104,7 +104,7 @@ AO._anQuery = function (extra) {
 AO.Analytics.render = async function () {
   AO._theme = AO._echartsTheme();
   const tb = document.querySelector('.an-toolbar');
-  if (tb) { tb.innerHTML = AO.Analytics._filters(); AO.Analytics._wireHeader(); }
+  if (tb) { tb.innerHTML = AO.Analytics._toolbar(); AO.Analytics._wireHeader(); }
   const nav = document.getElementById('anNav');
   if (nav) nav.innerHTML = AO.Analytics._SECTIONS.map(s =>
     '<a class="an-nav-chip" data-target="sec-' + s[0] + '" data-ui-click="AO.Analytics._jump" data-ui-arg1="sec-' + s[0] + '">' +
@@ -996,8 +996,8 @@ AO.Analytics._renderActivity = function (data) {
   const el = document.getElementById('anActivity'); if (!el) return;
   const t = AO._theme;
   const groups = (data.groups || []).slice(0, 6);
-  const prioHex = { 1: '#962030', 2: '#B4742A', 3: '#A8854A', 4: '#8C877B' };
-  el.innerHTML = '<div class="an-activity">' + groups.map(g => {
+  const prioHex = { 1: '#962030', 2: 'var(--color-warning-ink)', 3: 'var(--gold-ink)', 4: 'var(--color-text-secondary)' };
+  el.innerHTML = '<div class="an-activity" tabindex="0" role="region" aria-label="Activity stream">' + groups.map(g => {
     const d = new Date(g.date + 'T00:00:00Z');
     const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     const net = g.completed - g.created;

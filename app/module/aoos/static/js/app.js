@@ -42,29 +42,29 @@ AO.setupRouter = function () {
 };
 AO.getHashView = function () { return location.hash.slice(1); };
 
-AO.navigate = function (view) {
-  if (this.currentView === 'analytics' && view !== 'analytics' && AO.Analytics && AO.Analytics._teardown) {
-    AO.Analytics._teardown();
-  }
+AO.navigate = function (view, tab) {
+  if (view === 'analytics') { view = 'representation'; tab = 'analytics'; }
+  else if (view === 'sessions') { view = 'representation'; tab = 'sessions'; }
+  if (AO.Analytics && AO.Analytics._teardown) AO.Analytics._teardown();
   if (this.currentView === 'about' && view !== 'about' && AO.About && AO.About._docIO) {
     AO.About._docIO.disconnect(); AO.About._docIO = null;
+  }
+  if (view === 'representation') {
+    if (tab === 'analytics' || tab === 'sessions') AO.Representation._tab = tab;
+    else if (this.currentView !== 'representation') AO.Representation._tab = 'analytics';
   }
   this.currentView = view; location.hash = '#' + view;
   document.querySelectorAll('.sidebar-nav a').forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
   const active = document.querySelector('.sidebar-nav a[data-view="' + view + '"]');
   if (active) { active.classList.add('active'); active.setAttribute('aria-current', 'page'); }
   const c = document.getElementById('appContent');
-  const views = { dashboard: 'Dashboard', actions: 'Actions', intents: 'Intents', hierarchy: 'Hierarchy',
-                  goals: 'Goals', calendar: 'Calendar', sessions: 'Sessions',
-                  analytics: 'Analytics', about: 'About' };
   if (view === 'dashboard') c.innerHTML = AO.DashboardView();
   else if (view === 'actions') c.innerHTML = AO.ActionsView();
   else if (view === 'intents') { c.innerHTML = AO.IntentsView(); AO.bindIntents(); }
   else if (view === 'hierarchy') { c.innerHTML = AO.HierarchyView(); AO.renderHierarchy(); }
   else if (view === 'goals') { c.innerHTML = AO.GoalsView(); AO.bindGoals(); }
   else if (view === 'calendar') { c.innerHTML = AO.CalendarView(); AO.Calendar.bind(); }
-  else if (view === 'sessions') { c.innerHTML = AO.SessionsView(); AO.bindSessions(); }
-  else if (view === 'analytics') { c.innerHTML = AO.AnalyticsView(); AO.Analytics.bind(); }
+  else if (view === 'representation') { c.innerHTML = AO.RepresentationView(); AO.Representation.bind(); }
   else if (view === 'about') { c.innerHTML = AO.About.render(); AO.About.afterRender(); }
   else c.innerHTML = '<div class="content-header"><h1>Not found</h1></div>';
   if (view === 'dashboard') AO.bindDashboard();

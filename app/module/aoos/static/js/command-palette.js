@@ -50,12 +50,12 @@ AO.CommandPalette._setActive = function (next) {
 AO.CommandPalette._commands = function () {
   return [
     { label: 'Go to dashboard', icon: 'gauge', run: () => AO.navigate('dashboard') },
-    { label: 'Go to analytics', icon: 'bar-chart-3', run: () => AO.navigate('analytics') },
+    { label: 'Go to representation', icon: 'bar-chart-3', run: () => AO.navigate('representation', 'analytics') },
     { label: 'Go to actions', icon: 'list-checks', run: () => AO.navigate('actions') },
     { label: 'Go to hierarchy', icon: 'git-fork', run: () => AO.navigate('hierarchy') },
     { label: 'Go to goals', icon: 'target', run: () => AO.navigate('goals') },
     { label: 'Go to calendar', icon: 'calendar', run: () => AO.navigate('calendar') },
-    { label: 'Go to sessions', icon: 'timer', run: () => AO.navigate('sessions') },
+    { label: 'Go to sessions', icon: 'timer', run: () => AO.navigate('representation', 'sessions') },
     { label: 'Go to about', icon: 'info', run: () => AO.navigate('about') },
     { label: 'New action', icon: 'plus', run: () => AO.Action.openEditor() },
     { label: 'Open help (F1)', icon: 'help-circle', run: () => AO.Help.open() },

@@ -72,9 +72,9 @@ AO.Session._dow = function (iso) {
 
 /* ── Sessions view (editorial timesheet) ─────────────────── */
 AO.SessionsView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Execution · time tracking</span><h1>Sessions</h1>' +
-    '<p class="content-sub">A log of focused work — what you did, and for how long.</p></div>' +
-    '<div class="actions"><button class="btn btn-ghost btn-sm" data-ui-click="AO.Session.openEditor"><ao-icon name="plus" size="12"></ao-icon> Add manually</button></div></div>' +
+  return '<div class="filter-bar rep-panel-bar">' +
+    '<p class="content-sub">A log of focused work — what you did, and for how long.</p>' +
+    '<button class="btn btn-ghost btn-sm" data-ui-click="AO.Session.openEditor"><ao-icon name="plus" size="12"></ao-icon> Add manually</button></div>' +
     '<div id="sessionOverview"></div>' +
     '<div class="filter-bar" id="sessionFilters"></div>' +
     '<div id="sessionList"></div>';
