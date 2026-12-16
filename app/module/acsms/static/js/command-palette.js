@@ -22,7 +22,7 @@ ACSMS.CommandPalette = {
     const commands = [
       { icon: 'plus', title: 'Log practice', sub: 'Quick-capture a self-reported session', action: () => { this.close(); ACSMS.capture.open(); } },
       { icon: 'book-open', title: 'Documentation', sub: 'About this dashboard', action: () => { this.close(); ACSMS.navigate('documentation'); } },
-      { icon: 'search', title: 'Focus Search', sub: 'Filter the skill catalog from the header', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
+      { icon: 'search', title: 'Focus search', sub: 'Filter the skill catalog from the header', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
       ...navCmds,
     ];
     let html = '<div class="cmd-group-label">Commands</div>';
@@ -37,7 +37,7 @@ ACSMS.CommandPalette = {
       if (skills.length) {
         html += '<div class="cmd-group-label">Skills</div>';
         skills.forEach(s => {
-          html += `<div class="cmd-result-item"><span class="cmd-result-icon" style="color:var(--oxford)">${ACSMS.icon('layers', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${ACSMS.esc(s.name)}</div><div class="cmd-result-subtitle">${s.practice_state} · level ${s.level || 0}/5 · ${s.practice_count} report${s.practice_count === 1 ? '' : 's'}</div></div></div>`;
+          html += `<div class="cmd-result-item"><span class="cmd-result-icon text-oxford">${ACSMS.icon('layers', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${ACSMS.esc(s.name)}</div><div class="cmd-result-subtitle">${s.practice_state} · level ${s.level || 0}/5 · ${s.practice_count} report${s.practice_count === 1 ? '' : 's'}</div></div></div>`;
         });
         const offset = filtered.length;
         el.querySelectorAll('.cmd-result-item').forEach((item, i) => {

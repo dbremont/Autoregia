@@ -8,34 +8,51 @@
    ════════════════════════════════════════════════════════════ */
 MAD.Dashboard = {
   FACETS: {
-    records:   { label: 'All records' },
+    records:   { label: 'Record' },
     linked:    { label: 'With relationships' },
     annotated: { label: 'With annotations' }
   },
 
+  windowSegHTML() {
+    const cur = MAD.Store.getWindow();
+    return `<div class="seg" id="windowSeg" role="group" aria-label="Time window">
+      ${MAD.Store.WINDOWS.map(w => `<button type="button" class="seg-btn${cur === w.h ? ' active' : ''}" data-ui-click="MAD.Dashboard.setWindow" data-ui-num1="${w.h}" aria-pressed="${cur === w.h}">${w.label}</button>`).join('')}
+    </div>`;
+  },
+
+  setWindow(h) {
+    MAD.Store.setWindow(h);
+    MAD.navigate('dashboard');
+  },
+
   render() {
-    const records = MAD.Store.getAll();
+    const allRecords = MAD.Store.getAll();
+    const records = MAD.Store.windowRecords(allRecords);
     const head = `
       <div class="content-header">
-        <div><span class="eyebrow">At a Glance</span><h1>Dashboard</h1></div>
+        <div><span class="eyebrow">At a glance</span><h1>Dashboard</h1>
+          <p class="page-sub">What the archive is made of — records, types, domains, and the links between them.</p>
+        </div>
+        <div class="actions">${this.windowSegHTML()}</div>
       </div>`;
-    if (!records.length) return head + this.emptyHTML();
+    if (!allRecords.length) return head + this.emptyHTML();
+    if (!records.length) return head + this.windowEmptyHTML();
 
-    const s = MAD.Store.getStats();
+    const s = MAD.Store.getStats(records);
     const classCount = Object.keys(s.byStateClass).length;
     const typeCount = Object.keys(s.byType).length;
     const domainCount = Object.keys(s.byDomain).length;
     return head + `
-    ${this.ledgerHTML(s)}
+    ${this.ledgerHTML(s, records)}
     <div class="dashboard-grid">
       <div class="dash-col-main">
         ${this.recentHTML(records)}
-        ${this.captureHTML()}
+        ${this.captureHTML(records)}
       </div>
       <div class="dash-col-side">
-        ${this.chartCard('chartByClass', 'By state class', this.plural(classCount, 'class', 'classes'), 'delay-2')}
-        ${this.chartCard('chartByType', 'By type', s.total > 7 ? `top 7 of ${typeCount}` : this.plural(typeCount, 'type', 'types'), 'delay-3')}
-        ${this.chartCard('chartByDomain', 'By domain', s.total > 7 ? `top 7 of ${domainCount}` : this.plural(domainCount, 'domain', 'domains'), 'delay-4')}
+        ${this.chartCard('chartByClass', 'By State Class', this.plural(classCount, 'class', 'classes'), 'delay-2')}
+        ${this.chartCard('chartByType', 'By Type', s.total > 7 ? `top 7 of ${typeCount}` : this.plural(typeCount, 'type', 'types'), 'delay-3')}
+        ${this.chartCard('chartByDomain', 'By Domain', s.total > 7 ? `top 7 of ${domainCount}` : this.plural(domainCount, 'domain', 'domains'), 'delay-4')}
       </div>
     </div>`;
   },
@@ -47,18 +64,20 @@ MAD.Dashboard = {
   /* Charts are drawn here and nowhere else: app.js calls this once
      after the view is in the DOM. */
   afterRender() {
-    const s = MAD.Store.getStats();
+    const records = MAD.Store.windowRecords(MAD.Store.getAll());
+    const s = MAD.Store.getStats(records);
     if (document.getElementById('chartByClass')) MAD.Charts.bar('chartByClass', s.byStateClass);
     if (document.getElementById('chartByType')) MAD.Charts.bar('chartByType', s.byType, { top: 7 });
     if (document.getElementById('chartByDomain')) MAD.Charts.bar('chartByDomain', s.byDomain, { top: 7 });
-    if (document.getElementById('chartCapture')) MAD.Charts.cumulative('chartCapture', this.yearMonths());
+    if (document.getElementById('chartCapture')) MAD.Charts.cumulative('chartCapture', this.yearMonths(records));
     this.bindLive();
   },
 
   /* ── Descriptive ledger ──────────────────────────────── */
-  ledgerHTML(s) {
-    const first = this.firstCapture();
-    const note = first ? `since ${first}` : 'no captures yet';
+  ledgerHTML(s, records) {
+    const first = this.firstCapture(records);
+    const label = MAD.Store.windowLabel();
+    const note = first ? (MAD.Store.getWindow() ? `${label} · since ${first}` : `since ${first}`) : label;
     return `
     <div class="dashboard-stats animate-in">
       ${this.kpi('records', s.total, 'Records', note)}
@@ -70,9 +89,9 @@ MAD.Dashboard = {
 
   kpi(kind, value, label, note, sortKey) {
     const action = sortKey
-      ? `MAD.record.browse('${sortKey}')`
-      : `MAD.Dashboard.drill('${kind}')`;
-    return `<button type="button" class="stat-card dash-kpi" onclick="${action}">
+      ? `data-ui-click="MAD.record.browse" data-ui-arg1="${sortKey}"`
+      : `data-ui-click="MAD.Dashboard.drill" data-ui-arg1="${kind}"`;
+    return `<button type="button" class="stat-card dash-kpi" ${action}>
       <span class="stat-value">${value}</span>
       <span class="stat-label">${label}</span>
       <span class="dash-kpi-note">${note}</span>
@@ -85,8 +104,8 @@ MAD.Dashboard = {
     MAD.record.filterByFacet(kind === 'records' ? '' : kind, this.FACETS[kind].label);
   },
 
-  firstCapture() {
-    const dates = MAD.Store.getAll()
+  firstCapture(rows) {
+    const dates = (rows || MAD.Store.getAll())
       .map(r => r.created_at)
       .filter(Boolean)
       .sort();
@@ -103,8 +122,8 @@ MAD.Dashboard = {
     return `
     <div class="card dash-card animate-in delay-1">
       <div class="card-header">
-        <h3>Recent records</h3>
-        <a class="dash-more" href="#records">All records</a>
+        <h3>Recent Record</h3>
+        <a class="dash-more" href="#records">Record</a>
       </div>
       <div class="card-body dash-card-body">
         <ul class="dash-recent">
@@ -126,9 +145,9 @@ MAD.Dashboard = {
   /* The current calendar year, Jan–Dec, derived from the store so it
      keeps working when the API is unreachable; dormancy reads as a
      flat line rather than as a missing month. */
-  yearMonths() {
+  yearMonths(rows) {
     const counts = {};
-    MAD.Store.getAll().forEach(r => {
+    (rows || MAD.Store.getAll()).forEach(r => {
       const k = (r.created_at || '').slice(0, 7);
       if (k) counts[k] = (counts[k] || 0) + 1;
     });
@@ -143,16 +162,17 @@ MAD.Dashboard = {
     });
   },
 
-  captureHTML() {
-    const months = this.yearMonths();
+  captureHTML(rows) {
+    const months = this.yearMonths(rows);
     const total = months.reduce((n, m) => n + m.count, 0);
     const year = months[0].key.slice(0, 4);
     const active = months.filter(m => m.count > 0);
     const last = active[active.length - 1];
-    const note = last ? `${total} in ${year} · last capture ${last.label} ${year}` : `no captures in ${year}`;
+    const label = MAD.Store.windowLabel();
+    const note = last ? `${total} in ${label} · last capture ${last.label} ${year}` : `no captures in ${year}`;
     return `
     <div class="card dash-card dash-capture-card animate-in delay-2">
-      <div class="card-header"><h3>Captured per month · cumulative</h3><span class="dash-chart-note">${note}</span></div>
+      <div class="card-header"><h3>Captured per Month · Cumulative</h3><span class="dash-chart-note">${note}</span></div>
       <div class="card-body dash-capture-body"><div class="dash-plot" id="chartCapture"></div></div>
     </div>`;
   },
@@ -181,6 +201,19 @@ MAD.Dashboard = {
   },
 
   /* ── Empty state ─────────────────────────────────────── */
+  windowEmptyHTML() {
+    const label = this.esc(MAD.Store.windowLabel());
+    return `
+    <div class="empty-state dash-empty">
+      <div class="empty-icon"><mad-icon name="calendar" size="32"></mad-icon></div>
+      <h3>No records in this window</h3>
+      <p>Nothing was captured in ${label}. Widen the window or show all records.</p>
+      <div class="dash-empty-actions">
+        <button class="btn btn-secondary btn-sm" data-ui-click="MAD.Dashboard.setWindow" data-ui-num1="0">Show All</button>
+      </div>
+    </div>`;
+  },
+
   emptyHTML() {
     return `
     <div class="empty-state dash-empty">
@@ -188,8 +221,8 @@ MAD.Dashboard = {
       <h3>No records yet</h3>
       <p>The archive starts empty. Capture a thought or create a record; the ledger and the charts will explain themselves once there is something to count.</p>
       <div class="dash-empty-actions">
-        <button class="btn btn-primary btn-sm" onclick="MAD.record.openEditor()"><mad-icon name="plus" size="16"></mad-icon> New record</button>
-        <button class="btn btn-secondary btn-sm" onclick="MAD.scratchpad.open()"><mad-icon name="pencil-line" size="16"></mad-icon> Quick capture</button>
+        <button class="btn btn-primary btn-sm" data-ui-click="MAD.record.openEditor"><mad-icon name="plus" size="16"></mad-icon> New record</button>
+        <button class="btn btn-secondary btn-sm" data-ui-click="MAD.scratchpad.open"><mad-icon name="pencil-line" size="16"></mad-icon> Quick capture</button>
       </div>
     </div>`;
   },

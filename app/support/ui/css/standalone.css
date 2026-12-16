@@ -41,9 +41,11 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--rule);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   color: var(--ink-4);
   text-decoration: none;
@@ -80,7 +82,7 @@ h4 { font-size: var(--text-lg); letter-spacing: var(--tracking-snug); }
    (spec/ui.spec §7.11). Full-bleed hairline, content on the
    navbar's rails, split left context / right meta.
    ════════════════════════════════════════════════════════════ */
-.plate-footer {
+:is(.plate-footer, .ags-footer) {
   margin-top: var(--space-16);
   border-top: 1px solid var(--rule);
   padding: var(--space-4) 0;
@@ -94,7 +96,7 @@ h4 { font-size: var(--text-lg); letter-spacing: var(--tracking-snug); }
   color: var(--muted);
   text-align: left;
 }
-.plate-footer .wrap {
+:is(.plate-footer, .ags-footer) .wrap {
   display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
@@ -102,26 +104,33 @@ h4 { font-size: var(--text-lg); letter-spacing: var(--tracking-snug); }
   justify-content: space-between;
   gap: var(--space-3) var(--space-6);
 }
-.plate-footer .f-links,
-.plate-footer .footer-links {
+:is(.plate-footer, .ags-footer) .wrap > :last-child { margin-left: auto; }
+:is(.plate-footer, .ags-footer) .f-links,
+:is(.plate-footer, .ags-footer) .footer-links,
+:is(.plate-footer, .ags-footer) .ags-footer-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-5);
   margin: 0;
 }
-.plate-footer .footer-links a,
-.plate-footer .f-links a { margin: 0; }
-.plate-footer a { color: var(--muted); text-decoration: none; }
-.plate-footer a:hover { color: var(--accent); }
-.plate-footer .mono,
-.plate-footer .f-mono {
+:is(.plate-footer, .ags-footer) .footer-links a,
+:is(.plate-footer, .ags-footer) .f-links a,
+:is(.plate-footer, .ags-footer) .ags-footer-links a,
+:is(.plate-footer, .ags-footer) .ags-footer-brand { margin: 0; }
+:is(.plate-footer, .ags-footer) a { color: var(--muted); text-decoration: none; }
+:is(.plate-footer, .ags-footer) a:hover { color: var(--accent); }
+:is(.plate-footer, .ags-footer) .mono,
+:is(.plate-footer, .ags-footer) .f-mono {
   font-family: var(--mono);
   font-size: var(--text-2sm);
   color: var(--muted);
 }
 
 /* Focus not obscured by the sticky plate nav (ui.spec §10.11). */
-html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
+html {
+  color-scheme: light; /* ui.spec §3.10 — document plates never follow OS dark */
+  scroll-padding-top: calc(var(--header-height) + var(--space-4));
+}
 
 /* Bypass block (ui.spec §10.10) — plates do not link base.css, so the
    shell copy lives in base.css and the plate copy here. */
@@ -150,6 +159,12 @@ html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  body::before { display: none; }
+  .modal-overlay, .cmd-palette-overlay, .scratchpad-overlay, .minimap-scrim,
+  [class$="-overlay"] { backdrop-filter: none !important; }
 }
 
 @media (forced-colors: active) {

@@ -9,23 +9,23 @@ PKTS.Cognitive = {
     const pkr = PKTS.Store.pauseToKeystrokeRatio();
     const fd = PKTS.Store.fatigueDynamics();
     return `
-    ${v.header('Strain &amp; Flow', 'Cognitive State', `<span class="text-sm text-muted">Cognitive load ${load}</span>`)}
-    <div class="grid-4 animate-in" style="margin-bottom:var(--space-6);">
-      ${v.statCard(load, 'Cognitive Load', load>60?'var(--color-danger)':load>35?'var(--color-warning)':'var(--color-success)')}
-      ${v.statCard(pkr, 'Pause-to-Keystroke Ratio', 'var(--gold)')}
-      ${v.statCard(PKTS.Store.overview().fatigueEventCount, 'Fatigue Events', 'var(--color-warning)')}
+    ${v.header('Strain &amp; Flow', 'Cognitive state', `<span class="text-sm text-muted">Cognitive load ${load}</span>`)}
+    <div class="grid-4 animate-in mb-6">
+      ${v.statCard(load, 'Cognitive load', load>60?'var(--color-danger)':load>35?'var(--color-warning)':'var(--color-success)')}
+      ${v.statCard(pkr, 'Pause-to-Keystroke ratio', 'var(--gold)')}
+      ${v.statCard(PKTS.Store.overview().fatigueEventCount, 'Fatigue events', 'var(--color-warning)')}
       ${v.statCard(PKTS.Store.flowTrace().length, 'Flow Windows', 'var(--color-success)')}
     </div>
     <div class="chart-grid-2">
-      ${v.chartCard('chartFatigue','Dynamic Trajectory','Fatigue Dynamics','Per-session mean dwell &amp; correction counts — degradation trajectory.')}
-      ${v.chartCard('chartFlow','Time-Varying Probability','Flow State Probability Trace','Sliding-window estimate of flow (low variance + high throughput).')}
+      ${v.chartCard('chartFatigue','Dynamic trajectory','Fatigue dynamics','Per-session mean dwell &amp; correction counts — degradation trajectory.')}
+      ${v.chartCard('chartFlow','Time-Varying probability','Flow state probability trace','Sliding-window estimate of flow (low variance + high throughput).')}
     </div>
     <div class="chart-grid-2">
-      ${v.chartCard('chartCircadian','Temporal Histogram','Circadian Fatigue Distribution','24-hour aggregation of fatigue event frequency by UTC hour.')}
+      ${v.chartCard('chartCircadian','Temporal histogram','Circadian fatigue distribution','24-hour aggregation of fatigue event frequency by UTC hour.')}
       <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">Structured Event Log</span><h3>Fatigue Event Log</h3></div></div>
+        <div class="chart-head"><div><span class="eyebrow">Structured event log</span><h3>Fatigue event log</h3></div></div>
         <div class="chart-sub">Telemetry points exceeding the fatigue threshold (${PKTS.Store.overview().fatigueThreshold} ms).</div>
-        <div class="data-table-scroll" style="max-height:260px;">
+        <div class="data-table-scroll data-table-scroll-mid">
           <table class="data-table"><thead><tr><th>Event ID</th><th>Session</th><th>Dwell (ms)</th><th>Severity</th></tr></thead>
           <tbody>${this.fatigueRows()}</tbody></table>
         </div>
@@ -35,7 +35,7 @@ PKTS.Cognitive = {
   fatigueRows() {
     const o = PKTS.Store.overview();
     const evs = PKTS.Store.getEvents().filter(e=>e.timing.hold_time_ms>o.fatigueThreshold).slice(0,40);
-    if(!evs.length) return `<tr><td colspan="4" class="text-muted" style="text-align:center;padding:var(--space-5);">No fatigue-flagged events.</td></tr>`;
+    if(!evs.length) return `<tr><td colspan="4" class="text-muted table-empty-cell">No fatigue-flagged events.</td></tr>`;
     return evs.map(e=>{
       const sev = (e.timing.hold_time_ms/o.fatigueThreshold);
       const kind = sev>1.6?'danger':sev>1.3?'warning':'info';
@@ -45,7 +45,7 @@ PKTS.Cognitive = {
   afterRender() {
     const fd = PKTS.Store.fatigueDynamics();
     PKTS.Charts.line('chartFatigue', [
-      { name:'Mean Dwell (ms)', data:fd.map(r=>({x:r.sid.slice(-3),y:r.dwell})), area:true, color:'#7A1A2A' },
+      { name:'Mean dwell (ms)', data:fd.map(r=>({x:r.sid.slice(-3),y:r.dwell})), area:true, color:'#7A1A2A' },
       { name:'Corrections', data:fd.map(r=>({x:r.sid.slice(-3),y:r.corr})), color:'#B4742A' },
     ], {yName1:'ms'});
     const ft = PKTS.Store.flowTrace();

@@ -1,0 +1,186 @@
+/* ════════════════════════════════════════════════════════════
+   Autoregia Search Control (shared — /ui/css/search.css)
+   One standard search field for every surface (ui.spec §7.4):
+   34px tall · --radius-md · hairline boundary · icon left ·
+   compact --text-sm text · surface background · Oxford focus.
+
+   Loaded last on every surface that carries a search control.
+   Markup contract:
+     <div class="search-field">
+       <span class="search-icon" aria-hidden="true">…</span>
+       <input type="search" …>
+       <button class="search-clear" …>×</button>   (optional)
+       <kbd class="search-hint" aria-hidden="true">/</kbd> (optional)
+     </div>
+   Bare filtered inputs use <input class="search-input" type="search">.
+   `.ags-search` (AGS server-rendered form) is an alias of `.search-field`.
+   ════════════════════════════════════════════════════════════ */
+
+:is(.search-field, .ags-search) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border: var(--hairline) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+:is(.search-field, .ags-search):hover { border-color: var(--color-border-strong); }
+:is(.search-field, .ags-search):focus-within {
+  border-color: var(--oxford);
+  box-shadow: var(--ring-focus);
+}
+:is(.search-field, .ags-search):focus-within > .search-icon { color: var(--oxford); }
+
+:is(.search-field, .ags-search) > .search-icon,
+:is(.search-field, .ags-search) > .src-search-ic,
+:is(.search-field, .ags-search) > .obs-query-ic,
+:is(.search-field, .ags-search) > .search-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-text-muted);
+  pointer-events: none;
+  transition: color var(--transition-fast);
+}
+:is(.search-field, .ags-search) > .search-icon svg,
+:is(.search-field, .ags-search) > .search-glyph svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  display: block;
+}
+:is(.search-field, .ags-search) > .search-icon > * { max-width: 100%; max-height: 100%; }
+
+/* The inner input drops its own box: the wrapper is the control. */
+:is(.search-field, .ags-search) input[type="search"],
+:is(.search-field, .ags-search) input.search-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+  box-shadow: none;
+  outline: none;
+  transition: none;
+}
+:is(.search-field, .ags-search) input[type="search"]:focus,
+:is(.search-field, .ags-search) input.search-input:focus {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+:is(.search-field, .ags-search) input::placeholder,
+input.search-input::placeholder { color: var(--color-text-muted); opacity: 1; }
+:is(.search-field, .ags-search) input::-webkit-search-cancel-button,
+:is(.search-field, .ags-search) input::-webkit-search-decoration,
+input.search-input::-webkit-search-cancel-button,
+input.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Bare search input (filters without an icon wrapper). */
+input.search-input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: var(--hairline) solid var(--color-border-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: var(--leading-normal);
+  box-shadow: none;
+  outline: none;
+  transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+}
+input.search-input:hover { border-color: var(--color-border-strong); }
+input.search-input:focus {
+  border-color: var(--oxford);
+  box-shadow: var(--ring-focus);
+  outline: none;
+}
+
+/* Clear/reset affordances share one target inside either control. */
+:is(.search-field, .ags-search) .search-clear,
+:is(.search-field, .ags-search) .obs-clear,
+:is(.search-field, .ags-search) .ags-search-reset {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+:is(.search-field, .ags-search) .search-clear:hover,
+:is(.search-field, .ags-search) .obs-clear:hover,
+:is(.search-field, .ags-search) .ags-search-reset:hover {
+  color: var(--oxford);
+  background: var(--oxford-tint);
+}
+:is(.search-field, .ags-search) .search-clear[hidden],
+:is(.search-field, .ags-search) .obs-clear[hidden] { display: none; }
+
+/* Keyboard shortcut hint. */
+:is(.search-field, .ags-search) .search-hint,
+:is(.search-field, .ags-search) > kbd {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-1);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-relaxed);
+  transition: opacity var(--transition-fast);
+}
+:is(.search-field, .ags-search):focus-within .search-hint,
+:is(.search-field, .ags-search):focus-within > kbd { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.search-field, .ags-search),
+  :is(.search-field, .ags-search) > .search-icon,
+  input.search-input,
+  :is(.search-field, .ags-search) .search-clear,
+  :is(.search-field, .ags-search) .obs-clear,
+  :is(.search-field, .ags-search) .ags-search-reset,
+  :is(.search-field, .ags-search) .search-hint,
+  :is(.search-field, .ags-search) > kbd { transition: none; }
+}

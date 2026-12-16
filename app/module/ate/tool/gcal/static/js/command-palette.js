@@ -21,7 +21,7 @@ GCAL.CommandPalette = {
     const seq = ++this._seq;
 
     const commands = [
-      { icon: 'plug', title: 'New Connection', sub: 'Connect an app from the registry', action: () => { this.close(); GCAL.navigate('connections'); setTimeout(() => GCAL.Connections.openCreate(null), 80); } },
+      { icon: 'plug', title: 'New connection', sub: 'Connect an app from the registry', action: () => { this.close(); GCAL.navigate('connections'); setTimeout(() => GCAL.Connections.openCreate(null), 80); } },
       { icon: 'play', title: 'Runner', sub: 'Run an action over a connection', action: () => { this.close(); GCAL.navigate('runner'); } },
       { icon: 'download', title: 'Export', sub: 'Download registry + connections as JSON', action: () => { this.close(); GCAL.exportData(); } },
       { icon: 'file-text', title: 'Documentation', sub: 'How the shell works', action: () => { this.close(); GCAL.navigate('documentation'); } },
@@ -44,13 +44,13 @@ GCAL.CommandPalette = {
     if (connectors.length) {
       html += '<div class="cmd-group-label">Connectors</div>';
       connectors.forEach(c => {
-        html += `<div class="cmd-result-item data-connector" data-connector="${GCAL.esc(c.id)}"><span class="cmd-result-icon" style="color:var(--gold)">${GCAL.icon('box', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${GCAL.esc(c.name)}</div><div class="cmd-result-subtitle">${GCAL.esc(c.id)} · ${GCAL.esc(c.auth_scheme)}</div></div></div>`;
+        html += `<div class="cmd-result-item data-connector" data-connector="${GCAL.esc(c.id)}"><span class="cmd-result-icon text-gold">${GCAL.icon('box', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${GCAL.esc(c.name)}</div><div class="cmd-result-subtitle">${GCAL.esc(c.id)} · ${GCAL.esc(c.auth_scheme)}</div></div></div>`;
       });
     }
     if (connections.length) {
       html += '<div class="cmd-group-label">Connections</div>';
       connections.forEach(c => {
-        html += `<div class="cmd-result-item data-connection" data-connection="${GCAL.esc(c.id)}"><span class="cmd-result-icon" style="color:var(--oxford)">${GCAL.icon('plug', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${GCAL.esc(c.name)}</div><div class="cmd-result-subtitle">${GCAL.esc(c.connector_id)} · ${GCAL.esc(c.state)}</div></div></div>`;
+        html += `<div class="cmd-result-item data-connection" data-connection="${GCAL.esc(c.id)}"><span class="cmd-result-icon text-oxford">${GCAL.icon('plug', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${GCAL.esc(c.name)}</div><div class="cmd-result-subtitle">${GCAL.esc(c.connector_id)} · ${GCAL.esc(c.state)}</div></div></div>`;
       });
     }
     el.innerHTML = html;
@@ -66,7 +66,7 @@ GCAL.CommandPalette = {
         if (rows.length) {
           let rhtml = '<div class="cmd-group-label">Executions</div>';
           rows.forEach(r => {
-            rhtml += `<div class="cmd-result-item data-exec" data-exec="${GCAL.esc(r.id)}"><span class="cmd-result-icon" style="color:var(--gold)">${GCAL.icon('history', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${GCAL.esc(r.connector_id)} · ${GCAL.esc(r.action)} — ${GCAL.esc(r.status)}</div><div class="cmd-result-subtitle">${GCAL.esc(r.id)}</div></div></div>`;
+            rhtml += `<div class="cmd-result-item data-exec" data-exec="${GCAL.esc(r.id)}"><span class="cmd-result-icon text-gold">${GCAL.icon('history', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${GCAL.esc(r.connector_id)} · ${GCAL.esc(r.action)} — ${GCAL.esc(r.status)}</div><div class="cmd-result-subtitle">${GCAL.esc(r.id)}</div></div></div>`;
           });
           el.insertAdjacentHTML('beforeend', rhtml);
           this._bindGroups(); this._highlight();

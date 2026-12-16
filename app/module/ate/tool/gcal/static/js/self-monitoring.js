@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-    GCAL Self Monitoring — the manager observing itself: store
+    GCAL Self monitoring — the manager observing itself: store
     health, connection states, execution outcomes and timing,
     the connector registry, the effective settings.
     Data: /api/self.
@@ -11,8 +11,8 @@ GCAL.SelfMonitoring = (() => {
 
   function render() {
     return `
-      ${v.header('Self Monitoring')}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)"><strong>Is the manager itself sound?</strong> The store, the shape of the connection set, execution outcomes, the registry, and the effective policy.</p>
+      ${v.header('Self monitoring')}
+      <p class="text-sm text-muted animate-in measure"><strong>Is the manager itself sound?</strong> The store, the shape of the connection set, execution outcomes, the registry, and the effective policy.</p>
       <div class="stat-row animate-in" id="smStats"></div>
       <div class="duo-grid animate-in">
         <div class="chart-card">

@@ -11,7 +11,7 @@ LOOP.Goals = (() => {
     const g = LOOP.Store.goalsGap();
     const stats = [
       v.statCard(g.total, 'Objectives'),
-      v.statCard(g.avgGap + ' pts', 'Mean Shortfall', g.avgGap > 40 ? 'var(--color-warning)' : ''),
+      v.statCard(g.avgGap + ' pts', 'Mean shortfall', g.avgGap > 40 ? 'var(--color-warning)' : ''),
       v.statCard(g.advancing, 'Advancing', 'var(--color-success)'),
       v.statCard(g.stalled, 'Stalled', 'var(--color-warning)'),
       v.statCard(g.regressing, 'Regressing', 'var(--color-danger)'),
@@ -30,10 +30,10 @@ LOOP.Goals = (() => {
     }).join('');
 
     return `
-    ${v.header('Where the Agent Is Headed', 'Goals', `
-      <div class="filter-bar" style="margin:0"><span class="filter-label">Window</span>
+    ${v.header('Where the agent is headed', 'Goals', `
+      <div class="filter-bar m-0"><span class="filter-label">Window</span>
       <div class="seg" id="windowSeg">${LOOP.WINDOWS.map(w => `<button data-w="${w.d}">${w.label}</button>`).join('')}</div></div>`)}
-    <p class="text-sm text-muted" style="max-width:var(--measure);margin-bottom:var(--space-6);">
+    <p class="text-sm text-muted measure mb-6">
       A goal is the agent committing to a future state. The target is the intention; progress is the reality; the gap is
       how far the agent has drifted from the future it chose. Momentum — advancing, stalled, regressing — is whether the
       gap is closing or widening.
@@ -41,7 +41,7 @@ LOOP.Goals = (() => {
 
     <div class="stat-row animate-in">${stats}</div>
 
-    <div class="chart-head" style="margin:var(--space-4) 0 var(--space-3)"><div><span class="eyebrow">Each objective</span><h3>Target vs Progress</h3></div></div>
+    <div class="chart-head mt-4 mb-3"><div><span class="eyebrow">Each objective</span><h3>Target vs progress</h3></div></div>
     <div class="goal-grid animate-in">${cards || '<div class="empty-state"><p>No goals recorded in window.</p></div>'}</div>`;
   }
 

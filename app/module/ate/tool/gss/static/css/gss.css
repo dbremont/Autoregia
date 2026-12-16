@@ -50,7 +50,7 @@ html.gss-rail-off .gss-rail { display: none; }
 /* ── Header lockup: the two-line brand lives in /ui/css/layout.css ── */
 
 /* ── Document list (sidebar) ─────────────────────────────── */
-.doc-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: var(--space-3); }
+.doc-list { display: flex; flex-direction: column; gap: 2px; margin-top: var(--space-1); margin-bottom: var(--space-3); }
 
 .doc-item {
   display: block;

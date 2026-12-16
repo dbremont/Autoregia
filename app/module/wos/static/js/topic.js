@@ -49,7 +49,7 @@ WOS.Topic = (() => {
       <div class="ov-stats is-ledger animate-in" id="topicStats"></div>
       <div class="sem-grid">
         <section class="panel ov-panel sem-space">
-          <div class="ov-phead"><div class="ov-phead-top"><span class="ov-ptitle">Semantic Space</span></div>
+          <div class="ov-phead"><div class="ov-phead-top"><span class="ov-ptitle">Semantic space</span></div>
             <span class="ov-pcap" id="semMapCap">2-D projection of observation embeddings</span></div>
           <div class="ov-pbody"><div id="semMap" class="sem-map"></div></div>
         </section>
@@ -70,7 +70,7 @@ WOS.Topic = (() => {
         title: 'Similarity', cap: 'centroid cosine · closer is darker',
         body: `<div class="cluster-sim-grid">
           <div id="chartSimilarity" class="ov-chart ov-chart--md"></div>
-          <div id="simPairs" style="min-height:120px"></div>
+          <div id="simPairs" class="ov-mini-chart-lg"></div>
         </div>`,
       })}
     </div>`;

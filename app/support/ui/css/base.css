@@ -7,6 +7,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
+  color-scheme: light; /* ui.spec §3.10 — form controls never follow OS dark */
   font-size: var(--text-md);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -20,6 +21,7 @@ body {
   background: var(--color-bg);
   line-height: var(--leading-relaxed);
   min-height: 100vh;
+  min-height: 100dvh;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
   letter-spacing: var(--tracking-normal);
 }
@@ -35,6 +37,12 @@ body::before {
 
 @media (prefers-reduced-transparency: reduce) {
   body::before { display: none; }
+  /* Blur is decoration, never a carrier of meaning: drop it on every overlay. */
+  .modal-overlay,
+  .cmd-palette-overlay,
+  .scratchpad-overlay,
+  .minimap-scrim,
+  [class$="-overlay"] { backdrop-filter: none !important; }
 }
 
 /* Reduced motion: one guard for every surface and tool css (ui.spec §9, P-11). */
@@ -210,10 +218,47 @@ table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-
 .text-faint    { color: var(--color-text-muted); }
 .text-secondary{ color: var(--color-text-secondary); }
 .text-accent   { color: var(--color-accent); }
+.text-danger   { color: var(--color-danger); }
+.text-success  { color: var(--color-success); }
+.text-warning-ink { color: var(--color-warning-ink); }
+.text-oxford   { color: var(--oxford); }
+.text-gold     { color: var(--gold-ink); }
 .text-sm       { font-size: var(--text-sm); }
 .text-xs       { font-size: var(--text-xs); }
+.text-2sm      { font-size: var(--text-2sm); }
+.text-xl       { font-size: var(--text-xl); }
 .text-mono     { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.text-right    { text-align: right; }
 .font-display  { font-family: var(--font-display); }
+.w-auto        { width: auto; }
+.cursor-pointer{ cursor: pointer; }
+.cursor-default{ cursor: default; }
+.d-block       { display: block; }
+.float-right   { float: right; }
+.opacity-60    { opacity: .6; }
+.pre-wrap      { white-space: pre-wrap; }
+.grid-col-full { grid-column: 1 / -1; }
+.m-0           { margin: 0; }
+.mt-1          { margin-top: var(--space-1); }
+.mt-2          { margin-top: var(--space-2); }
+.mt-3          { margin-top: var(--space-3); }
+.mt-4          { margin-top: var(--space-4); }
+.mt-5          { margin-top: var(--space-5); }
+.mt-6          { margin-top: var(--space-6); }
+.mt-8          { margin-top: var(--space-8); }
+.mb-0          { margin-bottom: 0; }
+.mb-1          { margin-bottom: var(--space-1); }
+.mb-2          { margin-bottom: var(--space-2); }
+.mb-3          { margin-bottom: var(--space-3); }
+.mb-4          { margin-bottom: var(--space-4); }
+.mb-6          { margin-bottom: var(--space-6); }
+.mb-8          { margin-bottom: var(--space-8); }
+.pt-2          { padding-top: var(--space-2); }
+.ml-auto       { margin-left: auto; }
+.ml-2          { margin-left: var(--space-2); }
+.ml-3          { margin-left: var(--space-3); }
+.p-6           { padding: var(--space-6); }
+.p-8           { padding: var(--space-8); }
 
 /* ── Type roles (ui.spec §4.2) ───────────────────────────
    Role = family + size + leading + tracking + weight. Surfaces

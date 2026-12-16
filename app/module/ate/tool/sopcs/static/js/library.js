@@ -18,7 +18,7 @@ SOPCS.Library = {
       </div>
       <div class="lib-controls">
         <div class="search-bar lib-search-row">
-          <div class="search-input-wrap">
+          <div class="search-field search-input-wrap">
             <span class="search-icon">${SOPCS.icon('search', 16)}</span>
             <input type="search" id="libSearch" placeholder="Search the catalog… (full text)" aria-label="Search the catalog" autocomplete="off">
           </div>
@@ -52,7 +52,7 @@ SOPCS.Library = {
         </div>
       </div>
       <div class="facet-row" id="tagChips"></div>
-      <div id="docList"><div class="empty-state"><h3>Loading…</h3></div></div>
+      <div id="docList">${AUTOREGIA.stateHTML('loading', { inline: true, title: 'Loading catalog…', skeleton: true })}</div>
       <div class="pager" id="docPager"></div>
     </div>`;
   },
@@ -104,10 +104,19 @@ SOPCS.Library = {
       if (card) SOPCS.navigate('doc/' + card.dataset.doc);
     });
     this.syncSegs();
-    this.refresh().catch((err) => {
-      document.getElementById('docList').innerHTML =
-        `<div class="empty-state"><h3>Could not load the catalog</h3><p>${SOPCS.esc(err.message)}</p></div>`;
-    });
+    const loadCatalog = () => {
+      const list = document.getElementById('docList');
+      if (list) AUTOREGIA.renderState(list, 'loading', { inline: true, title: 'Loading catalog…', skeleton: true });
+      this.refresh().catch((err) => {
+        AUTOREGIA.renderState('docList', 'error', {
+          inline: true,
+          title: 'Could not load the catalog',
+          description: err.message + ' Check that the SOPCS store is reachable, then retry.',
+          onRetry: loadCatalog,
+        });
+      });
+    };
+    loadCatalog();
   },
 
   syncSegs() {
@@ -182,12 +191,16 @@ SOPCS.Library = {
 
     const list = document.getElementById('docList');
     if (!items.length) {
-      list.innerHTML = `<div class="search-empty">
-        <h3>${searching ? 'Nothing matches' : 'The catalog is empty'}</h3>
-        <p>${searching ? `No procedure matches “${SOPCS.esc(st.q)}”${st.status ? ' with the current filter' : ''}.` : 'Write the first standard operating procedure.'}</p>
-        ${searching ? `<button class="btn btn-secondary btn-sm" id="libClear">Clear search</button>`
-                    : `<button class="btn btn-primary btn-sm" id="libNewEmpty">${SOPCS.icon('plus', 12)} New SOP</button>`}
-      </div>`;
+      const action = searching
+        ? '<button class="btn btn-secondary btn-sm" id="libClear">Clear search</button>'
+        : `<button class="btn btn-primary btn-sm" id="libNewEmpty">${SOPCS.icon('plus', 12)} New SOP</button>`;
+      list.innerHTML = AUTOREGIA.stateHTML('empty', {
+        title: searching ? 'Nothing matches' : 'The catalog is empty',
+        description: searching
+          ? `No procedure matches “${st.q}”${st.status ? ' with the current filter' : ''}.`
+          : 'Write the first standard operating procedure.',
+        actionHTML: action,
+      });
       document.getElementById('libClear')?.addEventListener('click', () => {
         document.getElementById('libSearch').value = '';
         this.runSearch('');

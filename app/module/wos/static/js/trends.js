@@ -13,17 +13,17 @@ WOS.Trends = (() => {
       <div class="ov-stats is-ledger animate-in" id="trendStats"></div>
       <div class="duo-grid is-balanced animate-in">
         ${v.panel({
-          title:'Rising Terms', cap:'24h vs 7-day baseline',
-          body:'<div id="trendTerms" class="ov-topics" style="min-height:120px"></div>',
+          title:'Rising terms', cap:'24h vs 7-day baseline',
+          body:'<div id="trendTerms" class="ov-topics ov-mini-chart-lg"></div>',
         })}
         ${v.panel({
-          title:'Running Hot', cap:'heat vs baseline',
-          body:'<div id="trendHot" style="min-height:120px"></div>',
+          title:'Running hot', cap:'heat vs baseline',
+          body:'<div id="trendHot" class="ov-mini-chart-lg"></div>',
           foot:'heat = 24h volume ÷ trailing baseline',
         })}
       </div>
       ${v.panel({
-        title:'The Climb, Day by Day', cap:'top risers · daily',
+        title:'The climb, day by day', cap:'top risers · daily',
         body:'<div id="chartRisers" class="ov-chart ov-chart--md"></div>',
       })}
     </div>`;

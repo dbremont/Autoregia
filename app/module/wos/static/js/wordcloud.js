@@ -13,18 +13,18 @@ WOS.Wordcloud = (() => {
       <div class="ov-stats is-ledger animate-in" id="wcStats"></div>
       <div class="duo-grid is-balanced animate-in">
         ${v.panel({
-          title:'The Cloud', cap:'terms',
+          title:'The cloud', cap:'terms',
           body:'<div id="chartWordCloud" class="ov-chart ov-chart--xl"></div>',
         })}
         ${v.panel({
-          title:'Top Terms', cap:'ranked',
-          body:'<div id="wcList" class="ov-topics" style="min-height:120px"></div>',
+          title:'Top terms', cap:'ranked',
+          body:'<div id="wcList" class="ov-topics ov-mini-chart-lg"></div>',
           bodyClass:'is-scroll panel-list-444',
         })}
       </div>
       ${v.panel({
-        title:'Top Bigrams', cap:'phrases · click to filter',
-        body:'<div id="wcBigrams" class="wc-bigrams" style="min-height:80px"></div>',
+        title:'Top bigrams', cap:'phrases · click to filter',
+        body:'<div id="wcBigrams" class="wc-bigrams ov-mini-chart"></div>',
       })}
     </div>`;
   }
@@ -54,7 +54,7 @@ WOS.Wordcloud = (() => {
       <b>${t.value}</b></div>`).join('');
     const bg = document.getElementById('wcBigrams');
     bg.innerHTML = bigrams.length ? bigrams.map(b=>`<div class="ov-link-row" data-term="${WOS.esc(b.name)}" role="button" tabindex="0" title="${WOS.esc(b.name)}">
-      <span class="ov-lg-dot" style="background:var(--ink-6)"></span>
+      <span class="ov-lg-dot ov-lg-dot-muted"></span>
       <span class="ov-link-name">${WOS.esc(b.name)}</span><b>${b.value}</b></div>`).join('')
       : '<div class="empty-state">no repeated phrases yet</div>';
     document.querySelectorAll('#wcList [data-term], #wcBigrams [data-term]').forEach(r=>

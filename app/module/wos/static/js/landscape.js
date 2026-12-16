@@ -23,10 +23,10 @@ WOS.Landscape = (() => {
         <button class="seg-btn ${grams==='terms'?'active':''}" data-g="terms">terms</button>
         <button class="seg-btn ${grams==='bigrams'?'active':''}" data-g="bigrams">bigrams</button>
       </div>`)}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">The vocabulary people are using. Area is frequency; the co-occurrence graph shows which words travel together (drag the nodes).</p>
+      <p class="text-sm text-muted animate-in measure">The vocabulary people are using. Area is frequency; the co-occurrence graph shows which words travel together (drag the nodes).</p>
       <div class="chart-card animate-in">
         <div class="chart-head"><div><span class="eyebrow">${grams}</span><h3>Top ${grams}</h3></div><div class="chart-sub">click a word to read it in context</div></div>
-        <div class="chart-box" id="chartLex" style="height:340px"></div>
+        <div class="chart-box chart-lex" id="chartLex"></div>
       </div>
       ${v.chartCard('chartGraph','co-occurrence','Term landscape','edges = words appearing together')}
     </div>`;

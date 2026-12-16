@@ -17,12 +17,12 @@ PKTS.init = async function() {
 
 PKTS.TABS = [
   { id:'overview',   label:'Overview',            icon:'gauge' },
-  { id:'signature',  label:'Behavioral Signature',icon:'fingerprint' },
-  { id:'temporal',   label:'Temporal Dynamics',   icon:'activity' },
-  { id:'composition',label:'Composition Process', icon:'pencil-line' },
-  { id:'cognitive',  label:'Cognitive State',     icon:'brain' },
+  { id:'signature',  label:'Behavioral signature',icon:'fingerprint' },
+  { id:'temporal',   label:'Temporal dynamics',   icon:'activity' },
+  { id:'composition',label:'Composition process', icon:'pencil-line' },
+  { id:'cognitive',  label:'Cognitive state',     icon:'brain' },
   { id:'workflow',   label:'Workflow & Expertise',icon:'workflow' },
-  { id:'telemetry',  label:'Raw Telemetry',       icon:'database' },
+  { id:'telemetry',  label:'Raw telemetry',       icon:'database' },
 ];
 
 PKTS.setupRouter = function() {
@@ -73,7 +73,7 @@ PKTS.setupHeaderButtons = function() {
 
 PKTS.openDocs = function(kind) {
   const body = document.getElementById('modalBody');
-  document.getElementById('modalTitle').textContent = kind==='bindings' ? 'Keyword Bindings' : 'PKTS Documentation';
+  document.getElementById('modalTitle').textContent = kind==='bindings' ? 'Keyword bindings' : 'PKTS documentation';
   body.innerHTML = kind==='bindings' ? this.bindingsHTML() : this.docsHTML();
   const ov = document.getElementById('appModal');
   ov.classList.remove('hidden');
@@ -88,7 +88,7 @@ PKTS.docsHTML = function() {
   return `<div class="docs-prose">
     <h4>Purpose</h4>
     <p>The Personal Keyword Tracking System is a behavioral telemetry laboratory: it exposes temporal dynamics, workflow structures, cognitive-state indicators, and identity-level signatures derived from a keystroke stream conforming to the shared <code>KeystrokeEvent</code> schema.</p>
-    <h4>Artifact Model</h4>
+    <h4>Artifact model</h4>
     <p>Each tab presents <em>concrete epistemic artifacts</em> — scalar metrics, distributions, matrices, trajectories, and graphs — that encode a distinct facet of the dataset. Every artifact is computed live from the raw telemetry.</p>
     <h4>Data</h4>
     <p>Telemetry is captured by the <code>pkts/collector.py</code> daemon, ingested via <code>/api/ingest</code>, processed into <code>KeystrokeEvent[]</code> by an RQ worker, and served from CouchDB. Every artifact is computed live from that stream.</p>
@@ -101,9 +101,9 @@ PKTS.docsHTML = function() {
   </div>`;
 };
 PKTS.bindingsHTML = function() {
-  const tabs = PKTS.TABS.map(t=>`<div class="kbd-row"><span>${t.label}</span><span><a href="#${t.id}" onclick="PKTS.closeModal()" style="font-family:var(--font-mono);font-size:var(--text-xs);">#${t.id}</a></span></div>`).join('');
+  const tabs = PKTS.TABS.map(t=>`<div class="kbd-row"><span>${t.label}</span><span><a href="#${t.id}" data-ui-click="PKTS.closeModal" class="text-mono text-xs">#${t.id}</a></span></div>`).join('');
   return `<div class="docs-prose">
-    <h4>Navigation Bindings</h4>
+    <h4>Navigation bindings</h4>
     <div class="kbd-grid">${tabs}</div>
     <h4>Legend</h4>
     <p>Each tab maps to a concrete analytical surface. Use the command palette (<span class="kbd">Ctrl</span> <span class="kbd">K</span>) for instant navigation.</p>

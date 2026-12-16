@@ -62,7 +62,7 @@ CTES.Handlers = (() => {
       ], { className: 'is-ledger' })}
       <div class="q-filterbar">
         <div class="q-filter-row">
-          <div class="search-input-wrap q-search">
+          <div class="search-field search-input-wrap q-search">
             <span class="search-icon">${CTES.icon('search', 16)}</span>
             <input type="search" id="hQ" placeholder="Filter the register…" value="${CTES.esc(state.q)}" aria-label="Filter handles">
           </div>
@@ -83,8 +83,8 @@ CTES.Handlers = (() => {
           <div class="form-group"><label for="regTimeout">timeout · s</label><input id="regTimeout" type="number" min="1" max="600" placeholder="default from settings"></div>
           <div class="form-group"><label for="regRuntime">runtime</label><input id="regRuntime" placeholder="light"><span class="form-hint">light · heavy · docker (profile name)</span></div>
           <div class="form-group"><label for="regDeps">dependencies</label><input id="regDeps" placeholder="numpy, requests"><span class="form-hint">provided by the chosen environment/image</span></div>
-          <div class="form-group" style="grid-column:1/-1"><label for="regDesc">description</label><input id="regDesc" placeholder="What this handle accomplishes."></div>
-          <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center">
+          <div class="form-group grid-col-full"><label for="regDesc">description</label><input id="regDesc" placeholder="What this handle accomplishes."></div>
+          <div class="form-actions-row">
             <button type="submit" class="btn btn-primary btn-sm">Register</button>
             <span class="form-hint">put your code in the generated package, then Scan.</span>
           </div>
@@ -106,7 +106,7 @@ CTES.Handlers = (() => {
       <button class="btn btn-primary btn-sm" id="dRun" ${inactive || h.code_on_disk === false ? 'disabled title="handle is inactive or code missing"' : ''}>${CTES.icon('play', 12)} Run</button>
       <button class="btn btn-secondary btn-sm" id="dEdit">${CTES.icon('edit', 12)} Edit</button>
       <button class="btn btn-secondary btn-sm" id="dStatus">${CTES.icon(inactive ? 'check-circle' : 'pause', 12)} ${inactive ? 'Activate' : 'Inactivate'}</button>
-      <button class="btn btn-ghost btn-sm" id="dDelete" style="color:var(--color-danger)">${CTES.icon('trash-2', 12)} Delete</button>`;
+      <button class="btn btn-ghost btn-sm text-danger" id="dDelete">${CTES.icon('trash-2', 12)} Delete</button>`;
     const files = (h.files || []).map(f =>
       `<span class="facet-chip data-file" data-file="${CTES.esc(f)}">${CTES.icon('file-text', 12)} ${CTES.esc(f)}</span>`).join('') ||
       '<span class="text-faint text-sm">no code on disk</span>';
@@ -169,7 +169,7 @@ CTES.Handlers = (() => {
                 <select id="dBackend"><option value="">default</option><option value="docker">docker</option><option value="subprocess">subprocess</option></select></div>
             </div>
             <button type="submit" class="btn btn-primary btn-sm">${CTES.icon('play', 12)} Run</button>
-            <div class="form-hint" id="dRunStatus" style="margin-top:8px"></div>
+            <div class="form-hint mt-2" id="dRunStatus"></div>
           </form>
           <div class="q-code-head">Latest outcome</div>
           <div id="dOutcome"><div class="q-empty"><div class="q-empty-title">No run yet.</div><p>Dispatch the handle to create a task and a run.</p></div></div>`,
@@ -199,15 +199,15 @@ CTES.Handlers = (() => {
   /* ── behaviors ────────────────────────────────────────────── */
   function showOutcome(host, run) {
     host.innerHTML = `
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-        <span class="pill ${run.status === 'completed' ? 'gold' : ''}" style="${run.status === 'completed' ? '' : 'color:#A33434'}">${CTES.esc(run.status)}</span>
+      <div class="run-summary-row">
+        <span class="pill ${run.status === 'completed' ? 'gold' : 'danger'}">${CTES.esc(run.status)}</span>
         <span class="src-id">${CTES.esc(run.id)}</span>
         <span class="text-faint text-xs">${CTES.esc(run.backend)} · ${CTES.Store.fmtDur(run.duration_ms)} · sha ${CTES.esc((run.code_sha256 || '').slice(0, 8))}</span>
       </div>
-      ${run.error ? `<p class="text-sm" style="color:#A33434;margin-bottom:6px">${CTES.esc(run.error)}</p>` : ''}
-      <div class="eyebrow" style="margin-bottom:4px">result</div>
+      ${run.error ? `<p class="text-sm text-danger mb-2">${CTES.esc(run.error)}</p>` : ''}
+      <div class="eyebrow mb-1">result</div>
       <pre class="code-view">${run.result != null ? CTES.esc(JSON.stringify(run.result, null, 2)) : '<span class="text-faint">null</span>'}</pre>
-      <div class="eyebrow" style="margin:8px 0 4px">log</div>
+      <div class="eyebrow mt-2 mb-1">log</div>
       <pre class="code-view">${CTES.esc((run.stdout || '') + (run.stderr || '')) || '<span class="text-faint">—</span>'}</pre>`;
   }
 
@@ -224,7 +224,7 @@ CTES.Handlers = (() => {
     const runs = state.detailRuns || [];
     if (!runs.length) { host.innerHTML = '<div class="q-empty"><div class="q-empty-title">No runs yet.</div><p>Dispatch the handle to create the first task.</p></div>'; return; }
     host.innerHTML = `<table class="src-table"><thead><tr><th>Run</th><th>Status</th><th>Duration</th><th>Started</th><th>Spec</th></tr></thead><tbody>
-      ${runs.map(r => `<tr data-run="${CTES.esc(r.id)}" role="button" tabindex="0" style="cursor:pointer">
+      ${runs.map(r => `<tr data-run="${CTES.esc(r.id)}" role="button" tabindex="0" class="cursor-pointer">
         <td class="src-id">${CTES.esc(r.id)}</td>
         <td><span class="pill" style="${r.status === 'completed' ? 'color:#3F6E50' : 'color:#A33434'}">${CTES.esc(r.status)}</span></td>
         <td class="src-num">${CTES.Store.fmtDur(r.duration_ms)}</td>
@@ -334,9 +334,9 @@ CTES.Handlers = (() => {
         <div class="form-group"><label for="eRuntime">runtime</label><input id="eRuntime" value="${CTES.esc(h.runtime || 'light')}" placeholder="light"><span class="form-hint">profile name</span></div>
         <div class="form-group"><label for="eImage">image · docker</label><input id="eImage" value="${CTES.esc(h.image || '')}" placeholder="backend default"></div>
         <div class="form-group"><label for="eDeps">dependencies</label><input id="eDeps" value="${CTES.esc((h.dependencies || []).join(', '))}" placeholder="numpy, requests"></div>
-        <div class="form-group" style="grid-column:1/-1"><label for="eDesc">description</label><input id="eDesc" value="${CTES.esc(h.description || '')}"></div>
-        <div class="form-group" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400"><input type="checkbox" id="eNetwork" ${h.network ? 'checked' : ''} style="width:auto"> allow network access (overrides container isolation)</label></div>
-        <div style="grid-column:1/-1;display:flex;gap:10px">
+        <div class="form-group grid-col-full"><label for="eDesc">description</label><input id="eDesc" value="${CTES.esc(h.description || '')}"></div>
+        <div class="form-group grid-col-full"><label class="form-check-inline"><input type="checkbox" id="eNetwork" ${h.network ? 'checked' : ''} class="w-auto"> allow network access (overrides container isolation)</label></div>
+        <div class="form-actions-row">
           <button type="submit" class="btn btn-primary btn-sm">Save</button>
           <button type="button" class="btn btn-secondary btn-sm" id="eCancel">Cancel</button>
         </div>

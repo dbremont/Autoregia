@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   CTES Self Monitoring — is CTES itself sound? Store integrity,
+   CTES Self monitoring — is CTES itself sound? Store integrity,
    queue and run health, register coherence, backend availability.
    ════════════════════════════════════════════════════════════ */
 window.CTES = window.CTES || {};
@@ -23,7 +23,7 @@ CTES.SelfMonitoring = (() => {
     return `<div class="ov-page q-page animate-in">
       ${v.masthead({
         eyebrow: 'System',
-        title: 'Self Monitoring',
+        title: 'Self monitoring',
         sub: 'Store integrity, queue health, execution outcomes and the environment CTES runs in.',
         side: '<span id="smVerdict" class="ov-live"><span class="ov-pulse is-idle"></span>Checking…</span><span class="ov-asof" id="smUpdated">—</span>',
       })}

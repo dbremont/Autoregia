@@ -283,7 +283,7 @@ A state is generally worth preserving if it is:
 - Record: Insert, Notes, Relations, Search, Share Link (to a visualization view), Quick Capture (Scratchpad)
 - Dashbord: Statistics, Sub Views, etc.
 - Derivative Functionality
-  - Record Study (Analysis):  Record Time Reference Evolution, Record Time Line, Activity Heat Map, Topic Landscape Evolution, Record Embedding Graph, Recurrence Map
+  - Record Study (Analysis):  Record Time Reference Evolution, Record Time Line, Topic Landscape Evolution, Record Embedding Graph, Recurrence Map
   - Record Summary:   (Daily, Weekly, Montly, Annual)
 - Complementary Functionalty:
   - Google Calendar Integration
@@ -346,7 +346,7 @@ mad/
 ├── bin/
 │   └── purge_operational_fields.py  # drop status/priority/workflow_state/deadline from stored docs
 ├── data/
-│   └── records.json             # optional initial dataset (empty: the archive starts at zero)
+│   └── records.json             # sample archive seed (applied only when the DB is empty)
 ├── static/
 │   ├── index.html               # SPA shell (single entry point)
 │   ├── css/
@@ -363,7 +363,6 @@ mad/
 │       ├── scratchpad.js        # Quick capture: title, tags, details
 │       ├── icons.js             # Thin alias over the /ui/ icon registry
 │       ├── charts.js            # SVG ranked bars & cumulative year
-│       └── summary.js           # Record Summary (Daily/Weekly/Monthly/Annual)
 └── requirements.txt
 ```
 
@@ -391,8 +390,8 @@ mad/
 - Stable row anchors (`#record=<id>`)
 
 #### Derivative Functionality (Visualizations)
-- **Representation** (`#representation`) — a 2×2 of cards, each a scaled preview of a view: Time Reference (horizon by creation month), Time Line (one point per record, day × hour), Activity Heat Map (last 180 days) and Confidence × Evidence (declared confidence against the evidence behind it). A card opens the complete view in a modal, linkable as `#representation=<card>`.
-- **Record Summary** (`#summary`) — a period page (Daily / Weekly / Monthly / Annual): ‹ › stepper with a jump date, ruled statline with the change against the previous period, ranked types/domains/tags, a highlights ledger, and a link that filters the records table to the period
+- **Representation** (`#representation`) — a WOS-style tabbed instrument over the live record, deep-linkable as `#representation/<tab>`: **Continuity** (latest entries, open threads, recent annotations), **Time Reference** (horizon by creation month), **Topic Evolution** (theme graph across months from tags + subject), **Record Graph** (typed links and shared tags), **Recurrence Map** (returning themes, cadences, repeat links), **Time Line** (one point per record, day × hour). Each tab carries a live Reading line computed from the records.
+- **Representation · Summary** (`#representation/summary`) — the WOS-style archive reading: stat ledger, volume by month, type mix, and **Generate brief** (model loop: export the records JSON, editable prompt for the `mad.brief.v1` schema, paste + validate the answer, save). The saved brief renders directly as six memory-order cards (What’s new? / What changed? / Where did I leave off? / What am I carrying? / What keeps returning? / What can be let go?) with claims, model certainty, and clickable record refs; `Delete` clears it. `#summary` redirects here.
 
 #### Complementary Features
 - Command palette (navigation, actions, records)

@@ -1,7 +1,9 @@
 # Autoregia Design System
 
 > Entry point to the Autoregia design-system specification. This page maps
-> the normative documents; it restates no rule and no token value.
+> the normative documents; it summarizes intent and contains no token values;
+> `spec/ui.spec` remains normative.
+> **Reconciliation stamp.** 2026-12-16 · `spec/ui.spec` revision 2026-12-16.
 
 **Normative specification:** [`spec/ui.spec`](spec/ui.spec) — foundations,
 components, interaction, accessibility, governance, policy register, voice.
@@ -27,11 +29,14 @@ against the specification, never a local exception.
 The interface is a **scholarly substrate**, not an application dashboard:
 `academic journal × private study × fine print craft`. Warm parchment, deep
 binding red, a signature gold hairline, hairline borders, editorial uppercase
-labels. Beauty comes from *typography, spacing, and composition* — never from
-decoration.
+labels. Beauty comes from *typography, spacing, and composition*. Sanctioned
+editorial craft — hairline rules, gold terminal/divider marks, ledger accents,
+and state affordances such as keycap surfaces and awaiting-placeholder stripes
+— is part of that composition; ornament without hierarchy or state,
+gratuitous color, and decorative gradients are prohibited.
 
 **Out of scope, everywhere:** dark telemetry themes, saturated marketing
-palettes, generic dashboard chrome, decoration gradients, web-font CDNs.
+palettes, generic dashboard chrome, decorative gradients, web-font CDNs.
 The system is light-only by design; contrast preferences and forced colors
 are honoured (`spec/ui.spec` §10.9).
 
@@ -78,19 +83,24 @@ The four archetypes are defined in `spec/ui.spec` §12:
 ## 3. Conformance
 
 A surface conforms when it links the shared layer for its archetype, carries
-no local token or component fork, and passes the three enforcement tiers of
+no local token or component fork, and passes the four enforcement tiers of
 `spec/ui.spec` §13:
 
-1. **Machine** — `ui_audit.py --lint --docs`: contrast matrix, type/colour
-   discipline, policy assertions, docs reconciliation, token export, asset
-   hashes, docs agreement.
-2. **Browser** — `ui_audit.py --check --axe`: overflow, console errors and
-   axe-core WCAG 2.2 AA at 320 / 390 / 768 / 1024 / 1280 / 1440 on every
-   surface.
-3. **Review** — criteria marked `review` in `spec/ui.spec` §10.0, checked at
+1. **Machine** — `ui_audit.py --lint`: contrast matrix, type/colour
+   discipline, platform rules (light `color-scheme`, control boundaries,
+   reduced transparency, coarse targets and 16px inputs), icon-size and
+   breakpoint ratchets, shell duplication.
+2. **Docs** — `ui_audit.py --docs`: policy tokens resolve in `tokens.css`;
+   `design.md` restates no token table; spec/policy lists match; `/ui/` asset
+   hashes and token export are current; the living style guide covers the
+   required landmarks, components and states.
+3. **Browser** — `ui_audit.py --check --axe`: overflow, console errors, failed
+   fetches and axe-core WCAG 2.2 AA at 320 / 390 / 768 / 1024 / 1280 / 1440
+   on every surface.
+4. **Review** — criteria marked `review` in `spec/ui.spec` §10.0, checked at
    PR time.
 
-CI runs all three tiers on every push (`.github/workflows/ui.yml`). A change
+CI runs all four tiers on every push (`.github/workflows/ui.yml`). A change
 to a rule ships the specification and its implementation in one diff.
 
 ---
@@ -107,7 +117,7 @@ to a rule ships the specification and its implementation in one diff.
 | Print | §10.15 | contract; AGS is the reference implementation |
 | Internationalization | §10.17 | `Intl` dates; no hand-rolled month arrays |
 | Performance | §11.7 | font preloads; content-hashed immutable assets; lazy third-party loads |
-| Governance | §13–§14 | versioning, deprecation, three enforcement tiers, policy register |
+| Governance | §13–§14 | versioning, deprecation, four enforcement tiers, policy register |
 
 ---
 

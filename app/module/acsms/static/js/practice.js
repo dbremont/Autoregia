@@ -278,10 +278,9 @@ ACSMS.Practice = (() => {
       </div>
     </div>`;
     document.body.appendChild(ov);
-    const dlg = AUTOREGIA.dialog(ov, { label: 'Training session' });
-    const close = () => { dlg.close(); ov.remove(); };
+    const dlg = AUTOREGIA.dialog(ov, { label: 'Training session', onClose: () => ov.remove() });
+    const close = () => dlg.close();
     ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
-    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
     if (isTyping) {
       const root = ov.querySelector('.session-modal');
       root.querySelector('.ses-big span').textContent = Math.round(d.wpm || 0);

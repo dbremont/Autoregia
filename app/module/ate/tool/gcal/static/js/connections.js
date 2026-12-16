@@ -9,6 +9,7 @@ window.GCAL = window.GCAL || {};
 GCAL.Connections = (() => {
   const v = GCAL.view;
   let detail = null;
+  let modalDlg = null;
 
   const HEALTH_COLOR = { connected: '#3F6E50', error: '#A33434', disconnected: '#8C877B', awaiting_consent: '#B4742A' };
 
@@ -19,7 +20,7 @@ GCAL.Connections = (() => {
   function renderList() {
     const cs = GCAL.Store.connections();
     return `
-      ${v.header('Connections', `<button class="btn btn-primary btn-sm" id="conNew">${GCAL.icon('plus', 12)} New Connection</button>`)}
+      ${v.header('Connections', `<button class="btn btn-primary btn-sm" id="conNew">${GCAL.icon('plus', 12)} New connection</button>`)}
       ${!cs.length ? '<div class="empty-state">no connections — connect the first app from the registry</div>' : `
       <div class="conn-grid animate-in">${cs.map(c => `
         <div class="conn-card st-${GCAL.esc(c.state)}" data-id="${GCAL.esc(c.id)}" role="button" tabindex="0">
@@ -68,7 +69,7 @@ GCAL.Connections = (() => {
         <div class="duo-grid">
           <div class="meta-table">
             ${mrow('connector', `<span class="term-chip">${GCAL.esc(c.connector_id)}</span>`)}
-            ${mrow('settings', `<pre class="code-view" style="max-height:160px">${GCAL.esc(JSON.stringify(c.settings || {}, null, 2))}</pre>`)}
+            ${mrow('settings', `<pre class="code-view code-view-sm">${GCAL.esc(JSON.stringify(c.settings || {}, null, 2))}</pre>`)}
             ${mrow('credentials', credRows || '<span class="empty-inline">none stored</span>')}
           </div>
           <div class="meta-table">
@@ -80,11 +81,11 @@ GCAL.Connections = (() => {
           </div>
         </div>
       </div>
-      <div class="chart-card animate-in" style="margin-top:var(--space-4)">
+      <div class="chart-card animate-in mt-4">
         <div class="chart-head"><div><span class="eyebrow">use</span><h3>Recent executions · ${c.executions_total ?? recent.length}</h3></div>
           <a href="#executions" class="text-mono text-xs">full log →</a></div>
         ${recent.length ? recent.map(r => `
-          <div class="ov-feed-item" data-exec="${GCAL.esc(r.id)}" style="cursor:pointer">
+          <div class="ov-feed-item cursor-pointer" data-exec="${GCAL.esc(r.id)}">
             <span class="src-dot" style="background:${r.status === 'ok' ? '#3F6E50' : '#A33434'}"></span>
             <span class="src-feed-t">${GCAL.esc(GCAL.Store.fmtTime(r.created_at).slice(11))}</span>
             <span class="ov-feed-x"><b>${GCAL.esc(r.action)}</b> — ${GCAL.esc(r.status)}${r.error ? ` · ${GCAL.esc(r.error.slice(0, 80))}` : ''}</span>
@@ -170,8 +171,8 @@ GCAL.Connections = (() => {
     const id = `${prefix}-${f.name}`;
     const v = val != null ? val : (f.default != null ? f.default : '');
     if (f.type === 'boolean') {
-      return `<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400">
-        <input type="checkbox" id="${id}" data-f="${GCAL.esc(f.name)}" style="width:auto" ${v ? 'checked' : ''}> ${GCAL.esc(f.name)}</label>`;
+      return `<label class="form-check-inline">
+        <input type="checkbox" id="${id}" data-f="${GCAL.esc(f.name)}" ${v ? 'checked' : ''} class="w-auto"> ${GCAL.esc(f.name)}</label>`;
     }
     if (f.type === 'select') {
       return `<select id="${id}" data-f="${GCAL.esc(f.name)}">
@@ -235,14 +236,16 @@ GCAL.Connections = (() => {
       } catch (e) { GCAL.toast(e.message); }
     });
     document.getElementById('modal').classList.remove('hidden');
-    AUTOREGIA.dialog(document.getElementById('modal'), {
+    modalDlg = AUTOREGIA.dialog(document.getElementById('modal'), {
       label: 'Connect an app',
-      onClose: () => document.getElementById('modal').classList.add('hidden'),
+      onClose: () => { document.getElementById('modal').classList.add('hidden'); modalDlg = null; },
     });
   }
 
   function closeModal() {
-    document.getElementById('modal').classList.add('hidden');
+    const ov = document.getElementById('modal');
+    if (ov) ov.classList.add('hidden');
+    if (modalDlg) { modalDlg.close(); modalDlg = null; }
   }
 
   function showConnection(id) { GCAL.navigate('connections/' + id); }

@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   LOOP Scratchpad — Quick Capture (Ctrl+Shift+N)
+   LOOP Scratchpad — Quick capture (Ctrl+Shift+N)
    In this mock prototype, capture is acknowledged via a toast;
    no telemetry is injected (capture is the data-source layer's
    concern, not the analysis client).

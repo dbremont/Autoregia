@@ -14,6 +14,24 @@ window.AUTOREGIA = window.AUTOREGIA || {};
    invoker on close, Esc and scrim click close. Only the top-most
    dialog reacts to Esc/Tab. Returns { close, surface }. */
 AUTOREGIA._dialogStack = AUTOREGIA._dialogStack || [];
+AUTOREGIA._dialogInert = AUTOREGIA._dialogInert || new Map();
+AUTOREGIA._syncDialogInert = function () {
+  const stack = AUTOREGIA._dialogStack;
+  if (!stack.length) {
+    AUTOREGIA._dialogInert.forEach(function (prev, el) {
+      if (document.contains(el)) el.inert = prev;
+    });
+    AUTOREGIA._dialogInert.clear();
+    return;
+  }
+  const overlays = new Set(stack.map(function (a) { return a.overlay; }));
+  Array.from(document.body.children).forEach(function (el) {
+    if (overlays.has(el) || /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName)) return;
+    if (!AUTOREGIA._dialogInert.has(el)) AUTOREGIA._dialogInert.set(el, el.inert);
+    el.inert = true;
+  });
+  overlays.forEach(function (o) { if (o) o.inert = false; });
+};
 AUTOREGIA.dialog = function (overlay, opts) {
   const o = opts || {};
   const surface = overlay.querySelector('.modal, [role="dialog"]') ||
@@ -52,6 +70,7 @@ AUTOREGIA.dialog = function (overlay, opts) {
 
   const api = {
     surface: surface,
+    overlay: overlay,
     close: function () {
       if (closed) return;
       closed = true;
@@ -59,6 +78,8 @@ AUTOREGIA.dialog = function (overlay, opts) {
       if (i >= 0) AUTOREGIA._dialogStack.splice(i, 1);
       document.removeEventListener('keydown', onKey, true);
       overlay.removeEventListener('click', onScrim);
+      overlay.classList.add('hidden');
+      AUTOREGIA._syncDialogInert();
       if (!AUTOREGIA._dialogStack.length) document.body.style.overflow = prevOverflow;
       if (invoker && invoker.focus && document.contains(invoker)) invoker.focus();
       if (o.onClose) o.onClose();
@@ -69,6 +90,7 @@ AUTOREGIA.dialog = function (overlay, opts) {
   document.addEventListener('keydown', onKey, true);
   overlay.addEventListener('click', onScrim);
   if (!overlay.isConnected) document.body.appendChild(overlay);
+  AUTOREGIA._syncDialogInert();
 
   if (o.autofocus !== false && !overlay.contains(document.activeElement)) {
     const target = surface.querySelector('[data-autofocus]') || focusables()[0];
@@ -85,12 +107,12 @@ AUTOREGIA.confirmDialog = function (opts) {
     const done = function (v) { if (!settled) { settled = true; resolve(v); } };
     const ov = document.createElement('div');
     ov.className = 'modal-overlay';
-    ov.innerHTML = '<div class="modal" role="dialog" style="max-width:420px">' +
+    ov.innerHTML = '<div class="modal modal-sm" role="dialog" aria-modal="true" aria-label="' + AUTOREGIA.esc(opts.title) + '">' +
       '<div class="modal-header"><h2>' + AUTOREGIA.esc(opts.title) + '</h2>' +
       '<button class="btn-icon" aria-label="Close" data-x="no">' + AUTOREGIA._xSvg + '</button></div>' +
       '<div class="modal-body"><p>' + AUTOREGIA.esc(opts.message) + '</p></div>' +
       '<div class="modal-footer"><button class="btn btn-secondary btn-sm" data-x="no">Cancel</button>' +
-      '<button class="btn btn-primary btn-sm" style="background:var(--color-danger,#A33434);border-color:var(--color-danger,#A33434)" data-x="yes">' +
+      '<button class="btn btn-primary btn-sm btn-danger" data-x="yes">' +
       AUTOREGIA.esc(opts.confirmText || 'Confirm') + '</button></div></div>';
     ov.addEventListener('click', function (e) {
       const b = e.target.closest('[data-x]');
@@ -117,12 +139,14 @@ AUTOREGIA.toast = function (msg, opts) {
   t.textContent = text;
   t.classList.toggle('is-error', type === 'error');
   t.classList.toggle('is-success', type === 'success');
+  t.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
   t.classList.add(cls);
   clearTimeout(t._autoregiaToastTimer);
+  if (o.persistent) return;
   t._autoregiaToastTimer = setTimeout(function () {
     t.classList.remove(cls);
     t.classList.remove('is-error', 'is-success');
-  }, o.ms || (type === 'error' ? 5000 : 2200));
+  }, o.ms || (type === 'error' ? 8000 : 3200));
 };
 
 /* Fetch wrapper: checks res.ok, throws Error{status} with the
@@ -255,4 +279,151 @@ AUTOREGIA.esc = function (s) {
   if (s == null) return '';
   const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML;
 };
+
+/* Shared async surface states (ui.spec §7.8, §10.8).
+   stateHTML(kind, opts) -> markup; renderState(host, kind, opts) mounts it
+   and binds opts.onRetry to the error Retry button. Loading announces
+   role=status/aria-busy; error announces role=alert and names what failed,
+   why when known, and what to do next. opts.actionHTML is trusted markup
+   for empty-state actions; title/description/retryLabel are escaped. */
+AUTOREGIA.stateHTML = function (kind, opts) {
+  const k = kind === 'loading' || kind === 'error' || kind === 'empty' ? kind : 'empty';
+  const o = opts || {};
+  const title = o.title ? '<h3>' + AUTOREGIA.esc(o.title) + '</h3>' :
+    (k === 'loading' ? '<h3>Loading…</h3>' : '');
+  const desc = o.description ? '<p>' + AUTOREGIA.esc(o.description) + '</p>' : '';
+  const icon = k !== 'loading' && o.iconHTML
+    ? '<div class="empty-icon" aria-hidden="true">' + o.iconHTML + '</div>' : '';
+  const lead = k === 'loading'
+    ? (o.skeleton
+      ? '<div class="async-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>'
+      : '<span class="async-spinner" aria-hidden="true"></span>')
+    : '';
+  let action = '';
+  if (o.actionHTML) {
+    action = '<div class="async-state-action">' + o.actionHTML + '</div>';
+  } else if (k === 'error' && o.retry !== false) {
+    const label = AUTOREGIA.esc(o.retryLabel || 'Retry');
+    action = '<div class="async-state-action"><button type="button" class="btn btn-secondary btn-sm" data-async-retry>' + label + '</button></div>';
+  }
+  const attrs = k === 'error' ? ' role="alert"' :
+    (k === 'loading' ? ' role="status" aria-live="polite" aria-busy="true"' : '');
+  return '<div class="empty-state async-state async-state-' + k + (o.inline ? ' is-inline' : '') + '"' + attrs + '>' +
+    lead + icon + title + desc + action + '</div>';
+};
+
+AUTOREGIA.renderState = function (host, kind, opts) {
+  if (typeof host === 'string') host = document.getElementById(host);
+  if (!host) return null;
+  const o = opts || {};
+  host.innerHTML = AUTOREGIA.stateHTML(kind, o);
+  if (kind === 'error' && typeof o.onRetry === 'function') {
+    const btn = host.querySelector('[data-async-retry]');
+    if (btn) btn.addEventListener('click', o.onRetry);
+  }
+  return host;
+};
+
 AUTOREGIA._xSvg = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+/* Declarative event hooks (ui.spec §11.5): markup carries data-ui-*
+   instead of inline handlers. Values name a global function path; the
+   resolved function runs with its owning object as `this` (so module
+   methods keep their state) and receives explicit args after any
+   data-ui-argN / data-ui-numN values.
+   - data-ui-click: called (event, el) or explicit args (+ event first)
+   - data-ui-mousedown: called (event, el)
+   - data-ui-input / data-ui-change: called (el, event)
+   - data-ui-keydown: called (event, el)
+   - data-ui-focus / data-ui-blur: called (el, event)
+   - data-ui-toggle-parent: click toggles a class on the parent
+   - data-ui-remove-parent: click removes the parent
+   - data-ui-focus-input: click focuses the first input inside the element
+   - data-ui-select: click selects the control's text */
+AUTOREGIA._resolveAction = function (path) {
+  const parts = String(path || '').split('.');
+  let ctx = window;
+  let owner = window;
+  for (let i = 0; i < parts.length; i++) {
+    if (ctx == null) return null;
+    owner = ctx;
+    ctx = ctx[parts[i]];
+  }
+  return typeof ctx === 'function' ? ctx.bind(owner) : ctx;
+};
+if (typeof document !== 'undefined') {
+  function uiArgs(el, e) {
+    const args = [];
+    for (let i = 1; el.hasAttribute('data-ui-arg' + i) || el.hasAttribute('data-ui-num' + i); i++) {
+      if (el.hasAttribute('data-ui-num' + i)) args.push(Number(el.getAttribute('data-ui-num' + i)));
+      else args.push(el.getAttribute('data-ui-arg' + i));
+    }
+    const eventFirst = el.hasAttribute('data-ui-event');
+    if (eventFirst) args.unshift(e);
+    return { args: args, explicit: args.length > 0 || eventFirst };
+  }
+  function runUIHandler(selector, call) {
+    const rawAttr = selector.attr;
+    const attrName = rawAttr.charAt(0) === '[' ? rawAttr.slice(1, -1) : rawAttr;
+    const cssSel = '[' + attrName + ']';
+    document.addEventListener(selector.event, function (e) {
+      const el = e.target && e.target.closest ? e.target.closest(cssSel) : null;
+      if (!el) return;
+      const fn = AUTOREGIA._resolveAction(el.getAttribute(attrName));
+      if (typeof fn !== 'function') return;
+      call(fn, el, e);
+    }, !!selector.capture);
+  }
+  document.addEventListener('click', function (e) {
+    const target = e.target;
+    if (!target || !target.closest) return;
+    const removeEl = target.closest('[data-ui-remove-parent]');
+    if (removeEl) {
+      e.stopPropagation();
+      if (removeEl.parentElement) removeEl.parentElement.remove();
+      return;
+    }
+    const toggleEl = target.closest('[data-ui-toggle-parent]');
+    if (toggleEl) {
+      const cls = toggleEl.getAttribute('data-ui-toggle-parent');
+      if (cls && toggleEl.parentElement) toggleEl.parentElement.classList.toggle(cls);
+      return;
+    }
+    const el = target.closest('[data-ui-click]');
+    if (el) {
+      const fn = AUTOREGIA._resolveAction(el.getAttribute('data-ui-click'));
+      if (typeof fn === 'function') {
+        const a = uiArgs(el, e);
+        if (a.explicit) fn(...a.args);
+        else fn(e, el);
+      }
+      return;
+    }
+    const focusEl = target.closest('[data-ui-focus-input]');
+    if (focusEl) {
+      const input = focusEl.querySelector('input, textarea, select');
+      if (input && input.focus) { e.preventDefault(); input.focus(); }
+      return;
+    }
+    const selectEl = target.closest('[data-ui-select]');
+    if (selectEl && selectEl.select) selectEl.select();
+  });
+  runUIHandler({ event: 'mousedown', attr: 'data-ui-mousedown' }, function (fn, el, e) {
+    fn(e, el);
+  });
+  runUIHandler({ event: 'input', attr: 'data-ui-input' }, function (fn, el, e) {
+    fn(el, e);
+  });
+  runUIHandler({ event: 'change', attr: 'data-ui-change' }, function (fn, el, e) {
+    fn(el, e);
+  });
+  runUIHandler({ event: 'keydown', attr: 'data-ui-keydown' }, function (fn, el, e) {
+    fn(e, el);
+  });
+  runUIHandler({ event: 'focusin', attr: 'data-ui-focus', capture: true }, function (fn, el, e) {
+    fn(el, e);
+  });
+  runUIHandler({ event: 'focusout', attr: 'data-ui-blur', capture: true }, function (fn, el, e) {
+    fn(el, e);
+  });
+}

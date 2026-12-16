@@ -5,10 +5,11 @@
    Mount:    <aside class="minimap" data-minimap aria-label="Minimap"></aside>
    Requires: /ui/js/icons.js (AUTOREGIA.icon), /ui/css/aside.css
 
-   Five mini apps, each fetched lazily on first open:
+   Six mini apps, each fetched lazily on first open:
      situation        /api/situation                          (read-only)
      world-observation /wos/api/notifications                (badge)
      actions          /aoos/api/actions                       (read-only)
+     work-session     /aoos/api/sessions/active               (start/stop)
      status           /ate/tool/acms/api/incidents?state=open&unacked=1 (badge)
      capture          /mad/api/records                        (write)
 
@@ -42,6 +43,7 @@
     { id: 'situation', label: 'Situation', icon: 'compass', render: renderSituation },
     { id: 'world-observation', label: 'World Observation', icon: 'eye', render: renderWorldObservation, badge: true },
     { id: 'actions', label: 'Actions', icon: 'target', render: renderActions },
+    { id: 'work-session', label: 'Work Session', icon: 'timer', render: renderWorkSession },
     { id: 'status', label: 'Cluster Status', icon: 'activity', render: renderStatus, badge: true },
     { id: 'capture', label: 'Capture', icon: 'pencil-line', render: renderCapture }
   ];
@@ -55,6 +57,7 @@
   var inerted = [];
   var liveEl = null;
   var announceTimer = null;
+  var workTick = null;
   var badgeBusy = { 'world-observation': false, status: false };
 
   /* ── helpers ─────────────────────────────────────────── */
@@ -92,6 +95,7 @@
 
   function getJSON(url) { return fetchJSON(url); }
   function postJSON(url, body) { return fetchJSON(url, { method: 'POST', body: body }); }
+  function putJSON(url, body) { return fetchJSON(url, { method: 'PUT', body: body }); }
 
   function cacheFor(id) {
     if (!caches[id]) {
@@ -100,8 +104,19 @@
         at: 0,
         loading: false,
         actionBusy: false,
+        actionKind: null,
         error: null,
-        seq: 0
+        seq: 0,
+        form: { title: '', actions: [] },
+        formForKey: null,
+        formDirty: false,
+        actionQuery: '',
+        comboOpen: false,
+        comboActive: 0,
+        saveTimer: null,
+        formRev: 0,
+        newStartedAt: null,
+        errorText: null
       };
     }
     return caches[id];
@@ -191,6 +206,20 @@
     announceTimer = window.setTimeout(function () {
       liveEl.textContent = '';
     }, 7000);
+  }
+
+  function setPanelStatus(state, label) {
+    if (!panelStatusEl) return;
+    var textEl = panelStatusEl.querySelector('.minimap-panel-status-text');
+    if (!state) {
+      panelStatusEl.hidden = true;
+      if (textEl) textEl.textContent = '';
+      panelStatusEl.removeAttribute('data-state');
+      return;
+    }
+    panelStatusEl.hidden = false;
+    if (textEl) textEl.textContent = label || state;
+    panelStatusEl.setAttribute('data-state', state);
   }
 
   function setBadge(appId, count, label, suffix) {
@@ -317,12 +346,19 @@
       }
       html += '<p class="mm-section-label">' + esc(label) + '</p>';
 
+      var shownBusy = st.actionBusy && st.actionScope === 'shown';
+      var allBusy = st.actionBusy && st.actionScope === 'all';
       if (!items.length) {
         if (unread) {
           html += emptyMarkup(unread + ' unread remain.') +
             '<div class="mm-notify-actions">' +
               '<button class="mm-btn" type="button" data-load-next data-focus-key="world-load-next">' +
                 'Load next' +
+              '</button>' +
+              '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
+                (st.actionBusy ? ' aria-disabled="true"' : '') +
+                ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
+                (allBusy ? 'Marking…' : 'All Seen') +
               '</button>' +
             '</div>';
         } else if (total) {
@@ -358,8 +394,14 @@
 
         html += '<div class="mm-notify-actions">' +
           '<button class="mm-btn" type="button" data-mark-shown data-focus-key="notify-bulk"' +
-            (st.actionBusy ? ' aria-disabled="true"' : '') + '>' +
-            (st.actionBusy ? 'Marking…' : 'Mark ' + items.length + ' shown seen') +
+            (st.actionBusy ? ' aria-disabled="true"' : '') +
+            ' aria-label="Mark ' + items.length + ' visible observation' + (items.length === 1 ? '' : 's') + ' as seen">' +
+            (shownBusy ? 'Marking…' : 'Visible Seen') +
+          '</button>' +
+          '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
+            (st.actionBusy ? ' aria-disabled="true"' : '') +
+            ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
+            (allBusy ? 'Marking…' : 'All Seen') +
           '</button>' +
           '</div>';
       }
@@ -375,8 +417,8 @@
   }
 
   function itemsFallback(st) {
-    if (st.actionBusy) return '[data-focus-key="notify-bulk"]';
-    return '[data-mark-shown], [data-load-next], [data-retry]';
+    if (st.actionBusy) return st.actionScope === 'all' ? '[data-focus-key="notify-bulk-all"]' : '[data-focus-key="notify-bulk"]';
+    return '[data-mark-shown], [data-mark-all], [data-load-next], [data-retry]';
   }
 
   function markWorldSeen(ids, body, focusKey) {
@@ -398,6 +440,7 @@
     if (!removed) return;
     st.data.unread = Math.max(0, snapshot.unread - removed);
     st.actionBusy = true;
+    st.actionScope = 'shown';
     st.error = null;
     setBadge('world-observation', st.data.unread, 'World Observation', 'unread');
     paintWorld(body, st, focusKey);
@@ -405,6 +448,7 @@
 
     postJSON('/wos/api/notifications/seen', { ids: ids }).then(function (feed) {
       st.actionBusy = false;
+      st.actionScope = null;
       if (!feed || !Array.isArray(feed.items)) throw new Error('malformed feed');
       st.data = feed;
       st.at = Date.now();
@@ -415,12 +459,734 @@
       if (!feed.items.length && feed.unread) renderWorldObservation(body, { refresh: true });
     }).catch(function (err) {
       st.actionBusy = false;
+      st.actionScope = null;
       st.data = snapshot;
       st.error = err;
       setBadge('world-observation', snapshot.unread, 'World Observation', 'unread');
       paintWorld(body, st, focusKey);
       announce('Could not mark seen. Nothing changed.');
     });
+  }
+
+  function markWorldAllSeen(body, focusKey) {
+    var st = cacheFor('world-observation');
+    if (!st.data || st.actionBusy) return;
+    focusKey = focusKey || 'notify-bulk-all';
+    var snapshot = {
+      items: (st.data.items || []).slice(),
+      unread: Number(st.data.unread) || 0,
+      total: Number(st.data.total) || 0
+    };
+    var removed = snapshot.unread;
+    if (!removed) return;
+    st.data.items = [];
+    st.data.unread = 0;
+    st.actionBusy = true;
+    st.actionScope = 'all';
+    st.error = null;
+    setBadge('world-observation', 0, 'World Observation', 'unread');
+    paintWorld(body, st, focusKey);
+    announce(removed + ' marked seen · 0 still unread');
+    postJSON('/wos/api/notifications/seen', { all: true }).then(function (feed) {
+      st.actionBusy = false;
+      st.actionScope = null;
+      if (!feed || !Array.isArray(feed.items)) throw new Error('malformed feed');
+      st.data = feed;
+      st.at = Date.now();
+      st.error = null;
+      setBadge('world-observation', feed.unread || 0, 'World Observation', 'unread');
+      announce(removed + ' marked seen · ' + (feed.unread || 0) + ' still unread');
+      paintWorld(body, st, focusKey);
+    }).catch(function (err) {
+      st.actionBusy = false;
+      st.actionScope = null;
+      st.data = snapshot;
+      st.error = err;
+      setBadge('world-observation', snapshot.unread, 'World Observation', 'unread');
+      paintWorld(body, st, focusKey);
+      announce('Could not mark seen. Nothing changed.');
+    });
+  }
+
+  /* ── work session ───────────────────────────────────── */
+  var WORK_TARGET_MS = 3600 * 1000;
+
+  function workDurationMs(s) {
+    if (!s || !s.started_at) return 0;
+    var start = Date.parse(s.started_at);
+    if (isNaN(start)) return 0;
+    var end;
+    if (s.status === 'paused' && s.paused_at) {
+      end = Date.parse(s.paused_at);
+      if (isNaN(end)) end = Date.now();
+    } else if (s.ended_at) {
+      end = Date.parse(s.ended_at);
+      if (isNaN(end)) end = Date.now();
+    } else {
+      end = Date.now();
+    }
+    return Math.max(0, end - start - (Number(s.paused_ms) || 0));
+  }
+
+  function workElapsedMs(ms) {
+    var sec = Math.floor(Math.max(0, ms || 0) / 1000);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    return pad(h) + ':' + pad(m) + ':' + pad(x);
+  }
+
+  function workTime24(iso) {
+    var d = new Date(iso || '');
+    if (isNaN(d.getTime())) return '--:--:--';
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+
+  function workTitle(s) {
+    if (!s) return '';
+    return String(s.title || s.description || '').trim();
+  }
+
+  function workActionIds(s) {
+    if (!s) return [];
+    if (Array.isArray(s.action_ids)) return s.action_ids.map(String);
+    if (s.action_id) return [String(s.action_id)];
+    return [];
+  }
+
+  function workActionLabel(a) {
+    if (!a) return '';
+    return (a.record_id || a.id);
+  }
+
+  function workActionMeta(a) {
+    if (!a) return '';
+    var strategic = a.strategic || {};
+    return [a.kind, strategic.project, strategic.objective].filter(Boolean).join(' · ');
+  }
+
+  function workActionMatches(a, query) {
+    var q = String(query || '').trim().toLowerCase();
+    if (!q) return true;
+    var strategic = (a && a.strategic) || {};
+    var hay = [a.id, a.record_id, a.kind, strategic.project, strategic.objective, a.title]
+      .filter(Boolean).join(' ').toLowerCase();
+    var terms = q.split(/\s+/);
+    for (var i = 0; i < terms.length; i += 1) {
+      if (hay.indexOf(terms[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  function sameStringList(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i += 1) if (String(a[i]) !== String(b[i])) return false;
+    return true;
+  }
+
+  function workStateOf(st) {
+    if (!st.data) return st.error ? 'error' : 'loading';
+    var active = st.data.active;
+    if (active) return active.status === 'paused' ? 'paused' : 'running';
+    return 'new';
+  }
+
+  function workTimelineSnapshot(st) {
+    var s = st.data && st.data.active;
+    var ms = s ? workDurationMs(s) : 0;
+    var startIso, endIso;
+    if (s && s.started_at) {
+      startIso = s.started_at;
+      if (s.status === 'paused' && s.paused_at) endIso = s.paused_at;
+      else if (s.ended_at) endIso = s.ended_at;
+      else endIso = new Date().toISOString();
+    } else {
+      if (!st.newStartedAt) st.newStartedAt = Date.now();
+      startIso = endIso = new Date(st.newStartedAt).toISOString();
+    }
+    return {
+      ms: ms,
+      startIso: startIso,
+      endIso: endIso,
+      pct: Math.min(Math.max(ms / WORK_TARGET_MS * 100, 0), 100)
+    };
+  }
+
+  function updateWorkTimeline(body, st) {
+    var startEl = body.querySelector('#wsRangeStart');
+    if (!startEl) return;
+    var time = workTimelineSnapshot(st);
+    var endEl = body.querySelector('#wsRangeEnd');
+    var elapsedEl = body.querySelector('#wsElapsed');
+    var fillEl = body.querySelector('#wsRailFill');
+    var headEl = body.querySelector('#wsRailHead');
+    if (startEl) startEl.textContent = clock(time.startIso) || '—';
+    if (endEl) endEl.textContent = clock(time.endIso) || '—';
+    if (elapsedEl) elapsedEl.textContent = workElapsedMs(time.ms);
+    if (fillEl) fillEl.style.width = time.pct + '%';
+    if (headEl) headEl.style.left = time.pct + '%';
+  }
+
+  function workLogMessage(e) {
+    var event = e && e.event;
+    if (event === 'started') return 'Started';
+    if (event === 'paused') return 'Paused';
+    if (event === 'resumed') return 'Resumed';
+    if (event === 'stopped') return 'Stopped';
+    if (event === 'created') return 'Session created';
+    if (event === 'restarted') return 'Restarted' + (e.from ? ' · ' + e.from : '');
+    if (event === 'edited') {
+      var fields = Array.isArray(e.fields) ? e.fields : [];
+      var labels = fields.map(function (f) {
+        if (f === 'action_ids') return 'subject actions';
+        if (f === 'description') return 'title';
+        return f;
+      });
+      return 'Edited' + (labels.length ? ' · ' + labels.join(', ') : '');
+    }
+    return String(event || 'Event');
+  }
+
+  function workLogEntries(st) {
+    var s = st.data && st.data.active;
+    if (s) {
+      var entries = (Array.isArray(s.bitacora) && s.bitacora.length)
+        ? s.bitacora
+        : (s.started_at ? [{ at: s.started_at, event: 'started' }] : []);
+      return entries.map(function (e) {
+        return { at: e.at || new Date().toISOString(), msg: workLogMessage(e) };
+      });
+    }
+    if (!st.newStartedAt) st.newStartedAt = Date.now();
+    return [{ at: new Date(st.newStartedAt).toISOString(), msg: 'Session created' }];
+  }
+
+  function workLogMarkup(st) {
+    return workLogEntries(st).map(function (e) {
+      return '<div class="mm-ws-log-row">' +
+        '<span class="mm-ws-log-time">' + esc(workTime24(e.at)) + '</span>' +
+        '<span class="mm-ws-log-node" aria-hidden="true"></span>' +
+        '<span class="mm-ws-log-msg">' + esc(e.msg) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function workComboChips(actions, selected) {
+    var byId = {};
+    (actions || []).forEach(function (a) { if (a && a.id) byId[String(a.id)] = a; });
+    return selected.map(function (id) {
+      id = String(id);
+      var a = byId[id];
+      var label = a ? workActionLabel(a) : id;
+      return '<span class="mm-ws-chip" data-ws-chip="' + esc(id) + '">' +
+        '<span class="mm-ws-chip-label">' + esc(label) + '</span>' +
+        '<button class="mm-ws-chip-remove" type="button" data-ws-chip-remove="' + esc(id) +
+          '" aria-label="Remove ' + esc(label) + '" title="Remove">×</button>' +
+      '</span>';
+    }).join('');
+  }
+
+  function workCurrentSuggestions(st) {
+    var actions = (st.data && st.data.actions) || [];
+    var selected = ((st.form && st.form.actions) || []).map(String);
+    var q = (st.actionQuery || '').trim().toLowerCase();
+    return actions.filter(function (a) {
+      return a && a.id && selected.indexOf(String(a.id)) === -1 && workActionMatches(a, q);
+    });
+  }
+
+  function renderWorkCombo(body, st) {
+    var chipsEl = body.querySelector('#wsChips');
+    var countEl = body.querySelector('#wsActionCount');
+    var input = body.querySelector('#wsActionSearch');
+    var list = body.querySelector('#wsActionList');
+    if (!chipsEl || !countEl || !input || !list) return;
+    var selected = ((st.form && st.form.actions) || []).map(String);
+    var actions = (st.data && st.data.actions) || [];
+    chipsEl.innerHTML = workComboChips(actions, selected);
+    countEl.textContent = selected.length + ' selected';
+    if (input.value !== (st.actionQuery || '')) input.value = st.actionQuery || '';
+    var q = (st.actionQuery || '').trim();
+    var suggestions = workCurrentSuggestions(st);
+    if (!st.comboOpen || (!suggestions.length && !q)) {
+      list.hidden = true;
+      list.innerHTML = '';
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    if (!suggestions.length) {
+      list.innerHTML = '<li class="mm-ws-option mm-ws-option-empty" role="option" aria-disabled="true">No matching actions</li>';
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    var idx = Math.max(0, Math.min(Number(st.comboActive) || 0, suggestions.length - 1));
+    st.comboActive = idx;
+    list.innerHTML = suggestions.map(function (a, i) {
+      var id = String(a.id);
+      var meta = workActionMeta(a);
+      return '<li class="mm-ws-option' + (i === idx ? ' is-active' : '') + '"' +
+        ' id="ws-opt-' + esc(id) + '" role="option" aria-selected="' + (i === idx ? 'true' : 'false') + '"' +
+        ' data-ws-option="' + esc(id) + '">' +
+        '<span class="mm-ws-opt-body">' +
+          '<span class="mm-ws-opt-id">' + esc(workActionLabel(a)) + '</span>' +
+          (meta ? '<span class="mm-ws-opt-type">' + esc(meta) + '</span>' : '') +
+        '</span>' +
+        '<span class="mm-ws-opt-add" aria-hidden="true">+</span>' +
+      '</li>';
+    }).join('');
+    input.setAttribute('aria-activedescendant', 'ws-opt-' + suggestions[idx].id);
+  }
+
+  function stopWorkTick() {
+    if (workTick) { clearInterval(workTick); workTick = null; }
+  }
+
+  function startWorkTick(st, body) {
+    stopWorkTick();
+    var active = st.data && st.data.active;
+    if (!active || active.status !== 'active' || !active.started_at) return;
+    workTick = setInterval(function () {
+      if (current !== 'work-session') { stopWorkTick(); return; }
+      var cur = st.data && st.data.active;
+      if (!cur || cur.status !== 'active') { stopWorkTick(); return; }
+      updateWorkTimeline(body, st);
+    }, 1000);
+  }
+
+  function renderWorkSession(body, opts) {
+    opts = opts || {};
+    var st = cacheFor('work-session');
+    paintWorkSession(body, st);
+    if (opts.refresh === false || st.loading || st.actionBusy) return;
+    st.loading = true;
+    st.error = null;
+    st.errorText = null;
+    paintWorkSession(body, st);
+    var seq = ++st.seq;
+    Promise.all([
+      getJSON('/aoos/api/sessions/active'),
+      getJSON('/aoos/api/actions').catch(function () { return []; })
+    ]).then(function (res) {
+      if (seq !== st.seq) return;
+      var activeData = res[0], actions = res[1];
+      var active = (activeData && activeData.id) ? activeData : null;
+      st.loading = false;
+      st.data = { active: active, actions: Array.isArray(actions) ? actions : [] };
+      if (!active && !st.newStartedAt) st.newStartedAt = Date.now();
+      st.at = Date.now();
+      st.error = null;
+      st.errorText = null;
+      paintWorkSession(body, st);
+    }).catch(function (err) {
+      if (seq !== st.seq) return;
+      st.loading = false;
+      st.error = err;
+      paintWorkSession(body, st);
+    });
+  }
+
+  function captureWorkForm(body, st) {
+    if (!st.form) st.form = { title: '', actions: [] };
+    if (!Array.isArray(st.form.actions)) st.form.actions = [];
+    var titleEl = body.querySelector('#wsTitle');
+    if (titleEl) st.form.title = titleEl.value;
+    return st.form;
+  }
+
+  function clearWorkError(st) {
+    st.error = null;
+    st.errorText = null;
+  }
+
+  function clearWorkSaveTimer(st) {
+    if (st.saveTimer) {
+      clearTimeout(st.saveTimer);
+      st.saveTimer = null;
+    }
+  }
+
+  function scheduleWorkSave(body, st, delay) {
+    if (!st || !st.data || !st.data.active) return;
+    clearWorkSaveTimer(st);
+    st.saveTimer = setTimeout(function () {
+      st.saveTimer = null;
+      saveWorkSession(body, st);
+    }, delay == null ? 450 : delay);
+  }
+
+  function saveWorkSession(body, st) {
+    st = st || cacheFor('work-session');
+    if (!st.data || !st.data.active || !st.formDirty) return Promise.resolve();
+    if (st.actionBusy) {
+      scheduleWorkSave(body, st, 250);
+      return Promise.resolve();
+    }
+    var active = st.data.active;
+    var form = captureWorkForm(body, st);
+    var title = (form.title || '').trim();
+    var actions = (form.actions || []).slice();
+    var rev = st.formRev;
+    clearWorkError(st);
+    return putJSON('/aoos/api/sessions/' + encodeURIComponent(active.id), {
+      title: title, action_ids: actions
+    }).then(function (updated) {
+      if (!updated || !updated.id) throw new Error('malformed session');
+      if (!st.data || !st.data.active || st.data.active.id !== active.id) return;
+      var cur = st.data.active;
+      var merged = Object.assign({}, cur, {
+        title: updated.title,
+        description: updated.description,
+        action_ids: updated.action_ids,
+        action_id: updated.action_id
+      });
+      if (cur.status === updated.status) merged.bitacora = updated.bitacora;
+      st.data.active = merged;
+      if (st.formRev === rev) {
+        st.formDirty = false;
+        st.form = { title: workTitle(merged), actions: workActionIds(merged) };
+      } else {
+        scheduleWorkSave(body, st, 200);
+      }
+      paintWorkSession(body, st);
+    }).catch(function (err) {
+      if (!st.data || !st.data.active || st.data.active.id !== active.id) return;
+      st.error = err;
+      st.errorText = 'Could not save changes.';
+      st.formDirty = true;
+      paintWorkSession(body, st);
+      announce('Could not save changes.');
+    });
+  }
+
+  function paintWorkSession(body, st, focusOverride) {
+    var focus = focusOverride || focusKeyOf(body);
+    var state = workStateOf(st);
+    st.uiState = state;
+    captureWorkForm(body, st);
+    var data = st.data;
+    var active = data ? data.active : null;
+    var key = active ? 'session:' + active.id : 'idle';
+    var seedTitle = active ? workTitle(active) : '';
+    var seedActions = active ? workActionIds(active) : [];
+    if (st.formForKey !== key) {
+      st.form = { title: seedTitle, actions: seedActions };
+      st.formForKey = key;
+      st.formDirty = false;
+      st.actionQuery = '';
+      st.comboOpen = false;
+      st.comboActive = 0;
+    } else if (!st.formDirty) {
+      if (st.form.title !== seedTitle || !sameStringList(st.form.actions, seedActions)) {
+        st.form = { title: seedTitle, actions: seedActions };
+      }
+    }
+    if (!st.form) st.form = { title: '', actions: [] };
+    if (!Array.isArray(st.form.actions)) st.form.actions = [];
+    if (typeof st.actionQuery !== 'string') st.actionQuery = '';
+
+    var statusLabels = { loading: 'Loading', error: 'Error', new: 'New', running: 'Active', paused: 'Paused' };
+    if (current === 'work-session') setPanelStatus(state, statusLabels[state] || state);
+    else if (data || state !== 'loading') setPanelStatus(null);
+
+    var html = '';
+    var busy = !!st.actionBusy;
+    var kind = st.actionKind;
+    var dis = busy ? ' aria-disabled="true"' : '';
+
+    if (state === 'loading') {
+      html = skeletonMarkup('Reading work session…');
+    } else if (state === 'error') {
+      html = errorMarkup('AOOS is not reporting.', 'ws-retry');
+    } else {
+      var entries = workLogEntries(st);
+      var selected = (st.form.actions || []).map(String);
+      var primaryIcon = state === 'running' ? 'pause' : 'play';
+      var primaryLabel = state === 'running'
+        ? (busy && kind === 'pause' ? 'Pausing…' : 'Pause')
+        : state === 'paused'
+          ? (busy && kind === 'resume' ? 'Resuming…' : 'Resume')
+          : (busy && kind === 'start' ? 'Starting…' : 'Start');
+      html += '<div class="mm-ws' + (state === 'paused' ? ' is-paused' : '') + '">' +
+        '<input id="wsTitle" class="mm-ws-title" type="text" autocomplete="off" spellcheck="false"' +
+          ' placeholder="Session title" aria-label="Session title" value="' + esc(st.form.title) + '" data-focus-key="ws-title">' +
+        '<section class="mm-ws-timeline" aria-label="Session timeline">' +
+          '<div class="mm-ws-mini-top">' +
+            '<span id="wsRangeStart">—</span>' +
+            '<span class="mm-ws-elapsed" id="wsElapsed">00:00:00</span>' +
+            '<span id="wsRangeEnd">—</span>' +
+          '</div>' +
+          '<div class="mm-ws-rail" aria-hidden="true">' +
+            '<div class="mm-ws-rail-fill" id="wsRailFill"></div>' +
+            '<div class="mm-ws-rail-head" id="wsRailHead"></div>' +
+          '</div>' +
+          '<div class="mm-ws-rail-ticks" aria-hidden="true">' +
+            '<span>00:00</span><span>15m</span><span>30m</span><span>45m</span><span>60m</span>' +
+          '</div>' +
+        '</section>' +
+        '<section class="mm-ws-actions-section" aria-label="Subject actions">' +
+          '<div class="mm-ws-sec-head">' +
+            '<span class="mm-ws-sec-label" id="wsActionLabel">Subject Action</span>' +
+            '<span class="mm-ws-sec-count" id="wsActionCount">' + selected.length + ' selected</span>' +
+          '</div>' +
+          '<div class="mm-ws-combo" id="wsCombo">' +
+            '<div class="mm-ws-combo-field" id="wsComboField">' +
+              '<span class="mm-ws-chips" id="wsChips"></span>' +
+              '<input class="mm-ws-combo-input" id="wsActionSearch" type="text" placeholder="Add action…"' +
+                ' autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"' +
+                ' aria-controls="wsActionList" aria-autocomplete="list"' +
+                ' aria-label="Search and select subject actions" data-focus-key="ws-action-search"' +
+                ' value="' + esc(st.actionQuery || '') + '">' +
+            '</div>' +
+            '<ul class="mm-ws-dropdown" id="wsActionList" role="listbox" hidden></ul>' +
+          '</div>' +
+        '</section>' +
+        '<section class="mm-ws-log-section" aria-label="Bitácora">' +
+          '<div class="mm-ws-sec-head">' +
+            '<span class="mm-ws-sec-label">Bitácora</span>' +
+            '<span class="mm-ws-sec-count">' + entries.length + ' ' + (entries.length === 1 ? 'entry' : 'entries') + '</span>' +
+          '</div>' +
+          '<div class="mm-ws-log" id="wsLog" role="log" aria-live="polite">' + workLogMarkup(st) + '</div>' +
+        '</section>' +
+        '<div class="mm-ws-footer">' +
+          '<button class="mm-btn mm-btn-quiet mm-ws-icon-btn" type="button" data-ws-new data-focus-key="ws-new"' + dis +
+            ' aria-label="' + esc(busy && kind === 'new' ? 'Starting new session' : 'New session') +
+            '" title="' + esc(busy && kind === 'new' ? 'Starting…' : 'New session') + '">' +
+            icon('plus', 16) +
+          '</button>' +
+          '<button class="mm-btn mm-ws-icon-btn" type="button" data-ws-primary data-focus-key="ws-primary"' + dis +
+            ' aria-label="' + esc(primaryLabel.replace('…', '') + ' session') + '" title="' + esc(primaryLabel.replace('…', '') + ' session') + '">' +
+            icon(primaryIcon, 16) +
+          '</button>' +
+        '</div>' +
+      '</div>';
+      if (st.error) html += errorMarkup(st.errorText || 'Could not update the session.', 'ws-retry');
+      if (st.loading) html += '<p class="mm-updating">Updating…</p>';
+    }
+    paint(body, html, st, focus, '#wsTitle, [data-ws-primary], [data-ws-new], [data-retry]');
+    if (state !== 'loading' && state !== 'error') {
+      updateWorkTimeline(body, st);
+      renderWorkCombo(body, st);
+      var logEl = body.querySelector('#wsLog');
+      if (logEl) logEl.scrollTop = logEl.scrollHeight;
+    }
+    startWorkTick(st, body);
+  }
+
+  function selectWorkAction(body, st, id) {
+    if (st.actionBusy) return;
+    id = String(id);
+    if (!st.form) st.form = { title: '', actions: [] };
+    if (!Array.isArray(st.form.actions)) st.form.actions = [];
+    var actions = st.form.actions.map(String);
+    if (actions.indexOf(id) === -1) {
+      actions.push(id);
+      st.form.actions = actions;
+      st.formDirty = true;
+      st.formRev = (st.formRev || 0) + 1;
+    }
+    st.actionQuery = '';
+    st.comboOpen = true;
+    st.comboActive = 0;
+    renderWorkCombo(body, st);
+    var input = body.querySelector('#wsActionSearch');
+    if (input) input.focus({ preventScroll: true });
+    scheduleWorkSave(body, st);
+  }
+
+  function removeWorkAction(body, st, id) {
+    if (st.actionBusy) return;
+    id = String(id);
+    if (!st.form) st.form = { title: '', actions: [] };
+    if (!Array.isArray(st.form.actions)) st.form.actions = [];
+    var next = st.form.actions.map(String).filter(function (a) { return a !== id; });
+    if (next.length === st.form.actions.length) return;
+    st.form.actions = next;
+    st.formDirty = true;
+    st.formRev = (st.formRev || 0) + 1;
+    renderWorkCombo(body, st);
+    scheduleWorkSave(body, st);
+  }
+
+  function newWorkSession(body) {
+    var st = cacheFor('work-session');
+    if (st.actionBusy) return;
+    clearWorkSaveTimer(st);
+    var active = st.data && st.data.active;
+    if (!active) {
+      st.form = { title: '', actions: [] };
+      st.formForKey = null;
+      st.formDirty = false;
+      st.actionQuery = '';
+      st.comboOpen = false;
+      st.comboActive = 0;
+      st.newStartedAt = Date.now();
+      clearWorkError(st);
+      paintWorkSession(body, st, 'ws-title');
+      return;
+    }
+    var form = captureWorkForm(body, st);
+    var title = (form.title || '').trim();
+    var actions = (form.actions || []).slice();
+    st.actionBusy = true;
+    st.actionKind = 'new';
+    clearWorkError(st);
+    paintWorkSession(body, st, 'ws-new');
+    putJSON('/aoos/api/sessions/' + encodeURIComponent(active.id), {
+      title: title, action_ids: actions
+    }).then(function () {
+      return postJSON('/aoos/api/sessions/stop', { title: title, description: title });
+    }).then(function () {
+      st.actionBusy = false;
+      st.actionKind = null;
+      if (st.data) st.data.active = null;
+      st.form = { title: '', actions: [] };
+      st.formForKey = null;
+      st.formDirty = false;
+      st.actionQuery = '';
+      st.comboOpen = false;
+      st.comboActive = 0;
+      st.newStartedAt = Date.now();
+      clearWorkError(st);
+      paintWorkSession(body, st, 'ws-title');
+      announce('Ready for a new work session');
+    }).catch(function (err) {
+      st.actionBusy = false;
+      st.actionKind = null;
+      if (st.data && st.data.active && st.data.active.id === active.id) {
+        st.data.active = Object.assign({}, st.data.active, {
+          title: title, description: title, action_ids: actions, action_id: actions[0] || null
+        });
+        st.formForKey = null;
+        st.formDirty = false;
+      }
+      st.error = err;
+      st.errorText = 'Could not start a new session. Nothing changed.';
+      paintWorkSession(body, st, 'ws-new');
+      announce('Could not start a new session. Nothing changed.');
+    });
+  }
+
+  function startWorkSession(body) {
+    var st = cacheFor('work-session');
+    if (st.actionBusy) return;
+    var form = captureWorkForm(body, st);
+    var title = (form.title || '').trim();
+    var actions = (form.actions || []).slice();
+    clearWorkSaveTimer(st);
+    st.actionBusy = true;
+    st.actionKind = 'start';
+    clearWorkError(st);
+    paintWorkSession(body, st, 'ws-primary');
+    postJSON('/aoos/api/sessions/start', {
+      title: title, description: title, action_id: actions[0] || null, action_ids: actions
+    }).then(function (session) {
+      if (!session || !session.id) throw new Error('malformed session');
+      st.actionBusy = false;
+      st.actionKind = null;
+      clearWorkError(st);
+      if (!st.data) st.data = { active: null, actions: [] };
+      st.data.active = session;
+      st.newStartedAt = null;
+      st.at = Date.now();
+      st.formForKey = null;
+      st.formDirty = false;
+      st.actionQuery = '';
+      st.comboOpen = false;
+      st.comboActive = 0;
+      paintWorkSession(body, st, 'ws-primary');
+      announce('Work session started');
+    }).catch(function (err) {
+      st.actionBusy = false;
+      st.actionKind = null;
+      st.error = err;
+      paintWorkSession(body, st, 'ws-primary');
+      announce('Could not start the session. Nothing changed.');
+    });
+  }
+
+  function pauseWorkSession(body) {
+    var st = cacheFor('work-session');
+    if (st.actionBusy || !st.data || !st.data.active || st.data.active.status !== 'active') return;
+    var active = st.data.active;
+    st.actionBusy = true;
+    st.actionKind = 'pause';
+    clearWorkError(st);
+    paintWorkSession(body, st, 'ws-primary');
+    postJSON('/aoos/api/sessions/' + encodeURIComponent(active.id) + '/pause', {}).then(function (updated) {
+      if (!updated || !updated.id) throw new Error('malformed session');
+      st.actionBusy = false;
+      st.actionKind = null;
+      st.data.active = updated;
+      st.at = Date.now();
+      clearWorkError(st);
+      paintWorkSession(body, st, 'ws-primary');
+      announce('Work session paused');
+    }).catch(function (err) {
+      st.actionBusy = false;
+      st.actionKind = null;
+      st.data.active = active;
+      st.error = err;
+      paintWorkSession(body, st, 'ws-primary');
+      announce('Could not pause the session. Nothing changed.');
+    });
+  }
+
+  function resumeWorkSession(body) {
+    var st = cacheFor('work-session');
+    if (st.actionBusy || !st.data || !st.data.active || st.data.active.status !== 'paused') return;
+    var active = st.data.active;
+    st.actionBusy = true;
+    st.actionKind = 'resume';
+    clearWorkError(st);
+    paintWorkSession(body, st, 'ws-primary');
+    postJSON('/aoos/api/sessions/' + encodeURIComponent(active.id) + '/resume', {}).then(function (updated) {
+      if (!updated || !updated.id) throw new Error('malformed session');
+      st.actionBusy = false;
+      st.actionKind = null;
+      st.data.active = updated;
+      st.at = Date.now();
+      clearWorkError(st);
+      paintWorkSession(body, st, 'ws-primary');
+      announce('Work session resumed');
+    }).catch(function (err) {
+      st.actionBusy = false;
+      st.actionKind = null;
+      st.data.active = active;
+      st.error = err;
+      paintWorkSession(body, st, 'ws-primary');
+      announce('Could not resume the session. Nothing changed.');
+    });
+  }
+
+  function onWorkSessionClick(e, body) {
+    var chipRemove = e.target.closest('[data-ws-chip-remove]');
+    if (chipRemove) {
+      removeWorkAction(body, cacheFor('work-session'), chipRemove.getAttribute('data-ws-chip-remove'));
+      return;
+    }
+    var option = e.target.closest('[data-ws-option]');
+    if (option) {
+      var stOpt = cacheFor('work-session');
+      selectWorkAction(body, stOpt, option.getAttribute('data-ws-option'));
+      return;
+    }
+    if (e.target.closest('[data-ws-new]')) { newWorkSession(body); return; }
+    if (e.target.closest('[data-ws-primary]')) {
+      var st = cacheFor('work-session');
+      var state = workStateOf(st);
+      if (state === 'running') pauseWorkSession(body);
+      else if (state === 'paused') resumeWorkSession(body);
+      else startWorkSession(body);
+      return;
+    }
+    if (e.target.closest('[data-retry]')) {
+      var rst = cacheFor('work-session');
+      clearWorkError(rst);
+      renderWorkSession(body, { refresh: true });
+    }
   }
 
   /* ── cluster status ──────────────────────────────────── */
@@ -603,86 +1369,49 @@
   }
 
   /* ── capture ─────────────────────────────────────────── */
+  var CAPTURE_TYPES = ['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity'];
+
   function renderCapture(body) {
-    var st = cacheFor('capture');
     body.innerHTML =
       '<form class="mm-capture">' +
-        '<textarea id="mmCaptureText" aria-label="Capture a thought" ' +
-          'placeholder="Capture a thought…" rows="3"></textarea>' +
+        '<div class="mm-capture-field">' +
+          '<label for="mmCaptureTitle">Title</label>' +
+          '<input id="mmCaptureTitle" type="text" autocomplete="off" placeholder="A title…">' +
+        '</div>' +
+        '<div class="mm-capture-field">' +
+          '<label for="mmCaptureType">Type</label>' +
+          '<select id="mmCaptureType">' +
+            CAPTURE_TYPES.map(function (t) {
+              return '<option' + (t === 'Idea' ? ' selected' : '') + '>' + esc(t) + '</option>';
+            }).join('') +
+          '</select>' +
+        '</div>' +
+        '<div class="mm-capture-field">' +
+          '<label for="mmCaptureDetails">Details</label>' +
+          '<textarea id="mmCaptureDetails" rows="4" placeholder="Details…"></textarea>' +
+        '</div>' +
         '<div class="mm-capture-bar">' +
           '<span class="mm-capture-state" role="status" aria-live="polite"></span>' +
           '<button class="mm-btn" type="submit" data-focus-key="capture-save">Save</button>' +
         '</div>' +
-      '</form>' +
-      '<p class="mm-section-label">Recent captures</p>' +
-      '<div class="mm-list" data-recent></div>';
+      '</form>';
 
     var form = body.querySelector('form');
-    var text = body.querySelector('textarea');
+    var title = body.querySelector('#mmCaptureTitle');
+    var type = body.querySelector('#mmCaptureType');
+    var details = body.querySelector('#mmCaptureDetails');
     var state = body.querySelector('.mm-capture-state');
     var button = body.querySelector('button[type="submit"]');
-    var recent = body.querySelector('[data-recent]');
     var saving = false;
 
-    function paintRecent() {
-      if (st.records) {
-        if (!st.records.length) {
-          recent.innerHTML = emptyMarkup('No captures yet.');
-        } else {
-          recent.innerHTML = st.records.map(function (r) {
-            var meta = [r.record_type, r.created_at ? r.created_at.slice(0, 10) : null]
-              .filter(Boolean).join(' · ');
-            return '<div class="mm-row">' +
-              '<div class="mm-row-title">' + esc(r.content || '(untitled)') + '</div>' +
-              (meta ? '<div class="mm-row-meta">' + esc(meta) + '</div>' : '') +
-              '</div>';
-          }).join('');
-        }
-        if (st.loading) recent.innerHTML += '<p class="mm-updating">Updating…</p>';
-        if (st.error) {
-          recent.innerHTML += '<p class="mm-error" role="status">Could not update recent captures.</p>' +
-            '<button class="mm-linkbtn" type="button" data-retry-capture>Retry</button>';
-        }
-      } else if (st.error) {
-        recent.innerHTML = '<p class="mm-error" role="status">MAD is not reporting.</p>' +
-          '<button class="mm-linkbtn" type="button" data-retry-capture>Retry</button>';
-      } else {
-        recent.innerHTML = skeletonMarkup('Reading recent captures…');
-      }
-    }
-
-    function loadRecent(opts) {
-      opts = opts || {};
-      if (st.loading) return;
-      st.loading = true;
-      st.error = null;
-      paintRecent();
-      var seq = ++st.seq;
-      getJSON('/mad/api/records').then(function (records) {
-        if (seq !== st.seq) return;
-        st.loading = false;
-        if (!Array.isArray(records)) throw new Error('malformed capture list');
-        st.records = records.slice().sort(function (a, b) {
-          return String(b.created_at || '').localeCompare(String(a.created_at || ''));
-        }).slice(0, 5);
-        st.at = Date.now();
-        st.error = null;
-        paintRecent();
-      }).catch(function (err) {
-        if (seq !== st.seq) return;
-        st.loading = false;
-        st.error = err;
-        paintRecent();
-      });
-    }
-
-    body._refresh = loadRecent;
+    /* Capture has no list to refresh; keep the draft across panel switches. */
+    body._refresh = function () {};
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (saving) return;
-      var value = text.value.trim();
-      if (!value) { text.focus(); return; }
+      var value = title.value.trim();
+      if (!value) { title.focus(); return; }
       saving = true;
       state.textContent = 'Saving…';
       state.classList.remove('is-error');
@@ -691,17 +1420,19 @@
       button.textContent = 'Saving…';
       postJSON('/mad/api/records', {
         content: value,
-        detail: '',
-        record_type: 'Idea',
+        record_type: type.value || 'Idea',
+        detail: details.value.trim(),
         domain: 'General'
       }).then(function () {
         saving = false;
         form.removeAttribute('aria-busy');
         button.removeAttribute('aria-disabled');
         button.textContent = 'Save';
-        text.value = '';
+        title.value = '';
+        type.value = 'Idea';
+        details.value = '';
         state.textContent = 'Saved';
-        loadRecent();
+        title.focus();
       }).catch(function () {
         saving = false;
         form.removeAttribute('aria-busy');
@@ -712,19 +1443,13 @@
       });
     });
 
-    text.addEventListener('keydown', function (e) {
+    form.addEventListener('keydown', function (e) {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
         if (form.requestSubmit) form.requestSubmit();
         else form.dispatchEvent(new Event('submit', { cancelable: true }));
       }
     });
-
-    body.addEventListener('click', function (e) {
-      if (e.target.closest('[data-retry-capture]')) loadRecent();
-    });
-
-    loadRecent();
   }
 
   /* ── panel chrome ────────────────────────────────────── */
@@ -740,7 +1465,7 @@
     '<div class="minimap-panel-head">' +
       '<h2 class="minimap-panel-title" id="minimapPanelTitle"></h2>' +
       '<div class="minimap-panel-actions">' +
-        '<a class="minimap-all" href="/index.html">All systems</a>' +
+        '<span class="minimap-panel-status" id="minimapPanelStatus" role="status" hidden><span class="minimap-panel-status-dot" aria-hidden="true"></span><span class="minimap-panel-status-text"></span></span>' +
         '<button class="minimap-close" type="button" aria-label="Close mini apps">×</button>' +
       '</div>' +
     '</div>' +
@@ -815,6 +1540,7 @@
   document.body.classList.add('has-minimap');
 
   var titleEl = panel.querySelector('.minimap-panel-title');
+  var panelStatusEl = panel.querySelector('#minimapPanelStatus');
   var closeBtn = panel.querySelector('.minimap-close');
   liveEl = panel.querySelector('.mm-live');
   closeBtn.addEventListener('click', close);
@@ -831,8 +1557,109 @@
       el.addEventListener('click', function (e) {
         if (app.id === 'world-observation') onWorldClick(e, el);
         else if (app.id === 'status') onStatusClick(e, el);
+        else if (app.id === 'work-session') onWorkSessionClick(e, el);
         else if (e.target.closest('[data-retry]')) app.render(el, { refresh: true });
       });
+      if (app.id === 'work-session') {
+        el.addEventListener('input', function (e) {
+          if (!e.target) return;
+          var st = cacheFor('work-session');
+          if (!st.form) st.form = { title: '', actions: [] };
+          if (!Array.isArray(st.form.actions)) st.form.actions = [];
+          if (e.target.id === 'wsTitle') {
+            st.form.title = e.target.value;
+            st.formDirty = true;
+            st.formRev = (st.formRev || 0) + 1;
+            scheduleWorkSave(el, st);
+          } else if (e.target.id === 'wsActionSearch') {
+            st.actionQuery = e.target.value;
+            st.comboOpen = true;
+            st.comboActive = 0;
+            renderWorkCombo(el, st);
+          }
+        });
+        el.addEventListener('focusin', function (e) {
+          if (!e.target || e.target.id !== 'wsActionSearch') return;
+          var st = cacheFor('work-session');
+          st.comboOpen = true;
+          st.comboActive = 0;
+          renderWorkCombo(el, st);
+        });
+        el.addEventListener('mousedown', function (e) {
+          if (e.target.closest('#wsActionList')) {
+            e.preventDefault();
+            return;
+          }
+          if (e.target.closest('[data-ws-chip-remove]')) return;
+          var field = e.target.closest('#wsComboField');
+          if (field && e.target.id === 'wsActionSearch') {
+            var stOpen = cacheFor('work-session');
+            if (!stOpen.comboOpen) {
+              stOpen.comboOpen = true;
+              stOpen.comboActive = 0;
+              renderWorkCombo(el, stOpen);
+            }
+            return;
+          }
+          if (field && e.target.id !== 'wsActionSearch') {
+            e.preventDefault();
+            var st = cacheFor('work-session');
+            st.comboOpen = true;
+            st.comboActive = 0;
+            renderWorkCombo(el, st);
+            var inp = el.querySelector('#wsActionSearch');
+            if (inp) inp.focus({ preventScroll: true });
+          }
+        });
+        el.addEventListener('keydown', function (e) {
+          if (!e.target) return;
+          var st = cacheFor('work-session');
+          if (e.target.id === 'wsTitle' && e.key === 'Enter') {
+            e.preventDefault();
+            if (st.data && st.data.active && st.formDirty) {
+              clearWorkSaveTimer(st);
+              saveWorkSession(el, st);
+            }
+            e.target.blur();
+            return;
+          }
+          if (e.target.id !== 'wsActionSearch') return;
+          var input = e.target;
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!st.comboOpen) {
+              st.comboOpen = true;
+              st.comboActive = 0;
+            }
+            var up = workCurrentSuggestions(st);
+            if (up.length) {
+              var step = e.key === 'ArrowDown' ? 1 : -1;
+              st.comboActive = ((Number(st.comboActive) || 0) + step + up.length) % up.length;
+            }
+            renderWorkCombo(el, st);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            var enterList = workCurrentSuggestions(st);
+            if (st.comboOpen && enterList.length) {
+              var idx = Math.max(0, Math.min(Number(st.comboActive) || 0, enterList.length - 1));
+              selectWorkAction(el, st, enterList[idx].id);
+            }
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            st.comboOpen = false;
+            st.actionQuery = '';
+            renderWorkCombo(el, st);
+            input.blur();
+          } else if (e.key === 'Backspace' && input.value === '' && st.form && st.form.actions && st.form.actions.length) {
+            e.preventDefault();
+            removeWorkAction(el, st, st.form.actions[st.form.actions.length - 1]);
+          } else if (e.key === 'Tab') {
+            st.comboOpen = false;
+            renderWorkCombo(el, st);
+          }
+        });
+      }
       app.render(el, { first: true });
     }
     return bodies[app.id];
@@ -862,7 +1689,11 @@
       body.querySelectorAll('[data-notify-row]').forEach(function (row) {
         ids.push(row.getAttribute('data-notify-row'));
       });
-      markWorldSeen(ids, body);
+      markWorldSeen(ids, body, 'notify-bulk');
+      return;
+    }
+    if (e.target.closest('[data-mark-all]')) {
+      markWorldAllSeen(body, 'notify-bulk-all');
       return;
     }
     if (e.target.closest('[data-load-next]')) {
@@ -981,6 +1812,7 @@
     if (!app) return;
     current = id;
     lastApp = id;
+    if (id !== 'work-session') { stopWorkTick(); setPanelStatus(null); }
     titleEl.textContent = app.label;
     panel.hidden = false;
     scrim.hidden = false;
@@ -1007,6 +1839,8 @@
   }
 
   function close() {
+    stopWorkTick();
+    setPanelStatus(null);
     var tile = current ? tiles[current] : null;
     var target = lastTrigger || tile || fab;
     current = null;
@@ -1060,6 +1894,19 @@
       }).catch(function () { badgeBusy.status = false; });
     }
   }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (current !== 'work-session') return;
+    var st = cacheFor('work-session');
+    if (!st.comboOpen) return;
+    var body = bodies['work-session'];
+    if (!body) return;
+    var combo = body.querySelector('#wsCombo');
+    if (combo && !combo.contains(e.target)) {
+      st.comboOpen = false;
+      renderWorkCombo(body, st);
+    }
+  });
 
   function onVisible() {
     if (document.hidden) return;

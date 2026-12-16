@@ -25,7 +25,7 @@ SARL.Audit = (() => {
     return `
       ${v.header('Audit')}
       <div class="filter-bar animate-in">
-        <select id="audAction" class="src-select" style="max-width:240px" aria-label="Filter by action">
+        <select id="audAction" class="src-select audit-select" aria-label="Filter by action">
           <option value="all">all actions</option>
           ${Object.keys(ACTION_COLOR).map(a => `<option value="${a}" ${state.action === a ? 'selected' : ''}>${a}</option>`).join('')}
         </select>

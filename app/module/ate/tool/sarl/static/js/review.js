@@ -187,7 +187,7 @@ SARL.ReviewDetail = (() => {
             window.AUTOREGIA && AUTOREGIA.Markdown ? AUTOREGIA.Markdown.render(md) : SARL.esc(md)}</div>
           <div class="doc-foot">
             <span class="results-meta">${visible.length} finding(s) in view</span>
-            <div class="pager" style="padding:0">
+            <div class="pager pager-flush">
               <button class="btn btn-secondary btn-sm" id="docPrev" aria-label="Previous finding" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-left', 12)}</button>
               <span class="results-meta">${visible.length ? `${pos} / ${visible.length}` : '—'}</span>
               <button class="btn btn-secondary btn-sm" id="docNext" aria-label="Next finding" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-right', 12)}</button>
@@ -274,10 +274,10 @@ SARL.ReviewDetail = (() => {
               <button type="button" class="seg-btn" data-cv="rendered">Rendered</button>
             </div>
           </div>
-          <pre class="code-view" id="corrRaw" style="white-space:pre-wrap">${SARL.esc(corrected)}</pre>
+          <pre class="code-view pre-wrap" id="corrRaw">${SARL.esc(corrected)}</pre>
           <div class="md-preview hidden" id="corrMd">${corrected && window.AUTOREGIA && AUTOREGIA.Markdown ? AUTOREGIA.Markdown.render(corrected) : ''}</div>
         </div>
-        <div class="chart-card animate-in" style="margin-top:var(--space-4)">
+        <div class="chart-card animate-in mt-4">
           <div class="chart-head"><div><span class="eyebrow">change log</span><h3>${(task.change_log || []).length} change(s)</h3></div></div>
           ${(task.change_log || []).map(c => `
             <div class="change-row">

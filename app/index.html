@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Autoregia — Self-Management System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=a233c01c">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=31c51fe0">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=83a61266">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=437437a7">
 <style>
 
   :root{
@@ -30,6 +30,7 @@
   .lockup span{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing: var(--tracking-snug);transition:color .15s}
   .lockup:hover span{color:var(--accent)}
   .wrap{max-width:var(--rail-wide);margin:0 auto;padding:0 32px}
+  main{flex:1;min-height:0;display:flex;flex-direction:column}
   .page-col{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;padding-top:14px;padding-bottom:12px}
 
   /* ── Masthead — title + lede left, quick actions right ── */
@@ -147,9 +148,8 @@
     .sit-foot{flex-direction:column;gap:2px}
   }
 
-  /* ── Footer — thin strip, pinned to the viewport bottom ── */
-  footer{flex:0 0 auto;border-top:1px solid var(--rule);margin-top:auto;padding-top:9px}
-  footer.plate-footer{margin-top:auto}
+  /* ── Footer — shared .plate-footer; main:flex pins it to the viewport bottom ── */
+  footer.plate-footer{flex:0 0 auto}
   .f-row{display:flex;align-items:baseline;justify-content:space-between;gap:18px}
   .f-brand{font-family:var(--serif);font-size:var(--text-base);color:var(--ink-0)}
   .f-mono{font-family:var(--mono);font-size:var(--text-xs);color:var(--muted)}
@@ -164,7 +164,6 @@
     .eyebrow,h1.title,.lede,.action-grid{grid-column:1;grid-row:auto}
     .lede{margin-top:12px}
     .action-grid{justify-content:flex-start}
-    footer{margin-top:28px;padding:14px 0 28px}
   }
   /* Touch and small screens: labels are not a hover secret. */
   @media(hover:none),(max-width:640px){
@@ -202,7 +201,7 @@
   .sit-close:focus-visible{outline:2px solid var(--oxford);outline-offset:-2px}
   .sit-close:hover{color:var(--accent);background:var(--gold-tint)}
 </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=681e327f">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=bc425e41">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -453,10 +452,10 @@
   <!-- ═══ Footer ═══ -->
   <footer class="plate-footer">
     <div class="wrap f-row">
-      <div><span class="f-brand">Autoregia</span> </div>
-      <nav class="f-links">
-        <a href="about.html">About</a>
-        <a href="docs.html">Docs</a></nav>
+      <a class="footer-brand" href="/index.html">Autoregia</a>
+      <nav class="f-links" aria-label="Autoregia footer">
+        <a href="/about.html">About</a>
+        <a href="/docs.html">Docs</a></nav>
     </div>
   </footer>
 
@@ -673,10 +672,10 @@
   });
 })();
 </script>
-<script src="/ui/js/ui.js?v=4b38b86a"></script>
+<script src="/ui/js/ui.js?v=d678d1de"></script>
 
 <aside class="minimap" data-minimap aria-label="Minimap"></aside>
-<script src="/ui/js/icons.js?v=ba794ebf"></script>
-<script src="/ui/js/aside.js?v=f032aa92"></script>
+<script src="/ui/js/icons.js?v=2d2e3921"></script>
+<script src="/ui/js/aside.js?v=dd25ff05"></script>
 </body>
 </html>

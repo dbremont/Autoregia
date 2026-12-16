@@ -1,10 +1,10 @@
 /* AOOS Goals — Component G (Goal Tracking). The objective layer:
- * measurable goals (target vs current) decomposed into Key Results,
+ * measurable goals (target vs current) decomposed into Key results,
  * with status, momentum, deadline, and a check-in to update reality. */
 window.AO = window.AO || {};
 
 AO.GoalsView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Component G · Goal Tracking</span>' +
+  return '<div class="content-header"><div><span class="eyebrow">Component G · Goal tracking</span>' +
     '<h1>Goals</h1></div><div class="actions"><button class="btn btn-ghost btn-sm" id="btnGoalsRefresh">' +
     '<ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div></div>' +
     '<div id="goalsGrid"></div>';
@@ -28,14 +28,24 @@ AO._goalPill = function (text, color) {
 
 AO.renderGoals = async function () {
   const grid = document.getElementById('goalsGrid'); if (!grid) return;
-  grid.innerHTML = '<div class="card"><div class="card-body"><p class="text-muted">Loading goals…</p></div></div>';
+  grid.innerHTML = AUTOREGIA.stateHTML('loading', { title: 'Loading goals…', skeleton: true });
   let goals = [];
   try {
     goals = await fetch('/aoos/api/goals').then(r => r.json());
-  } catch (e) { grid.innerHTML = '<div class="empty-state"><h3>Could not load goals</h3><p>' + AO.esc(e.message) + '</p></div>'; return; }
+  } catch (e) {
+    AUTOREGIA.renderState(grid, 'error', {
+      title: 'Could not load goals',
+      description: e.message + ' Check that the AOOS server is reachable, then retry.',
+      onRetry: AO.renderGoals,
+    });
+    return;
+  }
   if (!goals.length) {
-    grid.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="target" size="32"></ao-icon></div>' +
-      '<h3>No tracked goals</h3><p>Attach a <code>goal</code> extension to an Objective action to start tracking it.</p></div>';
+    grid.innerHTML = AUTOREGIA.stateHTML('empty', {
+      iconHTML: '<ao-icon name="target" size="32"></ao-icon>',
+      title: 'No tracked goals',
+      description: 'Attach a goal extension to an Objective action to start tracking it.',
+    });
     return;
   }
   const rank = { 'off-track': 0, 'at-risk': 1, 'dormant': 2, 'on-track': 3, 'achieved': 4 };
@@ -46,12 +56,12 @@ AO.renderGoals = async function () {
   const adv = goals.filter(g => g.momentum === 'advancing').length;
   const reg = goals.filter(g => g.momentum === 'regressing').length;
   grid.innerHTML =
-    AO._statCard('Tracked Goals', goals.length, 'target', '#7A1A2A') +
-    AO._statCard('Mean Progress', avg + '%', 'trending-up', '#3F6092') +
-    AO._statCard('At Risk', atRisk, 'alert-triangle', atRisk ? '#A33434' : '#8C877B') +
+    AO._statCard('Tracked goals', goals.length, 'target', '#7A1A2A') +
+    AO._statCard('Mean progress', avg + '%', 'trending-up', '#3F6092') +
+    AO._statCard('At risk', atRisk, 'alert-triangle', atRisk ? '#A33434' : '#8C877B') +
     AO._statCard('Advancing', adv, 'arrow-up', '#3F6E50') +
     AO._statCard('Regressing', reg, 'arrow-down', reg ? '#A33434' : '#8C877B') +
-    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">Goal Tracking — target vs current</div>' +
+    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">Goal tracking — target vs current</div>' +
     goals.map(g => AO._goalCard(g)).join('') + '</div></div>';
   // wire check-in toggles
   grid.querySelectorAll('[data-checkin]').forEach(btn => {
@@ -86,7 +96,7 @@ AO._goalCard = function (g) {
     ' <span class="badge" style="background:' + mc + '22;color:' + mc + ';border-color:' + mc + '44">' + mg + ' ' + g.momentum + '</span></div></div>' +
     '<div class="goal-progress"><div class="goal-prog-track"><div class="goal-prog-fill" style="width:' + g.progress_pct + '%;background:' + sc + '"></div></div>' +
     '<div class="goal-prog-label"><strong>' + g.progress_pct + '%</strong> · current ' + g.current + ' ' + tunit + ' ' + dir + ' target ' + tval + ' ' + tunit + '</div></div>' +
-    (krs ? '<div class="goal-krs"><div class="goal-kr-label">Key Results</div>' + krs + '</div>' : '') +
+    (krs ? '<div class="goal-krs"><div class="goal-kr-label">Key results</div>' + krs + '</div>' : '') +
     '<div class="goal-foot"><span class="text-muted text-sm">Deadline ' + dl + '</span>' +
     '<button class="btn btn-secondary btn-sm" data-checkin="' + g.id + '"><ao-icon name="edit" size="12"></ao-icon> Check in</button></div>' +
     '<div class="checkin-form hidden" id="checkin-' + g.id + '">' +

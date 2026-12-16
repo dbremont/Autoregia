@@ -404,7 +404,7 @@ window.ACMSApp = (() => {
         <h2 class="acms-subhead">Checks on this node</h2>
         ${table(['Check', 'Kind', 'Status', 'Latency', 'Checked'],
           checks.map(t => `<tr><td><a class="acms-task" href="#targets/${encodeURIComponent(t.id)}">${esc(t.name)}</a>
-            <small class="acms-muted" style="display:block">${esc(t.id)}</small></td>
+            <small class="acms-muted d-block">${esc(t.id)}</small></td>
             <td class="acms-muted">${esc(t.kind)}</td><td>${statusPill(t)}</td>
             <td class="acms-mono">${t.last_latency_ms == null ? '—' : t.last_latency_ms + 'ms'}</td>
             <td class="acms-muted">${t.last_probe_ms ? rel(t.last_probe_ms) : 'never'}</td></tr>`),
@@ -514,7 +514,7 @@ window.ACMSApp = (() => {
         <td class="acms-name"><b>${esc(d.alias)}</b><small class="acms-muted">${esc(d.path)}</small></td>
         <td class="acms-mono">${d.used_gb} / ${d.total_gb} GB</td>
         <td class="acms-mono">${d.free_gb} GB</td>
-        <td style="min-width:110px">${meter(d.percent, 85, 92)}</td>
+        <td class="acms-meter-col">${meter(d.percent, 85, 92)}</td>
         <td class="acms-mono ${d.percent >= 92 ? 'acms-danger' : d.percent >= 85 ? 'acms-warn' : ''}">${d.percent}%</td>
         <td class="acms-mono">${d.inode_percent == null ? '—' : d.inode_percent + '%'}</td>
       </tr>`);
@@ -541,7 +541,7 @@ window.ACMSApp = (() => {
     const topHost = document.getElementById('acmsTop');
     if (topHost) {
       topHost.innerHTML = table(['Process', 'PID', 'RSS', 'CPU'],
-        (res.top || []).map(p => `<tr><td>${esc(p.name)}<small class="acms-muted" style="display:block">${esc(p.cmd || '')}</small></td>
+        (res.top || []).map(p => `<tr><td>${esc(p.name)}<small class="acms-muted d-block">${esc(p.cmd || '')}</small></td>
           <td class="acms-mono">${p.pid}</td><td class="acms-mono">${p.rss_mb} MB</td>
           <td class="acms-mono">${p.cpu}%</td></tr>`), 'No process list available.');
     }

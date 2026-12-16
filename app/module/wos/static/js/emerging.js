@@ -14,13 +14,13 @@ WOS.Emerging = (() => {
       <div class="ov-stats is-ledger animate-in" id="emergingStats"></div>
       <div class="animate-in">
         ${v.panel({
-          title:'Emerging Topics', cap:'24h vs the preceding week',
+          title:'Emerging topics', cap:'24h vs the preceding week',
           body:'<div id="emergingList" class="em-list"></div>',
           foot:'top 8 by momentum · click a row to read it',
         })}
       </div>
       ${v.panel({
-        title:'Their Membership Over Time', cap:'items · emerging clusters only',
+        title:'Their membership over time', cap:'items · emerging clusters only',
         body:'<div id="chartEmerging" class="ov-chart ov-chart--md"></div>',
       })}
     </div>`;
@@ -38,7 +38,7 @@ WOS.Emerging = (() => {
 
     const host = document.getElementById('emergingList');
     if(!rows.length){
-      host.innerHTML = `<div class="empty-state"><h3>No emerging topics yet</h3><p>Either the stream is quiet, or nothing is clustered yet — run Recompute in Topic View.</p></div>`;
+      host.innerHTML = `<div class="empty-state"><h3>No emerging topics yet</h3><p>Either the stream is quiet, or nothing is clustered yet — run Recompute in Topic view.</p></div>`;
       document.getElementById('chartEmerging').innerHTML = '';
       return;
     }

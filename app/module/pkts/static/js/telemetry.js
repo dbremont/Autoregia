@@ -8,32 +8,32 @@ PKTS.Telemetry = {
     const evs = PKTS.Store.getEvents();
     const sessions = PKTS.Store.getSessions();
     return `
-    ${v.header('Source of Truth', 'Raw Telemetry', `<span class="text-sm text-muted">${evs.length} events · ${sessions.length} sessions</span>`)}
-    <div class="chart-grid-3 animate-in" style="margin-bottom:var(--space-6);">
+    ${v.header('Source of truth', 'Raw telemetry', `<span class="text-sm text-muted">${evs.length} events · ${sessions.length} sessions</span>`)}
+    <div class="chart-grid-3 animate-in mb-6">
       <div class="chart-card">
-        <div class="card-header"><h3>Hardware Timestamp Trace</h3></div>
-        <div class="card-body"><div id="tsTrace" class="chart-box" style="min-height:160px;"></div></div>
+        <div class="card-header"><h3>Hardware timestamp trace</h3></div>
+        <div class="card-body"><div id="tsTrace" class="chart-box pkts-chart-short"></div></div>
       </div>
       <div class="chart-card">
-        <div class="card-header"><h3>Key Code Mapping</h3></div>
-        <div class="card-body" style="max-height:180px;overflow-y:auto;">
+        <div class="card-header"><h3>Key code mapping</h3></div>
+        <div class="card-body card-body-scroll-sm">
           <table class="data-table"><thead><tr><th>Key</th><th>HID/Scancode</th><th>Count</th></tr></thead>
           <tbody>${this.keyCodeRows()}</tbody></table>
         </div>
       </div>
       <div class="chart-card">
         <div class="card-header"><h3>Sessions</h3></div>
-        <div class="card-body" style="max-height:180px;overflow-y:auto;">
+        <div class="card-body card-body-scroll-sm">
           <table class="data-table"><thead><tr><th>Session</th><th>Events</th><th>Task</th></tr></thead>
           <tbody>${this.sessionRows()}</tbody></table>
         </div>
       </div>
     </div>
     <div class="chart-card animate-in">
-      <div class="card-header"><div><span class="eyebrow">Raw Event Stream</span><h3>Keystroke Event Log</h3></div>
-        <div class="actions"><input type="search" id="telFilter" placeholder="Filter by key, session, id…" class="text-sm" style="padding:var(--space-1) var(--space-3);border:var(--hairline) solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface-2);"></div>
+      <div class="card-header"><div><span class="eyebrow">Raw event stream</span><h3>Keystroke event log</h3></div>
+        <div class="actions"><input type="search" id="telFilter" placeholder="Filter by key, session, id…" class="text-sm telemetry-filter search-input"></div>
       </div>
-      <div class="data-table-scroll" style="max-height:520px;">
+      <div class="data-table-scroll data-table-scroll-tall">
         <table class="data-table" id="telTable"><thead><tr>
           <th>Event ID</th><th>Time (UTC)</th><th>Session</th><th>Key</th><th>Code</th><th>Mods</th><th>Dwell</th><th>Flight</th><th>WPM</th>
         </tr></thead><tbody id="telBody"></tbody></table>

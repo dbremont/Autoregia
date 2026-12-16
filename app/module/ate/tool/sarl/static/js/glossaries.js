@@ -7,14 +7,15 @@ window.SARL = window.SARL || {};
 SARL.Glossaries = (() => {
   const v = SARL.view;
   let editing = null; // glossary doc being edited in the modal
+  let modalDlg = null;
 
   function render() {
     const gs = SARL.Store.glossaries();
     return `
-      ${v.header('Glossaries', `<button class="btn btn-primary btn-sm" id="gloNew">${SARL.icon('plus', 12)} New Glossary</button>`)}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">A glossary is a terminological authority: forbidden terms raise <em>errors</em>, unpreferred aliases <em>warnings</em>, and terminology drift across one text is flagged. Attach glossaries when submitting a task.</p>
+      ${v.header('Glossaries', `<button class="btn btn-primary btn-sm" id="gloNew">${SARL.icon('plus', 12)} New glossary</button>`)}
+      <p class="text-sm text-muted animate-in measure">A glossary is a terminological authority: forbidden terms raise <em>errors</em>, unpreferred aliases <em>warnings</em>, and terminology drift across one text is flagged. Attach glossaries when submitting a task.</p>
       ${!gs.length ? '<div class="empty-state">no glossaries — create the first authority</div>' : gs.map(g => `
-        <div class="chart-card animate-in" style="margin-bottom:var(--space-4)">
+        <div class="chart-card animate-in mb-4">
           <div class="chart-head">
             <div><span class="eyebrow">${SARL.esc(g.language)} · ${SARL.esc(g.domain || 'general')}</span>
               <h3>${SARL.esc(g.name)} ${g.enabled ? '' : v.pill('disabled')}</h3></div>
@@ -50,8 +51,8 @@ SARL.Glossaries = (() => {
           </select></div>
         <div class="form-group"><label for="geDomain">domain</label>
           <input id="geDomain" type="text" value="${SARL.esc(editing.domain || 'general')}"></div>
-        <div class="form-group"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400;margin-top:22px">
-          <input type="checkbox" id="geEnabled" style="width:auto" ${editing.enabled !== false ? 'checked' : ''}> enabled</label></div>
+        <div class="form-group"><label class="form-check-inline mt-5">
+          <input type="checkbox" id="geEnabled" ${editing.enabled !== false ? 'checked' : ''} class="w-auto"> enabled</label></div>
       </div>
       <div class="form-group"><label>entries — preferred · forbidden · aliases · note</label></div>
       <div id="geEntries"></div>
@@ -102,15 +103,16 @@ SARL.Glossaries = (() => {
       } catch (e) { SARL.toast(e.message); }
     });
     document.getElementById('modal').classList.remove('hidden');
-    AUTOREGIA.dialog(document.getElementById('modal'), {
+    modalDlg = AUTOREGIA.dialog(document.getElementById('modal'), {
       label: 'Glossary editor',
-      onClose: () => document.getElementById('modal').classList.add('hidden'),
+      onClose: () => { document.getElementById('modal').classList.add('hidden'); modalDlg = null; },
     });
   }
 
   function closeModal() {
     const ov = document.getElementById('modal');
-    ov.classList.add('hidden');
+    if (ov) ov.classList.add('hidden');
+    if (modalDlg) { modalDlg.close(); modalDlg = null; }
   }
 
   function afterRender() {

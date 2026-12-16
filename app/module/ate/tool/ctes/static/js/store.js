@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════
    CTES Store — data layer over ./api/*.
    Holds the register (handles), task specs, settings, and the run
-   stream; owns the click→filter bus into the Execution Queue.
+   stream; owns the click→filter bus into the Execution queue.
    Relative URLs: mounted at /ate/tool/ctes/ or standalone alike.
    ════════════════════════════════════════════════════════════ */
 window.CTES = window.CTES || {};

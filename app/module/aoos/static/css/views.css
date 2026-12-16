@@ -159,7 +159,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .annotation-state.superseded { background: var(--color-surface-2); color: var(--color-text-muted); }
 .annotation-text { font-size: var(--text-sm); color: var(--ink-1); line-height: var(--leading-relaxed); font-family: var(--font-display); }
 .annotation-form { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); padding: var(--space-3); border: var(--hairline) solid var(--color-border-light); border-radius: var(--radius-md); background: var(--color-surface-1); }
-.annotation-form textarea { min-height: 64px; resize: vertical; padding: var(--space-2) var(--space-3); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: var(--text-sm); line-height: var(--leading-relaxed); }
+.annotation-form textarea { min-height: 64px; resize: vertical; padding: var(--space-2) var(--space-3); border: var(--hairline) solid var(--color-border-control); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: var(--text-sm); line-height: var(--leading-relaxed); }
 .annotation-form textarea:focus { outline: none; border-color: var(--oxford); box-shadow: var(--ring-focus); }
 .annotation-form-row { display: flex; gap: var(--space-2); align-items: center; justify-content: flex-end; }
 
@@ -169,11 +169,11 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .form-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .form-field.full { grid-column: 1 / -1; }
 .form-field label { font-size: var(--text-xs); font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: var(--tracking-wide);}
-.form-field input, .form-field select, .form-field textarea { padding: var(--space-2) var(--space-3); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-1); font-size: var(--text-sm); font-family: inherit; color: var(--color-text); transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+.form-field input, .form-field select, .form-field textarea { padding: var(--space-2) var(--space-3); border: var(--hairline) solid var(--color-border-control); border-radius: var(--radius-sm); background: var(--color-surface-1); font-size: var(--text-sm); font-family: inherit; color: var(--color-text); transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { outline: none; border-color: var(--oxford); box-shadow: var(--ring-focus); background: var(--color-surface); }
 .form-field textarea { min-height: 70px; resize: vertical; font-family: var(--font-display); line-height: var(--leading-relaxed); }
 .form-field .hint { font-size: var(--text-2xs); color: var(--color-text-muted); }
-.tag-input-container { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-1); min-height: 34px; align-items: center; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+.tag-input-container { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: var(--hairline) solid var(--color-border-control); border-radius: var(--radius-sm); background: var(--color-surface-1); min-height: 34px; align-items: center; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
 .tag-input-container:focus-within { border-color: var(--oxford); box-shadow: var(--ring-focus); }
 .tag-input-container input { border: none; background: transparent; padding: var(--space-1); flex: 1; min-width: 100px; outline: none; font-size: var(--text-sm); box-shadow: none; }
 .tag-input-container input:focus { box-shadow: none; border-color: transparent; }
@@ -356,7 +356,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
   padding:var(--space-3) 0 var(--space-2);margin-bottom:var(--space-2)}
 .an-nav-chip{font-family:var(--font-mono);font-size:var(--text-2xs);text-transform:uppercase;
   letter-spacing:var(--tracking-wide);color:var(--color-text-muted);padding: var(--space-1) var(--space-3);border-radius:var(--radius-pill);
-  border:var(--hairline) solid var(--color-border);background:var(--color-surface);cursor:pointer;
+  border:var(--hairline) solid var(--color-border-control);background:var(--color-surface);cursor:pointer;
   transition:color var(--transition-fast),border-color var(--transition-fast),background var(--transition-fast)}
 .an-nav-chip:hover{color:var(--oxford);border-color:var(--color-border-strong)}
 .an-nav-chip.is-active{background:var(--oxford);color:var(--paper-on-accent);border-color:var(--oxford)}
@@ -546,6 +546,9 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .timer-pill.is-running{background:var(--oxford);border-color:var(--oxford);color:var(--paper-on-accent)}
 .timer-pill.is-running:hover{background:var(--oxford-deep);border-color:var(--oxford-deep)}
 .timer-pill.is-running ao-icon{color:var(--paper-on-accent)}
+.timer-pill.is-paused{background:var(--gold-tint);border-color:var(--gold-soft);color:var(--gold-ink)}
+.timer-pill.is-paused:hover{background:var(--gold-soft);border-color:var(--gold)}
+.timer-pill.is-paused ao-icon{color:var(--gold-ink)}
 .timer-dot{width:8px;height:8px;border-radius:50%;background:var(--color-warning);flex-shrink:0;animation:timerPulse 1.6s var(--ease-out-soft) infinite}
 @media (prefers-reduced-motion: reduce){ .timer-dot { animation: none; } }
 @keyframes timerPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
@@ -614,6 +617,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .sess-src{color:var(--color-text-muted);display:inline-flex;align-items:center;gap: var(--space-1)}
 .sess-badge{font-family:var(--font-mono);font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-wide);font-weight:600;padding: 1px var(--space-2);border-radius:var(--radius-pill);margin-right:var(--space-1)}
 .sess-badge.active{background:var(--color-warning-light);color: var(--color-warning-ink)}
+.sess-badge.paused{background:var(--gold-tint);color:var(--gold-ink)}
 .sess-badge.abandoned{background:var(--ink-9);color:var(--color-text-muted)}
 .sess-act{display:flex;align-items:center;gap:var(--space-1);opacity:0;transition:opacity var(--transition-fast)}
 .sess-row:hover .sess-act,.sess-row.is-active .sess-act{opacity:1}
@@ -644,7 +648,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .goal-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
 .checkin-form{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--color-border-light);display:flex;gap:var(--space-2);align-items:flex-end;flex-wrap:wrap}
 .checkin-form .form-label{display:block;font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-wide);color:var(--color-text-muted);margin-bottom:var(--space-1);}
-.checkin-form input{width:160px;padding: var(--space-1) var(--space-2);border:1px solid var(--color-border);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:var(--text-sm)}
+.checkin-form input{width:160px;padding: var(--space-1) var(--space-2);border:1px solid var(--color-border-control);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:var(--text-sm)}
 .checkin-form input:focus{outline:none;border-color:var(--oxford)}
 .goal-mini-row{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-2)}
 .goal-mini-row .gm-label{width:210px;flex-shrink:0;font-size:var(--text-xs);color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

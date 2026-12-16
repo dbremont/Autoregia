@@ -1,7 +1,0 @@
-/* GIS layout deltas on /ui/css/layout.css — globe glyph in the search. */
-.header-search { display: flex; }
-.search-glyph {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 34px;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--color-text-muted); pointer-events: none; z-index: 1;
-}

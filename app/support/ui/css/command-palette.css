@@ -64,7 +64,7 @@
 }
 
 .cmd-group-label {
-  font-size: var(--text-2xs); font-weight: 600;
+  font-size: var(--text-xs); font-weight: 600;
   text-transform: uppercase; letter-spacing: var(--tracking-widest);
 
   color: var(--color-text-muted); padding: var(--space-3) var(--space-5) var(--space-1);
@@ -89,6 +89,8 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-xl);
   border: var(--hairline) solid var(--color-border);
+  max-height: 85vh; max-height: 85dvh; overflow-y: auto;
+  overscroll-behavior: contain;
   animation: paletteIn 200ms var(--ease-out-expo);
 }
 .scratchpad-header {
@@ -101,15 +103,16 @@
 .scratch-field:last-of-type { margin-bottom: 0; }
 .scratch-field > label {
   display: block; margin-bottom: var(--space-2);
-  font-family: var(--font-mono); font-size: var(--text-2xs);
+  font-family: var(--font-mono); font-size: var(--text-xs);
   text-transform: uppercase; letter-spacing: var(--tracking-wide);
   color: var(--color-text-muted);
 }
 #scratchpadTitle {
   width: 100%; padding: var(--space-2) var(--space-3);
-  border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm);
+  border: var(--hairline) solid var(--color-border-control); border-radius: var(--radius-sm);
   background: var(--color-surface); color: var(--color-text);
   font-family: var(--font-display); font-size: var(--text-md);
+  min-height: var(--control-h-md);
 }
 #scratchpadTitle:focus, .scratch-field textarea:focus {
   border-color: var(--oxford); box-shadow: var(--ring-focus);
@@ -120,9 +123,9 @@
 .scratch-field textarea {
   width: 100%; min-height: 110px; resize: vertical;
   padding: var(--space-2) var(--space-3);
-  border: var(--hairline) solid var(--color-border); border-radius: var(--radius-sm);
+  border: var(--hairline) solid var(--color-border-control); border-radius: var(--radius-sm);
   background: var(--color-surface); color: var(--color-text);
-  font: inherit; font-size: var(--text-sm); line-height: var(--leading-relaxed);
+  font: inherit; font-size: var(--text-md); line-height: var(--leading-relaxed);
 }
 .scratch-tags { margin-top: 0; }
 .scratchpad-actions {

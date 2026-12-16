@@ -574,26 +574,76 @@ def hierarchy():
 # sessions that realize it is the deviation signal Analytics/AGS consume.
 # Persisted in the same CouchDB store (SES-* prefix).
 # ============================================================================
+def _is_live_session(s):
+    """A session is live while running or paused."""
+    return s.get("status") in ("active", "paused")
+
+
 def _session_duration_ms(s):
-    """Duration in ms. For an active session, elapsed until now."""
+    """Worked duration in ms. Active sessions count until now; paused sessions
+    freeze at ``paused_at``; accumulated pauses are excluded via ``paused_ms``."""
     if not s.get("started_at"):
         return 0
-    end = s.get("ended_at") or now_iso()
     try:
-        return int((parse_ts(end) - parse_ts(s["started_at"])).total_seconds() * 1000)
+        start = parse_ts(s["started_at"])
+        if s.get("status") == "paused":
+            end = parse_ts(s.get("paused_at") or now_iso())
+        else:
+            end = parse_ts(s.get("ended_at") or now_iso())
+        worked = (end - start).total_seconds() * 1000 - int(s.get("paused_ms") or 0)
+        return max(0, int(worked))
     except Exception:
         return 0
 
 
 def _active_session():
-    """The single running session, if any (status active, ended_at null)."""
-    return next((s for s in load(SESSIONS_PATH) if s.get("status") == "active"), None)
+    """The single live session, running or paused (ended_at null)."""
+    return next((s for s in load(SESSIONS_PATH) if _is_live_session(s)), None)
+
+
+def _normalize_action_ids(data, existing=None):
+    """Unique linked subject-action ids; keeps legacy singular action_id."""
+    if "action_ids" in data:
+        raw = data.get("action_ids")
+        if not isinstance(raw, (list, tuple)):
+            raw = []
+    elif "action_id" in data:
+        raw = [data.get("action_id")] if data.get("action_id") else []
+    else:
+        raw = existing or []
+    out = []
+    for aid in raw:
+        if isinstance(aid, str) and aid and aid not in out:
+            out.append(aid)
+    return out
+
+
+def _append_bitacora(s, event, at=None, **detail):
+    """Append one entry to a session's own lifecycle log."""
+    entries = s.get("bitacora")
+    if not isinstance(entries, list):
+        entries = []
+        s["bitacora"] = entries
+    entry = {"at": at or now_iso(), "event": event}
+    for k, v in detail.items():
+        if v not in (None, "", []):
+            entry[k] = v
+    entries.append(entry)
 
 
 def _stop_session(s, at=None):
-    s["ended_at"] = at or now_iso()
+    stopped_at = at or now_iso()
+    if s.get("status") == "paused" and s.get("paused_at"):
+        try:
+            paused_for = (parse_ts(stopped_at) - parse_ts(s["paused_at"])).total_seconds() * 1000
+            s["paused_ms"] = int(s.get("paused_ms") or 0) + max(0, int(paused_for))
+        except Exception:
+            pass
+    s["paused_at"] = None
+    s["ended_at"] = stopped_at
     s["status"] = "completed"
     s["updated_at"] = now_iso()
+    _append_bitacora(s, "stopped", at=stopped_at)
 
 
 def _action_by_id(action_id):
@@ -610,7 +660,7 @@ def get_sessions():
     start = request.args.get("start")
     end = request.args.get("end")
     if action_id:
-        out = [s for s in out if s.get("action_id") == action_id]
+        out = [s for s in out if s.get("action_id") == action_id or action_id in (s.get("action_ids") or [])]
     if status:
         out = [s for s in out if s.get("status") == status]
     if start:
@@ -642,21 +692,30 @@ def create_session():
     now = now_iso()
     started = data.get("started_at") or now
     status = data.get("status") or ("active" if not data.get("ended_at") else "completed")
-    if status == "active":
-        # Enforce one running session at a time.
+    if status in ("active", "paused"):
+        # Enforce one live session at a time.
         for s in sessions:
-            if s.get("status") == "active":
+            if _is_live_session(s):
                 _stop_session(s, at=started)
+    action_ids = _normalize_action_ids(data)
+    action_id = action_ids[0] if action_ids else None
+    title = data.get("title") if "title" in data else data.get("description", "")
+    description = data.get("description") if "description" in data else title
     s = {
         "id": data.get("id", f"SES-{now[:4]}-{uuid.uuid4().hex[:5].upper()}"),
-        "action_id": data.get("action_id"),
+        "action_id": action_id,
+        "action_ids": action_ids,
         "block_id": data.get("block_id"),
-        "description": data.get("description", ""),
+        "title": title,
+        "description": description,
         "started_at": started,
         "ended_at": data.get("ended_at"),
+        "paused_at": None,
+        "paused_ms": 0,
         "status": status,
         "capacity": data.get("capacity"),
         "source": data.get("source", "manual"),
+        "bitacora": [{"at": now, "event": "started" if status == "active" else "created"}],
         "created_at": now, "updated_at": now,
     }
     sessions.append(s)
@@ -668,23 +727,37 @@ def create_session():
 def start_session():
     """Start a timer for an action (stops any currently active session first)."""
     data = request.get_json() or {}
-    action_id = data.get("action_id")
+    action_ids = _normalize_action_ids(data)
+    action_id = action_ids[0] if action_ids else data.get("action_id")
+    if action_id and action_id not in action_ids:
+        action_ids.insert(0, action_id)
     sessions = load(SESSIONS_PATH)
     now = now_iso()
     for s in sessions:
-        if s.get("status") == "active":
+        if _is_live_session(s):
             _stop_session(s, at=now)
     action = _action_by_id(action_id)
+    restarted_from = data.get("restarted_from")
+    start_entry = {"at": now, "event": "restarted" if restarted_from else "started"}
+    if restarted_from:
+        start_entry["from"] = restarted_from
+    title = data.get("title") if "title" in data else data.get("description", "")
+    description = data.get("description") if "description" in data else title
     s = {
         "id": f"SES-{now[:4]}-{uuid.uuid4().hex[:5].upper()}",
         "action_id": action_id,
+        "action_ids": action_ids,
         "block_id": data.get("block_id"),
-        "description": data.get("description", ""),
+        "title": title,
+        "description": description,
         "started_at": now,
         "ended_at": None,
+        "paused_at": None,
+        "paused_ms": 0,
         "status": "active",
         "capacity": (action or {}).get("capacity_profile") or data.get("capacity"),
         "source": "timer",
+        "bitacora": [start_entry],
         "created_at": now, "updated_at": now,
     }
     sessions.append(s)
@@ -699,15 +772,71 @@ def start_session():
 
 @app.route("/api/sessions/stop", methods=["POST"])
 def stop_session():
-    """Stop the running timer (if any). Body may carry a closing description."""
+    """Stop the live timer (if any). Body may carry a closing description."""
     data = request.get_json() or {}
     sessions = load(SESSIONS_PATH)
-    s = next((x for x in sessions if x.get("status") == "active"), None)
+    s = next((x for x in sessions if _is_live_session(x)), None)
     if not s:
         return jsonify({"active": False}), 200
+    if "title" in data and data.get("title") is not None:
+        s["title"] = data["title"]
+        if "description" not in data:
+            s["description"] = data["title"]
     if data.get("description") is not None:
         s["description"] = data["description"]
+        if "title" not in data:
+            s["title"] = data["description"]
     _stop_session(s)
+    save(SESSIONS_PATH, sessions)
+    return jsonify(s)
+
+
+@app.route("/api/sessions/<session_id>/pause", methods=["POST"])
+def pause_session(session_id):
+    """Pause the running session; elapsed time freezes at paused_at."""
+    sessions = load(SESSIONS_PATH)
+    s = next((x for x in sessions if x["id"] == session_id), None)
+    if not s:
+        return jsonify({"error": "Session not found"}), 404
+    if s.get("status") == "paused":
+        return jsonify(s)
+    if s.get("status") != "active":
+        return jsonify({"error": "Only a running session can be paused"}), 409
+    now = now_iso()
+    s["status"] = "paused"
+    s["paused_at"] = now
+    s["updated_at"] = now
+    _append_bitacora(s, "paused", at=now)
+    save(SESSIONS_PATH, sessions)
+    return jsonify(s)
+
+
+@app.route("/api/sessions/<session_id>/resume", methods=["POST"])
+def resume_session(session_id):
+    """Resume a paused session, folding the pause span into paused_ms."""
+    sessions = load(SESSIONS_PATH)
+    s = next((x for x in sessions if x["id"] == session_id), None)
+    if not s:
+        return jsonify({"error": "Session not found"}), 404
+    if s.get("status") == "active":
+        return jsonify(s)
+    if s.get("status") != "paused":
+        return jsonify({"error": "Only a paused session can be resumed"}), 409
+    now = now_iso()
+    if s.get("paused_at"):
+        try:
+            paused_for = (parse_ts(now) - parse_ts(s["paused_at"])).total_seconds() * 1000
+            s["paused_ms"] = int(s.get("paused_ms") or 0) + max(0, int(paused_for))
+        except Exception:
+            pass
+    # Enforce one live session: stop any other live session if one exists.
+    for other in sessions:
+        if other is not s and _is_live_session(other):
+            _stop_session(other, at=now)
+    s["paused_at"] = None
+    s["status"] = "active"
+    s["updated_at"] = now
+    _append_bitacora(s, "resumed", at=now)
     save(SESSIONS_PATH, sessions)
     return jsonify(s)
 
@@ -719,11 +848,33 @@ def update_session(session_id):
     if not s:
         return jsonify({"error": "Session not found"}), 404
     data = request.get_json() or {}
-    for k in ("action_id", "block_id", "description", "started_at", "ended_at",
-              "status", "capacity", "source"):
-        if k in data:
+    changed = []
+    if "title" in data or "description" in data:
+        if "title" in data and "description" in data:
+            new_title, new_desc = data["title"], data["description"]
+        elif "title" in data:
+            new_title = new_desc = data["title"]
+        else:
+            new_title = new_desc = data["description"]
+        if s.get("title") != new_title or s.get("description") != new_desc:
+            s["title"] = new_title
+            s["description"] = new_desc
+            changed.append("title" if "title" in data else "description")
+    for k in ("block_id", "started_at", "ended_at", "status", "capacity", "source"):
+        if k in data and s.get(k) != data[k]:
             s[k] = data[k]
+            changed.append(k)
+    if "action_ids" in data or "action_id" in data:
+        old_ids = list(s.get("action_ids") or ([s.get("action_id")] if s.get("action_id") else []))
+        ids = _normalize_action_ids(data, existing=old_ids)
+        primary = ids[0] if ids else None
+        if old_ids != ids or s.get("action_id") != primary:
+            s["action_ids"] = ids
+            s["action_id"] = primary
+            changed.append("action_ids")
     s["updated_at"] = now_iso()
+    if changed:
+        _append_bitacora(s, "edited", at=s["updated_at"], fields=changed)
     save(SESSIONS_PATH, sessions)
     return jsonify(s)
 

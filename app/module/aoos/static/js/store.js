@@ -63,7 +63,7 @@ AO.Store = (function () {
   function getStats() { return stats; }
   function getById(id) { return actions.find(function (a) { return a.id === id; }); }
   function getSessionById(id) { return sessions.find(function (s) { return s.id === id; }); }
-  function getActiveSession() { return sessions.find(function (s) { return s.status === 'active'; }) || null; }
+  function getActiveSession() { return sessions.find(function (s) { return s.status === 'active' || s.status === 'paused'; }) || null; }
   function getPinned() { return actions.filter(function (a) { return a.pinned; }); }
   function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; }
 
@@ -128,10 +128,37 @@ AO.Store = (function () {
     } catch (e) {
       const now = new Date().toISOString();
       const a = payload.action_id ? getById(payload.action_id) : null;
-      const s = { id: genId('SES'), action_id: payload.action_id || null, block_id: payload.block_id || null,
-        description: payload.description || '', started_at: now, ended_at: null, status: 'active',
-        capacity: (a || {}).capacity_profile || null, source: 'timer', created_at: now, updated_at: now };
+      const ids = Array.isArray(payload.action_ids) ? payload.action_ids : (payload.action_id ? [payload.action_id] : []);
+      const s = { id: genId('SES'), action_id: ids[0] || null, action_ids: ids, block_id: payload.block_id || null,
+        description: payload.description || '', started_at: now, ended_at: null, paused_at: null, paused_ms: 0,
+        status: 'active', capacity: (a || {}).capacity_profile || null, source: 'timer',
+        bitacora: [{ at: now, event: 'started' }], created_at: now, updated_at: now };
       sessions.unshift(s); saveLocal(); notify(); return s;
+    }
+  }
+
+  async function pauseSession(id) {
+    try {
+      const res = await fetch('/aoos/api/sessions/' + id + '/pause', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const s = await res.json(); await refreshFromAPI(); return s;
+    } catch (e) {
+      const s = getSessionById(id); if (!s || s.status !== 'active') return null;
+      s.status = 'paused'; s.paused_at = new Date().toISOString(); s.updated_at = s.paused_at;
+      saveLocal(); notify(); return s;
+    }
+  }
+
+  async function resumeSession(id) {
+    try {
+      const res = await fetch('/aoos/api/sessions/' + id + '/resume', { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const s = await res.json(); await refreshFromAPI(); return s;
+    } catch (e) {
+      const s = getSessionById(id); if (!s || s.status !== 'paused') return null;
+      if (s.paused_at) s.paused_ms = Number(s.paused_ms || 0) + Math.max(0, Date.now() - new Date(s.paused_at).getTime());
+      s.paused_at = null; s.status = 'active'; s.updated_at = new Date().toISOString();
+      saveLocal(); notify(); return s;
     }
   }
 
@@ -193,6 +220,6 @@ AO.Store = (function () {
   return { load, refreshFromAPI, refreshStats, getActions, getBlocks, getSessions, getStats,
            getById, getSessionById, getActiveSession, getPinned,
            addAction, updateAction, removeAction, togglePin, addBlock, removeBlock,
-           startSession, stopSession, addSession, updateSession, removeSession,
+           startSession, stopSession, pauseSession, resumeSession, addSession, updateSession, removeSession,
            subscribe, searchActions, genId };
 })();

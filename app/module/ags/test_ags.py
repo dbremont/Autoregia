@@ -45,7 +45,7 @@ def test_contents_is_a_notes_index(client, policies):
     r = client.get("/")
     assert r.status_code == 200
     body = r.get_data(as_text=True)
-    assert "The Grounding Substrate" in body
+    assert "The grounding substrate" in body
     assert "<h1>Agency <em>Grounding</em> System</h1>" in body
     assert 'class="ags-masthead"' in body
     assert "policy-masthead" not in body

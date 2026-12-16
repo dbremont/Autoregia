@@ -10,7 +10,7 @@ GCAL.Settings = (() => {
   function render() {
     return `
       ${v.header('Settings')}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">Defaults for the execution gateway and the health engine. Every change is recorded in the audit trail. Environment-derived values are read-only.</p>
+      <p class="text-sm text-muted animate-in measure">Defaults for the execution gateway and the health engine. Every change is recorded in the audit trail. Environment-derived values are read-only.</p>
       <div class="duo-grid animate-in">
         <div class="chart-card">
           <div class="chart-head"><div><span class="eyebrow">defaults</span><h3>Gateway & health</h3></div></div>
@@ -28,7 +28,7 @@ GCAL.Settings = (() => {
                 <input id="sLimit" type="number" min="512" max="100000" step="512" data-key="response_limit"></div>
             </div>
             <button type="submit" class="btn btn-primary btn-sm">${GCAL.icon('check', 12)} Save</button>
-            <span class="form-hint" id="setStatus" style="margin-left:10px"></span>
+            <span class="form-hint ml-3" id="setStatus"></span>
           </form>
         </div>
         <div class="chart-card">

@@ -79,24 +79,23 @@ MAD.record.renderList = function() {
 
   return `
     <div class="content-header">
-      <div><span class="eyebrow">Archive</span><h1>Records</h1></div>
-      <div class="actions">
-        <button class="btn btn-secondary btn-sm" onclick="MAD.record.openEditor()"><mad-icon name="plus" size="16"></mad-icon> New Record</button>
+      <div><span class="eyebrow">Archive</span><h1>Records</h1>
+        <p class="page-sub">Every capture in the archive — search, filter, and open a record.</p>
       </div>
     </div>
     <div class="list-toolbar">
       <label class="sr-only" for="recFilterQ">Search records</label>
-      <input type="search" id="recFilterQ" placeholder="Search records…" value="${this.esc(f.q)}"
-             oninput="MAD.record.onQuery(this.value)">
-      <select aria-label="Filter by type" onchange="MAD.record.setFilter('type', this.value)">
-        <option value="">All Types</option>${opts(types, f.type)}
+      <input type="search" id="recFilterQ" class="search-input" placeholder="Search records…" value="${this.esc(f.q)}"
+             data-ui-input="MAD.record.onQuery">
+      <select aria-label="Filter by type" data-ui-change="MAD.record.onFilterChange" data-filter="type">
+        <option value="">All types</option>${opts(types, f.type)}
       </select>
-      <select aria-label="Filter by domain" onchange="MAD.record.setFilter('domain', this.value)">
-        <option value="">All Domains</option>${opts(domains, f.domain)}
+      <select aria-label="Filter by domain" data-ui-change="MAD.record.onFilterChange" data-filter="domain">
+        <option value="">All domains</option>${opts(domains, f.domain)}
       </select>
       <span id="facetSlot">${this.facetChipHTML()}</span>
       <button type="button" class="btn btn-ghost btn-sm" id="clearFilters"
-              onclick="MAD.record.clearFilters()"${this.hasFilters() ? '' : ' hidden'}>Clear</button>
+              data-ui-click="MAD.record.clearFilters"${this.hasFilters() ? '' : ' hidden'}>Clear</button>
       <span class="list-count" id="listCount">${this.countLabel(this.visible().length)}</span>
     </div>
     <div id="recordsBody">${this.recordsHTML()}</div>`;
@@ -106,12 +105,12 @@ MAD.record.facetChipHTML = function() {
   let html = '';
   if (this.filters.facet && this.facetLabel) {
     html += `<span class="filter-chip">${this.esc(this.facetLabel)}
-      <button type="button" class="filter-chip-x" aria-label="Clear filter" onclick="MAD.record.setFilter('facet','')"><mad-icon name="x" size="12"></mad-icon></button>
+      <button type="button" class="filter-chip-x" aria-label="Clear filter" data-ui-click="MAD.record.setFilter" data-ui-arg1="facet" data-ui-arg2=""><mad-icon name="x" size="12"></mad-icon></button>
     </span>`;
   }
   if (this.filters.from && this.filters.to && this.rangeLabel) {
     html += `<span class="filter-chip">${this.esc(this.rangeLabel)}
-      <button type="button" class="filter-chip-x" aria-label="Clear date range" onclick="MAD.record.clearRange()"><mad-icon name="x" size="12"></mad-icon></button>
+      <button type="button" class="filter-chip-x" aria-label="Clear date range" data-ui-click="MAD.record.clearRange"><mad-icon name="x" size="12"></mad-icon></button>
     </span>`;
   }
   return html;
@@ -122,25 +121,24 @@ MAD.record.tableHTML = function(rows) {
     if (!MAD.Store.getAll().length) {
       return `<div class="rec-empty">
         <p>No records yet. The archive starts empty.</p>
-        <button class="btn btn-secondary btn-sm" onclick="MAD.record.openEditor()">New record</button>
       </div>`;
     }
     return `<div class="rec-empty">
       <p>No records match these filters.</p>
-      <button class="btn btn-secondary btn-sm" onclick="MAD.record.clearFilters()">Clear filters</button>
+      <button class="btn btn-secondary btn-sm" data-ui-click="MAD.record.clearFilters">Clear filters</button>
     </div>`;
   }
   return `
     <div class="rec-table-wrap">
       <table class="rec-table">
         <colgroup>
-          <col class="c-type"><col><col class="c-domain">
+          <col><col class="c-type"><col class="c-domain">
           <col class="c-num"><col class="c-num"><col class="c-date">
         </colgroup>
         <thead>
           <tr>
-            ${this.th('record_type', 'Type', 'c-type')}
             ${this.th('content', 'Record')}
+            ${this.th('record_type', 'Type', 'c-type')}
             ${this.th('domain', 'Domain', 'c-domain')}
             ${this.th('notes', 'Notes', 'c-num')}
             ${this.th('links', 'Links', 'c-num')}
@@ -170,8 +168,8 @@ MAD.record.pagerHTML = function(total, pages, start, shown) {
   return `<nav class="rec-pager" aria-label="Record pages">
     <span class="rec-pager-status" aria-live="polite">${from}–${to} of ${total}</span>
     <div class="rec-pager-buttons">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.setPage(${this.page - 1})"${this.page <= 1 ? ' disabled' : ''}>Previous</button>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.setPage(${this.page + 1})"${this.page >= pages ? ' disabled' : ''}>Next</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-ui-click="MAD.record.setPage" data-ui-num1="${this.page - 1}"${this.page <= 1 ? ' disabled' : ''}>Previous</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-ui-click="MAD.record.setPage" data-ui-num1="${this.page + 1}"${this.page >= pages ? ' disabled' : ''}>Next</button>
     </div>
   </nav>`;
 };
@@ -187,7 +185,7 @@ MAD.record.th = function(key, label, cls) {
   const active = this.sortKey === key;
   const dir = active ? (this.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
   return `<th${cls ? ` class="${cls}"` : ''} scope="col" aria-sort="${dir}">
-    <button type="button" class="th-sort${active ? ' is-active' : ''}" onclick="MAD.record.setSort('${key}')">${label}${
+    <button type="button" class="th-sort${active ? ' is-active' : ''}" data-ui-click="MAD.record.setSort" data-ui-arg1="${key}">${label}${
       active ? `<span class="th-arrow" aria-hidden="true">${this.sortDir === 'asc' ? '↑' : '↓'}</span>` : ''}</button>
   </th>`;
 };
@@ -200,12 +198,12 @@ MAD.record.rowHTML = function(r) {
     r.detail ? `<span class="rec-snippet" title="${this.esc(r.detail)}">${this.esc(r.detail)}</span>` : '<span class="rec-snippet"></span>',
     tagCount ? `<span class="rec-tagcount">${tagCount} tag${tagCount === 1 ? '' : 's'}</span>` : ''
   ].join('');
-  return `<tr class="rec-row" onclick="MAD.record.rowClick(event, '${r.id}')">
-    <td class="c-type"><span class="rec-type">${this.esc(r.record_type)}</span></td>
+  return `<tr class="rec-row" data-ui-click="MAD.record.rowClick" data-ui-arg1="${r.id}" data-ui-event>
     <td class="c-record">
       <a class="rec-title" href="#record=${encodeURIComponent(r.id)}">${this.esc(r.content)}</a>
       <span class="rec-sub">${sub}</span>
     </td>
+    <td class="c-type"><span class="rec-type">${this.esc(r.record_type)}</span></td>
     <td class="c-domain">${this.esc(r.domain || '—')}</td>
     <td class="c-num" title="${notes} annotation${notes === 1 ? '' : 's'}">${notes || '—'}</td>
     <td class="c-num" title="${links} relationship${links === 1 ? '' : 's'}">${links || '—'}</td>
@@ -233,12 +231,17 @@ MAD.record.setFilter = function(key, value) {
 };
 
 MAD.record.onQuery = function(value) {
+  if (value && typeof value === 'object') value = value.value;
   clearTimeout(this._queryTimer);
   this._queryTimer = setTimeout(() => {
     this.filters.q = value || '';
     this.page = 1;
     this.refreshList();
   }, 150);
+};
+
+MAD.record.onFilterChange = function(input) {
+  this.setFilter(input.dataset.filter || '', input.value);
 };
 
 MAD.record.setSort = function(key) {
@@ -304,7 +307,7 @@ MAD.record.browse = function(sortKey) {
 
 // ── Record Editor Modal (creation only) ────────────────
 MAD.record.openEditor = function() {
-  document.getElementById('modalTitle').textContent = 'New Record';
+  document.getElementById('modalTitle').textContent = 'New record';
   document.getElementById('modalBody').innerHTML = this.editorForm(null);
   const ov = document.getElementById('recordModal');
   ov.classList.remove('hidden');
@@ -333,15 +336,15 @@ MAD.record.editorForm = function(rec) {
       </select></div>
     </div>
     <div class="meta-section open">
-      <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
+      <div class="meta-section-header" data-ui-toggle-parent="open">
         <span class="chevron"><mad-icon name="chevron-right" size="12"></mad-icon></span> Tags
       </div>
       <div class="meta-section-body">
-        <div class="tag-input-container" id="tagInputContainer" onclick="this.querySelector('input').focus()">
+        <div class="tag-input-container" id="tagInputContainer" data-ui-focus-input>
           ${(rec?.tags||[]).map(t=>this.tagChipHTML(t)).join('')}
           <input type="text" id="edTagInput" placeholder="Add @tag…" aria-label="Add tag" role="combobox" aria-expanded="false"
-                 oninput="MAD.record.tagQuery(this)" onfocus="MAD.record.tagQuery(this)"
-                 onkeydown="MAD.record.tagKey(event, this)" onblur="MAD.record.tagBlur(this)">
+                 data-ui-input="MAD.record.tagQuery" data-ui-focus="MAD.record.tagQuery"
+                 data-ui-keydown="MAD.record.tagKey" data-ui-blur="MAD.record.tagBlur">
           <ul class="tag-suggestions" role="listbox" aria-label="Existing tags" hidden></ul>
         </div>
       </div>
@@ -349,7 +352,7 @@ MAD.record.editorForm = function(rec) {
 };
 
 MAD.record.tagChipHTML = function(t) {
-  return `<span class="tag-chip" data-tag="${this.esc(t)}">@${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" onclick="event.stopPropagation();this.parentElement.remove()"><mad-icon name="x" size="12"></mad-icon></button></span>`;
+  return `<span class="tag-chip" data-tag="${this.esc(t)}">@${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" data-ui-remove-parent><mad-icon name="x" size="12"></mad-icon></button></span>`;
 };
 
 /* ── Tag mentions (@) and autocomplete ─────────────────
@@ -393,7 +396,7 @@ MAD.record.tagQuery = function(input) {
   if (!rows.length) { this.tagClose(input); return; }
   list.innerHTML = rows.map(([t, n], i) => `
     <li class="tag-suggestion${i === 0 ? ' active' : ''}" role="option" id="tagOpt${i}" aria-selected="${i === 0}" data-tag="${this.esc(t)}"
-        onmousedown="event.preventDefault();MAD.record.tagPick(this.closest('.tag-input-container').querySelector('input'), this.dataset.tag)">
+        data-ui-mousedown="MAD.record.tagPickOption">
       <span class="tag-name">@${this.esc(t)}</span>
       <span class="tag-count">${n} record${n === 1 ? '' : 's'}</span>
     </li>`).join('');
@@ -460,6 +463,12 @@ MAD.record.addTagFromInput = function(input) {
   this.tagPick(input, v);
 };
 
+MAD.record.tagPickOption = function(event, option) {
+  event.preventDefault();
+  const input = option.closest('.tag-input-container')?.querySelector('input');
+  if (input) this.tagPick(input, option.dataset.tag);
+};
+
 MAD.record.tagBlur = function(input) {
   setTimeout(() => this.tagClose(input), 120);
 };
@@ -473,7 +482,7 @@ MAD.record.tagClose = function(input) {
   this._tagRows = [];
 };
 
-// ── Save Record Handler ────────────────────────────────
+// ── Save record Handler ────────────────────────────────
 document.addEventListener('click', (e) => {
   if (e.target.id === 'btnSaveRecord') { MAD.record.saveCurrent(); }
 });
@@ -547,7 +556,7 @@ MAD.record.detailHTML = function(r) {
   return `<div class="record-detail">
     <div class="detail-header">
       <div>
-        <div class="rc-type rc-type-plain" style="margin-bottom:var(--space-2)">${r.record_type}</div>
+        <div class="rc-type rc-type-plain mb-2">${r.record_type}</div>
         <h1 class="detail-title">${this.esc(r.content)}</h1>
         <div class="detail-id">${r.id}</div>
       </div>
@@ -558,7 +567,7 @@ MAD.record.detailHTML = function(r) {
       ${r.updated_at?`<span class="detail-when">last entry ${this.date(r.updated_at)}</span>`:''}
     </div>
     ${r.detail?`<div class="detail-section"><h4>Details</h4><div class="detail-content"><p>${this.esc(r.detail)}</p></div></div>`:''}
-    ${r.tags?.length?`<div class="detail-section"><h4>Tags</h4>${r.tags.map(t=>`<span class="tag-chip" style="cursor:default">#${t}</span>`).join(' ')}</div>`:''}
+    ${r.tags?.length?`<div class="detail-section"><h4>Tags</h4>${r.tags.map(t=>`<span class="tag-chip cursor-default">#${t}</span>`).join(' ')}</div>`:''}
 
     <div class="detail-section">
       <h4>Notes${notes.length ? ` (${notes.length})` : ''}</h4>
@@ -577,7 +586,7 @@ MAD.record.detailHTML = function(r) {
             <option value="review">Review</option>
             <option value="lifecycle">Lifecycle (Selected / Committed / Fulfilled / Dropped)</option>
           </select>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.addNote('${r.id}')">Add note</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-ui-click="MAD.record.addNote" data-ui-arg1="${r.id}">Add note</button>
         </div>
       </div>
     </div>
@@ -588,7 +597,7 @@ MAD.record.detailHTML = function(r) {
         const target = MAD.Store.getById(l.target);
         const title = target ? target.content : l.target;
         const when = l.created_at ? new Date(l.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '';
-        return `<li class="link-item" onclick="MAD.record.showDetail('${l.target}')">
+        return `<li class="link-item" data-ui-click="MAD.record.showDetail" data-ui-arg1="${l.target}">
           <span class="link-type">${this.esc(l.type)}</span>
           <mad-icon name="arrow-right" size="12"></mad-icon>
           <span class="link-target">${this.esc(title)}</span>
@@ -601,25 +610,25 @@ MAD.record.detailHTML = function(r) {
           <input type="text" id="relTargetSearch" role="combobox" aria-expanded="false"
                  aria-controls="relTargetList" aria-autocomplete="list" aria-label="Target record"
                  placeholder="Search a record…" autocomplete="off"
-                 oninput="MAD.record.relSearch(this.value)" onfocus="MAD.record.relSearch(this.value, true)"
-                 onkeydown="MAD.record.relKey(event)" onblur="MAD.record.relBlur()">
+                 data-ui-input="MAD.record.relSearch" data-ui-focus="MAD.record.relSearch"
+                 data-ui-keydown="MAD.record.relKey" data-ui-blur="MAD.record.relBlur">
           <input type="hidden" id="relTarget" value="">
           <button type="button" class="rel-picker-clear" id="relClear" hidden
-                  aria-label="Clear target" onclick="MAD.record.relClear()">×</button>
+                  aria-label="Clear target" data-ui-click="MAD.record.relClear">×</button>
           <ul class="rel-target-list" id="relTargetList" role="listbox" aria-label="Records" hidden></ul>
         </div>
         <select id="relType" aria-label="Relation type">${this.LINK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.addRelation('${r.id}')">Add relation</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-ui-click="MAD.record.addRelation" data-ui-arg1="${r.id}">Add relation</button>
       </div>
     </div>
 
     <div class="meta-section">
-      <div class="meta-section-header" onclick="this.parentElement.classList.toggle('open')">
-        <span class="chevron"><mad-icon name="chevron-right" size="12"></mad-icon></span> All Metadata
+      <div class="meta-section-header" data-ui-toggle-parent="open">
+        <span class="chevron"><mad-icon name="chevron-right" size="12"></mad-icon></span> All metadata
       </div>
       <div class="meta-section-body">
-        <div class="meta-grid" style="font-size:var(--text-sm);color:var(--color-text-secondary);">
-          <div><strong>State Class:</strong> ${r.state_class||'—'}</div><div><strong>Evidence:</strong> ${r.evidence_level||'—'}</div>
+        <div class="meta-grid text-sm text-secondary">
+          <div><strong>State class:</strong> ${r.state_class||'—'}</div><div><strong>Evidence:</strong> ${r.evidence_level||'—'}</div>
           <div><strong>Source:</strong> ${r.source_type||'—'}</div><div><strong>Horizon:</strong> ${r.horizon||'—'}</div>
           <div><strong>Relevance:</strong> ${r.relevance||'—'}</div>
           <div><strong>Recurrence:</strong> ${r.recurrence||'—'}</div><div><strong>Validity:</strong> ${r.validity||'—'}</div>
@@ -692,6 +701,10 @@ MAD.record.relCandidates = function(query, selfId) {
 };
 
 MAD.record.relSearch = function(value, fromFocus) {
+  if (value && typeof value === 'object') {
+    if (fromFocus && fromFocus.type) fromFocus = fromFocus.type === 'focusin';
+    value = value.value;
+  }
   const picker = document.getElementById('relPicker');
   const input = document.getElementById('relTargetSearch');
   if (!picker || !input) return;
@@ -711,14 +724,14 @@ MAD.record.relSearch = function(value, fromFocus) {
     const action = /^ACT-/i.test(search.value.trim()) ? search.value.trim().toUpperCase() : '';
     const optionHTML = rows.map((r, i) => `
       <li class="rel-target-option" role="option" id="relOpt${i}" aria-selected="false" data-id="${r.id}"
-          onmousedown="event.preventDefault();MAD.record.relPick(this.dataset.id)">
+          data-ui-mousedown="MAD.record.relPickOption">
         <span class="rel-opt-type">${this.esc(r.record_type)}</span>
         <span class="rel-opt-title">${this.esc(r.content || '')}</span>
         <span class="rel-opt-domain">${this.esc(r.domain || '')}</span>
       </li>`).join('');
     const actionHTML = action ? `
       <li class="rel-target-option" role="option" aria-selected="false" data-id="${this.esc(action)}"
-          onmousedown="event.preventDefault();MAD.record.relPick(this.dataset.id)">
+          data-ui-mousedown="MAD.record.relPickOption">
         <span class="rel-opt-type">Action</span>
         <span class="rel-opt-title">${this.esc(action)}</span>
         <span class="rel-opt-domain">AOOS</span>
@@ -771,6 +784,11 @@ MAD.record.relKey = function(e) {
   } else if (e.key === 'Tab') {
     this.relClose();
   }
+};
+
+MAD.record.relPickOption = function(event, option) {
+  event.preventDefault();
+  this.relPick(option.dataset.id);
 };
 
 MAD.record.relPick = function(id) {

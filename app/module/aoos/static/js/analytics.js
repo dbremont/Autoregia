@@ -1,4 +1,4 @@
-/* AOOS Analytics Dashboard — S3* (Audit) read-only surface over app.todoist.
+/* AOOS Analytics dashboard — S3* (Audit) read-only surface over app.todoist.
  *
  * Conforms to spec/aoos/analytics.md. A sectioned, sophisticated dashboard:
  * composite indices, flow & funnel, temporal behaviour, health & risk,
@@ -49,7 +49,7 @@ AO._anBase = function (extra) {
 /* ── View scaffold + filter state ────────────────────────────── */
 AO.AnalyticsView = function () {
   return '<div class="content-header">' +
-    '<div><span class="eyebrow">S3* · Audit Surface · app.todoist</span><h1>Analytics Dashboard</h1></div>' +
+    '<div><span class="eyebrow">S3* · Audit surface · app.todoist</span><h1>Analytics dashboard</h1></div>' +
     '<div class="actions an-toolbar">' + AO.Analytics._filters() +
     '<button class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
     '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON"><ao-icon name="download" size="16"></ao-icon> Export</a>' +
@@ -63,17 +63,18 @@ AO.Analytics._window = 30;
 AO.Analytics._project = '';
 AO.Analytics._SECTIONS = [
   ['overview', 'Overview'], ['goals', 'Goals'], ['flow', 'Flow & Funnel'], ['temporal', 'Temporal'],
-  ['health', 'Health & Risk'], ['dynamics', 'State Dynamics'], ['projects', 'Projects & Activity'], ['compare', 'Compare & Insight'],
+  ['health', 'Health & Risk'], ['dynamics', 'State dynamics'], ['projects', 'Projects & Activity'], ['compare', 'Compare & Insight'],
 ];
 AO.Analytics._filters = function () {
   const wins = [[7, '7d'], [30, '30d'], [90, '90d'], [365, '1y']];
   return '<div class="view-switch">' + wins.map(w =>
     '<button class="view-switch-btn' + (AO.Analytics._window === w[0] ? ' is-active' : '') +
-    '" onclick="AO.Analytics.setWindow(' + w[0] + ')">' + w[1] + '</button>').join('') + '</div>' +
-    '<select class="select an-select" id="anProject" onchange="AO.Analytics.setProject(this.value)">' +
+    '" data-ui-click="AO.Analytics.setWindow" data-ui-num1="' + w[0] + '">' + w[1] + '</button>').join('') + '</div>' +
+    '<select class="select an-select" id="anProject" data-ui-change="AO.Analytics.onProjectChange">' +
     '<option value="">All projects</option></select>';
 };
 AO.Analytics.setWindow = function (w) { AO.Analytics._window = w; AO.Analytics.render(); };
+AO.Analytics.onProjectChange = function (el) { AO.Analytics.setProject(el.value || ''); };
 AO.Analytics.setProject = function (p) { AO.Analytics._project = p; AO.Analytics.render(); };
 AO.Analytics.bind = function () { AO.Analytics.render(); AO.Analytics._wireHeader(); };
 AO.Analytics._teardown = function () {
@@ -106,12 +107,12 @@ AO.Analytics.render = async function () {
   if (tb) { tb.innerHTML = AO.Analytics._filters(); AO.Analytics._wireHeader(); }
   const nav = document.getElementById('anNav');
   if (nav) nav.innerHTML = AO.Analytics._SECTIONS.map(s =>
-    '<a class="an-nav-chip" data-target="sec-' + s[0] + '" onclick="AO.Analytics._jump(\'sec-' + s[0] + '\')">' +
+    '<a class="an-nav-chip" data-target="sec-' + s[0] + '" data-ui-click="AO.Analytics._jump" data-ui-arg1="sec-' + s[0] + '">' +
     s[1] + '</a>').join('');
   const body = document.getElementById('anBody');
   if (!body) return;
   AO._anDispose();
-  body.innerHTML = '<div class="an-skeleton-grid">' + Array(10).fill('<div class="an-skeleton"></div>').join('') + '</div>';
+  body.innerHTML = AUTOREGIA.stateHTML('loading', { title: 'Loading analytics…', skeleton: true });
   try {
     const q = AO._anQuery();
     const data = await Promise.all([
@@ -155,8 +156,11 @@ AO.Analytics.render = async function () {
     }
     AO.Analytics._paint(D);
   } catch (e) {
-    body.innerHTML = '<div class="empty-state"><div class="empty-icon">' + AO.icon('alert-triangle', 32) + '</div>' +
-      '<h3>Could not load analytics</h3><p>' + AO.esc(e.message) + '</p></div>';
+    AUTOREGIA.renderState(body, 'error', {
+      title: 'Could not load analytics',
+      description: e.message + ' The analytics service may be starting up; retry in a moment.',
+      onRetry: AO.Analytics.render,
+    });
   }
 };
 
@@ -200,38 +204,38 @@ AO.Analytics._paint = function (D) {
     AO._anSection('flow', 'Execution', 'Flow & Funnel',
       'how work moves from created to done · last ' + win,
       AO._anCard('anThroughput', 'Throughput', 'created vs completed + 7-day velocity', null, 2) +
-      AO._anCard('anTrajectory', 'Backlog Trajectory', 'cumulative created − completed',
+      AO._anCard('anTrajectory', 'Backlog trajectory', 'cumulative created − completed',
         AO._trajReading(D.trajectory)) +
-      AO._anCard('anFunnel', 'Completion Funnel', 'where tasks drop off', AO._funnelReading(D.funnel), 2)) +
-    AO._anSection('temporal', 'Behaviour', 'Temporal Patterns',
+      AO._anCard('anFunnel', 'Completion funnel', 'where tasks drop off', AO._funnelReading(D.funnel), 2)) +
+    AO._anSection('temporal', 'Behaviour', 'Temporal patterns',
       'when work actually happens',
-      AO._anCard('anRhythm', 'Weekly Rhythm', 'mean completions per weekday', AO._rhythmReading(D.rhythm)) +
-      AO._anCard('anHourly', 'Hourly Productivity', 'completion density · hour × weekday', AO._hourlyReading(D.hourly), 2) +
-      AO._anCard('anMonthly', 'Monthly Comparison', 'last 6 months · trajectory verdicts', null, 3)) +
+      AO._anCard('anRhythm', 'Weekly rhythm', 'mean completions per weekday', AO._rhythmReading(D.rhythm)) +
+      AO._anCard('anHourly', 'Hourly productivity', 'completion density · hour × weekday', AO._hourlyReading(D.hourly), 2) +
+      AO._anCard('anMonthly', 'Monthly comparison', 'last 6 months · trajectory verdicts', null, 3)) +
     AO._anSection('health', 'Risk', 'Health & Risk',
       'estimate realism · debt accumulation · reliability',
-      AO._anCard('anCycletime', 'Cycle-Time by Priority', 'p50 / p90 created → completed', AO._cycletimeReading(D.cycletime)) +
-      AO._anCard('anPriorityDebt', 'Priority Debt', 'cumulative P1+P2 open', AO._priorityDebtReading(D.priorityDebt), 2) +
-      AO._anCard('anOverdue', 'Overdue Distribution', 'how far past due', AO._overdueReading(D.reliability)) +
-      AO._anCard('anAging', 'Backlog Aging', 'open items by age', null)) +
-    AO._anSection('dynamics', 'Markov', 'State Dynamics',
+      AO._anCard('anCycletime', 'Cycle-time by priority', 'p50 / p90 created → completed', AO._cycletimeReading(D.cycletime)) +
+      AO._anCard('anPriorityDebt', 'Priority debt', 'cumulative P1+P2 open', AO._priorityDebtReading(D.priorityDebt), 2) +
+      AO._anCard('anOverdue', 'Overdue distribution', 'how far past due', AO._overdueReading(D.reliability)) +
+      AO._anCard('anAging', 'Backlog aging', 'open items by age', null)) +
+    AO._anSection('dynamics', 'Markov', 'State dynamics',
       'where work flows, where it gets trapped',
-      AO._anCard('anMarkovMatrix', 'Transition Matrix', 'P[next state | current state]', AO._markovMatrixReading(D.markov), 2) +
-      AO._anCard('anMarkovFate', 'Empirical Fate', 'from each state — % ending on-time', null, 1) +
-      AO._anCard('anMarkovGraph', 'State Flow Diagram', 'directed Markov graph · edge = P(next | current) · node badge = dwell', null, 3) +
+      AO._anCard('anMarkovMatrix', 'Transition matrix', 'P[next state | current state]', AO._markovMatrixReading(D.markov), 2) +
+      AO._anCard('anMarkovFate', 'Empirical fate', 'from each state — % ending on-time', null, 1) +
+      AO._anCard('anMarkovGraph', 'State flow diagram', 'directed Markov graph · edge = P(next | current) · node badge = dwell', null, 3) +
       AO._anCard('anMarkovEvo', 'Evolution', 'key transition probabilities over time', null, 3)) +
     AO._anSection('projects', 'Momentum', 'Projects & Activity',
       'where energy flows · what just happened',
-      AO._anCard('anProjIntel', 'Project Intelligence', 'recent velocity vs baseline', null, 2) +
-      AO._anCard('anLabels', 'Top Labels', 'items touched', null) +
+      AO._anCard('anProjIntel', 'Project intelligence', 'recent velocity vs baseline', null, 2) +
+      AO._anCard('anLabels', 'Top labels', 'items touched', null) +
       AO._anCard('anHabits', 'Streak & Habits', 'consistency of recurring work', AO._habitsReading(D.habits)) +
-      AO._anCard('anActivity', 'Recent Activity Stream', 'timeline · session-detected', null, 2)) +
+      AO._anCard('anActivity', 'Recent activity stream', 'timeline · session-detected', null, 2)) +
     AO._anSection('compare', 'S3* voice', 'Compare & Insight',
       'this vs last · auto-generated findings',
-      AO._anCard('anRadar', 'Radar Comparison', 'this period vs previous', null) +
+      AO._anCard('anRadar', 'Radar comparison', 'this period vs previous', null) +
       AO._anInsightsCard(D.insights) +
-      AO._anCard('anHeatmap', 'Activity Heatmap', '365-day completion intensity', null, 3)) +
-    AO._anSection('eval', 'Audit', 'Evaluation Mapping',
+      AO._anCard('anHeatmap', 'Activity heatmap', '365-day completion intensity', null, 3)) +
+    AO._anSection('eval', 'Audit', 'Evaluation mapping',
       'AOOS criteria → indicator',
       '<div class="card an-chart-card an-span-3"><div class="card-body">' +
       An_EvalTable(D.summary, D.throughput, D.reliability, D.indices) + '</div></div>');
@@ -311,7 +315,7 @@ AO.Analytics._performanceSection = function (perf) {
       '<div class="an-perf-krs">' + krs + '</div></div></div>';
   }).join('');
   return AO._anSection('performance', 'S4/S5 intention · S3* evidence',
-    'My Performance', 'operational health scorecard',
+    'My performance', 'operational health scorecard',
     '<div class="an-perf-hero">' + heroRing +
     '<div class="an-perf-narrative">' + narrative + '</div></div>' +
     '<div class="an-perf-goals">' + goalCards + '</div>');
@@ -347,13 +351,13 @@ AO.Analytics._overviewCards = function (D) {
     '<div class="an-kpi-sub">' + (sub || '') + '</div></div></div>';
   return '<div class="an-gauges">' +
     gauge('productivity', 'Productivity', false) +
-    gauge('backlog_pressure', 'Backlog Pressure', true) +
+    gauge('backlog_pressure', 'Backlog pressure', true) +
     gauge('fragmentation', 'Fragmentation', true) +
     '</div>' +
     '<div class="an-kpis">' +
     kpi('Completed', k.completed, 'check-circle', AO._theme.success, '+' + Math.round(k.completion_rate) + '% rate · ' + win) +
-    kpi('Open Backlog', k.open, 'inbox', AO._theme.info, k.overdue + ' overdue') +
-    kpi('Completion Rate', k.completion_rate + '%', 'percent', AO._theme.oxford, k.total_items + ' tracked') +
+    kpi('Open backlog', k.open, 'inbox', AO._theme.info, k.overdue + ' overdue') +
+    kpi('Completion rate', k.completion_rate + '%', 'percent', AO._theme.oxford, k.total_items + ' tracked') +
     kpi('Cycle p50', (D.cycletime.by_priority.reduce((s, p) => s + p.p50, 0) / 4).toFixed(1) + 'd', 'clock', AO._theme.gold, 'median days') +
     kpi('Streak', k.current_streak + 'd', 'flame', '#B4742A', 'longest ' + D.habits.longest_streak + 'd') +
     kpi('Adherence', D.reliability.deadline_adherence + '%', 'target', AO._theme.success, D.reliability.met + ' met') +
@@ -400,7 +404,7 @@ AO._anInsightsCard = function (data) {
     '<div class="an-insight"><span class="an-insight-dot" style="background:' + (toneColor[f.tone] || AO._theme.info) + '"></span>' +
     '<span class="an-insight-text">' + AO.esc(f.text) + '</span></div>').join('');
   return '<div class="card an-chart-card an-span-2"><div class="card-body">' +
-    '<div class="an-card-head"><h3>Auto-Insights</h3><span class="an-sub">the S3* auditor voice</span></div>' +
+    '<div class="an-card-head"><h3>Auto-insights</h3><span class="an-sub">the S3* auditor voice</span></div>' +
     '<div class="an-insights">' + (items || '<p class="text-muted">No findings.</p>') + '</div></div></div>';
 };
 
@@ -422,7 +426,7 @@ AO._markovMatrixReading = function (d) {
   const slip = d.matrix[idx.active] && d.matrix[idx.active][idx.overdue];
   const staleTrap = d.matrix[idx.stale] && d.matrix[idx.stale][idx.stale];
   const bits = [];
-  if (slip != null) bits.push('<strong>' + Math.round(slip * 100) + '%</strong> of Active items slip to Overdue');
+  if (slip != null) bits.push('<strong>' + Math.round(slip * 100) + '%</strong> of active items slip to overdue');
   if (staleTrap != null) bits.push('Stale is a <strong>' + Math.round(staleTrap * 100) + '%</strong> trap');
   return bits.length ? '<ao-icon name="git-branch" size="12"></ao-icon> ' + bits.join(' · ') + '.' : '';
 };
@@ -555,9 +559,9 @@ AO.Analytics._goalsSection = function (G) {
   }
   const atRisk = (G.at_risk || []).length;
   const kpis = '<div class="an-kpi-row">' +
-    AO.Analytics._goalKpi('Tracked Goals', G.count, 'var(--oxford)') +
-    AO.Analytics._goalKpi('Mean Progress', (G.avg_progress || 0) + '%', 'var(--info)') +
-    AO.Analytics._goalKpi('At Risk', atRisk, atRisk ? 'var(--danger)' : 'var(--ink-4)') +
+    AO.Analytics._goalKpi('Tracked goals', G.count, 'var(--oxford)') +
+    AO.Analytics._goalKpi('Mean progress', (G.avg_progress || 0) + '%', 'var(--info)') +
+    AO.Analytics._goalKpi('At risk', atRisk, atRisk ? 'var(--danger)' : 'var(--ink-4)') +
     AO.Analytics._goalKpi('Advancing', G.advancing || 0, 'var(--success)') +
     AO.Analytics._goalKpi('Regressing', G.regressing || 0, (G.regressing || 0) ? 'var(--danger)' : 'var(--ink-4)') +
     '</div>';
@@ -569,13 +573,13 @@ AO.Analytics._goalsSection = function (G) {
       '<span class="gm-track"><span class="gm-fill" style="width:' + g.progress_pct + '%;background:' + col + '"></span></span>' +
       '<span class="gm-val">' + g.progress_pct + '%</span></div>';
   }).join('');
-  const ledger = '<div class="card an-chart-card an-span-3"><div class="card-body"><div class="an-card-head"><h3>Goal Ledger</h3>' +
+  const ledger = '<div class="card an-chart-card an-span-3"><div class="card-body"><div class="an-card-head"><h3>Goal ledger</h3>' +
     '<span class="an-sub">target vs current · ranked by risk</span></div><div class="an-goal-list">' + rows + '</div></div></div>';
-  return AO._anSection('goals', 'Component G · Goal Tracking', 'Goals',
+  return AO._anSection('goals', 'Component G · Goal tracking', 'Goals',
     G.count + ' tracked objectives · target vs progress · momentum',
     kpis +
-    AO._anCard('anGoalTraj', 'Progress Trajectory', 'mean progress_pct over time', null, 2) +
-    AO._anCard('anGoalStatus', 'Status Mix', 'goals by status', null) +
+    AO._anCard('anGoalTraj', 'Progress trajectory', 'mean progress_pct over time', null, 2) +
+    AO._anCard('anGoalStatus', 'Status mix', 'goals by status', null) +
     ledger);
 };
 AO.Analytics._renderGoals = function (G) {
@@ -1062,17 +1066,17 @@ AO.Analytics._resize = function () {
 function An_EvalTable(summary, throughput, reliability, indices) {
   const k = summary.kpi;
   const rows = [
-    ['Execution Throughput — Completion Rate', k.completion_rate + '%', 'on-target'],
-    ['Execution Throughput — Throughput Stability', 'σ² ' + throughput.throughput_stability_variance,
+    ['Execution throughput — Completion rate', k.completion_rate + '%', 'on-target'],
+    ['Execution throughput — Throughput stability', 'σ² ' + throughput.throughput_stability_variance,
      throughput.throughput_stability_variance < 15 ? 'steady' : 'variable'],
-    ['Commitment Reliability — Deadline Adherence', reliability.deadline_adherence + '%',
+    ['Commitment reliability — Deadline adherence', reliability.deadline_adherence + '%',
      reliability.deadline_adherence >= 80 ? 'on-target' : 'at-risk'],
-    ['Commitment Reliability — Slippage Detection', k.overdue + ' overdue', k.overdue > 50 ? 'at-risk' : 'watch'],
-    ['Viability Contribution — Operating Stability', indices.productivity.value + ' Productivity Index',
+    ['Commitment reliability — Slippage detection', k.overdue + ' overdue', k.overdue > 50 ? 'at-risk' : 'watch'],
+    ['Viability contribution — Operating stability', indices.productivity.value + ' Productivity index',
      indices.productivity.band === 'viable' ? 'on-target' : 'developing'],
-    ['Coordination Coherence — Focus', indices.fragmentation.value + ' Fragmentation',
+    ['Coordination coherence — Focus', indices.fragmentation.value + ' Fragmentation',
      indices.fragmentation.band === 'low' ? 'on-target' : 'watch'],
-    ['Capacity Adherence — Overload Frequency', '—', 'awaiting PKTS feed'],
+    ['Capacity adherence — Overload frequency', '—', 'awaiting PKTS feed'],
   ];
   const tone = s => s === 'on-target' ? AO._theme.success
     : s === 'at-risk' ? AO._theme.danger

@@ -27,6 +27,8 @@
 .chart-card .chart-head .eyebrow { font-size: var(--text-2xs); }
 .chart-card .chart-sub { font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-3); }
 .chart-box { width: 100%; min-height: 220px; }
+.pkts-chart-short { min-height: 160px; }
+.card-body-scroll-sm { max-height: 180px; overflow-y: auto; }
 
 /* Charts are wrapped in a two-up / three-up responsive layout */
 .chart-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-5); margin-bottom: var(--space-6); }
@@ -185,3 +187,8 @@
   letter-spacing: var(--tracking-wide); color: var(--color-text-muted);
 }
 .pkts-derived b { color: var(--color-text); font-weight: 600; }
+
+.data-table-scroll.data-table-scroll-mid { max-height: 260px; }
+.data-table-scroll.data-table-scroll-tall { max-height: 520px; }
+.table-empty-cell { text-align: center; padding: var(--space-5); }
+.kb-heatmap.kb-heatmap-flush { background: transparent; border: none; padding: 0; }

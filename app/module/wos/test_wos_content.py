@@ -194,10 +194,10 @@ def test_dashboard_leads_with_now_then_newest_then_highlights():
     src = _js(DASHBOARD_JS)
     assert "Top Topics" not in src               # covered by the word cloud card
     assert "ov-c-topicflow" in src and "drawTopicFlow" in src
-    assert "ovHighlight" in src and "Highlighted observations" in src
-    order = ["What's happening now?", "Newest arrivals", "Highlighted observations",
-             "Topic Flow", "Semantic Space", "Key Insights",
-             "Source share", "Observation Flow", "Needs attention"]
+    assert "ovHighlight" in src and "Highlighted observation" in src
+    order = ["What's happening now?", "Newest arrival", "Highlighted observation",
+             "Topic flow", "Semantic space", "Key insight",
+             "Source share", "Observation flow", "Needs attention"]
     positions = [src.index(label) for label in order]
     assert positions == sorted(positions), order
     assert "ov-rail" not in src                  # every card is a direct grid child
@@ -262,23 +262,23 @@ def test_cluster_views_are_folded_into_tabs_not_modals():
     assert "Insights" not in topic
     assert "RepModal" not in topic and "rep-card" not in topic
     source = _js(SOURCE_JS)
-    assert "Topic Leaders" in source
+    assert "Topic leaders" in source
     html = _js(INDEX_HTML)
     for gone in ("cluster-trends.js", "cluster-composition.js", "cluster-similarity.js",
                  "semantic.js", "clusters.js", "composition.js", "flow.js"):
         assert gone not in html
 
 
-def test_representation_card_titles_use_title_case():
+def test_representation_card_titles_use_sentence_case():
     js = lambda name: _js(Path(__file__).with_name("static") / "js" / name)
     titles = {
-        "summary.js": ["Volume by Day", "Topic Mix"],
-        "source.js": ["Share of the Stream", "Top Sources",
-                      "The Corpus by Topic", "Topic Leaders"],
-        "wordcloud.js": ["The Cloud", "Top Terms", "Top Bigrams"],
-        "trends.js": ["Rising Terms", "Running Hot", "The Climb, Day by Day"],
-        "emerging.js": ["Emerging Topics", "Their Membership Over Time"],
-        "evolution.js": ["Term Frequency Over Time"],
+        "summary.js": ["Volume by day", "Topic mix"],
+        "source.js": ["Share of the stream", "Top sources",
+                      "The corpus by topic", "Topic leaders"],
+        "wordcloud.js": ["The cloud", "Top terms", "Top bigrams"],
+        "trends.js": ["Rising terms", "Running hot", "The climb, day by day"],
+        "emerging.js": ["Emerging topics", "Their membership over time"],
+        "evolution.js": ["Term frequency over time"],
     }
     for name, expected in titles.items():
         src = js(name)
@@ -389,9 +389,9 @@ def test_observation_modal_injects_ivs_explanation_below_content():
 def test_nitter_clickthroughs_never_go_to_twitter():
     search = _js(Path(__file__).with_name("static") / "js" / "search.js")
     assert "o.open_url || o.native_url" in search
-    assert "Open Original" in search
+    assert "Open original" in search
     assert "Copy Link" not in search and "data-obs-copy" not in search
-    assert "Mark Read" in search and "Mark Unread" in search
+    assert "Mark read" in search and "Mark unread" in search
     assert "o.open_url || o.native_url" in _js(DASHBOARD_JS)
     assert "s.open_url" in _js(TOPIC_JS) and "s.source" in _js(TOPIC_JS)
     assert "open_url" in _js(SERVER_PY) and "open_url" in _js(ANALYTICS_PY)
@@ -404,9 +404,9 @@ def test_self_monitoring_projects_ctes_instead_of_fixtures():
     assert "ctes_client.tasks" in server
     assert "/api/self/execution" in server
     monitoring = _js(Path(__file__).with_name("static") / "js" / "self-monitoring.js")
-    assert "Open CTES Queue" in monitoring
-    assert "Handle Projection" in monitoring and "Derived Data Readiness" in monitoring
-    assert "Source Change" in monitoring
+    assert "Open CTES queue" in monitoring
+    assert "Handle projection" in monitoring and "Derived data readiness" in monitoring
+    assert "Source change" in monitoring
     assert "sm-handle-table" in monitoring and "sm-ready" in monitoring
     assert "/api/self/execution" in monitoring
     assert "Recent execution events" not in monitoring
@@ -436,7 +436,7 @@ def test_representation_navigator_is_one_row_with_family_icons():
     assert len(tabs) == 7
     assert [t[3] for t in tabs].count("Content") == 4
     assert [t[3] for t in tabs].count("Dynamics") == 3
-    assert all(t[1].endswith(" View") for t in tabs)
+    assert all(t[1].endswith(" view") for t in tabs)
     # The window selector belongs to the masthead, not to a tab toolbar.
     assert "side: v.windowSeg()" in src
     assert "windowSeg" not in _js(SUMMARY_JS)

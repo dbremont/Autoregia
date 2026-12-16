@@ -5,8 +5,8 @@ PT.Entry = {
     const color = PT.kindColor(e.object_kind);
     const kindIcon = PT.KIND_ICONS[e.object_kind] || 'circle';
     const pinned = e.pinned ? ' is-pinned' : '';
-    const pinBtn = '<button class="entry-card-pin' + pinned + '" title="' + (e.pinned ? 'Unpin' : 'Pin to Dashboard') + '" onclick="event.stopPropagation();PT.togglePin(\'' + e.id + '\')">' + PT.icon('pin', 16) + '</button>';
-    return '<div class="entry-card' + pinned + '" style="--kind-color:' + color + '" onclick="PT.openEntry(\'' + e.id + '\')">' +
+    const pinBtn = '<button class="entry-card-pin' + pinned + '" title="' + (e.pinned ? 'Unpin' : 'Pin to dashboard') + '" data-ui-click="PT.togglePin" data-ui-arg1="' + e.id + '">' + PT.icon('pin', 16) + '</button>';
+    return '<div class="entry-card' + pinned + '" style="--kind-color:' + color + '" data-ui-click="PT.openEntry" data-ui-arg1="' + e.id + '">' +
       '<div class="entry-card-head"><div><div class="entry-card-name">' + PT.esc(e.name) + '</div>' +
       '<div class="entry-card-id">' + PT.esc(e.id) + '</div></div>' +
       '<div class="entry-card-head-actions">' + pinBtn + '<pt-icon name="' + kindIcon + '" size="20" style="color:' + color + '"></pt-icon></div></div>' +
@@ -23,9 +23,10 @@ PT.Entry = {
   // ── Editor modal ──
   _editing: null,
   openEditor(entry) {
+    if (typeof entry === 'string') entry = PT.Store.getById(entry);
     const isEdit = !!entry;
     this._editing = isEdit ? entry.id : null;
-    document.getElementById('entryModalTitle').textContent = isEdit ? 'Edit Entry' : 'New Entry';
+    document.getElementById('entryModalTitle').textContent = isEdit ? 'Edit entry' : 'New entry';
     document.getElementById('entryModalBody').innerHTML = this._editorForm(isEdit ? entry : null);
     const ov = document.getElementById('entryModal');
     ov.classList.remove('hidden');
@@ -50,7 +51,7 @@ PT.Entry = {
     };
     return '<div class="form-grid">' +
       f('Name', '<input id="fld_name" value="' + PT.esc(e.name) + '">', true) +
-      f('Object Kind', '<select id="fld_object_kind">' + sel(PT.ENUMS.object_kind, e.object_kind) + '</select>') +
+      f('Object kind', '<select id="fld_object_kind">' + sel(PT.ENUMS.object_kind, e.object_kind) + '</select>') +
       f('Category', '<input id="fld_category" value="' + PT.esc(e.category) + '">') +
       f('Domain', '<input id="fld_domain" value="' + PT.esc(e.domain) + '">') +
       f('Status', '<select id="fld_status">' + sel(PT.ENUMS.status, e.status) + '</select>') +
@@ -68,13 +69,13 @@ PT.Entry = {
       f('Source URL', '<input id="fld_source_url" value="' + PT.esc(prov.source_url) + '">') +
       f('Interface', '<select id="fld_interface">' + sel(PT.ENUMS.interface, usage.interface) + '</select>') +
       f('Docs URL', '<input id="fld_docs_url" value="' + PT.esc(usage.docs_url) + '">') +
-      f('Cost Kind', '<select id="fld_cost_kind">' + sel(PT.ENUMS.cost_kind, cost.kind) + '</select>') +
-      f('Cost Amount', '<input id="fld_cost_amount" type="number" step="0.01" value="' + (cost.amount || '') + '">') +
-      f('Cost Currency', '<input id="fld_cost_currency" value="' + PT.esc(cost.currency) + '">') +
-      f('System Served', '<select id="fld_system_served"><option value="">—</option>' + sel(PT.ENUMS.system_served, strat.system_served) + '</select>') +
+      f('Cost kind', '<select id="fld_cost_kind">' + sel(PT.ENUMS.cost_kind, cost.kind) + '</select>') +
+      f('Cost amount', '<input id="fld_cost_amount" type="number" step="0.01" value="' + (cost.amount || '') + '">') +
+      f('Cost currency', '<input id="fld_cost_currency" value="' + PT.esc(cost.currency) + '">') +
+      f('System served', '<select id="fld_system_served"><option value="">—</option>' + sel(PT.ENUMS.system_served, strat.system_served) + '</select>') +
       f('Capability', '<input id="fld_capability" value="' + PT.esc(strat.capability) + '">') +
-      f('Fit Confidence', '<select id="fld_fit"><option value="">—</option>' + sel(PT.ENUMS.fit_confidence, epi.fit_confidence) + '</select>') +
-      f('Evidence Level', '<select id="fld_evidence"><option value="">—</option>' + sel(PT.ENUMS.evidence_level, epi.evidence_level) + '</select>') +
+      f('Fit confidence', '<select id="fld_fit"><option value="">—</option>' + sel(PT.ENUMS.fit_confidence, epi.fit_confidence) + '</select>') +
+      f('Evidence level', '<select id="fld_evidence"><option value="">—</option>' + sel(PT.ENUMS.evidence_level, epi.evidence_level) + '</select>') +
       f('Rating (0-5)', '<input id="fld_rating" type="number" min="0" max="5" step="0.5" value="' + (epi.rating != null ? epi.rating : '') + '">') +
       f('Tags', '<input id="fld_tags" value="' + PT.esc((e.tags || []).join(', ')) + '">', true) +
       '</div>';
@@ -151,7 +152,7 @@ PT.Entry = {
     let html = '<div class="entry-detail"><div class="detail-header"><div>' +
       '<div class="detail-title">' + PT.esc(e.name) + '</div>' +
       '<div class="detail-id">' + PT.esc(e.id) + ' · ' + PT.prettyEnum(e.object_kind) + '</div></div>' +
-      '<div class="detail-meta-bar" style="margin:0;flex-direction:column;align-items:flex-end;border:none;padding:0;">' +
+      '<div class="detail-meta-bar detail-meta-bar-stack">' +
         PT.badge('badge-status-' + e.status, PT.prettyEnum(e.status)) + PT.badge('badge-priority-' + e.priority, PT.prettyEnum(e.priority)) +
       '</div></div>';
     if (e.summary) html += '<div class="detail-section"><div class="detail-content"><p>' + PT.esc(e.summary) + '</p></div></div>';
@@ -175,24 +176,24 @@ PT.Entry = {
       '</div>');
     // Cost & Strategic
     html += sec('Cost & Strategic', false, '<div class="meta-grid">' +
-      mi('Cost Kind', PT.prettyEnum(cost.kind)) + mi('Amount', cost.amount ? (cost.currency || '') + ' ' + cost.amount : '—') +
-      mi('Period', PT.esc(cost.period)) + mi('System Served', PT.prettySystem(strat.system_served)) +
+      mi('Cost kind', PT.prettyEnum(cost.kind)) + mi('Amount', cost.amount ? (cost.currency || '') + ' ' + cost.amount : '—') +
+      mi('Period', PT.esc(cost.period)) + mi('System served', PT.prettySystem(strat.system_served)) +
       mi('Capability', PT.esc(strat.capability)) + mi('Objective', PT.esc(strat.objective)) +
       '</div>');
     // Epistemic
     html += sec('Epistemic', false, '<div class="meta-grid">' +
-      mi('Fit Confidence', PT.prettyEnum(epi.fit_confidence)) + mi('Evidence', PT.prettyEnum(epi.evidence_level)) +
-      mi('Rating', epi.rating != null ? epi.rating + ' / 5' : '—') + mi('Last Used', fmtDate(e.last_used_at)) +
+      mi('Fit confidence', PT.prettyEnum(epi.fit_confidence)) + mi('Evidence', PT.prettyEnum(epi.evidence_level)) +
+      mi('Rating', epi.rating != null ? epi.rating + ' / 5' : '—') + mi('Last used', fmtDate(e.last_used_at)) +
       '</div>');
     // Relations
     if (rels.length) {
       html += '<div class="detail-section"><h4>Relationships</h4><div class="relations-list">' +
         rels.map(function (r) { return '<div class="relation-row"><span class="relation-kind">' + r.kind.replace(/_/g,' ') + '</span>' +
-          '<span class="relation-arrow">→</span><span class="relation-target" onclick="PT.openEntry(\'' + r.target + '\')">' + PT.esc(targetName(r.target)) + '</span>' +
+          '<span class="relation-arrow">→</span><span class="relation-target" data-ui-click="PT.openEntry" data-ui-arg1="' + r.target + '">' + PT.esc(targetName(r.target)) + '</span>' +
           (r.notes ? '<span class="relation-notes">' + PT.esc(r.notes) + '</span>' : '') + '</div>'; }).join('') + '</div></div>';
     }
     // Annotations
-    html += '<div class="detail-section"><h4>Annotation Log</h4><div class="annotation-list">' +
+    html += '<div class="detail-section"><h4>Annotation log</h4><div class="annotation-list">' +
       (anns.length ? anns.map(function (a) { return '<div class="annotation ' + a.state + '"><div class="annotation-head">' +
         '<span class="annotation-author">' + PT.esc(a.author) + '</span>' +
         '<span class="annotation-kind">' + a.kind.replace(/_/g,' ') + '</span>' +
@@ -201,14 +202,14 @@ PT.Entry = {
         '<div class="annotation-text">' + PT.esc(a.text) + '</div></div>'; }).join('') : '<p class="text-muted text-sm">No annotations yet.</p>') +
       '</div>' +
       '<div class="annotation-form"><textarea id="annText" placeholder="Add an annotation…" aria-label="Add an annotation"></textarea>' +
-      '<div class="annotation-form-row"><select id="annKind" aria-label="Annotation kind" style="max-width:160px;">' + PT.ENUMS.annotation_kind.map(function (k) { return '<option value="' + k + '">' + k.replace(/_/g,' ') + '</option>'; }).join('') + '</select>' +
+      '<div class="annotation-form-row"><select id="annKind" class="annotation-kind-select" aria-label="Annotation kind">' + PT.ENUMS.annotation_kind.map(function (k) { return '<option value="' + k + '">' + k.replace(/_/g,' ') + '</option>'; }).join('') + '</select>' +
       '<button class="btn btn-primary btn-sm" id="annSubmit">Add</button></div></div>' +
       '</div>';
     // Footer actions
-    html += '<div class="detail-section"><div class="card-footer"><button class="btn btn-secondary btn-sm" onclick="PT.Entry.openEditor(PT.Store.getById(\'' + e.id + '\'))"><pt-icon name="edit" size="16"></pt-icon> Edit</button>' +
-      '<button class="btn ' + (e.pinned ? 'btn-primary' : 'btn-ghost') + ' btn-sm" onclick="PT.togglePin(\'' + e.id + '\')"><pt-icon name="pin" size="16"></pt-icon> ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
-      '<button class="btn btn-ghost btn-sm" onclick="PT.retire(\'' + e.id + '\')"><pt-icon name="inbox" size="16"></pt-icon> Retire</button>' +
-      '<button class="btn btn-ghost btn-sm" onclick="PT.confirmDelete(\'' + e.id + '\')" style="color:var(--color-danger)"><pt-icon name="trash-2" size="16"></pt-icon> Delete</button></div></div>';
+    html += '<div class="detail-section"><div class="card-footer"><button class="btn btn-secondary btn-sm" data-ui-click="PT.Entry.openEditor" data-ui-arg1="' + e.id + '"><pt-icon name="edit" size="16"></pt-icon> Edit</button>' +
+      '<button class="btn ' + (e.pinned ? 'btn-primary' : 'btn-ghost') + ' btn-sm" data-ui-click="PT.togglePin" data-ui-arg1="' + e.id + '"><pt-icon name="pin" size="16"></pt-icon> ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
+      '<button class="btn btn-ghost btn-sm" data-ui-click="PT.retire" data-ui-arg1="' + e.id + '"><pt-icon name="inbox" size="16"></pt-icon> Retire</button>' +
+      '<button class="btn btn-ghost btn-sm text-danger" data-ui-click="PT.confirmDelete" data-ui-arg1="' + e.id + '"><pt-icon name="trash-2" size="16"></pt-icon> Delete</button></div></div>';
     html += '</div>';
     return html;
     function fmtDate(s) { if (!s) return '<span class="text-faint">—</span>'; const d = new Date(s); if (isNaN(d)) return PT.esc(s); return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }

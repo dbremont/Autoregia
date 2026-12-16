@@ -40,38 +40,38 @@ LOOP.Gap = (() => {
       <span class="q-icon" style="color:var(--${q.sev === 'danger' ? 'color-danger' : 'color-warning'})">${LOOP.icon(q.icon, 16)}</span>
       <span class="q-body"><span class="q-title">${LOOP.esc(q.t)}</span><span class="q-sub">${LOOP.esc(q.s)}</span></span>
       <span class="q-act">reconcile ${LOOP.icon('arrow-right', 12)}</span></a>`).join('')
-      : '<div class="empty-state" style="padding:var(--space-8)"><p>Nothing pressing — the agent is holding its intentions.</p></div>';
+      : '<div class="empty-state p-8"><p>Nothing pressing — the agent is holding its intentions.</p></div>';
 
     return `
     ${v.header('Intention vs Reality', 'The Gap', `
-      <div class="filter-bar" style="margin:0"><span class="filter-label">Window</span>
+      <div class="filter-bar m-0"><span class="filter-label">Window</span>
       <div class="seg" id="windowSeg">${LOOP.WINDOWS.map(w => `<button data-w="${w.d}">${w.label}</button>`).join('')}</div></div>`)}
-    <p class="text-sm text-muted" style="max-width:var(--measure);margin-bottom:var(--space-6);">
+    <p class="text-sm text-muted measure mb-6">
       The agent declares intentions — commitments, goals, plans, resource floors, intended outcomes — and reality pushes back.
       The gap between them is what the agent must reconcile to stay coherent with itself over time. Below, every intention
       domain ranked by how far reality has strayed, and the queue of what to reconcile now.
     </p>
 
-    <div class="grid-2 animate-in" style="margin-bottom:var(--space-6); align-items:stretch">
+    <div class="grid-2 animate-in gap-grid">
       <div class="coherence-card">
         <span class="eyebrow">Coherence reading</span>
         <div class="coherence-val" style="color:${cohInk}">${coh}</div>
         <div class="coherence-band" style="color:${cohInk}">${cohBand}</div>
         <div class="coherence-bar"><div class="coherence-fill" style="width:${coh}%;background:${cohCol}"></div></div>
-        <p class="text-xs text-muted" style="margin-top:var(--space-3)">How held-together the agent is against its own intentions this window. Closing gaps restores coherence.</p>
+        <p class="text-xs text-muted mt-3">How held-together the agent is against its own intentions this window. Closing gaps restores coherence.</p>
       </div>
-      <div class="stat-card" style="display:flex;flex-direction:column;justify-content:center;gap:var(--space-2)">
+      <div class="stat-card gap-grid-stat">
         <span class="eyebrow">Intentions tracked</span>
         <div class="stat-value">${g.totalIntentions}</div>
         <div class="text-xs text-muted">${g.metIntentions} met · ${g.totalIntentions - g.metIntentions} falling short</div>
-        <div class="text-xs text-muted" style="margin-top:var(--space-2)">Mean gap across domains: <strong style="color:var(--oxford)">${g.meanGap}</strong> / 100</div>
+        <div class="text-xs text-muted mt-2">Mean gap across domains: <strong class="text-oxford">${g.meanGap}</strong> / 100</div>
       </div>
     </div>
 
-    <div class="chart-head" style="margin-bottom:var(--space-3)"><div><span class="eyebrow">Where reality strays</span><h3>Gap by Intention Domain</h3></div></div>
-    <div class="gap-list animate-in" style="margin-bottom:var(--space-8)">${ranked}</div>
+    <div class="chart-head mb-3"><div><span class="eyebrow">Where reality strays</span><h3>Gap by intention domain</h3></div></div>
+    <div class="gap-list animate-in mb-8">${ranked}</div>
 
-    <div class="chart-head" style="margin-bottom:var(--space-3)"><div><span class="eyebrow">Act now</span><h3>Reconciliation Queue</h3></div></div>
+    <div class="chart-head mb-3"><div><span class="eyebrow">Act now</span><h3>Reconciliation queue</h3></div></div>
     <div class="queue animate-in">${queueHtml}</div>`;
   }
 

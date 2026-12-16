@@ -11,7 +11,7 @@ SARL.Settings = (() => {
   function render() {
     return `
       ${v.header('Settings')}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">Defaults for the review path — each submission may override language, register, glossaries, and dimensions. Every change is recorded in the audit trail. Environment-derived values are read-only. <strong>The LanguageTool URL wakes the dormant external engine</strong>; leave it empty and the live path stays purely deterministic.</p>
+      <p class="text-sm text-muted animate-in measure">Defaults for the review path — each submission may override language, register, glossaries, and dimensions. Every change is recorded in the audit trail. Environment-derived values are read-only. <strong>The LanguageTool URL wakes the dormant external engine</strong>; leave it empty and the live path stays purely deterministic.</p>
       <div class="duo-grid animate-in">
         <div class="chart-card">
           <div class="chart-head"><div><span class="eyebrow">defaults</span><h3>Review behavior</h3></div></div>
@@ -44,7 +44,7 @@ SARL.Settings = (() => {
                 <input id="sLT" type="text" data-key="languagetool_url" placeholder="https://languagetool:8010"></div>
             </div>
             <button type="submit" class="btn btn-primary btn-sm">${SARL.icon('check', 12)} Save</button>
-            <span class="form-hint" id="setStatus" style="margin-left:10px"></span>
+            <span class="form-hint ml-3" id="setStatus"></span>
           </form>
         </div>
         <div class="chart-card">

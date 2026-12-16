@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Self Monitoring — WOS does not execute; it delegates.
+   WOS Self monitoring — WOS does not execute; it delegates.
 
    This view projects the CTES handles that do WOS work and the
    derived-data readiness those handles produce. The raw task
@@ -59,7 +59,7 @@ WOS.SelfMonitoring = (() => {
     return `<div class="ov-page sm-view animate-in">
       ${v.masthead({
         eyebrow: 'System · Observability',
-        title: 'Self Monitoring',
+        title: 'Self monitoring',
         sub: 'WOS delegates every computation to CTES. This is the handle projection for WOS work and the readiness of the derived data — not a second execution journal.',
         side: '<span class="sm-asof" id="smAsOf" aria-live="polite">reading CTES…</span>',
       })}
@@ -70,24 +70,24 @@ WOS.SelfMonitoring = (() => {
       <div id="smStats"></div>
       <div class="sm-grid">
         ${v.panel({
-          title: 'Handle Projection',
-          cap: 'CTES Handles Used by WOS',
+          title: 'Handle projection',
+          cap: 'CTES handles used by WOS',
           className: 'animate-in',
-          actions: '<a class="sm-open-ctes" href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Open CTES Queue →</a>',
+          actions: '<a class="sm-open-ctes" href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Open CTES queue →</a>',
           body: `<div id="smHandles" class="sm-panel" aria-busy="true">${listSkeleton(6, ['42%', '18%', '16%', '12%'])}</div>`,
         })}
         ${v.panel({
-          title: 'Derived Data Readiness',
-          cap: 'Coverage and Freshness',
+          title: 'Derived data readiness',
+          cap: 'Coverage and freshness',
           className: 'animate-in',
           body: `<div id="smReady" class="sm-panel" aria-busy="true">${readySkeleton(6)}</div>`,
         })}
       </div>
       ${v.panel({
-        title: 'Source Change',
-        cap: 'Newest First',
+        title: 'Source change',
+        cap: 'Newest first',
         className: 'animate-in',
-        actions: '<a class="sm-open-ctes" href="#sources">Open Sources →</a>',
+        actions: '<a class="sm-open-ctes" href="#sources">Open sources →</a>',
         body: `<div id="smAudit" class="sm-panel" aria-busy="true">${listSkeleton(4, ['20%', '14%', '30%', '28%'])}</div>`,
       })}
     </div>`;
@@ -138,7 +138,7 @@ WOS.SelfMonitoring = (() => {
       { icon: 'play', tint: 'ink', value: s.running ?? '—', label: 'Running', opts: { text: false } },
       { icon: 'hourglass', tint: 'ink', value: s.pending ?? '—', label: 'Queued', opts: { text: false } },
       { icon: 'circle-x', tint: 'bad', value: s.failed ?? '—', label: 'Failed', opts: { text: false } },
-      { icon: 'gauge', tint: 'warn', value: s.ivs_pending ?? '—', label: 'IVS Pending', opts: { text: false } },
+      { icon: 'gauge', tint: 'warn', value: s.ivs_pending ?? '—', label: 'IVS pending', opts: { text: false } },
     ], { className: 'is-ledger' });
   }
 
@@ -149,16 +149,16 @@ WOS.SelfMonitoring = (() => {
     host.removeAttribute('aria-busy');
     const rows = (data && data.handles) || [];
     if (!rows.length) {
-      host.innerHTML = emptyState('workflow', 'No Handle Reported',
+      host.innerHTML = emptyState('workflow', 'No handle reported',
         'CTES returned no handle projection for WOS.',
-        '<a class="btn btn-secondary btn-sm" href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Open CTES Queue</a>');
+        '<a class="btn btn-secondary btn-sm" href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Open CTES queue</a>');
       return;
     }
     host.innerHTML = `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table sm-handle-table">
       <thead><tr>
         <th scope="col">Handle</th>
         <th scope="col">Live</th>
-        <th scope="col" class="sm-num">Last Run</th>
+        <th scope="col" class="sm-num">Last run</th>
         <th scope="col" class="sm-num">Success</th>
       </tr></thead>
       <tbody>${rows.map(h => {
@@ -190,7 +190,7 @@ WOS.SelfMonitoring = (() => {
     host.removeAttribute('aria-busy');
     const rows = (data && data.readiness) || [];
     if (!rows.length) {
-      host.innerHTML = emptyState('database', 'No Readiness Signal',
+      host.innerHTML = emptyState('database', 'No readiness signal',
         'The derived-data projections have not reported yet.');
       return;
     }
@@ -215,9 +215,9 @@ WOS.SelfMonitoring = (() => {
     host.removeAttribute('aria-busy');
     const rows = ((audit && audit.entries) || []).slice(0, AUDIT_ROWS);
     if (!rows.length) {
-      host.innerHTML = emptyState('file-text', 'No Source Change',
+      host.innerHTML = emptyState('file-text', 'No source change',
         'The configuration change log is empty.',
-        '<a class="btn btn-secondary btn-sm" href="#sources">Open Sources</a>');
+        '<a class="btn btn-secondary btn-sm" href="#sources">Open sources</a>');
       return;
     }
     host.innerHTML = `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table sm-audit-table">
@@ -260,13 +260,13 @@ WOS.SelfMonitoring = (() => {
 
   function setError() {
     data = null;
-    setVerdict('bad', '<b>The CTES projection could not be read.</b> Retry, or open the Execution Queue.');
+    setVerdict('bad', '<b>The CTES projection could not be read.</b> Retry, or open the Execution queue.');
     const stats = document.getElementById('smStats');
     if (stats) stats.innerHTML = '';
     const handles = document.getElementById('smHandles');
     if (handles) {
       handles.removeAttribute('aria-busy');
-      handles.innerHTML = emptyState('circle-x', 'Projection Unavailable',
+      handles.innerHTML = emptyState('circle-x', 'Projection unavailable',
         'CTES did not answer the handle projection.',
         '<button type="button" class="btn btn-secondary btn-sm" id="smRetry">Retry</button>');
       document.getElementById('smRetry')?.addEventListener('click', () => { setLoading(); load(); });
@@ -274,13 +274,13 @@ WOS.SelfMonitoring = (() => {
     const ready = document.getElementById('smReady');
     if (ready) {
       ready.removeAttribute('aria-busy');
-      ready.innerHTML = emptyState('database', 'Readiness Unavailable',
+      ready.innerHTML = emptyState('database', 'Readiness unavailable',
         'The derived-data projections could not be read.');
     }
     const auditHost = document.getElementById('smAudit');
     if (auditHost) {
       auditHost.removeAttribute('aria-busy');
-      auditHost.innerHTML = emptyState('file-text', 'Source Audit Unavailable',
+      auditHost.innerHTML = emptyState('file-text', 'Source audit unavailable',
         'The configuration change log could not be read.',
         '<button type="button" class="btn btn-secondary btn-sm" id="smAuditRetry">Retry</button>');
       document.getElementById('smAuditRetry')?.addEventListener('click', () => {
@@ -306,7 +306,7 @@ WOS.SelfMonitoring = (() => {
         const host = document.getElementById('smAudit');
         if (!host) return;
         host.removeAttribute('aria-busy');
-        host.innerHTML = emptyState('file-text', 'Source Audit Unavailable',
+        host.innerHTML = emptyState('file-text', 'Source audit unavailable',
           'The configuration change log could not be read.',
           '<button type="button" class="btn btn-secondary btn-sm" id="smAuditRetry">Retry</button>');
         document.getElementById('smAuditRetry')?.addEventListener('click', () => {

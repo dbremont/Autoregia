@@ -26,6 +26,8 @@ Chromium skips the browser pass with a clear message; the lint still runs.
 """
 import argparse
 import base64
+import contextlib
+import io
 import hashlib
 import json
 import os
@@ -340,7 +342,7 @@ def lint():
         if _skipped(p):
             continue
         text = p.read_text(encoding="utf-8", errors="ignore")
-        for m in re.finditer(r'size="(\d+)"', text):
+        for m in re.finditer(r'<[a-z0-9-]+-icon\b[^>]*\bsize="(\d+)"', text):
             if int(m.group(1)) not in icon_sizes:
                 off_icons.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
         for m in re.finditer(r"\bicon\([^()\n]*?,\s*(\d+)\)", text):
@@ -385,6 +387,61 @@ def lint():
         print(f"  FAIL prefers-color-scheme: {', '.join(pcs[:3])}")
     else:
         print("  ok   light-only (no prefers-color-scheme branch)")
+
+    # P-25 color-scheme light on both shared layers
+    scheme_ok = all(re.search(r"html\s*\{[^}]*color-scheme:\s*light", (shared_dir / f).read_text(encoding="utf-8"), re.S)
+                    for f in ("base.css", "standalone.css"))
+    if not scheme_ok:
+        problems.append("color-scheme: light missing from base.css/standalone.css")
+        print("  FAIL color-scheme: light missing from a shared layer")
+    else:
+        print("  ok   native controls stay light (color-scheme: light in both layers)")
+
+    # P-26 every interactive control boundary uses --color-border-control
+    border_bad = []
+    for p in css_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text):
+            sel, body = m.group(1), m.group(2)
+            if not re.search(r"(?:\binput\b|\bselect\b|\btextarea\b|\bbutton\b|\.btn\b|chip\b)", sel, re.I):
+                continue
+            if re.search(r"border(?:-(?:top|right|bottom|left))?\s*:[^;]*var\(--color-border\)", body):
+                line = text[:m.start()].count("\n") + 1
+                border_bad.append(f"{p.relative_to(ROOT)}:{line}")
+    if border_bad:
+        problems.append(f"{len(border_bad)} control boundary rule(s) use --color-border")
+        print(f"  FAIL control boundaries using --color-border: {len(border_bad)}")
+        for item in border_bad[:5]:
+            print("       ", item)
+    else:
+        print("  ok   every interactive control boundary uses --color-border-control")
+
+    # P-27 reduced transparency guard in both layers
+    trans_ok = all(
+        "prefers-reduced-transparency" in (shared_dir / f).read_text(encoding="utf-8")
+        and "backdrop-filter: none" in (shared_dir / f).read_text(encoding="utf-8")
+        and "body::before" in (shared_dir / f).read_text(encoding="utf-8")
+        for f in ("base.css", "standalone.css")
+    )
+    if not trans_ok:
+        problems.append("prefers-reduced-transparency guard incomplete in base.css/standalone.css")
+        print("  FAIL reduced-transparency guard missing or incomplete")
+    else:
+        print("  ok   reduced transparency disables grain and overlay blur in both layers")
+
+    # P-28 coarse pointers: 44px targets, 44/44/48 controls, 16px inputs
+    tokens_txt = (shared_dir / "tokens.css").read_text(encoding="utf-8")
+    resp_txt = (shared_dir / "responsive.css").read_text(encoding="utf-8")
+    coarse_tokens = bool(re.search(r"@media\s*\(any-pointer:\s*coarse\)\s*\{.*?--target-min:\s*44px", tokens_txt, re.S)) \
+        and bool(re.search(r"@media\s*\(any-pointer:\s*coarse\)\s*\{.*?--control-h-md:\s*44px", tokens_txt, re.S))
+    coarse_inputs = bool(re.search(r"@media\s*\(any-pointer:\s*coarse\)\s*\{.*?(?:input|select|textarea)[^{}]*\{[^{}]*font-size:\s*var\(--text-md\)", resp_txt, re.S))
+    if not (coarse_tokens and coarse_inputs):
+        problems.append("coarse-pointer target/input contract incomplete in shared layer")
+        print("  FAIL coarse-pointer 44px target / 16px input contract incomplete")
+    else:
+        print("  ok   coarse pointers get 44px targets and 16px input text")
 
     # P-06 shared-layer spacing: no raw px margins/paddings
     raw_space = []
@@ -448,8 +505,13 @@ def lint():
         if _skipped(p, {"tokens.css", "fonts.css"}):
             continue
         text = p.read_text(encoding="utf-8", errors="ignore")
-        for m in re.finditer(r"([^{}]*:focus[^{}]*)\{([^{}]*)\}", text):
-            sel, body = m.group(1).strip(), m.group(2)
+        for chunk in text.split("}"):
+            if "{" not in chunk:
+                continue
+            sel, body = chunk.rsplit("{", 1)
+            sel = sel.strip()
+            if ":focus" not in sel:
+                continue
             if not re.search(r"outline:\s*(?:none|0)", body):
                 continue
             if re.search(r"box-shadow|border|background", body):
@@ -704,12 +766,29 @@ def lint_docs():
     else:
         print("  ok   spec/ui.tokens.json matches tokens.css")
 
-    # 6. living style guide exists
-    if not (ui_dir / "styleguide.html").is_file():
+    # 6. living style guide exists and demonstrates the complete catalog
+    sg_path = ui_dir / "styleguide.html"
+    if not sg_path.is_file():
         problems.append("shared style guide missing")
         print("  FAIL /ui/styleguide.html missing")
     else:
-        print("  ok   living style guide at /ui/styleguide.html")
+        sg = sg_path.read_text(encoding="utf-8")
+        cfg = policy.get("styleguide", {})
+        missing = []
+        for tag in cfg.get("landmarks", []):
+            if f"<{tag}" not in sg:
+                missing.append(f"<{tag}>")
+        for needle in cfg.get("required", []):
+            if needle not in sg:
+                missing.append(needle)
+        for needle in ("skip-link", "icons.js", "aside.js", "ui.js", "aside.css"):
+            if needle not in sg:
+                missing.append(needle)
+        if missing:
+            problems.append(f"styleguide incomplete: {', '.join(missing[:5])}")
+            print(f"  FAIL /ui/styleguide.html missing: {', '.join(missing[:8])}")
+        else:
+            print("  ok   living style guide covers landmarks, tokens, components and states")
     return problems
 
 
@@ -964,16 +1043,25 @@ def main():
                     help="audit SPA hash views (VIEWS) instead of surfaces")
     ap.add_argument("--axe", action="store_true",
                     help="run axe-core accessibility checks (needs node_modules/axe-core/axe.min.js or AXE_PATH)")
+    ap.add_argument("--quiet", action="store_true",
+                    help="hide passing detail lines for static lint/docs; print only the failure summary")
     args = ap.parse_args()
     if not args.check and not args.lint and not args.docs:
         args.check = True
 
     widths = [int(w) for w in args.widths.split(",") if w.strip()]
     problems = []
-    if args.lint:
-        problems += lint()
-    if args.docs:
-        problems += lint_docs()
+    if args.quiet and (args.lint or args.docs):
+        with contextlib.redirect_stdout(io.StringIO()):
+            if args.lint:
+                problems += lint()
+            if args.docs:
+                problems += lint_docs()
+    else:
+        if args.lint:
+            problems += lint()
+        if args.docs:
+            problems += lint_docs()
     if args.check:
         axe_js = None
         if args.axe:

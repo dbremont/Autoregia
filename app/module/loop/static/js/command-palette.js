@@ -18,10 +18,10 @@ LOOP.CommandPalette = {
     const navCmds = LOOP.VIEWS.map(t => ({ icon: t.icon, title: t.label, sub: `Navigate to ${t.label} — ${t.desc}`,
       action: () => { this.close(); LOOP.navigate(t.id); } }));
     const commands = [
-      { icon: 'pencil-line', title: 'Quick Capture', sub: 'Open scratchpad for a fast observation', action: () => LOOP.scratchpad.open() },
-      { icon: 'download', title: 'Export Substrate', sub: 'Download the whole-loop dataset as JSON', action: () => { this.close(); LOOP.exportData(); } },
+      { icon: 'pencil-line', title: 'Quick capture', sub: 'Open scratchpad for a fast observation', action: () => LOOP.scratchpad.open() },
+      { icon: 'download', title: 'Export substrate', sub: 'Download the whole-loop dataset as JSON', action: () => { this.close(); LOOP.exportData(); } },
       { icon: 'clipboard-list', title: 'Documentation', sub: 'Open the agency dashboard documentation', action: () => { this.close(); LOOP.openDocs(); } },
-      { icon: 'search', title: 'Focus Search', sub: 'Focus the header search field', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
+      { icon: 'search', title: 'Focus search', sub: 'Focus the header search field', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
       ...navCmds,
     ];
     let html = '<div class="cmd-group-label">Commands</div>';
@@ -37,10 +37,10 @@ LOOP.CommandPalette = {
       const ds = LOOP.Store.getDataset();
       const chains = (ds.chains || []).filter(c => c.correlation_id.toLowerCase().includes(q) || (c.feedback?.title || '').toLowerCase().includes(q)).slice(0, 6);
       if (chains.length) {
-        html += '<div class="cmd-group-label">Causal Chains</div>';
+        html += '<div class="cmd-group-label">Causal chains</div>';
         chains.forEach(c => {
           html += `<div class="cmd-result-item">
-            <span class="cmd-result-icon" style="color:var(--oxford)">${LOOP.icon('route', 16)}</span>
+            <span class="cmd-result-icon text-oxford">${LOOP.icon('route', 16)}</span>
             <div class="cmd-result-text"><div class="cmd-result-title">${LOOP.esc(c.feedback?.title || c.correlation_id)}</div>
             <div class="cmd-result-subtitle">${c.correlation_id} · ${c.closed ? 'closed' : 'open'}</div></div>
           </div>`;
@@ -52,7 +52,7 @@ LOOP.CommandPalette = {
         html += '<div class="cmd-group-label">Deliberations</div>';
         dels.forEach(d => {
           html += `<div class="cmd-result-item">
-            <span class="cmd-result-icon" style="color:var(--gold)">${LOOP.icon('repeat', 16)}</span>
+            <span class="cmd-result-icon text-gold">${LOOP.icon('repeat', 16)}</span>
             <div class="cmd-result-text"><div class="cmd-result-title">${LOOP.esc(d.title)}</div>
             <div class="cmd-result-subtitle">${d.id} · ${d.type} · ${d.status}</div></div>
           </div>`;

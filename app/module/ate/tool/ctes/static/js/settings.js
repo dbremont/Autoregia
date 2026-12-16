@@ -34,8 +34,8 @@ CTES.Settings = (() => {
               <div class="form-group"><label for="sRetention">execution retention · tasks (0 = unlimited)</label><input id="sRetention" type="number" min="0" max="100000" data-key="run_retention"></div>
             </div>
             <div class="form-group">
-              <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400">
-                <input type="checkbox" id="sNetwork" data-key="allow_network" style="width:auto">
+              <label class="form-check-inline">
+                <input type="checkbox" id="sNetwork" data-key="allow_network" class="w-auto">
                 allow network by default for newly registered handles
               </label>
               <span class="form-hint">the container backend still isolates each run unless the handle opts in</span>

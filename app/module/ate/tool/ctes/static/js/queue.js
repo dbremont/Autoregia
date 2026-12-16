@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   CTES Execution Queue — the live execution surface.
+   CTES Execution queue — the live execution surface.
    One masthead, one ledger, one active-work panel, one history
    panel. Selecting a task opens its own journal page.
    ════════════════════════════════════════════════════════════ */
@@ -76,7 +76,7 @@ CTES.Queue = (() => {
   function masthead() {
     return v.masthead({
       eyebrow: 'Execution',
-      title: 'Execution Queue',
+      title: 'Execution queue',
       sub: 'Pending and running work, then its journal.',
       side: `<span class="ov-live"><span class="ov-pulse" id="qPulse"></span><span id="qLive">Loading…</span></span>
         <span class="ov-asof" id="qUpdated">—</span>
@@ -88,7 +88,7 @@ CTES.Queue = (() => {
     const handles = CTES.Store.handles();
     return `<div class="q-filterbar animate-in">
       <div class="q-filter-row">
-        <div class="search-input-wrap q-search">
+        <div class="search-field search-input-wrap q-search">
           <span class="search-icon">${icon('search', 16)}</span>
           <input type="search" id="queueQ" placeholder="Filter tasks, emitters, labels…" value="${esc(filters.q)}" aria-label="Filter tasks">
         </div>
@@ -289,8 +289,8 @@ CTES.Queue = (() => {
   /* ── task journal page ────────────────────────────────────── */
   function renderDetailShell() {
     return `<div class="ov-page q-page">
-      <a class="back-link" href="#queue">${icon('arrow-left', 12)} Execution Queue</a>
-      <div id="qJournal"><div class="empty-state">loading task journal…</div></div>
+      <a class="back-link" href="#queue">${icon('arrow-left', 12)} Execution queue</a>
+      <div id="qJournal">${AUTOREGIA.stateHTML('loading', { title: 'Loading task journal…', skeleton: true })}</div>
     </div>`;
   }
 
@@ -352,7 +352,7 @@ CTES.Queue = (() => {
 
     host.innerHTML = `
       ${v.masthead({
-        eyebrow: 'Execution · Task Journal',
+        eyebrow: 'Execution · Task journal',
         title: esc(t.objective || t.id),
         sub: `${esc(t.id)} · handle <a href="#handlers/${esc(t.handle_id)}" class="text-mono text-xs">${esc(t.handle_id)}</a>`,
         side: `${statusPill(t.state)}<span class="ov-asof">${esc(fmtTime(finished || t.submitted_at))}</span>`,
@@ -414,8 +414,12 @@ CTES.Queue = (() => {
       loadedAt = Date.now();
       draw();
     } catch (e) {
-      const host = document.getElementById('qRecent');
-      if (host) host.innerHTML = `<div class="q-empty"><div class="q-empty-title">Queue unavailable.</div><p>${esc(e.message)}</p></div>`;
+      AUTOREGIA.renderState('qRecent', 'error', {
+        inline: true,
+        title: 'Queue unavailable',
+        description: e.message + ' The execution queue could not be read; retry in a moment.',
+        onRetry: load,
+      });
       const live = document.getElementById('qLive');
       if (live) live.textContent = 'Unavailable';
     }
@@ -430,15 +434,23 @@ CTES.Queue = (() => {
       if (found.length) await loadDetail(found[0].id);
       else {
         const host = document.getElementById('qJournal');
-        if (host) host.innerHTML = '<div class="q-empty"><div class="q-empty-title">No tasks yet.</div><p>Emit a task or run a handler first.</p></div>';
+        if (host) host.innerHTML = AUTOREGIA.stateHTML('empty', {
+          title: 'No tasks yet',
+          description: 'Emit a task or run a handler first.',
+        });
       }
     } catch (e) {
-      const host = document.getElementById('qJournal');
-      if (host) host.innerHTML = `<div class="q-empty"><div class="q-empty-title">Task journal unavailable.</div><p>${esc(e.message)}</p></div>`;
+      AUTOREGIA.renderState('qJournal', 'error', {
+        title: 'Task journal unavailable',
+        description: e.message + ' The latest task could not be read; retry in a moment.',
+        onRetry: loadLatest,
+      });
     }
   }
 
   async function loadDetail(taskId) {
+    const host = document.getElementById('qJournal');
+    if (host) AUTOREGIA.renderState(host, 'loading', { title: 'Loading task journal…', skeleton: true });
     try {
       const t = await fetch('api/queue/' + encodeURIComponent(taskId)).then(r => {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -447,8 +459,11 @@ CTES.Queue = (() => {
       if (!document.getElementById('qJournal')) return;
       drawDetailPage(t);
     } catch (e) {
-      const host = document.getElementById('qJournal');
-      if (host) host.innerHTML = `<div class="q-empty"><div class="q-empty-title">Task journal unavailable.</div><p>${esc(e.message)}</p></div>`;
+      AUTOREGIA.renderState('qJournal', 'error', {
+        title: 'Task journal unavailable',
+        description: e.message + ' The task could not be read; retry in a moment.',
+        onRetry: function () { loadDetail(taskId); },
+      });
     }
   }
 

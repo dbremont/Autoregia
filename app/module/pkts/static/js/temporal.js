@@ -7,36 +7,36 @@ PKTS.Temporal = {
     const v = PKTS.view;
     const ent = PKTS.Store.entropy();
     return `
-    ${v.header('Ordered Substrate', 'Temporal Dynamics', `<span class="pill info">Entropy ${ent} bits</span>`)}
+    ${v.header('Ordered substrate', 'Temporal dynamics', `<span class="pill info">Entropy ${ent} bits</span>`)}
     <div class="chart-grid-2">
       <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">Stochastic Matrix</span><h3>Transition Probability Matrix</h3></div></div>
+        <div class="chart-head"><div><span class="eyebrow">Stochastic matrix</span><h3>Transition probability matrix</h3></div></div>
         <div class="chart-sub">Empirical joint probability of key<sub>t</sub> → key<sub>t+1</sub> transitions.</div>
         <div class="chart-box" id="chartTrans"></div>
       </div>
       <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">Statistical Matrix</span><h3>Digraph Timing Matrix</h3></div></div>
+        <div class="chart-head"><div><span class="eyebrow">Statistical matrix</span><h3>Digraph timing matrix</h3></div></div>
         <div class="chart-sub">Mean flight time for the most frequent key-pair combinations (ms).</div>
         <div class="chart-box" id="chartDigraph"></div>
       </div>
     </div>
     <div class="chart-grid-2">
-      ${v.chartCard('chartSpectrum','Frequency-Domain','Spectral Density Projection','Power spectral density of the dwell signal via FFT — rhythmic &amp; tremor components.')}
-      ${v.chartCard('chartPauses','Interval Sequence','Pause Structure','Inter-keystroke intervals exceeding the cognitive-pause threshold (350 ms).')}
+      ${v.chartCard('chartSpectrum','Frequency-Domain','Spectral density projection','Power spectral density of the dwell signal via FFT — rhythmic &amp; tremor components.')}
+      ${v.chartCard('chartPauses','Interval sequence','Pause structure','Inter-keystroke intervals exceeding the cognitive-pause threshold (350 ms).')}
     </div>
-    <div class="grid-4 animate-in" style="margin-bottom:var(--space-6);">
-      ${v.statCard(ent + ' bits', 'Interaction Entropy', 'var(--gold)')}
-      ${v.statCard(PKTS.Store.pauses().length, 'Cognitive Pauses', 'var(--color-warning)')}
-      ${v.statCard(PKTS.Store.overview().dwell.mean+' ms', 'Mean Dwell')}
-      ${v.statCard(PKTS.Store.overview().flight.mean+' ms', 'Mean Flight')}
+    <div class="grid-4 animate-in mb-6">
+      ${v.statCard(ent + ' bits', 'Interaction entropy', 'var(--gold)')}
+      ${v.statCard(PKTS.Store.pauses().length, 'Cognitive pauses', 'var(--color-warning)')}
+      ${v.statCard(PKTS.Store.overview().dwell.mean+' ms', 'Mean dwell')}
+      ${v.statCard(PKTS.Store.overview().flight.mean+' ms', 'Mean flight')}
     </div>
     <div class="meta-section animate-in">
-      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Normalized Temporal Stream &amp; N-Gram Timing Sequence</div>
+      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Normalized temporal stream &amp; N-gram timing sequence</div>
       <div class="meta-section-body">
-        <p class="text-sm text-muted" style="max-width:var(--measure);">
-          The <strong>Normalized Temporal Stream</strong> z-scores dwell/flight per user, detrends, and removes pauses for cross-session comparison.
-          The <strong>N-Gram Timing Sequence</strong> presents sliding windows of (dwell, flight) tuples as input to behavioral sequence models.
-          The <strong>Autoregressive Timing Model</strong> (AR(p)) and <strong>Conditional Timing Distribution</strong> P(flight | key<sub>t</sub>, key<sub>t+1</sub>) are derived from this substrate.
+        <p class="text-sm text-muted measure">
+          The <strong>Normalized temporal stream</strong> z-scores dwell/flight per user, detrends, and removes pauses for cross-session comparison.
+          The <strong>N-gram timing sequence</strong> presents sliding windows of (dwell, flight) tuples as input to behavioral sequence models.
+          The <strong>Autoregressive timing model</strong> (AR(p)) and <strong>Conditional timing distribution</strong> P(flight | key<sub>t</sub>, key<sub>t+1</sub>) are derived from this substrate.
         </p>
       </div>
     </div>`;

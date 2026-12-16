@@ -17,13 +17,13 @@ AO.renderDashboard = async function () {
   let G = null;
   try { G = await fetch('/aoos/api/analytics/goals').then(r => r.json()); } catch (e) {}
   const goalCards = G && G.count
-    ? AO._statCard('Tracked Goals', G.count, 'target', '#7A1A2A') +
-      AO._statCard('Mean Progress', (G.avg_progress || 0) + '%', 'trending-up', '#3F6092') +
-      AO._statCard('At Risk', (G.at_risk || []).length, 'alert-triangle', (G.at_risk || []).length ? '#A33434' : '#8C877B') +
+    ? AO._statCard('Tracked goals', G.count, 'target', '#7A1A2A') +
+      AO._statCard('Mean progress', (G.avg_progress || 0) + '%', 'trending-up', '#3F6092') +
+      AO._statCard('At risk', (G.at_risk || []).length, 'alert-triangle', (G.at_risk || []).length ? '#A33434' : '#8C877B') +
       AO._statCard('Advancing', G.advancing || 0, 'arrow-up', '#3F6E50')
     : '';
   const goalList = (G && G.count) ? '<div class="card stat-card stat-card-wide"><div class="card-body">' +
-    '<div class="stat-label">Goal Tracking — target vs progress <a href="#goals" class="text-sm" style="float:right">open Goals →</a></div>' +
+    '<div class="stat-label">Goal tracking — target vs progress <a href="#goals" class="text-sm float-right">open Goals →</a></div>' +
     (G.goals || []).slice().sort((a, b) => a.progress_pct - b.progress_pct).slice(0, 6).map(g => {
       const c = AO._GOAL_STATUS_COLOR[g.status] || '#8C877B';
       return '<div class="goal-mini-row"><span class="gm-label" title="' + AO.esc(g.title) + '">' + AO.esc(g.title) + '</span>' +
@@ -32,16 +32,16 @@ AO.renderDashboard = async function () {
     }).join('') + '</div></div>' : '';
   grid.innerHTML =
     goalCards +
-    AO._statCard('Total Actions', s.total_actions || 0, 'list-checks', '#3F6092') +
-    AO._statCard('Scheduled Blocks', s.confirmed_blocks || 0, 'calendar', '#2D6A4F') +
-    AO._statCard('Scheduled Hours', hrs, 'clock', '#B4742A') +
-    AO._statCard('Blocked Actions', s.blocked_actions || 0, 'alert-triangle', '#A33434') +
+    AO._statCard('Total actions', s.total_actions || 0, 'list-checks', '#3F6092') +
+    AO._statCard('Scheduled blocks', s.confirmed_blocks || 0, 'calendar', '#2D6A4F') +
+    AO._statCard('Scheduled hours', hrs, 'clock', '#B4742A') +
+    AO._statCard('Blocked actions', s.blocked_actions || 0, 'alert-triangle', '#A33434') +
     AO._statCard('Pinned', s.pinned || 0, 'bookmark', '#5C4E78') +
     AO._statCard('Conflicts', s.conflicts || 0, 'alert-triangle', '#A33434') +
     goalList +
-    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By Kind</div>' +
+    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By kind</div>' +
     AO._barList(s.by_kind) + '</div></div>' +
-    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By Scheduling State</div>' +
+    '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">By scheduling state</div>' +
     AO._barList(s.by_scheduling_state) + '</div></div>' +
     '<div class="card stat-card stat-card-wide"><div class="card-body"><div class="stat-label">Google Calendar</div>' +
     '<p>Status: <strong>' + AO.prettyEnum(s.google_status) + '</strong></p>' +

@@ -1,1 +1,1138 @@
-[]
+[
+  {
+    "id": "REC-2026-0001",
+    "record_type": "Idea",
+    "state_class": "Internal Cognitive",
+    "content": "Write the release checklist before touching deploy",
+    "detail": "Every deploy repeats the same three checks; put them on paper so the next release does not depend on memory.",
+    "created_at": "2026-06-28T09:15:00Z",
+    "updated_at": "2026-06-28T09:15:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "checklist",
+      "release"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0001",
+        "created_at": "2026-07-14T08:10:00Z",
+        "author": "Self",
+        "kind": "reflection",
+        "text": "This keeps coming up before every release.",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0003",
+        "type": "part-of",
+        "created_at": "2026-07-02T10:00:00Z"
+      },
+      {
+        "target": "REC-2026-0004",
+        "type": "references",
+        "created_at": "2026-07-23T09:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0002",
+    "record_type": "Decision",
+    "state_class": "Internal Cognitive",
+    "content": "Use append-only annotations instead of editing records",
+    "detail": "Content stays fixed at capture; reflections, corrections, and provenance are appended as notes. The record is a memory of the moment, not a mutable document.",
+    "created_at": "2026-07-08T14:10:00Z",
+    "updated_at": "2026-07-08T14:10:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Personal Memory",
+    "domain": "Governance",
+    "subject": "Append-only memory",
+    "tags": [
+      "memory",
+      "append-only",
+      "decision"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Permanent",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0006",
+        "type": "based-on",
+        "created_at": "2026-07-08T14:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0003",
+    "record_type": "Task",
+    "state_class": "Internal Cognitive",
+    "content": "Draft the deployment rotation note",
+    "detail": "Capture what rotates, who checks it, and where the current values live.",
+    "created_at": "2026-07-15T10:40:00Z",
+    "updated_at": "2026-07-15T10:40:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "runbook"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0004",
+        "type": "based-on",
+        "created_at": "2026-07-16T09:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0004",
+    "record_type": "Reference",
+    "state_class": "External World",
+    "content": "Runbook: staged rollout and rollback",
+    "detail": "Three-stage rollout with a single rollback switch; preserve logs from the failed stage.",
+    "created_at": "2026-07-22T16:20:00Z",
+    "updated_at": "2026-07-22T16:20:00Z",
+    "confidence": "High",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "runbook",
+      "reference"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Permanent",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0003",
+        "type": "documents",
+        "created_at": "2026-07-22T16:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0005",
+    "record_type": "Observation",
+    "state_class": "External World",
+    "content": "Stale env var caused the staging rollback",
+    "detail": "The rollback came from a cached environment variable, not from the image. Add the env check to the runbook.",
+    "created_at": "2026-08-03T11:05:00Z",
+    "updated_at": "2026-08-03T11:05:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "incident",
+      "staging"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0002",
+        "created_at": "2026-08-03T11:20:00Z",
+        "author": "Self",
+        "kind": "provenance",
+        "text": "Log excerpt saved beside the staging job.",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0004",
+        "type": "references",
+        "created_at": "2026-08-03T11:10:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0006",
+    "record_type": "Principle",
+    "state_class": "Internal Cognitive",
+    "content": "Externalize a thought before trying to remember it",
+    "detail": "If a state matters for tomorrow, park it outside the head so working memory can return to the present.",
+    "created_at": "2026-08-10T08:30:00Z",
+    "updated_at": "2026-08-10T08:30:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Personal Memory",
+    "domain": "Memory",
+    "subject": "Externalized memory",
+    "tags": [
+      "memory",
+      "principle",
+      "offload"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Permanent",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0007",
+        "type": "supports",
+        "created_at": "2026-08-17T15:50:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0007",
+    "record_type": "Decision",
+    "state_class": "Internal Cognitive",
+    "content": "Run a weekly ship’s-log review",
+    "detail": "Once a week, read the open threads, recent annotations, and stale temporary notes before adding more.",
+    "created_at": "2026-08-17T15:45:00Z",
+    "updated_at": "2026-08-17T15:45:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Governance",
+    "subject": "Weekly review",
+    "tags": [
+      "weekly-review",
+      "memory",
+      "ritual"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Medium-term",
+    "relevance": "Current",
+    "recurrence": "Weekly",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0008",
+        "type": "based-on",
+        "created_at": "2026-08-24T09:05:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0008",
+    "record_type": "Procedure",
+    "state_class": "Internal Cognitive",
+    "content": "Weekly log review: scan open threads, annotations, and stale records",
+    "detail": "Order: questions first, then commitments, then stale temporary notes. Close only what has a resolving note.",
+    "created_at": "2026-08-24T09:00:00Z",
+    "updated_at": "2026-08-24T09:00:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Personal Memory",
+    "domain": "Operations",
+    "subject": "Weekly review",
+    "tags": [
+      "weekly-review",
+      "procedure",
+      "memory"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Medium-term",
+    "relevance": "Current",
+    "recurrence": "Weekly",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0002",
+        "type": "based-on",
+        "created_at": "2026-08-24T09:10:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0009",
+    "record_type": "Meeting",
+    "state_class": "Social (Joint State)",
+    "content": "Weekly review — 31 Aug",
+    "detail": "Walked through open questions; left three items for next week.",
+    "created_at": "2026-08-31T18:30:00Z",
+    "updated_at": "2026-08-31T18:30:00Z",
+    "confidence": "Low",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Operations",
+    "subject": "Weekly review",
+    "tags": [
+      "weekly-review",
+      "meeting"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Immediate",
+    "relevance": "Current",
+    "recurrence": "Weekly",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0003",
+        "created_at": "2026-08-31T18:45:00Z",
+        "author": "Self",
+        "kind": "review",
+        "text": "Next pass: inspect the three stale items from July.",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0008",
+        "type": "references",
+        "created_at": "2026-08-31T18:35:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0010",
+    "record_type": "Observation",
+    "state_class": "Internal Cognitive",
+    "content": "Review surfaced three stale commitments from July",
+    "detail": "Two were already completed outside the log; one still needs a written close.",
+    "created_at": "2026-09-01T10:20:00Z",
+    "updated_at": "2026-09-01T10:20:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Operations",
+    "subject": "Weekly review",
+    "tags": [
+      "weekly-review",
+      "stale",
+      "observation"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0004",
+        "created_at": "2026-09-01T10:30:00Z",
+        "author": "Self",
+        "kind": "question",
+        "text": "Which of the three still has a live obligation?",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0009",
+        "type": "derived-from",
+        "created_at": "2026-09-01T10:25:00Z"
+      },
+      {
+        "target": "REC-2026-0007",
+        "type": "based-on",
+        "created_at": "2026-09-01T10:25:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0011",
+    "record_type": "Hypothesis",
+    "state_class": "Internal Cognitive",
+    "content": "Typed links make memories retrievable faster than longer notes",
+    "detail": "A sparse note with based-on and supports links may be easier to re-enter than a long unstructured entry.",
+    "created_at": "2026-09-07T13:55:00Z",
+    "updated_at": "2026-09-07T13:55:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Observational",
+    "source_type": "Personal Memory",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "memory",
+      "retrieval",
+      "links"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0012",
+        "type": "based-on",
+        "created_at": "2026-09-14T11:35:00Z"
+      },
+      {
+        "target": "REC-2026-0014",
+        "type": "questions",
+        "created_at": "2026-09-28T09:45:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0012",
+    "record_type": "Reference",
+    "state_class": "External World",
+    "content": "Spaced repetition and retrieval practice — summary",
+    "detail": "Retrieval effort and spacing strengthen later recall more than rereading.",
+    "created_at": "2026-09-14T11:30:00Z",
+    "updated_at": "2026-09-14T11:30:00Z",
+    "confidence": "High",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "memory",
+      "retrieval",
+      "reference"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Permanent",
+    "verification_status": "Verified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0005",
+        "created_at": "2026-09-15T09:00:00Z",
+        "author": "Self",
+        "kind": "correction",
+        "text": "Check the page number before citing this in a written note.",
+        "state": "active"
+      }
+    ],
+    "links": []
+  },
+  {
+    "id": "REC-2026-0013",
+    "record_type": "Idea",
+    "state_class": "Internal Cognitive",
+    "content": "Test whether link density predicts recall",
+    "detail": "Take twenty old notes and score them by links and later retrieval use.",
+    "created_at": "2026-09-21T17:10:00Z",
+    "updated_at": "2026-09-21T17:10:00Z",
+    "confidence": "Low",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "retrieval",
+      "experiment",
+      "links"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0011",
+        "type": "supports",
+        "created_at": "2026-09-21T17:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0014",
+    "record_type": "Question",
+    "state_class": "Internal Cognitive",
+    "content": "Which link type matters most for retrieval: based-on or supports?",
+    "detail": "A based-on link points at grounding; a supports link points at corroboration. Which one helps re-entry more?",
+    "created_at": "2026-09-28T09:40:00Z",
+    "updated_at": "2026-09-28T09:40:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "retrieval",
+      "question",
+      "links"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Medium-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0011",
+        "type": "questions",
+        "created_at": "2026-09-28T09:45:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0015",
+    "record_type": "Goal",
+    "state_class": "Internal Cognitive",
+    "content": "Finish the Autoregia documentation pass",
+    "detail": "Every sub-system page must match its current routes and sidebar.",
+    "created_at": "2026-10-05T10:10:00Z",
+    "updated_at": "2026-10-05T10:10:00Z",
+    "confidence": "High",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Writing",
+    "subject": "Documentation",
+    "tags": [
+      "docs",
+      "autoregia",
+      "writing"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0016",
+        "type": "contains",
+        "created_at": "2026-10-12T14:25:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0016",
+    "record_type": "Task",
+    "state_class": "Internal Cognitive",
+    "content": "Rewrite the MAD guide against the current router",
+    "detail": "Replace old view names with Dashboard, Record, Record summary, Representation, and About.",
+    "created_at": "2026-10-12T14:20:00Z",
+    "updated_at": "2026-10-12T14:20:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Writing",
+    "subject": "Documentation",
+    "tags": [
+      "docs",
+      "mad",
+      "writing"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Medium-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0017",
+        "type": "based-on",
+        "created_at": "2026-10-19T16:10:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0017",
+    "record_type": "Observation",
+    "state_class": "Internal Cognitive",
+    "content": "Docs drift from code when routes are renamed",
+    "detail": "The guide still names Timeline and By Type, which no longer exist as views.",
+    "created_at": "2026-10-19T16:05:00Z",
+    "updated_at": "2026-10-19T16:05:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Writing",
+    "subject": "Documentation",
+    "tags": [
+      "docs",
+      "drift",
+      "observation"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0006",
+        "created_at": "2026-10-20T09:15:00Z",
+        "author": "Self",
+        "kind": "review",
+        "text": "Route names fixed in MAD guide; other tools still need a check.",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0015",
+        "type": "indicates-drift",
+        "created_at": "2026-10-19T16:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0018",
+    "record_type": "Reference",
+    "state_class": "External World",
+    "content": "Design tokens: ink ramp, gold rule, radii",
+    "detail": "Parchment background, oxford accent, gold rule, hairline borders, token-derived spacing.",
+    "created_at": "2026-10-26T12:00:00Z",
+    "updated_at": "2026-10-26T12:00:00Z",
+    "confidence": "High",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Design",
+    "subject": "Design system",
+    "tags": [
+      "design",
+      "tokens",
+      "reference"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Permanent",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0015",
+        "type": "supports",
+        "created_at": "2026-10-26T12:10:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0019",
+    "record_type": "Event",
+    "state_class": "External World",
+    "content": "Autoregia docs release day",
+    "detail": "Published the docs pass and updated the shared UI asset hashes.",
+    "created_at": "2026-11-02T09:30:00Z",
+    "updated_at": "2026-11-02T09:30:00Z",
+    "confidence": "High",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Writing",
+    "subject": "Documentation",
+    "tags": [
+      "docs",
+      "release",
+      "event"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Immediate",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0015",
+        "type": "advances",
+        "created_at": "2026-11-02T09:40:00Z"
+      },
+      {
+        "target": "REC-2026-0017",
+        "type": "resolves",
+        "created_at": "2026-11-02T09:40:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0020",
+    "record_type": "Idea",
+    "state_class": "Internal Cognitive",
+    "content": "Capture one line from every paper read",
+    "detail": "A line and a link are enough; do not try to summarize the whole paper.",
+    "created_at": "2026-11-09T15:15:00Z",
+    "updated_at": "2026-11-09T15:15:00Z",
+    "confidence": "Low",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "reading",
+      "memory",
+      "offload"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0011",
+        "type": "related-to",
+        "created_at": "2026-11-09T15:20:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0021",
+    "record_type": "Reference",
+    "state_class": "External World",
+    "content": "Spaced repetition and retrieval practice — duplicate copy",
+    "detail": "Duplicate copy of the retrieval-practice summary captured while re-reading.",
+    "created_at": "2026-11-16T13:45:00Z",
+    "updated_at": "2026-11-16T13:45:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "memory",
+      "retrieval",
+      "reference"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Long-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Permanent",
+    "verification_status": "Verified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0007",
+        "created_at": "2026-11-16T13:50:00Z",
+        "author": "Self",
+        "kind": "provenance",
+        "text": "Same source as REC-2026-0012; keep until merge.",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0012",
+        "type": "duplicates",
+        "created_at": "2026-11-16T13:50:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0022",
+    "record_type": "Decision",
+    "state_class": "Internal Cognitive",
+    "content": "Keep quick notes ephemeral until they gain links",
+    "detail": "A one-line capture can stay temporary; promote it once it connects to a project or another memory.",
+    "created_at": "2026-11-23T08:50:00Z",
+    "updated_at": "2026-11-23T08:50:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Governance",
+    "subject": "Capture policy",
+    "tags": [
+      "memory",
+      "offload",
+      "decision"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Medium-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0002",
+        "type": "contradicts",
+        "created_at": "2026-11-23T09:00:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0023",
+    "record_type": "Observation",
+    "state_class": "Internal Cognitive",
+    "content": "The weekly review caught an expired temporary note",
+    "detail": "A temporary reminder had gone stale without a closing annotation.",
+    "created_at": "2026-12-01T18:10:00Z",
+    "updated_at": "2026-12-01T18:10:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Operations",
+    "subject": "Weekly review",
+    "tags": [
+      "weekly-review",
+      "decay",
+      "observation"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0008",
+        "created_at": "2026-12-01T18:20:00Z",
+        "author": "Self",
+        "kind": "reflection",
+        "text": "Add an expiry check to the weekly review.",
+        "state": "resolved"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0008",
+        "type": "based-on",
+        "created_at": "2026-12-01T18:15:00Z"
+      },
+      {
+        "target": "REC-2026-0010",
+        "type": "related-to",
+        "created_at": "2026-12-01T18:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0024",
+    "record_type": "Task",
+    "state_class": "Internal Cognitive",
+    "content": "Renew the deployment runbook before Friday",
+    "detail": "Update the rotation values and attach the staging incident as provenance.",
+    "created_at": "2026-12-07T10:35:00Z",
+    "updated_at": "2026-12-07T10:35:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "runbook",
+      "renewal"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Immediate",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0004",
+        "type": "depends-on",
+        "created_at": "2026-12-07T10:40:00Z"
+      },
+      {
+        "target": "REC-2026-0003",
+        "type": "related-to",
+        "created_at": "2026-12-07T10:40:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0025",
+    "record_type": "Meeting",
+    "state_class": "Social (Joint State)",
+    "content": "Release readiness check",
+    "detail": "Walked through the release checklist; only the staging env check was missing.",
+    "created_at": "2026-12-10T14:45:00Z",
+    "updated_at": "2026-12-10T14:45:00Z",
+    "confidence": "High",
+    "evidence_level": "Document",
+    "source_type": "Document",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "release",
+      "meeting"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Immediate",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0001",
+        "type": "references",
+        "created_at": "2026-12-10T14:50:00Z"
+      },
+      {
+        "target": "REC-2026-0004",
+        "type": "based-on",
+        "created_at": "2026-12-10T14:50:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0026",
+    "record_type": "Idea",
+    "state_class": "Internal Cognitive",
+    "content": "Merge duplicate reading notes into one reference",
+    "detail": "Fold the duplicate retrieval-practice copy into the original and leave a version link.",
+    "created_at": "2026-12-12T16:25:00Z",
+    "updated_at": "2026-12-12T16:25:00Z",
+    "confidence": "Medium",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Research",
+    "subject": "Retrieval",
+    "tags": [
+      "retrieval",
+      "dedupe",
+      "idea"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0021",
+        "type": "derived-from",
+        "created_at": "2026-12-12T16:30:00Z"
+      },
+      {
+        "target": "REC-2026-0012",
+        "type": "references",
+        "created_at": "2026-12-12T16:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0027",
+    "record_type": "Observation",
+    "state_class": "Internal Cognitive",
+    "content": "Release day checklist actually prevented a missed step",
+    "detail": "The written sequence caught the env check before the rollout started.",
+    "created_at": "2026-12-14T11:50:00Z",
+    "updated_at": "2026-12-14T11:50:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "release",
+      "observation"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0001",
+        "type": "validates",
+        "created_at": "2026-12-14T11:55:00Z"
+      },
+      {
+        "target": "REC-2026-0025",
+        "type": "related-to",
+        "created_at": "2026-12-14T11:55:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0028",
+    "record_type": "Question",
+    "state_class": "Internal Cognitive",
+    "content": "Should recurrence records resurface on the dashboard?",
+    "detail": "A recurring record could carry a next-surface date or simply appear when a cadence is due.",
+    "created_at": "2026-12-15T09:25:00Z",
+    "updated_at": "2026-12-15T09:25:00Z",
+    "confidence": "Low",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Writing",
+    "subject": "Documentation",
+    "tags": [
+      "memory",
+      "recurrence",
+      "question"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Medium-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": [
+      {
+        "target": "REC-2026-0007",
+        "type": "questions",
+        "created_at": "2026-12-15T09:30:00Z"
+      }
+    ]
+  },
+  {
+    "id": "REC-2026-0029",
+    "record_type": "Idea",
+    "state_class": "Internal Cognitive",
+    "content": "An isolated note from a walk",
+    "detail": "Park the thought about pacing a long project; no link yet.",
+    "created_at": "2026-12-15T20:40:00Z",
+    "updated_at": "2026-12-15T20:40:00Z",
+    "confidence": "Low",
+    "evidence_level": "Anecdotal",
+    "source_type": "Personal Memory",
+    "domain": "Personal",
+    "subject": "Walking notes",
+    "tags": [
+      "walk",
+      "personal"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Immediate",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Unverified",
+    "annotations": [],
+    "links": []
+  },
+  {
+    "id": "REC-2026-0030",
+    "record_type": "Decision",
+    "state_class": "Internal Cognitive",
+    "content": "Supersede the old release checklist idea with the runbook procedure",
+    "detail": "The runbook now carries the checklist; keep the original idea as lineage and point forward.",
+    "created_at": "2026-12-16T08:05:00Z",
+    "updated_at": "2026-12-16T08:05:00Z",
+    "confidence": "High",
+    "evidence_level": "Observational",
+    "source_type": "Observation",
+    "domain": "Engineering",
+    "subject": "Deployment",
+    "tags": [
+      "deploy",
+      "decision",
+      "supersedes"
+    ],
+    "project": "Autoregia",
+    "owner": "Self",
+    "horizon": "Short-term",
+    "relevance": "Current",
+    "recurrence": "None",
+    "validity": "Temporary",
+    "verification_status": "Verified",
+    "annotations": [
+      {
+        "id": "ANN-2026-0009",
+        "created_at": "2026-12-16T08:15:00Z",
+        "author": "Self",
+        "kind": "review",
+        "text": "Ready to retire the old checklist idea after the next release.",
+        "state": "active"
+      }
+    ],
+    "links": [
+      {
+        "target": "REC-2026-0001",
+        "type": "supersedes",
+        "created_at": "2026-12-16T08:10:00Z"
+      },
+      {
+        "target": "REC-2026-0004",
+        "type": "based-on",
+        "created_at": "2026-12-16T08:10:00Z"
+      }
+    ]
+  }
+]

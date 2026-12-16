@@ -7,14 +7,15 @@ window.SARL = window.SARL || {};
 SARL.Phrases = (() => {
   const v = SARL.view;
   let editing = null;
+  let modalDlg = null;
 
   function render() {
     const ps = SARL.Store.phrases();
     return `
-      ${v.header('Phrase Catalog', `<button class="btn btn-primary btn-sm" id="phrNew">${SARL.icon('plus', 12)} New Collection</button>`)}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">The engine's phrase lists, made editable: enabled collections feed the <span class="dim-tag">estilística</span> muletilla rule at review time — disable a collection and its phrases stop firing on the next task.</p>
+      ${v.header('Phrase catalog', `<button class="btn btn-primary btn-sm" id="phrNew">${SARL.icon('plus', 12)} New collection</button>`)}
+      <p class="text-sm text-muted animate-in measure">The engine's phrase lists, made editable: enabled collections feed the <span class="dim-tag">estilística</span> muletilla rule at review time — disable a collection and its phrases stop firing on the next task.</p>
       ${!ps.length ? '<div class="empty-state">no phrase collections — create the first list</div>' : ps.map(p => `
-        <div class="chart-card animate-in" style="margin-bottom:var(--space-4)">
+        <div class="chart-card animate-in mb-4">
           <div class="chart-head">
             <div><span class="eyebrow">${SARL.esc(p.language)} · ${SARL.esc(p.kind)}</span>
               <h3>${SARL.esc(p.name)} ${p.enabled ? '' : v.pill('disabled')}</h3></div>
@@ -44,8 +45,8 @@ SARL.Phrases = (() => {
           <select id="peKind">
             ${['muletilla', 'filler', 'formulaic', 'other'].map(k => `<option value="${k}" ${editing.kind === k ? 'selected' : ''}>${k}</option>`).join('')}
           </select></div>
-        <div class="form-group"><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400;margin-top:22px">
-          <input type="checkbox" id="peEnabled" style="width:auto" ${editing.enabled !== false ? 'checked' : ''}> enabled</label></div>
+        <div class="form-group"><label class="form-check-inline mt-5">
+          <input type="checkbox" id="peEnabled" ${editing.enabled !== false ? 'checked' : ''} class="w-auto"> enabled</label></div>
       </div>
       <div class="form-group phrase-host"><label for="pePhrases">phrases — one per line</label>
         <textarea id="pePhrases" placeholder="cabe destacar que&#10;it should be noted that">${SARL.esc((editing.phrases || []).join('\n'))}</textarea>
@@ -72,14 +73,16 @@ SARL.Phrases = (() => {
       } catch (e) { SARL.toast(e.message); }
     });
     document.getElementById('modal').classList.remove('hidden');
-    AUTOREGIA.dialog(document.getElementById('modal'), {
+    modalDlg = AUTOREGIA.dialog(document.getElementById('modal'), {
       label: 'Phrase collection editor',
-      onClose: () => document.getElementById('modal').classList.add('hidden'),
+      onClose: () => { document.getElementById('modal').classList.add('hidden'); modalDlg = null; },
     });
   }
 
   function closeModal() {
-    document.getElementById('modal').classList.add('hidden');
+    const ov = document.getElementById('modal');
+    if (ov) ov.classList.add('hidden');
+    if (modalDlg) { modalDlg.close(); modalDlg = null; }
   }
 
   function afterRender() {

@@ -2,8 +2,8 @@
 window.AO = window.AO || {};
 
 AO.ActionsView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Component A · Work Organization</span><h1>Action Constructs</h1></div>' +
-    '<div class="actions"><button class="btn btn-primary btn-sm" onclick="AO.Action.openEditor()"><ao-icon name="plus" size="16"></ao-icon> New Action</button></div></div>' +
+  return '<div class="content-header"><div><span class="eyebrow">Component A · Work organization</span><h1>Action constructs</h1></div>' +
+    '<div class="actions"><button class="btn btn-primary btn-sm" data-ui-click="AO.Action.openEditor"><ao-icon name="plus" size="16"></ao-icon> New action</button></div></div>' +
     '<div class="filter-bar" id="actionFilters"></div>' +
     '<div id="actionList"></div>';
 };
@@ -43,12 +43,12 @@ AO._actionCard = function (a) {
   const eff = a.effort_estimate ? (a.effort_estimate.value + ' ' + a.effort_estimate.unit) : '—';
   const proj = (a.strategic || {}).project || '—';
   const blocked = (a.dependencies || []).some(d => d.kind === 'blocked-by');
-  return '<div class="card action-card" onclick="AO.Action.showDetail(\'' + a.id + '\')">' +
+  return '<div class="card action-card" data-ui-click="AO.Action.showDetail" data-ui-arg1="' + a.id + '">' +
     '<div class="card-body">' +
     '<div class="card-row"><span class="rc-type" style="background:' + color + '15;color:' + color + '">' + a.kind + '</span>' +
-    (a.pinned ? '<ao-icon name="bookmark" size="12" style="color:#B4742A"></ao-icon>' : '') +
+    (a.pinned ? '<ao-icon name="bookmark" size="12" class="text-warning-ink"></ao-icon>' : '') +
     (blocked ? '<span class="badge badge-danger">blocked</span>' : '') +
-    '<span class="text-muted text-sm mono" style="margin-left:auto">' + a.id + '</span></div>' +
+    '<span class="text-muted text-sm mono ml-auto">' + a.id + '</span></div>' +
     '<div class="card-title">' + AO.esc(a.record_id) + '</div>' +
     '<div class="card-meta"><span>Effort: ' + eff + '</span> · <span>Project: ' + AO.esc(proj) + '</span> · <span>' + AO.prettyEnum(a.scheduling_state) + '</span></div>' +
     '</div></div>';
@@ -59,29 +59,29 @@ AO.Action.openEditor = function (existing) {
   const modal = document.getElementById('actionModal');
   const title = document.getElementById('actionModalTitle');
   const body = document.getElementById('actionModalBody');
-  title.textContent = existing ? 'Edit Action' : 'New Action';
+  title.textContent = existing ? 'Edit action' : 'New action';
   AO._editing = existing || null;
   const a = existing || {};
   const opts = function (arr, sel) { return arr.map(v => '<option value="' + v + '"' + (sel === v ? ' selected' : '') + '>' + (v ? AO.prettyEnum(v) : '—') + '</option>').join(''); };
   body.innerHTML =
     '<div class="form-grid">' +
     '<label class="form-field"><span>Kind</span><select class="select" id="f_kind">' + opts(AO.ENUMS.kind, a.kind || 'Task') + '</select></label>' +
-    '<label class="form-field"><span>MAD Record Id</span><input class="input" id="f_record" value="' + AO.esc(a.record_id || '') + '" placeholder="REC-2026-…"></label>' +
-    '<label class="form-field"><span>Scheduling State</span><select class="select" id="f_sched">' + opts(AO.ENUMS.scheduling_state, a.scheduling_state || 'unscheduled') + '</select></label>' +
+    '<label class="form-field"><span>MAD record id</span><input class="input" id="f_record" value="' + AO.esc(a.record_id || '') + '" placeholder="REC-2026-…"></label>' +
+    '<label class="form-field"><span>Scheduling state</span><select class="select" id="f_sched">' + opts(AO.ENUMS.scheduling_state, a.scheduling_state || 'unscheduled') + '</select></label>' +
     '<label class="form-field"><span>Project</span><input class="input" id="f_project" value="' + AO.esc((a.strategic || {}).project || '') + '" placeholder="P-…"></label>' +
     '<label class="form-field"><span>Objective</span><input class="input" id="f_objective" value="' + AO.esc((a.strategic || {}).objective || '') + '" placeholder="O-…"></label>' +
     '<label class="form-field"><span>Initiative</span><input class="input" id="f_initiative" value="' + AO.esc((a.strategic || {}).initiative || '') + '" placeholder="I-…"></label>' +
-    '<label class="form-field"><span>Effort Value</span><input class="input" id="f_effval" type="number" step="0.5" value="' + ((a.effort_estimate || {}).value || '') + '"></label>' +
-    '<label class="form-field"><span>Effort Unit</span><select class="select" id="f_effunit">' + opts(AO.ENUMS.effort_unit, (a.effort_estimate || {}).unit) + '</select></label>' +
+    '<label class="form-field"><span>Effort value</span><input class="input" id="f_effval" type="number" step="0.5" value="' + ((a.effort_estimate || {}).value || '') + '"></label>' +
+    '<label class="form-field"><span>Effort unit</span><select class="select" id="f_effunit">' + opts(AO.ENUMS.effort_unit, (a.effort_estimate || {}).unit) + '</select></label>' +
     '<label class="form-field"><span>Confidence</span><select class="select" id="f_effconf">' + opts(AO.ENUMS.confidence, (a.effort_estimate || {}).confidence) + '</select></label>' +
-    '<label class="form-field"><span>Capacity Resource</span><select class="select" id="f_capres">' + opts(AO.ENUMS.capacity_resource, (a.capacity_profile || {}).resource) + '</select></label>' +
-    '<label class="form-field"><span>Capacity Band</span><select class="select" id="f_capband">' + opts(AO.ENUMS.capacity_band, (a.capacity_profile || {}).band) + '</select></label>' +
+    '<label class="form-field"><span>Capacity resource</span><select class="select" id="f_capres">' + opts(AO.ENUMS.capacity_resource, (a.capacity_profile || {}).resource) + '</select></label>' +
+    '<label class="form-field"><span>Capacity band</span><select class="select" id="f_capband">' + opts(AO.ENUMS.capacity_band, (a.capacity_profile || {}).band) + '</select></label>' +
     '<label class="form-field form-field-wide"><span>Pinned</span><span class="filter-check"><input type="checkbox" id="f_pinned" ' + (a.pinned ? 'checked' : '') + '></span></label>' +
     '</div>';
   modal.classList.remove('hidden');
   AO._editorDlg = AO.openDialog('actionModal', existing ? 'Edit action' : 'New action');
 };
-AO.Action.closeEditor = function () { AO._editorDlg = AO.closeDialog(AO._editorDlg, 'actionModal'); AO._editing = null; };
+AO.Action.closeEditor = function () { AO._editorDlg = AO.closeDialog(AO._editorDlg, 'actionModal'); AO._editing = null; AO._blockEditing = false; };
 
 AO.Action.saveEditor = async function () {
   const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
@@ -111,10 +111,10 @@ AO.Action.showDetail = function (id) {
     '<div class="detail-section"><span class="rc-type" style="background:' + color + '15;color:' + color + '">' + a.kind + '</span> ' +
     '<span class="badge badge-neutral">' + AO.prettyEnum(a.scheduling_state) + '</span> ' +
     (a.pinned ? '<span class="badge badge-warn">pinned</span>' : '') +
-    '<span class="text-muted mono text-sm" style="margin-left:8px">' + a.id + '</span></div>' +
+    '<span class="text-muted mono text-sm ml-2">' + a.id + '</span></div>' +
     '<div class="detail-grid">' +
-    '<div class="detail-field"><label>MAD Record</label><span class="mono">' + AO.esc(a.record_id) + '</span></div>' +
-    '<div class="detail-field"><label>Effort Estimate</label><span>' + eff + '</span></div>' +
+    '<div class="detail-field"><label>MAD record</label><span class="mono">' + AO.esc(a.record_id) + '</span></div>' +
+    '<div class="detail-field"><label>Effort estimate</label><span>' + eff + '</span></div>' +
     '<div class="detail-field"><label>Project</label><span>' + AO.esc((a.strategic || {}).project || '—') + '</span></div>' +
     '<div class="detail-field"><label>Objective</label><span>' + AO.esc((a.strategic || {}).objective || '—') + '</span></div>' +
     '<div class="detail-field"><label>Initiative</label><span>' + AO.esc((a.strategic || {}).initiative || '—') + '</span></div>' +
@@ -123,12 +123,13 @@ AO.Action.showDetail = function (id) {
     '<div class="detail-field"><label>Updated</label><span>' + AO.fmtDate(a.updated_at) + '</span></div>' +
     '</div>' +
     '<div class="detail-section"><h3>Dependencies</h3>' + deps + '</div>' +
-    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" onclick="AO.Action.edit(\'' + a.id + '\')"><ao-icon name="pencil-line" size="12"></ao-icon> Edit</button> ' +
-    '<button class="btn btn-ghost btn-sm" onclick="AO.Store.togglePin(\'' + a.id + '\');AO.Action.closeDetail()"><ao-icon name="bookmark" size="12"></ao-icon> Pin</button> ' +
-    '<button class="btn btn-ghost btn-sm" onclick="AO.confirmDelete(\'' + a.id + '\')"><ao-icon name="trash-2" size="12"></ao-icon> Delete</button></div>';
+    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" data-ui-click="AO.Action.edit" data-ui-arg1="' + a.id + '"><ao-icon name="pencil-line" size="12"></ao-icon> Edit</button> ' +
+    '<button class="btn btn-ghost btn-sm" data-ui-click="AO.Action.togglePinAndClose" data-ui-arg1="' + a.id + '"><ao-icon name="bookmark" size="12"></ao-icon> Pin</button> ' +
+    '<button class="btn btn-ghost btn-sm" data-ui-click="AO.confirmDelete" data-ui-arg1="' + a.id + '"><ao-icon name="trash-2" size="12"></ao-icon> Delete</button></div>';
   AO._detailDlg = AO.openDialog('detailModal', 'Action detail');
 };
 AO.Action.closeDetail = function () { AO._detailDlg = AO.closeDialog(AO._detailDlg, 'detailModal'); };
+AO.Action.togglePinAndClose = function (id) { AO.Store.togglePin(id); AO.Action.closeDetail(); };
 AO.Action.edit = function (id) { AO.Action.closeDetail(); AO.Action.openEditor(AO.Store.getById(id)); };
 
 AO.confirmDelete = async function (id) {

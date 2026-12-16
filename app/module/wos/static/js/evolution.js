@@ -13,17 +13,17 @@ WOS.Evolution = (() => {
       ${v.quote('<strong>How is the vocabulary shifting?</strong> The stream\'s top terms, day by day — rising lines are words entering the conversation, falling lines are topics fading.')}
       <div class="ov-stats is-ledger animate-in" id="evoStats"></div>
       ${v.panel({
-        title:'Term Frequency Over Time', cap:'top terms · daily',
+        title:'Term frequency over time', cap:'top terms · daily',
         body:'<div id="chartEvolution" class="ov-chart ov-chart--lg"></div>',
       })}
       <div class="duo-grid animate-in">
         ${v.panel({
           title:'Risers', cap:'window delta ↑',
-          body:'<div id="evoRisers" style="min-height:80px"></div>',
+          body:'<div id="evoRisers" class="ov-mini-chart"></div>',
         })}
         ${v.panel({
           title:'Fallers', cap:'window delta ↓',
-          body:'<div id="evoFallers" style="min-height:80px"></div>',
+          body:'<div id="evoFallers" class="ov-mini-chart"></div>',
         })}
       </div>
     </div>`;

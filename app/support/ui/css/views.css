@@ -25,7 +25,7 @@
   margin-bottom: var(--space-3); gap: var(--space-3);
 }
 .chart-card .chart-head h3 { margin: 0; font-size: var(--text-md); }
-.chart-card .chart-head .eyebrow { font-size: var(--text-2xs); }
+.chart-card .chart-head .eyebrow { font-size: var(--text-xs); }
 .chart-card .chart-sub { font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: var(--space-3); text-wrap: pretty; }
 .chart-box { width: 100%; min-height: 240px; }
 
@@ -40,7 +40,7 @@
 }
 .data-table th {
   text-align: left; padding: var(--space-2) var(--space-3);
-  font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: var(--tracking-wider);
+  font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wider);
   color: var(--color-text-muted); font-weight: 600;
   border-bottom: 2px solid var(--color-border-strong); white-space: nowrap;
   position: sticky; top: 0; background: var(--color-surface);
@@ -55,15 +55,33 @@
 .data-table tr:focus-within td { background: var(--gold-tint); }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table th.num, .data-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table th button {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--target-min); padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-transform: inherit; letter-spacing: var(--tracking-wider);
+  cursor: pointer;
+}
+.data-table th button:hover { color: var(--ink-1); }
+.data-table th button::after {
+  content: ""; width: 0; height: 0; opacity: 0.45;
+  border-left: 3px solid transparent; border-right: 3px solid transparent;
+  border-bottom: 4px solid currentColor;
+}
+.data-table th[aria-sort="descending"] button::after {
+  border-bottom: 0; border-top: 4px solid currentColor; opacity: 1;
+}
+.data-table th[aria-sort="ascending"] button::after { opacity: 1; }
+.data-table tr[aria-selected="true"] td { background: var(--oxford-tint); }
+.data-table tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--oxford); }
 .data-table .text-mono { font-size: var(--text-xs); color: var(--color-text-secondary); }
-.data-table-scroll { max-height: 420px; overflow-y: auto; border: var(--hairline) solid var(--color-border-light);
-  border-radius: var(--radius-md); }
+.data-table-scroll { max-height: 420px; overflow: auto; border: var(--hairline) solid var(--color-border-light);
+  border-radius: var(--radius-md); overscroll-behavior: contain; }
 
 /* ── Badge / pill ────────────────────────────────────── */
 .pill {
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-pill);
-  font-size: var(--text-2xs); font-weight: 600; text-transform: uppercase;
+  font-size: var(--text-2sm); font-weight: 600; text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
   background: var(--color-surface-2); color: var(--color-text-secondary);
   border: var(--hairline) solid var(--color-border-light);
@@ -83,7 +101,7 @@
 }
 .detail-section { margin-bottom: var(--space-6); }
 .detail-section h4 {
-  font-size: var(--text-2xs); text-transform: uppercase;
+  font-size: var(--text-xs); text-transform: uppercase;
   letter-spacing: var(--tracking-widest); color: var(--gold-ink);
   margin-bottom: var(--space-3); font-family: var(--font-body);
   font-weight: 600;
@@ -232,7 +250,7 @@
 .empty-state { text-align: center; padding: var(--space-16) var(--space-6); color: var(--color-text-muted); }
 .empty-state .empty-icon { font-size: var(--text-4xl); margin-bottom: var(--space-4); opacity: 0.35; color: var(--color-text-muted); }
 .empty-state h3 { color: var(--color-text-muted); margin-bottom: var(--space-2); }
-.empty-state p { font-size: var(--text-sm); max-width: 360px; margin: 0 auto; }
+.empty-state p { font-size: var(--text-sm); max-width: var(--measure-narrow); margin: 0 auto; }
 
 /* ── Docs modal body ─────────────────────────────────── */
 .docs-prose { max-width: var(--measure); }

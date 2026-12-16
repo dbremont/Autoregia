@@ -13,7 +13,7 @@ ACSMS.Dashboard = {
     return `<div class="dash-layout">
       <div class="dash-main">
         <div class="dash-greeting animate-in">
-          <div><span class="eyebrow">Capability · Daily practice</span><h1>Today</h1></div>
+          <div><span class="eyebrow">Capability · daily practice</span><h1>Today</h1></div>
           <span class="dash-date num" id="dashDate"></span>
         </div>
         <div class="dash-stat-row animate-in delay-1" id="dashStats"></div>
@@ -22,7 +22,7 @@ ACSMS.Dashboard = {
         <div class="animate-in delay-3">
           <div>${ACSMS.view.card('Feed', 'Recent activity',
             `<div class="act-list" id="dashActivity"></div>
-             <div style="text-align:right;padding-top:var(--space-2)">
+             <div class="text-right pt-2">
                <button class="btn btn-ghost btn-sm" id="activityToggle">View all</button>
              </div>`)}
           </div>
@@ -88,12 +88,12 @@ ACSMS.Dashboard = {
       this.statCard('zap', stats.skills.active, 'Active', 'being developed') +
       this.statCard('activity', now, 'Practiced this week', `vs. ${prev} last week`, deltaPill) +
       `<div class="dash-card animate-in">
-        <span class="dash-card-icon" style="background:var(--gold-tint);color:var(--gold-ink)">${ACSMS.icon('gauge', 20)}</span>
+        <span class="dash-card-icon dash-card-icon-gold">${ACSMS.icon('gauge', 20)}</span>
         <div class="dash-card-body">
           <div class="dash-card-top"><span class="dash-card-value">${cons}%</span></div>
           <div class="dash-card-label">Practice consistency</div>
           <div class="dash-card-sub">target ≥ 70%</div>
-          <div class="rail-domain-bar" style="margin-top:var(--space-1)"><i style="width:${cons}%;background:${consColor}"></i></div>
+          <div class="rail-domain-bar mt-1"><i style="width:${cons}%;background:${consColor}"></i></div>
         </div>
       </div>`;
   },
@@ -104,7 +104,7 @@ ACSMS.Dashboard = {
     if (!el) return;
     const np = stats?.next_practice;
     if (!np) {
-      el.innerHTML = `<div class="hero-card"><p class="rail-empty" style="margin:0">Define a skill — the recommendation engine needs a catalog.</p></div>`;
+      el.innerHTML = `<div class="hero-card"><p class="rail-empty m-0">Define a skill — the recommendation engine needs a catalog.</p></div>`;
       return;
     }
     const reasonIcon = (r) =>
@@ -234,7 +234,7 @@ ACSMS.Dashboard = {
         ACSMS.navigate('skills/' + a.dataset.skill);
       }));
     } else {
-      q.innerHTML = `<div class="empty-state" style="padding:var(--space-8) var(--space-4)"><h3>Nothing flagged</h3><p>Every active skill has fresh practice — the tracking layer is quiet.</p></div>`;
+      q.innerHTML = `<div class="empty-state compact"><h3>Nothing flagged</h3><p>Every active skill has fresh practice — the tracking layer is quiet.</p></div>`;
     }
   },
 
@@ -270,8 +270,8 @@ ACSMS.Dashboard = {
         <h4>Capability state</h4>
         <div class="rail-domain-head"><span>Overall progress</span><span class="num">${overall}%</span></div>
         <div class="rail-domain-bar"><i style="width:${overall}%"></i></div>
-        <div style="margin-top:var(--space-4)">${domainRows}</div>
-        <a class="hero-details" href="#skills" style="margin-top:var(--space-3)">View full capability map ${ACSMS.icon('arrow-right', 12)}</a>
+        <div class="mt-4">${domainRows}</div>
+        <a class="hero-details mt-3" href="#skills">View full capability map ${ACSMS.icon('arrow-right', 12)}</a>
       </div>
       <div class="rail-card">
         <h4>Quick actions</h4>
@@ -286,7 +286,7 @@ ACSMS.Dashboard = {
         <h4>Keep going</h4>
         <p>You're ${w.pct}% consistent this week. ${keepSub}</p>
         <div class="rail-domain-bar"><i style="width:${w.pct}%"></i></div>
-        <button class="btn btn-primary btn-sm" id="viewProgress" style="margin-top:var(--space-3)">View progress ${ACSMS.icon('arrow-right', 12)}</button>
+        <button class="btn btn-primary btn-sm mt-3" id="viewProgress">View progress ${ACSMS.icon('arrow-right', 12)}</button>
       </div>`;
     rail.querySelectorAll('[data-qa]').forEach(b =>
       b.addEventListener('click', () => actions[parseInt(b.dataset.qa, 10)][3]()));

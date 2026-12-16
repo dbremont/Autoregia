@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   WOS Scratchpad — Quick Capture (Ctrl+Shift+N).
+   WOS Scratchpad — Quick capture (Ctrl+Shift+N).
    In WOS the scratchpad posts a quick note as an ad-hoc search
    filter is not the point; it captures a free-text note to the
    header search (which filters the stream). Kept for parity with

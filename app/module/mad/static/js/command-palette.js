@@ -15,19 +15,23 @@ MAD.CommandPalette = {
     try { document.getElementById('cmdInput').setAttribute('aria-expanded','false'); } catch(e){}
     document.getElementById('cmdPalette').classList.add('hidden');
   },
+  openRecord(id) {
+    this.close();
+    MAD.record.showDetail(id);
+  },
   renderResults(query) {
     const el = document.getElementById('cmdResults');
     const q = (query||'').toLowerCase();
     // Commands
     const commands = [
-      {icon:'plus',title:'New Record',sub:'Create a new record',action:()=>MAD.record.openEditor()},
-      {icon:'pencil-line',title:'Quick Capture',sub:'Open scratchpad for quick capture',action:()=>MAD.scratchpad.open()},
-      {icon:'gauge',title:'Go to Dashboard',sub:'Navigate to dashboard view',action:()=>{this.close();MAD.navigate('dashboard');}},
-      {icon:'list',title:'Browse All Records',sub:'View the records table',action:()=>{this.close();MAD.navigate('records');}},
-      {icon:'clipboard-list',title:'Record Summary',sub:'Period digest of the archive',action:()=>{this.close();MAD.navigate('summary');}},
+      {icon:'plus',title:'New record',sub:'Create a new record',action:()=>MAD.record.openEditor()},
+      {icon:'pencil-line',title:'Quick capture',sub:'Open scratchpad for quick capture',action:()=>MAD.scratchpad.open()},
+      {icon:'gauge',title:'Go to dashboard',sub:'Navigate to dashboard view',action:()=>{this.close();MAD.navigate('dashboard');}},
+      {icon:'list',title:'Record',sub:'View the records table',action:()=>{this.close();MAD.navigate('records');}},
+      {icon:'clipboard-list',title:'Summary',sub:'Archive reading and human brief',action:()=>{this.close();location.hash='#representation/summary';}},
       {icon:'layers',title:'Representation',sub:'Time, activity and evidence views',action:()=>{this.close();MAD.navigate('representation');}},
-      {icon:'download',title:'Export Records',sub:'Download every record as JSON',action:()=>{this.close();window.location='/mad/api/export';}},
-      {icon:'search',title:'Search Records...',sub:'Search by content, tags, or ID',action:()=>{this.close();document.getElementById('globalSearch').focus();}}
+      {icon:'download',title:'Export records',sub:'Download every record as JSON',action:()=>{this.close();window.location='/mad/api/export';}},
+      {icon:'search',title:'Search records...',sub:'Search by content, tags, or ID',action:()=>{this.close();document.getElementById('globalSearch').focus();}}
     ];
     let html = '<div class="cmd-group-label">Commands</div>';
     commands.filter(c => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q))
@@ -43,7 +47,7 @@ MAD.CommandPalette = {
       if (results.length) {
         html += '<div class="cmd-group-label">Records</div>';
         results.forEach(r => {
-          html += `<div class="cmd-result-item" onclick="MAD.CommandPalette.close();MAD.record.showDetail('${r.id}')">
+          html += `<div class="cmd-result-item" data-ui-click="MAD.CommandPalette.openRecord" data-ui-arg1="${r.id}">
             <span class="cmd-result-icon">${MAD.icon('file-text', 16)}</span>
             <div class="cmd-result-text"><div class="cmd-result-title">${MAD.record.esc(r.content).substring(0,60)}</div><div class="cmd-result-subtitle">${MAD.record.esc(r.record_type)} · ${r.id} · ${MAD.record.esc(r.domain || '—')}</div></div>
           </div>`;

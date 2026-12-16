@@ -14,7 +14,7 @@ SOPCS.Dashboard = {
           <button class="btn btn-primary" id="dashNew">${SOPCS.icon('plus', 16)} New SOP</button>
         </div>
       </div>
-      <div id="dashBody"><div class="empty-state"><h3>Loading…</h3></div></div>
+      <div id="dashBody">${AUTOREGIA.stateHTML('loading', { title: 'Loading overview…', skeleton: true })}</div>
     </div>`;
   },
 
@@ -30,13 +30,21 @@ SOPCS.Dashboard = {
         SOPCS.navigate('library');
       }
     });
-    SOPCS.Store.overview().then((ov) => {
-      this.paint(ov);
-      this.loadClusters();
-    }).catch((err) => {
-      document.getElementById('dashBody').innerHTML =
-        `<div class="empty-state"><h3>Could not load the overview</h3><p>${SOPCS.esc(err.message)}</p></div>`;
-    });
+    const self = this;
+    const loadOverview = function () {
+      AUTOREGIA.renderState('dashBody', 'loading', { title: 'Loading overview…', skeleton: true });
+      SOPCS.Store.overview().then((ov) => {
+        self.paint(ov);
+        self.loadClusters();
+      }).catch((err) => {
+        AUTOREGIA.renderState('dashBody', 'error', {
+          title: 'Could not load the overview',
+          description: err.message + ' Check that the SOPCS store is reachable, then retry.',
+          onRetry: loadOverview,
+        });
+      });
+    };
+    loadOverview();
     if (this._onResize) window.removeEventListener('resize', this._onResize);
     this._onResize = () => { if (this._chart) this._chart.resize(); };
     window.addEventListener('resize', this._onResize);
@@ -75,7 +83,7 @@ SOPCS.Dashboard = {
           </div>
           <div class="card-footer">
             <span class="stat-label">top tags</span>
-            <div class="facet-row" style="margin:0">
+            <div class="facet-row m-0">
               ${ov.top_tags.map((t) => `<button class="facet-chip" data-tag="${SOPCS.esc(t.tag)}">#${SOPCS.esc(t.tag)} <span class="rc-tag">${t.count}</span></button>`).join('') || '<span class="toc-empty">no tags yet</span>'}
             </div>
           </div>
@@ -112,7 +120,7 @@ SOPCS.Dashboard = {
 
       <div class="card" id="topicCard">
         <div class="card-header"><h3>Semantic clusters</h3><span class="eyebrow">topic graph</span></div>
-        <div class="toc-empty" style="padding:var(--space-6)">Loading…</div>
+        ${AUTOREGIA.stateHTML('loading', { inline: true, title: 'Loading semantic clusters…', skeleton: true })}
       </div>
 
       <div class="card">
@@ -143,7 +151,12 @@ SOPCS.Dashboard = {
     try {
       res = await SOPCS.Store.clusters();
     } catch (err) {
-      el.innerHTML = `<div class="toc-empty">${SOPCS.esc(err.message)}</div>`;
+      AUTOREGIA.renderState(el, 'error', {
+        inline: true,
+        title: 'Could not load semantic clusters',
+        description: err.message + ' The topic graph could not be read; retry in a moment.',
+        onRetry: () => SOPCS.Dashboard.loadClusters(),
+      });
       return;
     }
     const meta = res.meta || {};
@@ -153,13 +166,13 @@ SOPCS.Dashboard = {
       const tooFew = reason.startsWith('too few');
       el.innerHTML = `
         <div class="card-header"><h3>Semantic clusters</h3><span class="eyebrow">topic graph</span></div>
-        <div class="empty-state" style="padding:var(--space-8) var(--space-5)">
+        <div class="empty-state compact">
           <div class="empty-icon">${SOPCS.icon('scatter-chart', 32)}</div>
           <h3>${tooFew ? 'Too few to cluster' : 'No cluster map yet'}</h3>
           <p>${tooFew ? SOPCS.esc(reason)
             : 'Compute a semantic map of the catalog — SOPs grouped by meaning, positioned by similarity.'}</p>
-          ${tooFew ? '' : `<button class="btn btn-primary btn-sm" id="clusterCompute" style="margin-top:var(--space-3)">${SOPCS.icon('sparkles', 12)} Compute clusters</button>
-          <div class="form-hint" style="margin-top:var(--space-2)">requires numpy (lexical) or fastembed + reindex (semantic)</div>`}
+          ${tooFew ? '' : `<button class="btn btn-primary btn-sm mt-3" id="clusterCompute">${SOPCS.icon('sparkles', 12)} Compute clusters</button>
+          <div class="form-hint mt-2">requires numpy (lexical) or fastembed + reindex (semantic)</div>`}
         </div>`;
       const btn = document.getElementById('clusterCompute');
       btn?.addEventListener('click', async () => {
@@ -196,9 +209,9 @@ SOPCS.Dashboard = {
         <h3>Semantic clusters</h3>
         <span class="eyebrow">${SOPCS.esc(meta.backend)} · k=${meta.k} · n=${meta.n}</span>
       </div>
-      <div class="facet-row" style="margin-bottom:var(--space-2)">
+      <div class="facet-row mb-2">
         ${Object.entries(clusters).map(([cid, c]) =>
-          `<span class="facet-chip" style="cursor:default"><span class="lg-dot" style="background:${c.color}"></span>${SOPCS.esc(c.label)} <span class="rc-tag">${c.count}</span></span>`).join('')}
+          `<span class="facet-chip cursor-default"><span class="lg-dot" style="background:${c.color}"></span>${SOPCS.esc(c.label)} <span class="rc-tag">${c.count}</span></span>`).join('')}
       </div>
       <div id="topicGraph" class="topic-graph" role="img" aria-label="Semantic topic graph"></div>
       <div class="card-footer"><span class="stat-label">click a node to open the procedure</span>
@@ -228,7 +241,7 @@ SOPCS.Dashboard = {
       textStyle: { fontFamily: 'Inter, sans-serif' },
       tooltip: { formatter: (p) => p.dataType === 'edge'
         ? `${p.data.source} ↔ ${p.data.target} · ${p.data.value}`
-        : `${p.data.name} <span style="opacity:.6">(${p.data.id})</span>` },
+        : `${p.data.name} <span class="opacity-60">(${p.data.id})</span>` },
       series: [{
         type: 'graph', layout: 'none', roam: true,
         label: { show: true, position: 'right', fontSize: 11, color: '#44413B',

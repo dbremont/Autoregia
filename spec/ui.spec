@@ -8,7 +8,9 @@
 
 > **Relation to other specs:** This is the *project-wide* UI layer. Sub-project conceptual/architectural specs live alongside it: [`spec/mad/`](mad/) (MAD foundations & functionality) and [`spec/pkts/`](pkts/) (PKTS client behavior). Where a sub-project spec describes *what* a screen must do, this document specifies *how every screen must look and feel*.
 >
-> **Normative companions.** [`spec/ui.policy.json`](ui.policy.json) holds the machine-checkable constants (contrast pair matrix, icon set, breakpoints, pointer targets) that `ui_audit.py --lint` enforces; [`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css) holds the values. Tie-break: **`tokens.css` wins on values, this spec wins on intent, `policy.json` wins on enforcement** — any disagreement is a bug filed against this spec. `design.md` is the front page and restates no rule.
+> **Normative companions.** [`spec/ui.policy.json`](ui.policy.json) holds the machine-checkable constants (contrast pair matrix, icon set, breakpoints, pointer targets) that `ui_audit.py --lint` enforces; [`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css) holds the values. Tie-break: **`tokens.css` wins on values, this spec wins on intent, `policy.json` wins on enforcement** — any disagreement is a bug filed against this spec. `design.md` is the front page and summarizes intent; this spec remains normative.
+
+> **Revision.** 2026-12-16.
 
 ---
 
@@ -18,7 +20,7 @@
 
 > The interface follows an elegant, timeless, **Oxford-inspired aesthetic** — `academic journal × private study × fine print craft` — characterized by clarity, restraint, refined typography, balanced composition, and the absence of unnecessary ornamentation.
 
-The Autoregia interface is a **scholarly substrate**, not an application dashboard. It reads as premium print matter brought to the screen: warm parchment, deep binding red, a signature gold hairline, hairline borders, and editorial uppercase labels. Beauty is achieved through *typography, spacing, and composition* — never through ornamentation, gradients-as-decoration, or gratuitous color.
+The Autoregia interface is a **scholarly substrate**, not an application dashboard. It reads as premium print matter brought to the screen: warm parchment, deep binding red, a signature gold hairline, hairline borders, and editorial uppercase labels. Beauty is achieved through *typography, spacing, and composition*. Sanctioned editorial craft — hairline rules, gold terminal/divider marks, ledger accents, and state affordances such as keycap surfaces and awaiting-placeholder stripes — is part of that composition; ornament without hierarchy or state, gratuitous color, and decorative gradients are prohibited.
 
 This register is mandatory across all sub-projects. A dark neon telemetry theme, a saturated marketing palette, or a generic dashboard look are all **out of scope** for Autoregia tools.
 
@@ -120,7 +122,7 @@ resolves to the AA-passing `--ink-4` step. There is no second faint alias.
 
 ### 3.6 Signature Gold Rule
 
-> The decorative-but-functional divider. Marks active states, stat-card accents, detail headers, and the editorial rule. Never used for primary affordances.
+> The editorial divider. Marks active states, stat-card accents, detail headers, and editorial rules. Never used for primary affordances.
 
 | Token                | Value            |
 | -------------------- | ---------------- |
@@ -205,7 +207,7 @@ in `standalone.css`; a component token is declared beside the component that
 owns it. Component tokens are introduced when a value recurs across
 components and no semantic token expresses it — not speculatively. A
 machine-readable export in the W3C Design Tokens format (`$value` / `$type`)
-is optional and may be generated from `tokens.css`; the css file remains the
+is generated from `tokens.css` and checked by lint; the css file remains the
 source of truth.
 
 ---
@@ -253,9 +255,9 @@ recombining the primitives:
 | `--text-2xs`   | `0.625rem`  | 10  | Keycaps, folio micro-text     |
 | `--text-xs`    | `0.6875rem` | 11  | Labels, eyebrow               |
 | `--text-2sm`   | `0.75rem`   | 12  | Dense labels, table meta      |
-| `--text-sm`    | `0.8125rem` | 13  | Body small, controls          |
+| `--text-sm`    | `0.8125rem` | 13  | Body small, controls, search  |
 | `--text-base`  | `0.875rem`  | 14  | Body (root control size)      |
-| `--text-md`    | `1rem`      | 16  | Body lead, search input       |
+| `--text-md`    | `1rem`      | 16  | Body lead                     |
 | `--text-lg`    | `1.25rem`   | 20  | h3                            |
 | `--text-xl`    | `1.5rem`    | 24  | h2                            |
 | `--text-2xl`   | `1.953rem`  | 31  | h1                            |
@@ -365,9 +367,10 @@ the header, sidebar, colophon, card, table or empty-state rules. Phase 1
 removed the forked `layout.css` / `components.css` / duplicate `views.css`
 copies; the remaining tool css is intentionally tool-specific (PKTS tab bar,
 GIS search glyph, AOOS header/help, AIAS dialect, per-tool views).
-`/ui/css/shell.css` is loaded **last** and carries the shared refinements
-that must win over any delta: the KPI ledger, the quiet nav state,
-empty-state voice and chart containment.
+`/ui/css/shell.css` is loaded **last among the base layers** (after
+`responsive.css`, before optional `aside.css`) and carries the shared
+refinements that must win over any delta: the KPI ledger, the quiet nav
+state, empty-state voice and chart containment.
 
 **Responsive contract.** Below `980px` the shell becomes a single column:
 header, a horizontal scrollable nav strip (the sidebar's links, group labels
@@ -375,7 +378,7 @@ hidden), main, footer. Below `760px` the header wraps and search takes its own
 row. Every grid child declares `min-width: 0`; tables scroll inside their card
 rather than clipping; no surface may exceed the viewport width at
 320/390/768/1024/1280/1440. The shared layer for this is
-`/ui/css/responsive.css`, loaded last.
+`/ui/css/responsive.css`, loaded after tool CSS and before `shell.css`.
 
 ### 5.3 Rails, Content Grids & Breakpoints
 
@@ -471,20 +474,24 @@ shell or standalone plate — opts in with one empty element.
   visible. A repaint preserves scroll position and the focused control by its
   `data-focus-key`; it never silently moves focus.
 - Mutating actions are optimistic and **scoped to the rows rendered in the
-  panel**. The dialog sends the ids of those rows, never `all: true`. The rows
+  panel** unless the label says otherwise. Scoped actions send only the ids of
+  rendered rows (`Visible Seen`, `Acknowledge 8 shown`), never `all: true`.
+  The explicit **All Seen** action in World Observation is the one intentional
+  exception: it sends `{ "all": true }` to mark every unread arrival. The rows
   leave immediately, the count and badge decrement by exactly that many, the
   button becomes busy with `aria-busy`/`aria-disabled` (not `disabled`, so
   focus stays), and a persistent live region announces the result. A failed
   request restores the previous rows/count/badge and says nothing changed.
-- Scope labels are explicit: `Mark 8 shown seen` / `Acknowledge 8 shown`. The
-  panel never implies that older unseen items were included.
+- Scope labels are explicit: `Visible Seen` / `All Seen` / `Acknowledge 8
+  shown`; accessible labels include the row counts. The panel never implies
+  that older unseen items were included unless the user chooses `All Seen`.
 - Busy controls keep focus; success uses a confirmed label; row actions move
   focus to the next row action, then the bulk action. A panel-local
   `role="status" aria-live="polite"` region survives repaints.
 
 **Mini apps.** Situation (`/api/situation`), World Observation
 (`/wos/api/notifications`, badged with unread arrivals), Actions (AOOS), Cluster
-Status (ACMS unacknowledged incidents, badged), Capture (`POST /mad/api/records`). Each renders
+Status (ACMS unacknowledged incidents, badged), Work Session (AOOS start-popover structure: borderless Title; mini timeline with `start → end · elapsed`, progress rail and 60-minute ticks; Subject Action autocomplete combobox with inline chips, filtered unselected dropdown, keyboard ↑/↓/Enter/Esc/Tab and Backspace-remove; scrollable Bitácora timeline; icon-only footer actions — New plus Start/Pause/Resume — with hover titles/aria labels; auto-saved edits, no Save/Stop/Restart; New completes the live session and resets; status pill with dot in the panel header; uses `/aoos/api/sessions/active`, `/aoos/api/actions`, `/aoos/api/sessions/start|stop`, `/aoos/api/sessions/<id>`, `/aoos/api/sessions/<id>/pause|resume`), Capture (`POST /mad/api/records`; three labeled fields — Title, Type, Details — with Type defaulting to `Idea`, and no recent-captures list). Each renders
 lazily on first open and keeps its own DOM, so a draft survives switching
 apps. A mini app is a window, not a second implementation: it shows the first
 screen and links out to the full surface for the rest. Every path lives in the
@@ -529,23 +536,25 @@ Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-seconda
 
 ### 7.3 Badges & Tags
 
-Status/priority/type pills (`--radius-pill`, uppercase, tinted background + semantic text color, drawn from the §3.8 maps). Tags must **always** be colored by their semantic category, never chosen for decoration.
+Status/priority/type pills (`--radius-pill`, uppercase `--text-2sm`, tinted background + semantic text color, drawn from the §3.8 maps). Tags must **always** be colored by their semantic category, never chosen for decoration. Status is carried by text as well as tint (WCAG 1.4.1); a colour swatch is never the only cue.
 
 ### 7.4 Form Controls
 
-Inputs/selects: `--color-surface` background, `--color-border-control` border (≥ 3:1, WCAG 1.4.11 — `--color-border` is for dividers only), `--radius-md`, focus state switches to an Oxford border + `--ring-focus`. `.tag-input-container` for multi-value token input. `.form-group` / labels in `.eyebrow` style.
+Inputs/selects: `--color-surface` background, `--color-border-control` border (≥ 3:1, WCAG 1.4.11 — `--color-border` is for dividers only), `--radius-md`, `--text-md` (16px) text so mobile browsers do not zoom on focus, focus state switches to an Oxford border + `--ring-focus`. `.tag-input-container` for multi-value token input. `.form-group` / labels in `.eyebrow` style; `.form-hint` (`--text-2sm`) never replaces a label. `.form-error` and the form-level `.error-summary` implement the validation contract (§8.4): errors use `aria-invalid="true"` on the field, `aria-describedby` to the message, and the summary links/focuses the first invalid field. Checkboxes/radios use `accent-color: var(--oxford)`.
+
+**Search control.** Search fields are a single shared standard component, never a per-surface fork: `.search-field` (wrapper with a 16px `.search-icon`, `<input type="search">`, optional `.search-clear` and shortcut hint) or bare `input.search-input` for toolbar filters. Geometry: 34px tall, `--radius-md`, `--color-surface` background, `--color-border-control` hairline, `--text-sm` compact text, Oxford focus border + `--ring-focus`; hover deepens to `--color-border-strong`. Styles live only in `/ui/css/search.css`, loaded last on every surface that carries a search control; pages and tools set layout width only and delete local search-control skins. The standard search control keeps its compact 34px/13px geometry at every pointer type (it is not inflated by the coarse-pointer form rule).
 
 ### 7.5 Modal & Overlay
 
-`.modal-overlay` — fixed inset, ink-tinted scrim (`var(--scrim-modal)`), blur+saturate backdrop-filter (disabled under `prefers-reduced-transparency: reduce`), `fadeIn` entrance. `.modal` — `--radius-xl`, `--shadow-xl`, sticky header, optional sticky footer on warm surface, `modalIn` entrance. Closes on `Esc` and scrim click. Dialogs implement the APG focus contract (§10.6): focus in → trap → restore to invoker.
+`.modal-overlay` — fixed inset, ink-tinted scrim (`var(--scrim-modal)`), blur+saturate backdrop-filter (disabled under `prefers-reduced-transparency: reduce`), `fadeIn` entrance. `.modal` — `--radius-xl`, `--shadow-xl`, sticky header, optional sticky footer on warm surface, `max-height: min(85vh, 85dvh)` and `overscroll-behavior: contain`, `modalIn` entrance. Closes on `Esc` and scrim click. Dialogs implement the APG focus contract (§10.6): focus in → trap → `inert` background → restore to invoker.
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ACSMS, GSS, CTES, GCAL, SARL, SOPCS). ACMS and CSS use compact tool-local palettes with the same Ctrl/Cmd + K and dialog contract; the lint fails if an app shell lacks a palette.
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ACSMS, GSS, CTES, GCAL, SARL, SOPCS). ACMS and CSS use compact tool-local palettes with the same Ctrl/Cmd + K and dialog contract; the lint fails if an app shell lacks a palette.
 
 ### 7.7 Scratchpad / Quick Capture
 
-`.scratchpad-overlay` (`z-modal`) → `.scratchpad` (640px, top-anchored), borderless Spectral textarea for friction-free capture. Opened by `Ctrl/Cmd + Shift + N`.
+`.scratchpad-overlay` (`z-modal`) → `.scratchpad` (640px, top-anchored, `max-height: 85dvh`, `overscroll-behavior: contain`), borderless Spectral textarea for friction-free capture; controls draw `--color-border-control` and 16px text. Opened by `Ctrl/Cmd + Shift + N`.
 
 ### 7.8 Stat Cards & Empty States
 
@@ -557,7 +566,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 `.kbd` / `.kbd-hint` — mono, gradient surface, 2px bottom border to read as a physical key; used to surface keyboard shortcuts inline.
 
-`.wm-toast` (or generic toast) — fixed bottom-right, `--ink-0` fill, cream text, `--z-toast`, fade+slide entrance.
+`.wm-toast` (or generic toast) — fixed bottom-right, `--ink-0` fill, cream text, `--z-toast`, fade+slide entrance, polite live region for status and assertive for errors. `AUTOREGIA.toast(msg, {persistent: true})` keeps an error visible until dismissed; hover/focus must never hide a live status unexpectedly.
 
 ### 7.10 Editorial Details
 
@@ -598,10 +607,23 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   and IDs in mono, hover `--gold-tint` with a `--transition-fast` row
   background transition. Columns degrade by priority (tags → date →
   description) and the table scrolls inside its card before it ever clips.
+  Sortable headers carry `aria-sort` on the `<th>` and a real `<button>`
+  inside it; selectable rows carry `aria-selected`; the table has a
+  `<caption>` or an adjacent heading + `aria-labelledby`; the scroll
+  wrapper sets `overscroll-behavior: contain`.
 - **Plate footer.** `.plate-footer` — full-bleed 1px `--rule` top border,
-  content on the navbar's `.wrap` rails, split left context / right meta,
-  12px mono in `--muted`; 60px tall on document plates. Every standalone
-  plate uses this one pattern; centered and floating footers are retired.
+  separated from the content above by `--space-16` (64px), content on the
+  navbar's `.wrap` rails, 12px mono in `--muted`; 60px tall on document
+  plates. Pin it to the bottom on short pages via a flex-column page with
+  `main { flex:1 }`, never by overriding the top separation with
+  `margin-top:auto` or padding-only borders. The left `Autoregia` home link is optional: keep it
+  only where the footer already carries that home lockup (or it genuinely
+  helps); never inject it just to fill the slot. The right side carries
+  useful navigation only — `About`, `Docs`, or a page-specific useful
+  link — and stays right-aligned when there is no left item. Never put
+  counters, live status, build meta or page-name sentences in a footer.
+  Every standalone plate uses this one pattern; centered and floating
+  footers are retired.
 - **Chart grammar.** Bars 10–12px, one accent hue plus `--ink-3`, direct
   labels in a fixed gutter, no category rainbow; status hues are reserved for
   status. Static chart cards never gain a hover shadow; empty charts collapse
@@ -704,6 +726,10 @@ no surface re-invents them:
 | tabs | `role="tablist"` / `tab` / `tabpanel`; roving tabindex; ←/→ move, Home/End jump; only the selected tab is in the tab order |
 | listbox | single-select lists: `role="listbox"` + `role="option"`; selection follows focus only when the list is the primary control |
 | menu (overflow actions) | `role="menu"` + `menuitem`; ↑/↓ move, Esc closes and returns focus to the trigger; never used for navigation |
+| tooltip (`role="tooltip"`) | trigger has `aria-describedby` pointing at the tooltip; shown on hover/focus, dismissed with Esc without moving the pointer, hoverable, and persistent until dismissed or blur (§10.13); never relied on as the only accessible name; the minimap tooltip and shared `.tooltip` style follow this contract |
+| data table | `<caption>` (or `aria-labelledby` on the table); `<th scope="col">` / `scope="row"`; sortable `<th aria-sort="ascending\|descending">` contains a real `<button>` naming the sort; numeric cells `.num` + tabular; row selection uses `aria-selected="true"` and an inset Oxford rule; scroll wrapper `.data-table-scroll` is focusable if it scrolls and sets `overscroll-behavior: contain`; result count live region (`role="status"`) |
+| form validation & error summary | every field has a visible label; required fields marked in text (`Required`) not colour alone; on submit, an `.error-summary` (`role="alert"`, `aria-labelledby`) lists each error as a link to the field and receives focus when errors exist; each invalid field has `aria-invalid="true"` and `aria-describedby` pointing at its `.form-error` message; focus moves to the summary or first invalid field; errors must name what failed, why, and what to do next; never clear user input |
+| pagination / filter bar | `.filter-bar` uses native buttons in a labelled group (`aria-label` or `fieldset`/`legend`); active filter uses `aria-pressed="true"` or `aria-current="page"` for pager; the result count and current range are a polite live region; pager buttons are `min-height: var(--target-min)` and disabled at the ends; filters never trigger navigation on change without an explicit Apply or immediate result update announced in the live region |
 
 A surface that implements one of these without its contract is
 non-conformant, however it looks.
@@ -738,7 +764,7 @@ must not animate.
 > **Normative baseline: WCAG 2.2 AA** (W3C), the **ARIA Authoring Practices
 > Guide (APG)** for the widget patterns in §7, and standard usability
 > heuristics (Nielsen). Conformance is judged per surface; deviations are
-> tracked under the §11.4 policy and in `design.md` §5.
+> tracked under the §11.4 policy.
 
 ### 10.0 Conformance matrix (WCAG 2.2 AA)
 
@@ -753,40 +779,65 @@ PR time.
 | Criterion | Rule | Check |
 | --- | --- | --- |
 | 1.1.1 Non-text content | §10.5 — icon-only controls `aria-label`; decorative icons `aria-hidden`; informative SVG `role="img"` + label | review |
-| 1.3.1 Info and relationships | §10.5 — landmarks, real heading order, `<label for>` | review |
+| 1.2.1 Audio-only and video-only (prerecorded) | N/A — no prerecorded audio/video is part of the product surface | review |
+| 1.2.2 Captions (prerecorded) | N/A — no prerecorded audio/video is part of the product surface | review |
+| 1.2.3 Audio description or media alternative (prerecorded) | N/A — no prerecorded audio/video is part of the product surface | review |
+| 1.2.4 Captions (live) | N/A — no live audio/video is part of the product surface | review |
+| 1.2.5 Audio description (prerecorded) | N/A — no prerecorded audio/video is part of the product surface | review |
+| 1.3.1 Info and relationships | §10.5 — landmarks, real heading order, `<label for>`, table headers/scope | review |
 | 1.3.2 Meaningful sequence | §10.5 — DOM order matches reading order | review |
+| 1.3.3 Sensory characteristics | §7.3 / §10.5 — instructions never rely on shape, colour, size or position alone; status has text + icon/label | review |
 | 1.3.4 Orientation | §10.7 — portrait and landscape both usable | audit |
-| 1.3.5 Identify input purpose | §10.16 — `autocomplete` on personal-data inputs | review |
+| 1.3.5 Identify input purpose | §10.17 — `autocomplete` on personal-data inputs | review |
+| 1.4.1 Use of colour | §7.3 / §10.1 — colour is never the only carrier of meaning; badges, charts, queues and states pair tint with text, label or rule | review |
+| 1.4.2 Audio control | N/A — no auto-playing audio | review |
 | 1.4.3 Contrast (minimum) | §10.1 — sanctioned pairs; gold text is `--gold-ink` | lint |
-| 1.4.4 Resize text | §10.7 — 200% zoom without loss | audit (widths) + review (zoom) |
-| 1.4.10 Reflow | §10.7 — 320px, no page-level horizontal scroll | audit |
-| 1.4.11 Non-text contrast | §10.1 — UI boundaries ≥ 3:1 | lint |
-| 1.4.12 Text spacing | §10.12 — no fixed-height text containers | review |
+| 1.4.4 Resize text | §10.7 — 200% text resize/zoom without loss; root uses tokens | audit (widths) + review (zoom) |
 | 1.4.5 Images of text | §4.4 — text is text; no rasterized labels | review |
+| 1.4.10 Reflow | §10.7 — 320px, no page-level horizontal scroll | audit |
+| 1.4.11 Non-text contrast | §10.1 / P-03 — control boundaries and meaningful graphics ≥ 3:1 | lint |
+| 1.4.12 Text spacing | §10.12 — no fixed-height text containers | review |
 | 1.4.13 Content on hover or focus | §10.13 — dismissible, hoverable, persistent | review |
 | 2.1.1 Keyboard | §10.2 — every action operable | review |
-| 2.1.2 No keyboard trap | §10.2 — Tab and Esc always leave | review |
-| 2.1.4 Character shortcuts | §10.2 — inert in editable targets; never with Ctrl/Cmd/Alt/**Shift** | review |
-| 2.2.2 Pause, stop, hide | §10.8 — auto-updating instruments expose a pause control | review |
-| 2.4.1 Bypass blocks | §10.10 — skip link on every page | review |
+| 2.1.2 No keyboard trap | §10.2 / §10.6 — Tab and Esc always reach or leave; modal focus restored | review |
+| 2.1.4 Character shortcuts | §10.2 — inert in editable targets; never with Ctrl/Cmd/Alt/Shift | review |
+| 2.2.1 Timing adjustable | §10.8 / §10.14 — auto-updating instruments expose pause; transient toasts are status messages, persistent for errors; no action is time-limited | review |
+| 2.2.2 Pause, stop, hide | §10.8 — auto-updating instruments expose a pause control; motion respects `prefers-reduced-motion` | review |
+| 2.3.1 Three flashes or below threshold | N/A — no flashing content | review |
+| 2.4.1 Bypass blocks | §10.10 — skip link on every page | lint + review |
 | 2.4.2 Page titled | §10.5 — meaningful `<title>` | review |
-| 2.4.4 Link purpose | §10.5 — link text or `aria-label` names the destination | review |
-| 2.4.6 Headings and labels | §10.5 — headings describe their section | review |
+| 2.4.3 Focus order | §8.3 / §10.6 — DOM order, modal trap, `inert` background, no programmatic focus jumps | review |
+| 2.4.4 Link purpose (in context) | §10.5 — link text or `aria-label` names the destination | review |
+| 2.4.5 Multiple ways | §12 / §8.1 — navigation, search, command palette and indexes provide more than one route to pages | review |
+| 2.4.6 Headings and labels | §10.5 — headings describe their section; labels describe purpose | review |
 | 2.4.7 Focus visible | §8.3 / §10.3 — Oxford ring on every interactive element | review |
-| 2.4.11 Focus not obscured | §10.11 — `scroll-padding-top` wherever chrome is sticky | review |
+| 2.4.11 Focus not obscured (minimum) | §10.11 — `scroll-padding-top` wherever chrome is sticky | review |
+| 2.5.1 Pointer gestures | N/A — no multipoint or path-based gestures | review |
+| 2.5.2 Pointer cancellation | §10.6 — activations trigger on up-event (native buttons), can be aborted, and no essential action fires on down-event | review |
 | 2.5.3 Label in name | §10.16 — visible label contained in the accessible name | review |
-| 2.5.8 Target size (minimum) | §10.4 — ≥ 24×24 fine pointer, 44×44 coarse (`--target-min`) | review |
-| 3.1.1 Language of page | §10.5 — `lang` | review |
-| 3.1.2 Language of parts | §10.16 — `lang` on passages in another language | review |
+| 2.5.4 Motion actuation | N/A — no device-motion or user-motion input | review |
+| 2.5.7 Dragging movements | §10.7 — any drag/resize/reorder affordance has a single-pointer button/click alternative (move/rotate controls, keyboard nudge); none is drag-only | review |
+| 2.5.8 Target size (minimum) | §10.4 — ≥ 24×24 fine pointer, 44×44 coarse (`--target-min`), spacing prevents mis-hits | lint + audit + review |
+| 3.1.1 Language of page | §10.5 — `lang` on `<html>` | review |
+| 3.1.2 Language of parts | §10.17 — `lang` on passages in another language | review |
+| 3.2.1 On focus | §8.3 / §10.6 — focus never triggers a change of context | review |
+| 3.2.2 On input | §8.4 / §10.8 — changing a value never submits or navigates without warning; filters announce results | review |
 | 3.2.3 Consistent navigation | §12 — chrome repeats in the same place per archetype | review |
 | 3.2.4 Consistent identification | §7 — same component name and behaviour everywhere | review |
 | 3.2.6 Consistent help | §10.16 — About/Docs in one place per archetype | review |
-| 3.3.1 Error identification | §10.8 — failures name what failed | review |
-| 3.3.2 Labels or instructions | §10.5 — a placeholder is never the label | review |
-| 3.3.3 Error suggestion | §10.8 — errors say what to do next | review |
-| 3.3.8 Accessible authentication | §10.16 — no cognitive test | review |
-| 4.1.2 Name, role, value | §10.5 — APG contracts (§7, §10.6) | review |
+| 3.3.1 Error identification | §10.8 / §8.4 — failures name the field and what failed | review |
+| 3.3.2 Labels or instructions | §10.5 / §7.4 — a placeholder is never the label; hints are programmatic | review |
+| 3.3.3 Error suggestion | §10.8 / §8.4 — errors say what to do next | review |
+| 3.3.4 Error prevention (legal, financial, data) | §10.6 / §8.4 — destructive or irreversible data actions confirm in-app, name consequence, offer undo where domain allows, and never lose user input | review |
+| 3.3.7 Redundant entry | §8.4 — forms reuse previously supplied information instead of asking again; multi-step flows carry values forward | review |
+| 3.3.8 Accessible authentication | §10.17 — no cognitive test; OAuth/password managers are the pattern | review |
+| 4.1.2 Name, role, value | §10.5 / §8.4 — APG contracts (§7, §10.6) | review |
 | 4.1.3 Status messages | §10.14 — `role="status"` / `aria-live`, no focus steal | review |
+
+Criteria not applicable to an Autoregia surface are listed explicitly as
+N/A and must be revisited if a surface introduces audio, video, motion
+input or flashing content. The matrix is reviewed whenever a surface adds
+a new interaction type.
 
 ### 10.1 Contrast (WCAG 1.4.3, 1.4.11)
 
@@ -842,8 +893,12 @@ buttons — are at least **24×24 CSS px**, spaced so adjacent targets cannot
 be mis-hit. The floor is the token `--target-min`: 24px on fine pointers and
 **44px** under `@media (any-pointer: coarse)` (policy P-08), which gives
 dense desktop chrome and touch compliance from one declaration. Controls size
-from `--control-h-sm/md/lg` (28 / 32 / 40px); chips and keycaps carry a 24px
-hit area via padding and negative margin.
+from `--control-h-sm/md/lg` (28 / 32 / 40px on fine pointers; all lift to
+44 / 44 / 48px on coarse pointers); chips and keycaps carry a 24px hit area
+via padding and negative margin. On coarse pointers shared buttons, inputs,
+selects, textareas and navigation rows meet `--target-min`; an icon-only
+control also needs a 44px minimum width. The shared search control (§7.4)
+keeps its compact 34px standard geometry at every pointer type.
 
 ### 10.5 Names, roles, labels (WCAG 1.1.1, 1.3.1, 3.3.2, 4.1.2)
 
@@ -867,19 +922,35 @@ by the lint.
 - Modals follow the **APG dialog pattern**: `role="dialog"` +
   `aria-modal="true"` + accessible name; focus moves into the dialog on
   open, is trapped while open, and **returns to the invoking element** on
-  close; `Esc` and scrim click close (§7.5).
+  close; `Esc` and scrim click close (§7.5). While a dialog is open, the
+  background page is made `inert` by the shared helper and restored on close
+  so Tab and assistive technology cannot escape the top-most dialog. The
+  modal fits the dynamic viewport (`85dvh` with a `vh` fallback) and contains
+  its own scroll (`overscroll-behavior: contain`).
+- Nested dialogs stack in open order: only the top-most dialog handles Esc
+  and Tab; background inertness is restored once the last dialog closes.
 - Native `confirm()` / `alert()` / `prompt()` are **not permitted** in
   product flows. Destructive actions use the in-app modal: an explicit
   statement of consequence and a clearly-marked destructive button; prefer
   undo (toast) where the domain allows.
 
-### 10.7 Reflow & zoom (WCAG 1.4.4, 1.4.10)
+### 10.7 Reflow, zoom & touch input (WCAG 1.4.4, 1.4.10, 1.3.4)
 
 Usable at 200% zoom and at 320px CSS width without loss of content or
 page-level horizontal scroll; wide data tables scroll inside a scoped
-container, never the page chrome.
+container, never the page chrome. Both portrait and landscape orientations
+remain usable. Shell and modal heights use `dvh` with a `vh` fallback where
+browser chrome would otherwise clip the bottom of the surface.
 
-### 10.8 Async feedback (heuristics: visibility of system status)
+Text inputs, selects and textareas render at `--text-md` (16px) — including
+under `@media (any-pointer: coarse)` — so iOS Safari does not zoom the page
+on focus. Inputs meet `--control-h-md` where they are not inline text. The
+shared search control (§7.4) is the deliberate exception: compact
+`--text-sm` (13px) in a 34px field across every surface.
+Dragging is never the only way to resize, rotate or reorder: provide
+single-pointer controls or keyboard nudge in addition to any drag gesture.
+
+### 10.8 Async feedback, validation & errors (heuristics: visibility of system status)
 
 HTTP failures render a branded error surface (404 / 403 / 405 / 500) with
 the same paper/oxford tokens as the rest of the system; `/api/` paths return
@@ -888,15 +959,29 @@ installed on the root app and every mounted sub-app (`app/app.py`).
 
 Every asynchronous surface renders **loading**, **empty** (§7.8), and
 **error** states — never a silent blank. Optimistic updates are reverted
-visibly on failure.
+visibly on failure. Errors are persistent until the user dismisses them:
+`AUTOREGIA.toast(..., {persistent: true})` or an in-form `.error-summary`.
+
+Form validation follows §8.4: on submit, when errors exist, an
+`.error-summary` (`role="alert"`) receives focus and lists links to each
+invalid field; every invalid field gets `aria-invalid="true"` and
+`aria-describedby` pointing at its `.form-error`; messages state what
+failed, why and what to do next; user input is never cleared. Changing a
+value never triggers a navigation or context change without warning.
 
 ### 10.9 Retained platform rules
 
 - **Offline-first:** fonts are self-hosted once in `/ui/fonts/` and icons are
   in the shared registry; no runtime CDN dependencies for core UI.
+- **Light `color-scheme`:** `base.css` and `standalone.css` declare
+  `color-scheme: light` on `html` so native controls, scrollbars and form
+  widgets stay on the editorial palette even when the OS is in dark mode.
+  There is no dark theme.
 - **Reduced motion:** respected (§9).
 - **Reduced transparency:** the paper-grain overlay (`body::before`) is
-  hidden under `@media (prefers-reduced-transparency: reduce)`.
+  hidden and every backdrop blur (`[class$="-overlay"]`, `.modal-overlay`,
+  `.cmd-palette-overlay`, `.scratchpad-overlay`, `.minimap-scrim`) is
+  disabled under `@media (prefers-reduced-transparency: reduce)`.
 - **High contrast:** `prefers-contrast: more` deepens `--color-border-control`
   (to `--ink-4`), `--color-border` and `--color-text-muted` in `tokens.css`; no
   surface re-declares those overrides.
@@ -962,6 +1047,21 @@ adds its chapter-specific print block on top of that contract.
 
 ### 10.16 Remaining AA criteria
 
+- **1.3.3** — instructions never depend on shape, colour, size or position
+  alone; status badges pair tint with a label.
+- **1.4.1** — colour is never the only meaning carrier; queues, badges,
+  charts and selected states add text or a rule.
+- **2.4.3** — focus order follows DOM order; dialogs trap focus and mark the
+  background `inert`; focus is restored to the invoker on close.
+- **2.4.5** — every surface is reachable by at least two routes (navigation,
+  search, command palette, index).
+- **2.5.1 / 2.5.2 / 2.5.4 / 2.5.7** — no multipoint or motion gesture is
+  required; activation is on up-event and cancellable; drag operations have a
+  click/button alternative.
+- **3.2.1 / 3.2.2** — focus and input changes never navigate or change
+  context unexpectedly; filters update their live region without a jump.
+- **3.3.4 / 3.3.7** — destructive data actions confirm and preserve input;
+  forms reuse information already supplied instead of asking again.
 - **1.3.5** — personal-data inputs carry `autocomplete`.
 - **2.5.3** — the accessible name contains the visible label text.
 - **3.1.2** — passages in another language carry `lang` (Lebrija is Spanish).
@@ -1031,6 +1131,7 @@ The design system has a **shared layer** and a **per-tool layer**.
 /ui/css/shell.css         # shared refinements, loaded last
 /ui/css/aside.css         # §5.4 minimap rail + panel
 /ui/css/command-palette.css # §7.6 shared command palette
+/ui/css/search.css       # §7.4 standard search control (loaded last)
 /ui/js/charts.js          # chart accessibility bridge (ECharts aria)
 /ui/styleguide.html       # living component + token reference
 ```
@@ -1043,7 +1144,9 @@ inline `<style>` (they do not link `base.css`, so the bypass-block rule is
 also carried in `standalone.css`). There are **no per-module copies** of the
 token set; changing a token is a one-file edit. No tool owns a second copy of
 the shell: `layout.css`, `components.css` and `views.css` live only in the
-shared layer (Phase 1, `design.md` §5); the lint reports any fork.
+shared layer (Phase 1); the lint reports any fork. Surfaces that carry a
+search control link `/ui/css/search.css` last so no page-local input rule
+can fork its geometry.
 
 **Per-tool layer** — each app shell's `static/css/` keeps only what is
 genuinely its own:
@@ -1164,26 +1267,27 @@ contract changed — is recorded in `log.md` and keeps a deprecated alias for
 one release cycle.
 
 **Deprecation.** A token or class is deprecated by a comment at its
-declaration plus a row in `design.md` §5; it is removed only after every
-surface that used it has migrated. Nothing is deleted silently.
+declaration; it is removed only after every surface that used it has migrated.
+Nothing is deleted silently.
 
 **Change process.** A change to this spec is a change to the system's
 contract: propose it in the same commit as the surface that needs it, keep
 rule and implementation in one diff, and record an architectural decision in
 `log.md` when it alters a principle (§1–§2) or a token tier (§3.11).
 
-**Enforcement.** Three tiers, stated honestly:
+**Enforcement.** Four tiers, stated honestly — three machine-assisted and
+one human review:
 
 | Tier | What | How |
 | --- | --- | --- |
-| machine | contrast pair matrix, raw font-size units, gold-as-text, icon-size and breakpoint ratchets, shell duplication | `make audit-ui --lint` |
-| docs | policy tokens resolve in `tokens.css`; `design.md` restates no token table; breakpoint/icon lists match `policy.json` | `ui_audit.py --docs` |
+| machine | contrast pair matrix, raw font-size units, gold-as-text, control boundaries across shared and module CSS, light-only `color-scheme`, reduced-transparency guards, coarse target rules, icon-size and breakpoint ratchets, shell duplication | `make audit-ui --lint` |
+| docs | policy tokens resolve in `tokens.css`; `design.md` restates no token table; breakpoint/icon lists match `policy.json`; `/ui/` hashes and token export are current | `ui_audit.py --docs` |
 | browser | overflow, console errors, failed fetches at 320–1440, axe-core | `ui_audit.py --check [--views]` |
 | review | everything marked `review` in §10.0 — semantics, keyboard, states, print | human, at PR time |
 
-`make audit-ui` runs lint + docs + browser. CI runs the same three on every
-push (`.github/workflows/ui.yml`), plus axe-core. The three tiers are
-enforced, not aspirational: a lint failure blocks the merge.
+`make audit-ui` runs lint + docs + browser. CI runs the same three machine
+tiers on every push (`.github/workflows/ui.yml`), plus axe-core. The tiers
+are enforced, not aspirational: a lint failure blocks the merge.
 
 ---
 
@@ -1218,6 +1322,11 @@ Policies are the enforced rules (policy IDs are cited across this spec and
 | P-22 | Command palette styles exist only at `/ui/css/command-palette.css`; no per-tool copy | machine |
 | P-23 | Third-party libraries load only where used: no eager KaTeX in AGS chapters, no eager ECharts in the WOS shell | machine |
 | P-24 | Active navigation carries `aria-current`; HTML active anchors are linted, runtime state is covered by axe | machine + review |
+| P-25 | `base.css` and `standalone.css` declare `color-scheme: light`; native controls never follow OS dark chrome | machine |
+| P-26 | Every interactive control boundary in shared and module CSS uses `--color-border-control`; `--color-border` is a divider | machine + review |
+| P-27 | `prefers-reduced-transparency: reduce` removes the paper grain and disables every overlay backdrop-filter | machine + review |
+| P-28 | Coarse pointers lift shared targets to `--target-min` (44px), controls to 44/44/48px, and general inputs to 16px text (`--text-md`); the standard search control (§7.4) keeps its compact 34px/13px geometry | machine + review |
+| P-29 | Forms use the error-summary + `aria-invalid`/`aria-describedby` contract; sortable tables use `aria-sort` and real buttons; validation states are demonstrated in `/ui/styleguide.html` | machine + review |
 
 **Living references.** `/ui/styleguide.html` renders every token, type role,
 component and state; `spec/ui.tokens.json` is the generated token export,

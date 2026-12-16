@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   ACSMS Quick Capture — Ctrl+Shift+N. The self-report practice
+   ACSMS Quick capture — Ctrl+Shift+N. The self-report practice
    form as an overlay: pick an existing skill, record what
    happened, back to work in seconds.
    ════════════════════════════════════════════════════════════ */

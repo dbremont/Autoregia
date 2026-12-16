@@ -51,7 +51,7 @@ SOPCS.CommandPalette = {
         if (res.items && res.items.length) {
           let shtml = `<div class="cmd-group-label">${res.mode === 'semantic' ? 'Semantic matches' : 'Catalog matches'}</div>`;
           res.items.forEach((d) => {
-            shtml += `<div class="cmd-result-item data-doc" data-doc="${SOPCS.esc(d.id)}"><span class="cmd-result-icon" style="color:var(--oxford)">${SOPCS.icon('book-open', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SOPCS.esc(d.title)}</div><div class="cmd-result-subtitle">${SOPCS.esc(d.id)} · ${SOPCS.esc(d.status)} · ${SOPCS.esc(SOPCS.Store.readTime(d.reading_minutes))}</div></div></div>`;
+            shtml += `<div class="cmd-result-item data-doc" data-doc="${SOPCS.esc(d.id)}"><span class="cmd-result-icon text-oxford">${SOPCS.icon('book-open', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SOPCS.esc(d.title)}</div><div class="cmd-result-subtitle">${SOPCS.esc(d.id)} · ${SOPCS.esc(d.status)} · ${SOPCS.esc(SOPCS.Store.readTime(d.reading_minutes))}</div></div></div>`;
           });
           el.insertAdjacentHTML('beforeend', shtml);
           this._bindDocs(); this._highlight();

@@ -11,15 +11,19 @@ PT.CommandPalette = {
   },
   close() {
     try { document.getElementById('cmdInput').setAttribute('aria-expanded','false'); } catch(e){} const o = document.getElementById('cmdPalette'); if (o) o.classList.add('hidden'); },
+  openEntry(id) {
+    this.close();
+    PT.openEntry(id);
+  },
   renderResults(query) {
     const el = document.getElementById('cmdResults');
     const q = (query || '').toLowerCase();
     const commands = [
-      { icon: 'plus', title: 'New Entry', sub: 'Register a new technical object', action: function () { PT.Entry.openEditor(); } },
+      { icon: 'plus', title: 'New entry', sub: 'Register a new technical object', action: function () { PT.Entry.openEditor(); } },
       { icon: 'list', title: 'Go to Index', sub: 'The General Index home', action: function () { PT.navigate('index'); } },
-      { icon: 'gauge', title: 'Go to Dashboard', sub: 'Overview, coverage, structure, health, cost, activity', action: function () { PT.navigate('dashboard'); } },
+      { icon: 'gauge', title: 'Go to dashboard', sub: 'Overview, coverage, structure, health, cost, activity', action: function () { PT.navigate('dashboard'); } },
       { icon: 'share-2', title: 'Graph', sub: 'Visualize entry relationships', action: function () { PT.navigate('graph'); } },
-      { icon: 'download', title: 'Export Catalog', sub: 'Download as JSON', action: function () { PT.navigate('export'); } },
+      { icon: 'download', title: 'Export catalog', sub: 'Download as JSON', action: function () { PT.navigate('export'); } },
       { icon: 'search', title: 'Search the Index…', sub: 'Focus the search box', action: function () { document.getElementById('globalSearch').focus(); } },
     ];
     let html = '<div class="cmd-group-label">Commands</div>';
@@ -33,7 +37,7 @@ PT.CommandPalette = {
       if (results.length) {
         html += '<div class="cmd-group-label">Entries</div>';
         results.forEach(function (r) {
-          html += '<div class="cmd-result-item" onclick="PT.CommandPalette.close();PT.openEntry(\'' + r.id + '\')">' +
+          html += '<div class="cmd-result-item" data-ui-click="PT.CommandPalette.openEntry" data-ui-arg1="' + r.id + '">' +
             '<span class="cmd-result-icon" style="color:' + PT.kindColor(r.object_kind) + '">' + PT.icon(PT.KIND_ICONS[r.object_kind] || 'circle', 16) + '</span>' +
             '<div class="cmd-result-text"><div class="cmd-result-title">' + PT.esc(r.name) + '</div>' +
             '<div class="cmd-result-subtitle">' + PT.prettyEnum(r.object_kind) + ' · ' + r.id + ' · ' + PT.prettyEnum(r.status) + '</div></div></div>';

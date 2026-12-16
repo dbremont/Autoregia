@@ -4,62 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design system — Autoregia</title>
-<link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+<link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-<link rel="stylesheet" href="/ui/css/base.css?v=d5a42d6d">
-<link rel="stylesheet" href="/ui/css/layout.css?v=e91bca64">
-<link rel="stylesheet" href="/ui/css/components.css?v=55acf09f">
-<link rel="stylesheet" href="/ui/css/views.css?v=6f1b9753">
-<link rel="stylesheet" href="/ui/css/shell.css?v=ae7a5843">
+<link rel="stylesheet" href="/ui/css/base.css?v=81b54c1d">
+<link rel="stylesheet" href="/ui/css/layout.css?v=b0a9d249">
+<link rel="stylesheet" href="/ui/css/components.css?v=99ae08f7">
+<link rel="stylesheet" href="/ui/css/views.css?v=42c9026f">
+<link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
+<link rel="stylesheet" href="/ui/css/responsive.css?v=bc425e41">
+<link rel="stylesheet" href="/ui/css/shell.css?v=e29680cc">
+<link rel="stylesheet" href="/ui/css/aside.css?v=437437a7">
 <style>
+  .sg-top {
+    position: sticky; top: 0; z-index: var(--z-sticky);
+    background: var(--color-surface); border-bottom: var(--hairline) solid var(--color-border);
+  }
+  .sg-top-inner {
+    max-width: var(--rail); margin: 0 auto; padding: var(--space-3) var(--space-6);
+    display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-5);
+  }
+  .sg-brand {
+    font-family: var(--font-display); font-size: var(--text-xl); color: var(--ink-0);
+    text-decoration: none; letter-spacing: var(--tracking-tight);
+  }
+  .sg-brand:hover { color: var(--oxford); }
+  .sg-top nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-left: auto; }
+  .sg-top nav a { color: var(--color-text-secondary); font-size: var(--text-sm); text-decoration: none; }
+  .sg-top nav a:hover { color: var(--oxford); text-decoration: underline; text-underline-offset: 3px; }
   .sg-wrap { max-width: var(--rail); margin: 0 auto; padding: var(--space-10) var(--space-6) var(--space-16); }
   .sg-head { border-bottom: var(--hairline) solid var(--color-border); padding-bottom: var(--space-6); margin-bottom: var(--space-8); }
   .sg-head h1 { margin: var(--space-2) 0; }
-  .sg-sec { margin: var(--space-10) 0; }
+  .sg-sec { margin: var(--space-10) 0; scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
   .sg-sec > h2 { font-size: var(--text-xl); margin-bottom: var(--space-4); }
   .sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
   .sg-swatch { border: var(--hairline) solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); }
-  .sg-chip { height: 56px; }
-  .sg-swatch span { display: block; padding: var(--space-2); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-secondary); }
+  .sg-chip { height: 56px; border-bottom: var(--hairline) solid var(--color-border); }
+  .sg-swatch span { display: block; padding: var(--space-2); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-secondary); overflow-wrap: anywhere; }
   .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; }
-  .sg-note { color: var(--color-text-secondary); font-size: var(--text-sm); max-width: 62ch; margin-bottom: var(--space-4); }
+  .sg-row > * { max-width: 100%; }
+  .sg-note { color: var(--color-text-secondary); font-size: var(--text-sm); max-width: var(--measure-prose); margin-bottom: var(--space-4); }
   .sg-rule { height: 1px; background: var(--color-border); margin: var(--space-8) 0; }
   .sg-mono { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); }
-  .sg-wrap a { text-decoration: underline; text-underline-offset: 3px; }
+  .sg-wrap a { text-underline-offset: 3px; }
+  .sg-wrap .sg-note a, .sg-wrap .sg-mono a, .sg-wrap .field-error a { text-decoration: underline; }
+  .sg-frame .cmd-palette { width: 100%; max-width: 100%; }
   .sg-frame { border: var(--hairline) solid var(--color-border); border-radius: var(--radius-lg); background: var(--paper); padding: var(--space-6); }
   .sg-frame .content-header { margin-bottom: 0; }
+  .sg-frame + .sg-frame { margin-top: var(--space-4); }
+  .sg-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+  .sg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
+  .sg-two > *, .sg-frame { min-width: 0; max-width: 100%; }
   .sg-ledger { display: grid; }
+  .sg-token-table td, .sg-token-table th { font-size: var(--text-2sm); }
+  .sg-tooltip-host { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); }
+  .sg-tooltip-host .tooltip { top: calc(100% + var(--space-2)); left: 0; position: absolute; }
+  .sg-toast-demo.wm-toast { position: static; opacity: 1; transform: none; display: inline-block; }
+  .sg-footer {
+    margin-top: var(--space-16);
+    border-top: var(--hairline) solid var(--color-border); background: var(--color-surface);
+    padding: var(--space-4) var(--space-6);
+  }
+  .sg-footer-inner {
+    max-width: var(--rail); margin: 0 auto; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6);
+    align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: var(--text-2sm);
+    color: var(--color-text-muted);
+  }
+  .sg-footer a { color: var(--color-text-muted); text-decoration: none; }
+  .sg-footer a:hover { color: var(--oxford); text-decoration: underline; }
+  .sg-footer nav { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .sg-icon-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-5); margin: var(--space-4) 0; }
+  .sg-icon { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-1); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-muted); }
+  .sg-icon svg { color: var(--ink-2); }
+  @media (max-width: 640px) {
+    .sg-wrap { padding: var(--space-6) var(--space-4) var(--space-12); }
+    .sg-top-inner { padding: var(--space-3) var(--space-4); }
+    .sg-wrap .data-table { font-size: var(--text-xs); }
+    .sg-wrap .data-table th, .sg-wrap .data-table td { padding: var(--space-2) var(--space-1); white-space: normal; }
+    .sg-wrap .data-table th button { white-space: normal; text-align: left; }
+    .sg-wrap .data-table td.num { white-space: normal; }
+    .sg-wrap .data-table .badge { white-space: normal; letter-spacing: 0; padding-inline: var(--space-1); }
+  }
 </style>
+<link rel="stylesheet" href="/ui/css/search.css?v=90ba353b">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
+
+<header class="sg-top">
+  <div class="sg-top-inner">
+    <a class="sg-brand" href="/index.html">Autoregia</a>
+    <span class="eyebrow">Design system · living reference</span>
+    <nav aria-label="Style guide sections">
+      <a href="#colour">Colour</a>
+      <a href="#type">Type</a>
+      <a href="#buttons">Buttons</a>
+      <a href="#forms">Forms</a>
+      <a href="#surfaces">Surfaces</a>
+      <a href="#tables">Tables</a>
+      <a href="#overlays">Overlays</a>
+      <a href="#icons">Icons</a>
+    </nav>
+  </div>
+</header>
+
 <main id="main" tabindex="-1" class="sg-wrap">
   <header class="sg-head">
     <div class="eyebrow">Autoregia · /ui/ shared layer</div>
     <h1 class="type-headline">Design system</h1>
     <p class="sg-note">The living reference for tokens, type roles, components and states.
-      Normative rules live in <a href="/docs.html">the spec</a>; this page shows them rendered by the
-      shared layer every surface links.</p>
-    <p class="sg-mono">/ui/css/tokens.css?v=364ebc3b · base.css · layout.css · components.css · views.css · shell.css</p>
+      Normative rules live in <a href="/docs.html">the spec</a>; this page renders them with the
+      shared layer every surface links. Every component here uses the same tokens and behaviours as the product.</p>
+    <p class="sg-mono">/ui/css/tokens.css?v=b31eaddc · base.css · layout.css · components.css · views.css · command-palette.css · responsive.css · shell.css · aside.css</p>
   </header>
 
   <section class="sg-sec" id="colour">
     <h2 class="type-title">Colour</h2>
-    <p class="sg-note">Ink ramp, paper and surface, oxford accent, gold accent, editorial tints, semantic status.</p>
+    <p class="sg-note">Warm ink ramp, paper and tonal surfaces, Oxford accent, gold editorial accent,
+      state layers and semantic status. Colour never carries meaning alone: pair it with text, a label or a rule.</p>
     <div class="sg-grid">
-      <div class="sg-swatch"><div class="sg-chip" style="background:var(--paper)"></div><span>--paper #FAFAF6</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--paper)"></div><span>--paper</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-bg)"></div><span>--color-bg</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-surface)"></div><span>--color-surface</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-surface-1)"></div><span>--color-surface-1</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-surface-2)"></div><span>--color-surface-2</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-0)"></div><span>--ink-0</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-1)"></div><span>--ink-1</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-2)"></div><span>--ink-2</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-3)"></div><span>--ink-3</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-4)"></div><span>--ink-4</span></div>
-      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-5)"></div><span>--ink-5</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-5)"></div><span>--ink-5 · control boundary</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--ink-8)"></div><span>--ink-8 · divider</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--oxford)"></div><span>--oxford</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--oxford-tint)"></div><span>--oxford-tint</span></div>
-      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold)"></div><span>--gold</span></div>
-      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold-ink)"></div><span>--gold-ink</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold)"></div><span>--gold · non-text</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold-ink)"></div><span>--gold-ink · text</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--gold-tint)"></div><span>--gold-tint</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-state-hover)"></div><span>--color-state-hover</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-state-selected)"></div><span>--color-state-selected</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-state-pressed)"></div><span>--color-state-pressed</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-success)"></div><span>--color-success</span></div>
+      <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-warning)"></div><span>--color-warning</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-warning-ink)"></div><span>--color-warning-ink</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-danger)"></div><span>--color-danger</span></div>
       <div class="sg-swatch"><div class="sg-chip" style="background:var(--color-info)"></div><span>--color-info</span></div>
@@ -78,58 +162,137 @@
     <p class="type-caption">Caption — Inter 12. The quick brown fox jumps over the lazy dog.</p>
     <p class="type-label">Label · Inter 11 uppercase</p>
     <p class="type-micro">Micro — DM Mono 10 · AR-014 · 2026-12-14</p>
+    <div class="sg-row">
+      <span class="eyebrow">Editorial eyebrow</span>
+      <span class="kbd">⌘K</span><span class="kbd-hint">Command palette</span>
+      <span class="text-mono">Mono metadata 000-000</span>
+    </div>
   </section>
 
   <section class="sg-sec" id="buttons">
     <h2 class="type-title">Buttons &amp; states</h2>
-    <p class="sg-note">Default, hover, focus-visible (Tab), active, disabled, busy, pressed/expanded.</p>
+    <p class="sg-note">Primary, secondary, ghost, small, large, icon-only, destructive. Interactive states:
+      default, hover, focus-visible (Tab), active, disabled, busy/pending, pressed/expanded.</p>
     <div class="sg-row">
       <button class="btn btn-primary" type="button">Save changes</button>
       <button class="btn btn-secondary" type="button">Cancel</button>
       <button class="btn btn-ghost" type="button">Ghost</button>
+      <button class="btn btn-danger" type="button">Delete document</button>
       <button class="btn btn-sm btn-secondary" type="button">Small</button>
       <button class="btn btn-lg btn-primary" type="button">Large</button>
+    </div>
+    <div class="sg-row">
       <button class="btn btn-primary" type="button" disabled>Disabled</button>
       <button class="btn btn-secondary" type="button" aria-busy="true">Saving…</button>
       <button class="btn btn-secondary" type="button" aria-pressed="true">Pressed</button>
+      <button class="btn btn-secondary" type="button" aria-expanded="true">Expanded</button>
+      <button class="btn btn-secondary" type="button" aria-disabled="true" tabindex="-1">Unavailable</button>
+      <button class="btn btn-icon btn-secondary" type="button" aria-label="Add item" title="Add item">+</button>
     </div>
+    <p class="sg-mono">Disabled controls keep readable text (5.4:1) rather than fading below contrast. Busy uses <code>aria-busy</code>; destructive buttons name what is deleted.</p>
   </section>
 
   <section class="sg-sec" id="badges">
-    <h2 class="type-title">Badges &amp; status</h2>
+    <h2 class="type-title">Badges, status &amp; tags</h2>
+    <p class="sg-note">Status always pairs tint with text. Pills and badges use <code>--text-2sm</code>; retired 10px UI labels are not used.</p>
     <div class="sg-row">
-      <span class="badge badge-active">active</span>
-      <span class="badge badge-draft">draft</span>
-      <span class="badge badge-pending">pending</span>
-      <span class="badge badge-blocked">blocked</span>
-      <span class="badge badge-completed">completed</span>
-      <span class="badge badge-archived">archived</span>
-      <span class="badge pri-critical">critical</span>
-      <span class="badge pri-high">high</span>
-      <span class="badge pri-medium">medium</span>
-      <span class="badge pri-low">low</span>
+      <span class="badge badge-active">Active</span>
+      <span class="badge badge-draft">Draft</span>
+      <span class="badge badge-pending">Pending</span>
+      <span class="badge badge-blocked">Blocked</span>
+      <span class="badge badge-completed">Completed</span>
+      <span class="badge badge-archived">Archived</span>
+      <span class="badge badge-scheduled">Scheduled</span>
+      <span class="badge badge-cancelled">Cancelled</span>
+    </div>
+    <div class="sg-row">
+      <span class="badge pri-critical">Critical</span>
+      <span class="badge pri-high">High</span>
+      <span class="badge pri-medium">Medium</span>
+      <span class="badge pri-low">Low</span>
+      <span class="pill">Instrument pill</span>
+      <span class="tag-chip">scratchpad <button class="remove-tag" type="button" aria-label="Remove tag scratchpad">×</button></span>
     </div>
   </section>
 
   <section class="sg-sec" id="forms">
-    <h2 class="type-title">Forms</h2>
-    <div class="form-group">
-      <label for="sg-name">Document title</label>
-      <input id="sg-name" type="text" placeholder="Untitled scratchpad">
-      <div class="form-hint">Sentence case; a placeholder is never the label.</div>
+    <h2 class="type-title">Forms &amp; validation</h2>
+    <p class="sg-note">Controls draw <code>--color-border-control</code>, use 16px text to prevent mobile zoom,
+      and label every field. Search fields use the shared compact control below. On submit with errors,
+      focus the error summary; invalid fields carry <code>aria-invalid</code> and
+      <code>aria-describedby</code>.</p>
+    <div class="sg-two">
+      <div class="sg-frame">
+        <div class="form-group">
+          <label for="sg-name">Document title</label>
+          <input id="sg-name" type="text" placeholder="Untitled scratchpad">
+          <div class="form-hint">Sentence case; a placeholder is never the label.</div>
+        </div>
+        <div class="form-group">
+          <label for="sg-kind">Record type</label>
+          <select id="sg-kind"><option>Observation</option><option>Decision</option><option>Intent</option></select>
+        </div>
+        <div class="form-group">
+          <label for="sg-note">Note</label>
+          <textarea id="sg-note" rows="3">A short note.</textarea>
+        </div>
+        <div class="sg-row">
+          <label class="form-check-inline"><input type="checkbox" checked> Mark for review</label>
+          <label class="form-check-inline"><input type="radio" name="sg-radio" checked> Primary</label>
+          <label class="form-check-inline"><input type="radio" name="sg-radio"> Secondary</label>
+        </div>
+        <div class="form-group">
+          <label for="sg-disabled">Disabled field</label>
+          <input id="sg-disabled" type="text" value="Read only" disabled>
+        </div>
+        <div class="tag-input-container" aria-label="Tags">
+          <span class="tag-chip">scratchpad <button class="remove-tag" type="button" aria-label="Remove tag scratchpad">×</button></span>
+          <input type="text" aria-label="Add a tag" placeholder="Add a tag…">
+        </div>
+      </div>
+
+      <div class="sg-frame">
+        <div class="error-summary" role="alert" aria-labelledby="sg-error-title">
+          <h2 id="sg-error-title">There is a problem with the form</h2>
+          <ul>
+            <li><a href="#sg-email">Enter an email address in the format name@example.com</a></li>
+            <li><a href="#sg-count">Enter a number greater than zero</a></li>
+          </ul>
+        </div>
+        <div class="form-group">
+          <label for="sg-email">Email address</label>
+          <input id="sg-email" type="email" value="not-an-email" aria-invalid="true" aria-describedby="sg-email-err" autocomplete="email">
+          <div class="form-error" id="sg-email-err">Enter an email address in the format name@example.com.</div>
+        </div>
+        <div class="form-group">
+          <label for="sg-count">Expected count</label>
+          <input id="sg-count" type="number" value="0" min="1" aria-invalid="true" aria-describedby="sg-count-hint sg-count-err">
+          <div class="form-hint" id="sg-count-hint">Use a whole number of one or more.</div>
+          <div class="form-error" id="sg-count-err">Enter a number greater than zero.</div>
+        </div>
+      </div>
     </div>
-    <div class="form-group">
-      <label for="sg-disabled">Disabled field</label>
-      <input id="sg-disabled" type="text" value="Read only" disabled>
-    </div>
-    <div class="sg-row">
-      <span class="tag-chip">scratchpad <button class="remove-tag" type="button" aria-label="Remove tag">×</button></span>
+    <div class="sg-frame" style="margin-top: var(--space-4)">
+      <h3 class="type-subtitle">Standard search control</h3>
+      <p class="sg-note">Every surface uses the same search field: 34px, <code>--radius-md</code>,
+        surface background, hairline boundary, 16px icon, compact 13px text, clear button and shortcut hint.
+        The shared <code>/ui/css/search.css?v=90ba353b> owns the geometry; pages only set layout width.</p>
+      <div class="sg-row">
+        <div class="search-field" style="max-width: 360px">
+          <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></span>
+          <label class="sr-only" for="sg-search">Search records</label>
+          <input id="sg-search" type="search" placeholder="Search records…">
+          <button type="button" class="search-clear" aria-label="Clear search">×</button>
+          <kbd class="search-hint" aria-hidden="true">/</kbd>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="sg-sec" id="masthead">
-    <h2 class="type-title">Page masthead</h2>
-    <p class="sg-note">Every application view opens with one masthead grammar via <code>.content-header</code>: eyebrow, display title, optional lede, and actions on the right, closed by a hairline with a gold terminal. Tool-local mastheads mirror the same rule.</p>
+    <h2 class="type-title">Page masthead &amp; KPI ledger</h2>
+    <p class="sg-note">Every application view opens with one masthead grammar via <code>.content-header</code>:
+      eyebrow, display title, optional lede, and actions on the right, closed by a hairline with a gold terminal.</p>
     <div class="sg-frame">
       <div class="content-header">
         <div>
@@ -143,11 +306,10 @@
         </div>
       </div>
     </div>
-  </section>
 
-  <section class="sg-sec" id="ledger">
-    <h2 class="type-title">KPI ledger</h2>
-    <p class="sg-note">Headline numbers are a ruled row, not a wall of cards: hairlines, tabular display figures, and one uppercase label voice. Icon tiles are ornament and stay out of the ledger.</p>
+    <h3 class="type-subtitle" style="margin-top: var(--space-6)">KPI ledger</h3>
+    <p class="sg-note">Headline numbers are a ruled row, not a wall of cards: hairlines, tabular display figures,
+      and one uppercase label voice. Icon tiles are ornament and stay out of the ledger.</p>
     <div class="dashboard-stats sg-ledger">
       <div class="stat-card"><div class="stat-value">262</div><div class="stat-label">Sources</div></div>
       <div class="stat-card"><div class="stat-value">146</div><div class="stat-label">Healthy</div></div>
@@ -157,15 +319,273 @@
   </section>
 
   <section class="sg-sec" id="surfaces">
-    <h2 class="type-title">Surfaces</h2>
-    <div class="sg-row" style="align-items:stretch">
-      <div class="card" style="flex:1 1 220px"><div class="card-header"><h3 class="type-subtitle">Card</h3><span class="eyebrow">Note</span></div><div class="card-body">A surface with hairline border and editorial spacing. Interactive cards deepen their border and gain a small shadow on hover.</div></div>
-      <div class="empty-state" style="flex:1 1 220px; padding: var(--space-8) var(--space-4)"><h3 class="type-subtitle">Nothing here yet</h3><p>Add the first item to begin.</p></div>
+    <h2 class="type-title">Surfaces, cards &amp; feedback</h2>
+    <p class="sg-note">Cards are quiet paper surfaces. Empty states name why and what to do; loading and error states are never a silent blank.</p>
+    <div class="sg-two">
+      <div class="card">
+        <div class="card-header"><h3 class="type-subtitle">Card</h3><span class="eyebrow">Note</span></div>
+        <div class="card-body">A surface with hairline border and editorial spacing. Interactive cards deepen their border and gain a small shadow on hover.</div>
+        <div class="card-footer"><button class="btn btn-secondary btn-sm" type="button">Open</button></div>
+      </div>
+      <div class="record-card" tabindex="0">
+        <div class="rc-type"><span class="seal">★</span> Observation</div>
+        <h4 class="rc-title">Record card pattern</h4>
+        <p class="rc-preview">Domain record with a left gold rule, type label, title, preview and metadata.</p>
+        <div class="rc-meta"><span class="rc-domain">World Observation</span><span class="rc-tag">#signal</span></div>
+      </div>
+      <div class="empty-state">
+        <div class="empty-icon" aria-hidden="true">◇</div>
+        <h3 class="type-subtitle">Nothing here yet</h3>
+        <p>No observations match this filter. Clear the filter or capture a new observation to begin.</p>
+        <button class="btn btn-primary btn-sm" type="button">New observation</button>
+      </div>
+      <div class="empty-state async-state async-state-error">
+        <div class="empty-icon" aria-hidden="true">!</div>
+        <h3 class="type-subtitle">Could not load this view</h3>
+        <p>The server did not answer. Check the service and try again.</p>
+        <button class="btn btn-secondary btn-sm async-state-action" type="button">Retry</button>
+      </div>
     </div>
   </section>
 
+  <section class="sg-sec" id="tables">
+    <h2 class="type-title">Data tables, filters &amp; pagination</h2>
+    <p class="sg-note">Sortable headers put a real button inside a <code>th</code> carrying <code>aria-sort</code>;
+      selected rows carry <code>aria-selected</code>. Filters expose pressed state and a live result count.</p>
+    <div class="filter-bar" style="margin-bottom: var(--space-3)">
+      <span class="filter-label" id="sg-filter-label">Show</span>
+      <div class="seg" role="group" aria-labelledby="sg-filter-label">
+        <button type="button" aria-pressed="true">All</button>
+        <button type="button" aria-pressed="false">Open</button>
+        <button type="button" aria-pressed="false">Blocked</button>
+      </div>
+      <span class="sg-mono" role="status" aria-live="polite">3 of 12 results</span>
+    </div>
+    <div class="data-table-scroll">
+      <table class="data-table">
+        <caption class="sg-mono" style="text-align:left; padding: var(--space-2) var(--space-3)">Example sortable instrument table</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="ascending"><button type="button">Name</button></th>
+            <th scope="col">Type</th>
+            <th scope="col" class="num">Updated</th>
+            <th scope="col">State</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr aria-selected="true">
+            <td>AR-014</td><td>Observation</td><td class="num">2026-12-14</td>
+            <td><span class="badge badge-active">Active</span></td>
+          </tr>
+          <tr>
+            <td>AR-015</td><td>Decision</td><td class="num">2026-12-13</td>
+            <td><span class="badge badge-pending">Pending</span></td>
+          </tr>
+          <tr>
+            <td>AR-016</td><td>Intent</td><td class="num">2026-12-12</td>
+            <td><span class="badge badge-blocked">Blocked</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sg-row" role="navigation" aria-label="Pagination example">
+      <button class="btn btn-sm btn-secondary" type="button" disabled>Previous</button>
+      <button class="btn btn-sm btn-secondary" type="button" aria-current="page">1</button>
+      <button class="btn btn-sm btn-secondary" type="button">2</button>
+      <button class="btn btn-sm btn-secondary" type="button">Next</button>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="overlays">
+    <h2 class="type-title">Overlays, palette, scratchpad, toast &amp; tooltip</h2>
+    <p class="sg-note">Dialogs use the shared <code>AUTOREGIA.dialog</code> focus contract, mark the background
+      <code>inert</code>, fit the dynamic viewport and contain their scroll. Try the modal button to see focus trap and restore.</p>
+    <div class="sg-two">
+      <div class="sg-frame">
+        <h3 class="type-subtitle">Modal &amp; destructive confirmation</h3>
+        <p class="sg-note">Open a dialog; Tab cycles inside, Esc and the scrim close, focus returns to the invoker.</p>
+        <div class="sg-row">
+          <button class="btn btn-primary" type="button" id="sgOpenModal">Open modal</button>
+          <button class="btn btn-danger" type="button" id="sgConfirm">Delete document…</button>
+        </div>
+      </div>
+      <div class="sg-frame">
+        <h3 class="type-subtitle">Toast &amp; status</h3>
+        <p class="sg-note">Status messages are polite live regions; errors are assertive and persistent until dismissed.</p>
+        <div class="sg-row">
+          <button class="btn btn-secondary" type="button" id="sgToastInfo">Show saved toast</button>
+          <button class="btn btn-secondary" type="button" id="sgToastError">Show persistent error</button>
+        </div>
+        <div class="sg-row">
+          <span class="wm-toast sg-toast-demo show is-success" role="status" aria-live="polite">Saved locally.</span>
+          <span class="wm-toast sg-toast-demo show is-error" role="alert" aria-live="assertive">Could not save — the server did not answer.</span>
+        </div>
+      </div>
+      <div class="sg-frame">
+        <h3 class="type-subtitle">Tooltip</h3>
+        <p class="sg-note">Tooltips are dismissible with Esc, hoverable, persistent until dismissed, and never the only accessible name.</p>
+        <div class="sg-tooltip-host">
+          <button class="btn btn-secondary" type="button" aria-describedby="sg-tip">Observe hover target</button>
+          <span class="tooltip" id="sg-tip" role="tooltip">A short hint for this control.</span>
+        </div>
+      </div>
+      <div class="sg-frame">
+        <h3 class="type-subtitle">Command palette pattern</h3>
+        <p class="sg-note">The shared palette is mounted on every app shell; the markup uses grouped results and keycaps.</p>
+        <div class="cmd-palette">
+          <div class="cmd-palette-search">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" aria-label="Search commands" placeholder="Type a command or search…">
+          </div>
+          <div class="cmd-results">
+            <div class="cmd-group-label">Navigate</div>
+            <div class="cmd-result-item active">
+              <span class="cmd-result-icon" aria-hidden="true">⌂</span>
+              <span class="cmd-result-text"><span class="cmd-result-title">Open Situation</span><span class="cmd-result-subtitle">Read the brief</span></span>
+              <kbd class="cmd-result-shortcut">↵</kbd>
+            </div>
+            <div class="cmd-result-item">
+              <span class="cmd-result-icon" aria-hidden="true">✎</span>
+              <span class="cmd-result-text"><span class="cmd-result-title">New scratchpad</span><span class="cmd-result-subtitle">Capture a thought</span></span>
+              <kbd class="cmd-result-shortcut">N</kbd>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sg-frame">
+        <h3 class="type-subtitle">Scratchpad markup</h3>
+        <p class="sg-note">Quick capture uses the same dialog contract and 16px inputs.</p>
+        <div class="scratchpad" style="box-shadow:none; max-width:100%; margin:0; animation:none">
+          <div class="scratchpad-header">
+            <h3 class="modal-title">New scratchpad</h3>
+            <button class="btn-icon" type="button" aria-label="Close scratchpad">×</button>
+          </div>
+          <div class="scratchpad-body">
+            <div class="scratch-field">
+              <label for="sg-scratch-title">Title</label>
+              <input id="sg-scratch-title" type="text" placeholder="A short title">
+            </div>
+            <div class="scratch-field">
+              <label for="sg-scratch-body">Thought</label>
+              <textarea id="sg-scratch-body" placeholder="Write without friction…"></textarea>
+            </div>
+            <div class="scratchpad-actions">
+              <div class="scratchpad-buttons">
+                <button class="btn btn-secondary btn-sm" type="button">Cancel</button>
+                <button class="btn btn-primary btn-sm" type="button">Save scratchpad</button>
+              </div>
+              <span class="scratchpad-hint">Saves to MAD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sg-frame">
+        <h3 class="type-subtitle">Minimap rail</h3>
+        <p class="sg-note">The shared right rail is rendered by <code>/ui/js/aside.js?v=dd25ff05> from
+          <code>&lt;aside class="minimap" data-minimap&gt;</code>; it is mounted at the end of this page.
+          The rail is chrome, not a plate widget: one copy only.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sg-sec" id="icons">
+    <h2 class="type-title">Icons, spacing &amp; motion</h2>
+    <p class="sg-note">One icon grid (12/16/20/24/32), one 4/8 spacing scale, one motion vocabulary. Icons are decorative
+      unless paired with an accessible label; icon-only controls always carry <code>aria-label</code>.</p>
+    <div class="sg-icon-row" aria-label="Icon size grid">
+      <span class="sg-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>12px</span>
+      <span class="sg-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>16px</span>
+      <span class="sg-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>20px</span>
+      <span class="sg-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>24px</span>
+      <span class="sg-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>32px</span>
+    </div>
+    <div class="sg-row">
+      <span class="sg-mono">--space-1</span><span style="display:inline-block;width:var(--space-1);height:var(--space-4);background:var(--oxford)"></span>
+      <span class="sg-mono">--space-2</span><span style="display:inline-block;width:var(--space-2);height:var(--space-4);background:var(--oxford)"></span>
+      <span class="sg-mono">--space-4</span><span style="display:inline-block;width:var(--space-4);height:var(--space-4);background:var(--oxford)"></span>
+      <span class="sg-mono">--space-8</span><span style="display:inline-block;width:var(--space-8);height:var(--space-4);background:var(--oxford)"></span>
+    </div>
+    <div class="sg-row">
+      <span class="badge badge-draft">--radius-sm</span>
+      <span class="card" style="padding: var(--space-3); border-radius: var(--radius-md)">--radius-md</span>
+      <span class="card" style="padding: var(--space-3); border-radius: var(--radius-lg)">--radius-lg</span>
+      <span class="card" style="padding: var(--space-3); border-radius: var(--radius-xl)">--radius-xl</span>
+    </div>
+    <p class="sg-mono">Motion: --transition-fast / --transition-normal / --transition-slow · ease-out-expo · reduced-motion guard in base.css + standalone.css.</p>
+  </section>
+
   <div class="sg-rule"></div>
-  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: /ui/css/tokens.css?v=364ebc3b>
+  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: /ui/css/tokens.css?v=b31eaddc · components: /ui/css/components.css?v=99ae08f7>
 </main>
+
+<footer class="sg-footer">
+  <div class="sg-footer-inner">
+    <a class="sg-footer-brand" href="/index.html">Autoregia</a>
+    <nav aria-label="Footer">
+      <a href="/about.html">About</a>
+      <a href="/docs.html">Docs</a>
+    </nav>
+  </div>
+</footer>
+
+<aside class="minimap" data-minimap aria-label="Minimap"></aside>
+
+<div class="modal-overlay hidden" id="sgModal">
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="sgModalTitle">
+    <div class="modal-header">
+      <h2 class="modal-title" id="sgModalTitle">Edit label</h2>
+      <button class="btn-icon" type="button" aria-label="Close dialog" data-sg-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="sg-modal-name">Label</label>
+        <input id="sg-modal-name" type="text" value="Observation" data-autofocus>
+        <div class="form-hint">Focus starts here and returns to the invoker when the dialog closes.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" type="button" data-sg-close>Cancel</button>
+      <button class="btn btn-primary btn-sm" type="button" data-sg-close>Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="wm-toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/ui/js/icons.js?v=2d2e3921"></script>
+<script src="/ui/js/ui.js?v=d678d1de"></script>
+<script src="/ui/js/aside.js?v=dd25ff05"></script>
+<script>
+(function () {
+  var open = document.getElementById('sgOpenModal');
+  var modal = document.getElementById('sgModal');
+  if (open && modal) {
+    open.addEventListener('click', function () {
+      var dlg = AUTOREGIA.dialog(modal, { invoker: open });
+      modal.querySelectorAll('[data-sg-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () { dlg.close(); }, { once: true });
+      });
+    });
+  }
+  var confirmBtn = document.getElementById('sgConfirm');
+  if (confirmBtn) {
+    confirmBtn.addEventListener('click', function () {
+      AUTOREGIA.confirmDialog({
+        title: 'Delete this document?',
+        message: 'The document will be removed from this store. This cannot be undone.',
+        confirmText: 'Delete document'
+      });
+    });
+  }
+  var info = document.getElementById('sgToastInfo');
+  if (info) info.addEventListener('click', function () {
+    AUTOREGIA.toast('Saved locally.', { type: 'success' });
+  });
+  var err = document.getElementById('sgToastError');
+  if (err) err.addEventListener('click', function () {
+    AUTOREGIA.toast('Could not save — the server did not answer. Try again.', { type: 'error', persistent: true });
+  });
+})();
+</script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 window.AO = window.AO || {};
 
 AO.IntentsView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Intent Management · MAD</span>' +
+  return '<div class="content-header"><div><span class="eyebrow">Intent management · MAD</span>' +
     '<h1>Intents</h1></div><div class="actions">' +
     '<button class="btn btn-ghost btn-sm" id="btnIntentsRefresh">' +
     '<ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div></div>' +
@@ -27,8 +27,8 @@ AO._intentCard = function (intent) {
   const tags = (intent.tags || []).map(t => '<span class="intent-tag">#' + AO.esc(t) + '</span>').join(' ');
   const links = (intent.actions || []).map(ref => {
     const verb = ref.relation === 'fulfilled-by' ? 'Fulfilled by' : 'Action';
-    return '<button type="button" class="btn btn-ghost btn-sm" onclick="AO.Action.showDetail(\'' +
-      AO.esc(ref.action) + '\')">' + verb + ' ' + AO.esc(ref.action) + '</button>';
+    return '<button type="button" class="btn btn-ghost btn-sm" data-ui-click="AO.Action.showDetail" data-ui-arg1="' +
+      AO.esc(ref.action) + '">' + verb + ' ' + AO.esc(ref.action) + '</button>';
   }).join('');
   const age = intent.age_days == null ? '' : intent.age_days + 'd old';
   return '<article class="intent-card">' +
@@ -55,21 +55,26 @@ AO._intentGroup = function (title, items, empty) {
 AO.renderIntents = async function () {
   const board = document.getElementById('intentsBoard');
   if (!board) return;
-  board.innerHTML = '<div class="card"><div class="card-body"><p class="text-muted">Loading intents from MAD…</p></div></div>';
+  board.innerHTML = AUTOREGIA.stateHTML('loading', { title: 'Loading intents from MAD…', skeleton: true });
   let data;
   try {
     const response = await fetch('/mad/api/intents/active-set');
     if (!response.ok) throw new Error('HTTP ' + response.status);
     data = await response.json();
   } catch (error) {
-    board.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="alert-triangle" size="32"></ao-icon></div>' +
-      '<h3>Could not load intents</h3><p>' + AO.esc(error.message) +
-      ' — MAD is the source of truth; check that /mad/ is reachable.</p></div>';
+    AUTOREGIA.renderState(board, 'error', {
+      title: 'Could not load intents',
+      description: error.message + ' — MAD is the source of truth; check that /mad/ is reachable, then retry.',
+      onRetry: AO.renderIntents,
+    });
     return;
   }
   if (!data.total) {
-    board.innerHTML = '<div class="empty-state"><div class="empty-icon"><ao-icon name="lightbulb" size="32"></ao-icon></div>' +
-      '<h3>No intents yet</h3><p>Create an <code>Intent</code> record in MAD; it appears here with its derived status.</p></div>';
+    board.innerHTML = AUTOREGIA.stateHTML('empty', {
+      iconHTML: '<ao-icon name="lightbulb" size="32"></ao-icon>',
+      title: 'No intents yet',
+      description: 'Create an Intent record in MAD; it appears here with its derived status.',
+    });
     return;
   }
   const counts = data.aux || {};

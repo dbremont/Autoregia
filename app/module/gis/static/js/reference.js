@@ -2,7 +2,7 @@
    GIS Reference — user-facing plates about the Index itself.
 
    Three reading pages (standalone-document archetype):
-   • Data Sources — where the Index's content comes from and lives
+   • Data sources — where the Index's content comes from and lives
    • Documentation — how to use the Index
    • About — what the Index is
    ════════════════════════════════════════════════════════════ */
@@ -32,11 +32,11 @@ PT.Reference = (() => {
       '</tbody></table></div>';
   }
   // Link that opens the Index home pre-filtered.
-  function ixLink(label, fn) {
-    return '<a href="#index" class="doc-link" onclick="' + fn + '">' + label + '</a>';
+  function ixLink(label, action, arg) {
+    return '<a href="#index" class="doc-link" data-ui-click="' + action + '" data-ui-arg1="' + PT.esc(arg) + '">' + label + '</a>';
   }
 
-  // ── Data Sources ───────────────────────────────────────────
+  // ── Data sources ───────────────────────────────────────────
   function sources() {
     const rows = PT.Store.getAll()
       .filter(e => e.object_kind === 'data_source')
@@ -47,35 +47,35 @@ PT.Reference = (() => {
     };
     const body = rows.length
       ? table(['Source', 'Provides', 'Domain', 'Tags'], rows.map(e => [
-          '<a class="doc-link" style="cursor:pointer;" onclick="PT.openEntry(\'' + e.id + '\')">' + PT.esc(e.name) + '</a>' + open(e),
+          '<button type="button" class="doc-link doc-link-btn" data-ui-click="PT.openEntry" data-ui-arg1="' + e.id + '">' + PT.esc(e.name) + '</button>' + open(e),
           PT.esc(e.summary || '—'),
           PT.esc(e.domain || '—'),
           (e.tags || []).map(t => '<code class="doc-tag">#' + PT.esc(t) + '</code>').join(' ') || '—',
         ]))
       : '<div class="doc-prose"><p>No data sources recorded yet. Add entries of kind ' +
-        '<b>Data Source</b> — feeds, APIs, datasets — and they will be listed here.</p></div>';
+        '<b>Data source</b> — feeds, APIs, datasets — and they will be listed here.</p></div>';
     const tail = '<div class="doc-prose"><p>' +
-      ixLink('Open the data sources in the Index →', "PT.HomeIndex.filterAll(); PT.HomeIndex.setGroup('data')") +
+      ixLink('Open the data sources in the Index →', 'PT.HomeIndex.openGroup', 'data') +
       '</p></div>';
-    return plate('Reference', 'Data Sources',
+    return plate('Reference', 'Data sources',
       'The feeds, APIs, and datasets the Index draws facts from — ' + rows.length + ' recorded.',
       section('The list', body) + tail);
   }
 
   // ── Documentation ──────────────────────────────────────────
   const KINDS = [
-    ['Software Tool', 'tools', 'software_tool', 'Applications you operate directly — editors, browsers, converters.'],
+    ['Software tool', 'tools', 'software_tool', 'Applications you operate directly — editors, browsers, converters.'],
     ['Library / Framework', 'tools', 'library_framework', 'Code you build upon rather than run — Flask, ECharts.'],
     ['Language', 'tools', 'language', 'Programming or notation languages — Python, SQL.'],
-    ['Service Platform', 'services', 'service_platform', 'Hosted platforms you use over the network — GitHub, AWS, Figma.'],
+    ['Service platform', 'services', 'service_platform', 'Hosted platforms you use over the network — GitHub, AWS, Figma.'],
     ['Infrastructure', 'infra', 'infrastructure', 'The substrate everything runs on — servers, containers, databases.'],
-    ['Data Source', 'data', 'data_source', 'Places the Index draws facts from — APIs, feeds, market data.'],
+    ['Data source', 'data', 'data_source', 'Places the Index draws facts from — APIs, feeds, market data.'],
     ['Document', 'documents', 'document', 'Written artifacts — papers, references, standards.'],
-    ['Reference Artifact', 'documents', 'reference_artifact', 'Normative material consulted, not consumed — RFCs, manuals.'],
-    ['Hardware Device', 'tools', 'hardware_device', 'Physical equipment — laptops, e-readers, recorders.'],
-    ['Physical Instrument', 'more', 'physical_instrument', 'Physical objects supporting practice — furniture, instruments.'],
-    ['Workflow Method', 'more', 'workflow_method', 'Named procedures — release pipelines, review rituals.'],
-    ['Capability Skill', 'more', 'capability_skill', 'Abilities you exercise — prompt engineering, negotiation.'],
+    ['Reference artifact', 'documents', 'reference_artifact', 'Normative material consulted, not consumed — RFCs, manuals.'],
+    ['Hardware device', 'tools', 'hardware_device', 'Physical equipment — laptops, e-readers, recorders.'],
+    ['Physical instrument', 'more', 'physical_instrument', 'Physical objects supporting practice — furniture, instruments.'],
+    ['Workflow method', 'more', 'workflow_method', 'Named procedures — release pipelines, review rituals.'],
+    ['Capability skill', 'more', 'capability_skill', 'Abilities you exercise — prompt engineering, negotiation.'],
     ['Person', 'people', 'person', 'People in the loop — advisors, collaborators, points of contact.'],
     ['Project', 'projects', 'project', 'Endeavors that bundle other entries — this very system.'],
     ['Other', 'more', 'other', 'Anything that resists the categories above.'],
@@ -89,7 +89,7 @@ PT.Reference = (() => {
           'Tools, Services, Infra, Data, People, Projects, More. The table can flip between a ' +
           '<b>list</b> (scan) and a <b>grid</b> (browse), is sorted by relevance, recency, name, or ' +
           'addition order, and paginates at twelve rows.') +
-        p('The panel on the right holds the working controls: <b>Quick Actions</b> (add, import, ' +
+        p('The panel on the right holds the working controls: <b>Quick actions</b> (add, import, ' +
           'graph), <b>Filters</b> — a space selector and per-kind checkboxes with live counts — and ' +
           '<b>Tags</b>, the vocabulary you actually use. Below them, a miniature of the <b>Knowledge ' +
           'Graph</b> and the latest <b>Activity</b>. Click any row, card, or tag to go deeper.') +
@@ -97,10 +97,10 @@ PT.Reference = (() => {
 
       section('Where entries come from', '<div class="doc-prose">' +
         p('Every entry enters the Index through one of three doors:') +
-        p('<b>The editor.</b> Press <kbd>N</kbd> (or <b>Add Entry</b>) and fill the form. ' +
+        p('<b>The editor.</b> Press <kbd>N</kbd> (or <b>Add entry</b>) and fill the form. ' +
           'The essentials are a name, a kind, and a one-line summary — everything else can wait.') +
         p('<b>Import.</b> The <b>Import</b> button accepts a JSON array of entries and merges them ' +
-          'by id — existing entries are never overwritten, new ids are added. The Export page hands ' +
+          'by id — existing entries are never overwritten, new ids are added. The export page hands ' +
           'you the whole Index in that same shape, so export → edit → import is a valid round trip.') +
         p('<b>The seed catalog.</b> A brand-new database starts with a small generated catalog ' +
           'so the Index is never empty on first look. It is ordinary data — edit or retire it like ' +
@@ -108,7 +108,7 @@ PT.Reference = (() => {
           'companion log records what is added, updated, viewed, or deleted.') +
         '</div>') +
 
-      section('The Dashboard', '<div class="doc-prose">' +
+      section('The dashboard', '<div class="doc-prose">' +
         p('One analytics surface, six tabs — each answers a different question about the Index:') +
         '</div>' +
         table(['Tab', 'Answers'], [
@@ -147,8 +147,8 @@ PT.Reference = (() => {
           'its entries:') +
         '</div>' +
         table(['Kind', 'Belongs to', 'Meaning'], KINDS.map(k => [
-          ixLink(k[0], "PT.HomeIndex.filterKind('" + k[2] + "')"),
-          ixLink(PT.prettyEnum(k[1]), "PT.HomeIndex.filterAll(); PT.HomeIndex.setGroup('" + k[1] + "')"),
+          ixLink(k[0], 'PT.HomeIndex.filterKind', k[2]),
+          ixLink(PT.prettyEnum(k[1]), 'PT.HomeIndex.openGroup', k[1]),
           k[3],
         ]))) +
 
@@ -157,10 +157,10 @@ PT.Reference = (() => {
           'Spaces are filters, not silos: nothing is hidden, only grouped.') +
         '</div>' +
         table(['Space', 'Meaning'], [
-          [ixLink('Personal', "PT.HomeIndex.filterSpace('personal')"), 'Life outside employment — home tooling, reading, health, finance.'],
-          [ixLink('Work', "PT.HomeIndex.filterSpace('work')"), 'Professional practice — the tools and services of the job.'],
-          [ixLink('Projects', "PT.HomeIndex.filterSpace('projects')"), 'Bounded efforts with an end state — each project an entry of its own.'],
-          [ixLink('Favorites', "PT.HomeIndex.filterSpace('favorites')"), 'Whatever you pinned — the short list, shown on the Dashboard Overview.'],
+          [ixLink('Personal', 'PT.HomeIndex.filterSpace', 'personal'), 'Life outside employment — home tooling, reading, health, finance.'],
+          [ixLink('Work', 'PT.HomeIndex.filterSpace', 'work'), 'Professional practice — the tools and services of the job.'],
+          [ixLink('Projects', 'PT.HomeIndex.filterSpace', 'projects'), 'Bounded efforts with an end state — each project an entry of its own.'],
+          [ixLink('Favorites', 'PT.HomeIndex.filterSpace', 'favorites'), 'Whatever you pinned — the short list, shown on the dashboard overview.'],
         ])) +
 
       section('Graph', '<div class="doc-prose">' +

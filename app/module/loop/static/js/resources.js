@@ -11,7 +11,7 @@ LOOP.Resources = (() => {
   function render() {
     const r = LOOP.Store.resourcesGap();
     const stats = r.vars.map(x => v.statCard(x.mean + x.unit, x.label + ' (mean)', x.mean >= x.floor ? '' : 'var(--color-danger)'));
-    stats.push(v.statCard(LOOP.fmtPct(r.overloadPct), 'Overload Days', r.overloadPct > 0.2 ? 'var(--color-danger)' : ''));
+    stats.push(v.statCard(LOOP.fmtPct(r.overloadPct), 'Overload days', r.overloadPct > 0.2 ? 'var(--color-danger)' : ''));
 
     const cards = r.vars.map(x => {
       const ok = x.mean >= x.floor;
@@ -25,10 +25,10 @@ LOOP.Resources = (() => {
     }).join('');
 
     return `
-    ${v.header('Is the Agent Sustaining Itself?', 'Resources', `
-      <div class="filter-bar" style="margin:0"><span class="filter-label">Window</span>
+    ${v.header('Is the agent sustaining itself?', 'Resources', `
+      <div class="filter-bar m-0"><span class="filter-label">Window</span>
       <div class="seg" id="windowSeg">${LOOP.WINDOWS.map(w => `<button data-w="${w.d}">${w.label}</button>`).join('')}</div></div>`)}
-    <p class="text-sm text-muted" style="max-width:var(--measure);margin-bottom:var(--space-6);">
+    <p class="text-sm text-muted measure mb-6">
       The essential variables — energy, attention, focus, sleep, time — are the finite reserves the loop exists to regulate.
       Each has a viable floor (the intention: stay above this to remain capable); the actual level is reality. Sustained
       breaches erode the substrate of agency itself.
@@ -36,12 +36,12 @@ LOOP.Resources = (() => {
 
     <div class="stat-row animate-in">${stats.join('')}</div>
 
-    <div class="chart-head" style="margin:var(--space-4) 0 var(--space-3)"><div><span class="eyebrow">Each reserve</span><h3>Floor vs Level</h3></div></div>
-    <div class="resource-grid animate-in" style="margin-bottom:var(--space-6)">${cards}</div>
+    <div class="chart-head mt-4 mb-3"><div><span class="eyebrow">Each reserve</span><h3>Floor vs level</h3></div></div>
+    <div class="resource-grid animate-in mb-6">${cards}</div>
 
     <div class="chart-grid-2">
       ${v.chartCard('chartLevel', 'Trajectory', 'Energy · Attention vs Floor', 'Daily levels against the viable floor. Dips below the line are depletion events the loop must regulate.')}
-      ${v.chartCard('chartLoad', 'Load', 'Time Used vs Capacity', 'Daily load against available capacity. Breaches are overload — the plan exceeds what the agent can sustain.')}
+      ${v.chartCard('chartLoad', 'Load', 'Time used vs Capacity', 'Daily load against available capacity. Breaches are overload — the plan exceeds what the agent can sustain.')}
     </div>`;
   }
 

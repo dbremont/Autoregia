@@ -5,11 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GSS — Guide</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=a233c01c">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=83a61266">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0 }
 
@@ -132,13 +132,6 @@
       border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px;
       padding: 2px 7px; color: var(--ink); white-space: nowrap
     }
-
-    footer {
-      border-top: 1px solid var(--rule); margin-top: 40px; padding: 24px 0 56px;
-      font-family: var(--mono); font-size: var(--text-2sm); color: var(--muted)
-    }
-    footer a { color: var(--muted); text-decoration: none }
-    footer a:hover { color: var(--accent) }
 
     @media (max-width: 640px) {
       nav.topnav .links { gap: 16px }
@@ -313,9 +306,12 @@
       </ul>
     </section>
 
-    <footer>
-      <span>GSS — General Scratchpad System · the working surfaces of the toolbox</span><br>
-      <a href="/ate/tool/gss/">App</a> · <a href="/ate/">ATE</a> · <a href="/about.html">Autoregia</a>
+    <footer class="plate-footer">
+      <a class="footer-brand" href="/index.html">Autoregia</a>
+      <nav class="f-links" aria-label="GSS guide footer">
+        <a href="/ate/tool/gss/">App</a>
+        <a href="/ate/">ATE</a>
+      </nav>
     </footer>
   </div>
 </body>

@@ -25,14 +25,14 @@ PT.Analysis = {
     const weak = gaps.filter(function (g) { return g.count <= 1; });
     const systems = Object.keys(cov.by_system || {}).filter(function (k) { return k !== 'unassigned'; });
     return '<div class="dashboard-stats animate-in">' +
-        stat(systems.length, 'Systems Served') +
-        stat(gaps.length, 'Capabilities Tracked') +
-        stat(weak.length, 'Weak Capabilities', weak.length ? 'var(--color-warning)' : 'var(--color-success)') +
+        stat(systems.length, 'Systems served') +
+        stat(gaps.length, 'Capabilities tracked') +
+        stat(weak.length, 'Weak capabilities', weak.length ? 'var(--color-warning)' : 'var(--color-success)') +
       '</div>' +
       '<div class="analysis-grid">' +
-        '<div class="analysis-card animate-in delay-1"><div class="card-header"><span class="eyebrow">Coverage & Composition</span><h3>By Domain</h3></div><div class="analysis-chart" id="chartByDomain"></div></div>' +
-        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Coverage & Composition</span><h3>By Hosting Model</h3></div><div class="analysis-chart" id="chartByHosting"></div></div>' +
-        '<div class="analysis-card span-2 animate-in delay-3"><div class="card-header"><span class="eyebrow">Capability-Gap Analysis</span><h3>Weak Capabilities</h3></div><div class="card-body">' + this._gapList(gaps) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-1"><div class="card-header"><span class="eyebrow">Coverage & composition</span><h3>By domain</h3></div><div class="analysis-chart" id="chartByDomain"></div></div>' +
+        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Coverage & composition</span><h3>By hosting model</h3></div><div class="analysis-chart" id="chartByHosting"></div></div>' +
+        '<div class="analysis-card span-2 animate-in delay-3"><div class="card-header"><span class="eyebrow">Capability-gap analysis</span><h3>Weak capabilities</h3></div><div class="card-body">' + this._gapList(gaps) + '</div></div>' +
       '</div>';
     function stat(v, label, color) {
       return '<div class="stat-card"><div class="stat-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</div><div class="stat-label">' + label + '</div></div>';
@@ -45,13 +45,13 @@ PT.Analysis = {
     const red = d.redundancy || [];
     const spofs = dep.single_points_of_failure || [];
     return '<div class="dashboard-stats animate-in">' +
-        stat(dep.max_depth || 0, 'Max Dependency Depth') +
-        stat(spofs.length, 'Single Points of Failure', spofs.length ? 'var(--color-danger)' : 'var(--color-success)') +
-        stat(red.length, 'Redundant Clusters') +
+        stat(dep.max_depth || 0, 'Max dependency depth') +
+        stat(spofs.length, 'Single points of failure', spofs.length ? 'var(--color-danger)' : 'var(--color-success)') +
+        stat(red.length, 'Redundant clusters') +
       '</div>' +
       '<div class="analysis-grid">' +
-        '<div class="analysis-card animate-in delay-1"><div class="card-header"><span class="eyebrow">Dependency Analytics</span><h3>Single Points of Failure</h3></div><div class="card-body">' + this._dependencyBody(dep, spofs) + '</div></div>' +
-        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Redundancy / Overlap</span><h3>Alternative Clusters</h3></div><div class="card-body">' + this._redundancyList(red) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-1"><div class="card-header"><span class="eyebrow">Dependency analytics</span><h3>Single points of failure</h3></div><div class="card-body">' + this._dependencyBody(dep, spofs) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Redundancy / overlap</span><h3>Alternative clusters</h3></div><div class="card-body">' + this._redundancyList(red) + '</div></div>' +
       '</div>';
     function stat(v, label, color) {
       return '<div class="stat-card"><div class="stat-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</div><div class="stat-label">' + label + '</div></div>';
@@ -66,16 +66,16 @@ PT.Analysis = {
     const orphans = health.orphans || [];
     const findings = this._findings(d);
     return '<div class="dashboard-stats animate-in">' +
-        stat(stale.length, 'Stale Active (>30d)', stale.length ? 'var(--color-warning)' : null) +
-        stat(orphans.length, 'Orphaned Entries') +
-        stat(life.deprecated_backlog || 0, 'Deprecated Backlog') +
+        stat(stale.length, 'Stale active (>30d)', stale.length ? 'var(--color-warning)' : null) +
+        stat(orphans.length, 'Orphaned entries') +
+        stat(life.deprecated_backlog || 0, 'Deprecated backlog') +
       '</div>' +
-      (findings.length ? '<div class="card animate-in delay-1" style="margin-bottom:var(--space-6);"><div class="card-header"><h3>Findings</h3></div><div class="analysis-findings">' +
+      (findings.length ? '<div class="card animate-in delay-1 mb-6"><div class="card-header"><h3>Findings</h3></div><div class="analysis-findings">' +
         findings.map(function (f) { return '<div class="finding ' + f.cls + '"><span class="finding-icon">' + PT.icon(f.icon, 16) + '</span><span class="finding-text">' + f.text + '</span></div>'; }).join('') +
       '</div></div>' : '') +
       '<div class="analysis-grid">' +
-        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Lifecycle / Freshness</span><h3>Lifecycle Distribution</h3></div><div class="card-body">' + this._lifecycleBody(life, stale) + '</div></div>' +
-        '<div class="analysis-card animate-in delay-3"><div class="card-header"><span class="eyebrow">Ecosystem Health</span><h3>Concentration & Orphans</h3></div><div class="card-body">' + this._healthBody(health, orphans) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Lifecycle / freshness</span><h3>Lifecycle distribution</h3></div><div class="card-body">' + this._lifecycleBody(life, stale) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-3"><div class="card-header"><span class="eyebrow">Ecosystem health</span><h3>Concentration & orphans</h3></div><div class="card-body">' + this._healthBody(health, orphans) + '</div></div>' +
       '</div>';
     function stat(v, label, color) {
       return '<div class="stat-card"><div class="stat-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</div><div class="stat-label">' + label + '</div></div>';
@@ -110,20 +110,20 @@ PT.Analysis = {
     const trust = d.trust || {};
     const underval = trust.under_validated || [];
     return '<div class="dashboard-stats animate-in">' +
-        stat(cost.total_recurring > 0 ? cost.total_recurring : '—', 'Recurring Cost/mo', cost.total_recurring > 0 ? 'var(--priority-high)' : null,
+        stat(cost.total_recurring > 0 ? cost.total_recurring : '—', 'Recurring cost/mo', cost.total_recurring > 0 ? 'var(--priority-high)' : null,
           cost.by_currency) +
-        stat(cost.paid_count || 0, 'Paid Objects') +
-        stat(cost.free_count || 0, 'Free Objects') +
+        stat(cost.paid_count || 0, 'Paid objects') +
+        stat(cost.free_count || 0, 'Free objects') +
         stat(underval.length, 'Under-validated', underval.length ? 'var(--color-warning)' : 'var(--color-success)') +
       '</div>' +
       '<div class="analysis-grid">' +
-        '<div class="analysis-card animate-in delay-1"><div class="card-header"><span class="eyebrow">Cost Exposure</span><h3>Recurring Spend</h3></div><div class="card-body">' + this._costBody(cost) + '</div></div>' +
-        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Provenance & Trust</span><h3>By Evidence Level</h3></div><div class="analysis-chart" id="chartByEvidence"></div></div>' +
-        '<div class="analysis-card span-2 animate-in delay-3"><div class="card-header"><span class="eyebrow">Provenance & Trust</span><h3>Under-validated Entries</h3></div><div class="card-body">' + this._undervalidatedList(underval) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-1"><div class="card-header"><span class="eyebrow">Cost exposure</span><h3>Recurring spend</h3></div><div class="card-body">' + this._costBody(cost) + '</div></div>' +
+        '<div class="analysis-card animate-in delay-2"><div class="card-header"><span class="eyebrow">Provenance & trust</span><h3>By evidence level</h3></div><div class="analysis-chart" id="chartByEvidence"></div></div>' +
+        '<div class="analysis-card span-2 animate-in delay-3"><div class="card-header"><span class="eyebrow">Provenance & trust</span><h3>Under-validated entries</h3></div><div class="card-body">' + this._undervalidatedList(underval) + '</div></div>' +
       '</div>';
     function stat(v, label, color, sub) {
       return '<div class="stat-card"><div class="stat-value"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</div><div class="stat-label">' + label + '</div>' +
-        (sub ? '<div class="text-faint text-xs" style="margin-top:var(--space-1);">' + Object.entries(sub).map(function (c) { return c[1] + ' ' + c[0]; }).join(' · ') + '</div>' : '') + '</div>';
+        (sub ? '<div class="text-faint text-xs mt-1">' + Object.entries(sub).map(function (c) { return c[1] + ' ' + c[0]; }).join(' · ') + '</div>' : '') + '</div>';
     }
   },
 
@@ -133,7 +133,7 @@ PT.Analysis = {
     return '<div class="gap-list">' + red.map(function (c) {
       const names = c.members.map(function (m) { const e = PT.Store.getById(m); return e ? e.name : m; });
       return '<div class="gap-item"><span class="gap-cap">' + PT.esc(c.capability) + ' (' + c.size + ')</span>' +
-        '<span class="text-secondary text-sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + names.map(PT.esc).join(' · ') + '</span></div>';
+        '<span class="text-secondary text-sm truncate">' + names.map(PT.esc).join(' · ') + '</span></div>';
     }).join('') + '</div>';
   },
   _gapList(gaps) {
@@ -148,20 +148,20 @@ PT.Analysis = {
       mi('Recurring / mo', cost.total_recurring ? Object.entries(cost.by_currency).map(function (c) { return c[1] + ' ' + c[0]; }).join(', ') : '—') +
       mi('Paid objects', cost.paid_count || 0) +
       mi('Free objects', cost.free_count || 0) +
-      mi('Paid : Free ratio', (cost.paid_count || 0) + ' : ' + (cost.free_count || 0)) +
+      mi('Paid : free ratio', (cost.paid_count || 0) + ' : ' + (cost.free_count || 0)) +
       '</div>';
   },
   _dependencyBody(dep, spofs) {
     return '<div class="meta-grid">' + mi('Max chain depth', dep.max_depth || 0) + mi('Single points of failure', (spofs || []).length) + '</div>' +
-      (spofs && spofs.length ? '<div class="gap-list" style="margin-top:var(--space-3);">' + spofs.map(function (s) {
+      (spofs && spofs.length ? '<div class="gap-list mt-3">' + spofs.map(function (s) {
         return '<div class="gap-item"><span class="gap-cap">' + PT.esc(s.name) + '</span><span class="gap-count">' + s.dependents + ' dependents</span></div>';
-      }).join('') + '</div>' : '<p class="text-muted text-sm" style="margin-top:var(--space-3);">No critical single points of failure.</p>');
+      }).join('') + '</div>' : '<p class="text-muted text-sm mt-3">No critical single points of failure.</p>');
   },
   _lifecycleBody(life, stale) {
     const dist = life.distribution || {};
     return '<div class="meta-grid">' + Object.entries(dist).map(function (kv) { return mi(PT.prettyEnum(kv[0]), kv[1]); }).join('') +
       mi('Deprecated/retired backlog', life.deprecated_backlog || 0) + '</div>' +
-      (stale && stale.length ? '<div class="gap-list" style="margin-top:var(--space-3);"><div class="sidebar-label" style="padding:0;margin-bottom:var(--space-2);">Stale active (>30d)</div>' + stale.map(function (s) {
+      (stale && stale.length ? '<div class="gap-list mt-3"><div class="sidebar-label sidebar-label-compact">Stale active (>30d)</div>' + stale.map(function (s) {
         return '<div class="gap-item"><span class="gap-cap">' + PT.esc(s.name) + '</span><span class="gap-count">' + s.days + 'd ago</span></div>';
       }).join('') + '</div>' : '');
   },
@@ -172,13 +172,13 @@ PT.Analysis = {
       mi('Top vendor', PT.esc(health.top_vendor) || '—') +
       mi('Top vendor share', health.top_vendor_share ? Math.round(health.top_vendor_share * 100) + '%' : '—') +
       '</div>' +
-      '<div class="sidebar-label" style="padding:0;margin:var(--space-3) 0 var(--space-2);">License concentration</div>' +
+      '<div class="sidebar-label sidebar-label-compact-top">License concentration</div>' +
       '<div class="gap-list">' + Object.entries(lic).map(function (kv) { return '<div class="gap-item"><span class="gap-cap">' + PT.esc(kv[0]) + '</span><span class="gap-count">' + kv[1] + '</span></div>'; }).join('') + '</div>';
   },
   _undervalidatedList(underval) {
     if (!underval.length) return '<p class="text-muted text-sm">Every entry carries observational or established evidence.</p>';
     return '<div class="gap-list">' + underval.map(function (u) {
-      return '<div class="gap-item" onclick="PT.openEntry(\'' + PT.esc(u.id) + '\')" style="cursor:pointer;">' +
+      return '<div class="gap-item" data-ui-click="PT.openEntry" data-ui-arg1="' + PT.esc(u.id) + '">' +
         '<span class="gap-cap">' + PT.esc(u.name) + '</span>' +
         '<span class="gap-count">evidence: ' + PT.esc(u.evidence || '—') + ' · fit: ' + PT.esc(u.fit || '—') + '</span></div>';
     }).join('') + '</div>';

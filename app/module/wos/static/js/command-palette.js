@@ -40,10 +40,10 @@ WOS.CommandPalette = {
     const q=(query||'').toLowerCase();
     const navCmds=WOS.VIEWS.map(t=>({icon:t.icon,title:t.label,sub:`Go to ${t.label} — ${t.desc}`,action:()=>{this.close(); t.action?WOS.runAction(t.action):WOS.navigate(t.id);}}));
     const commands=[
-      {icon:'refresh',title:'Recompute Topics',sub:'Queue a topic-clustering run in CTES',action:async()=>{this.close();try{const res=await WOS.Store.recomputeClusters();WOS.toast('Clustering queued in CTES');const done=await WOS.Store.watchJob((res.task||res).id);if(done.state!=='completed')throw new Error(done.error||done.state);await WOS.Store.loadClustersMeta();await WOS.Store.loadAnalytics();WOS.navigate(WOS.current);WOS.toast('Topics updated');}catch(e){WOS.toast('Topics could not be recomputed — '+(e.message||e));}}},
+      {icon:'refresh',title:'Recompute topics',sub:'Queue a topic-clustering run in CTES',action:async()=>{this.close();try{const res=await WOS.Store.recomputeClusters();WOS.toast('Clustering queued in CTES');const done=await WOS.Store.watchJob((res.task||res).id);if(done.state!=='completed')throw new Error(done.error||done.state);await WOS.Store.loadClustersMeta();await WOS.Store.loadAnalytics();WOS.navigate(WOS.current);WOS.toast('Topics updated');}catch(e){WOS.toast('Topics could not be recomputed — '+(e.message||e));}}},
       {icon:'keyboard',title:'Keyboard shortcuts',sub:'Open the shortcut reference (F1 or ?)',action:()=>{this.close();WOS.Help.open();}},
       {icon:'book-open',title:'Documentation',sub:'About this dashboard',action:()=>{this.close();WOS.navigate('documentation');}},
-      {icon:'search',title:'Focus Search',sub:'Filter the stream from the header',action:()=>{this.close();document.getElementById('globalSearch')?.focus();}},
+      {icon:'search',title:'Focus search',sub:'Filter the stream from the header',action:()=>{this.close();document.getElementById('globalSearch')?.focus();}},
       ...navCmds,
     ];
     const filtered=commands.filter(c=>!q||c.title.toLowerCase().includes(q)||c.sub.toLowerCase().includes(q));
@@ -62,7 +62,7 @@ WOS.CommandPalette = {
         obs.forEach(o=>{
           const id = 'cmd-item-' + actions.length;
           actions.push(()=>{ this.close(); WOS.applyFilter({q}); });
-          html+=`<div class="cmd-result-item" role="option" id="${id}" aria-selected="false"><span class="cmd-result-icon" style="color:var(--oxford)">${WOS.icon('circle-dot', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${WOS.esc(o.title||o.body||'(no title)')}</div><div class="cmd-result-subtitle">${WOS.esc(o.source)} · ${WOS.esc(WOS.fmtTime(WOS.view.when(o)))}</div></div></div>`;
+          html+=`<div class="cmd-result-item" role="option" id="${id}" aria-selected="false"><span class="cmd-result-icon text-oxford">${WOS.icon('circle-dot', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${WOS.esc(o.title||o.body||'(no title)')}</div><div class="cmd-result-subtitle">${WOS.esc(o.source)} · ${WOS.esc(WOS.fmtTime(WOS.view.when(o)))}</div></div></div>`;
         });
       }
     }

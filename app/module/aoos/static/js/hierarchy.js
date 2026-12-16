@@ -2,8 +2,8 @@
 window.AO = window.AO || {};
 
 AO.HierarchyView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Component A · Action Hierarchy</span><h1>Objective Tree</h1></div>' +
-    '<button class="btn btn-ghost btn-sm" onclick="AO.renderHierarchy()"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div>' +
+  return '<div class="content-header"><div><span class="eyebrow">Component A · Action hierarchy</span><h1>Objective tree</h1></div>' +
+    '<button class="btn btn-ghost btn-sm" data-ui-click="AO.renderHierarchy"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button></div>' +
     '<div id="hierTree" class="tree-container"></div>';
 };
 
@@ -39,7 +39,7 @@ AO.renderHierarchy = async function () {
 AO._hierNode = function (a, depth) {
   const color = AO.kindColor(a.kind);
   const indent = depth * 24;
-  return '<div class="tree-node" style="margin-left:' + indent + 'px" onclick="AO.Action.showDetail(\'' + a.id + '\')">' +
+  return '<div class="tree-node" style="margin-left:' + indent + 'px" data-ui-click="AO.Action.showDetail" data-ui-arg1="' + a.id + '">' +
     '<span class="tree-dot" style="background:' + color + '"></span>' +
     '<span class="tree-kind" style="color:' + color + '">' + a.kind + '</span>' +
     '<span class="tree-id mono">' + AO.esc(a.record_id) + '</span>' +

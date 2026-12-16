@@ -44,12 +44,12 @@ ACSMS.Skills = {
     const actions = `<button class="btn btn-primary btn-sm" id="defineSkillBtn">${ACSMS.icon('plus', 16)} Define skill</button>`;
     return `<div class="catalog-layout">
       <div class="catalog-main">
-        <div class="animate-in">${ACSMS.view.header('Skill Catalog', actions)}
+        <div class="animate-in">${ACSMS.view.header('Skill catalog', actions)}
           <p class="catalog-lede">A curated collection of skills, organized by domain, with practice status, progress and performance history.</p>
         </div>
         <div class="chip-row animate-in delay-1" id="domainChips"></div>
         <div class="catalog-toolbar animate-in delay-1">
-          <div class="catalog-filter">
+          <div class="catalog-filter search-field">
             <span class="search-icon">${ACSMS.icon('search', 16)}</span>
             <input type="search" id="catalogFilter" placeholder="Filter skills by name, description, or tags…" value="${ACSMS.esc(C.q)}">
           </div>
@@ -318,7 +318,7 @@ ACSMS.Skills = {
     const w = st.weekly || { pct: 0, practiced_skills: 0, active_skills: 0 };
     rail.innerHTML = `
       <div class="rail-card">
-        <h4>Progress Overview</h4>
+        <h4>Progress overview</h4>
         <div class="donut-wrap">
           ${donut}
           <div class="donut-center"><div class="donut-big">${nonRetired}/${st.skills.total}</div><div class="donut-sub">skills active</div></div>
@@ -330,7 +330,7 @@ ACSMS.Skills = {
         ${domainRows || '<p class="rail-empty">No skills yet.</p>'}
       </div>
       <div class="rail-card">
-        <h4>Recent Activity</h4>
+        <h4>Recent activity</h4>
         <div class="act-list">${actRows || '<p class="rail-empty">Nothing yet — log the first practice.</p>'}</div>
       </div>
       <div class="rail-card rail-keepgoing">
@@ -350,7 +350,7 @@ ACSMS.Skills = {
       <div class="empty-state"><h3>Skill not found</h3><p><a href="#skills">← Back to the catalog</a></p></div></div>`;
     const retired = (s.status || 'active') === 'retired';
     return `<div class="animate-in">
-      <a class="back-link" href="#skills">← Skill Catalog</a>
+      <a class="back-link" href="#skills">← Skill catalog</a>
       <div class="detail-hero">
         <span class="skill-row-icon big">${ACSMS.icon(ACSMS.domainIcon(s.domain), 22)}</span>
         <div class="detail-hero-main">
@@ -383,7 +383,7 @@ ACSMS.Skills = {
           `<div id="detailPaths"></div>`)}
         </div>
       </div>
-      <div class="animate-in delay-3" style="margin-bottom:var(--space-6)">
+      <div class="animate-in delay-3 mb-6">
         ${ACSMS.view.card('Stream', 'Practice log',
           `<div class="practice-feed" id="detailFeed"></div>`)}
       </div>
@@ -618,7 +618,7 @@ ACSMS.Skills = {
         <button class="btn btn-primary btn-sm" data-save>${isEdit ? 'Save changes' : 'Define skill'}</button>
       </div></div>`;
     document.body.appendChild(ov);
-    const dlg = AUTOREGIA.dialog(ov, { label: isEdit ? 'Edit skill' : 'Define skill' });
+    const dlg = AUTOREGIA.dialog(ov, { label: isEdit ? 'Edit skill' : 'Define skill', onClose: () => ov.remove() });
     const close = () => { dlg.close(); ov.remove(); };
     ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
     const lvl = ov.querySelector('#sk-level');

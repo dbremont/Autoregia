@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ note.title }} — AGS</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/base.css?v=d5a42d6d">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=a233c01c">
-  <link rel="stylesheet" href="/ags/static/css/ags.css?v=20261218a">
+  <link rel="stylesheet" href="/ui/css/base.css?v=81b54c1d">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=83a61266">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=bc425e41">
+  <link rel="stylesheet" href="/ags/static/css/ags.css?v=20261218d">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -53,6 +54,7 @@
           {% endfor %}
         </div>
         {% endif %}
+        <p class="policy-utility"><a class="policy-source" href="/ags/policy/{{ note.slug }}/source">View source markdown</a></p>
       </header>
 
       <details class="policy-toc" id="agsToc" hidden>
@@ -85,7 +87,7 @@
 
 <footer class="ags-footer">
   <div class="wrap ags-footer-in">
-    <a class="ags-footer-brand" href="/index.html">Autoregia<span class="ags-footer-system"> · AGS</span></a>
+    <a class="ags-footer-brand" href="/index.html">Autoregia</a>
     <nav class="ags-footer-links" aria-label="AGS footer">
       <a href="/about.html">About</a>
       <a href="/docs.html">Docs</a>
@@ -95,7 +97,7 @@
 
 <script id="agsNoteData" type="application/json">{{ note_data|tojson }}</script>
 <script src="/ui/js/md.js?v=6fa46aa4"></script>
-<script src="/ags/static/js/chapter.js?v=20261214h"></script>
+<script src="/ags/static/js/chapter.js?v=20261218i"></script>
 
 </body>
 </html>

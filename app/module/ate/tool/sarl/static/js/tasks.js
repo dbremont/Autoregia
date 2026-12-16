@@ -32,7 +32,7 @@ SARL.Tasks = (() => {
 
   function taskRow(t) {
     const name = t.title || t.excerpt;
-    return `<tr data-id="${SARL.esc(t.id)}" role="button" tabindex="0" style="cursor:pointer">
+    return `<tr data-id="${SARL.esc(t.id)}" role="button" tabindex="0" class="cursor-pointer">
       <td><div class="src-name" title="${SARL.esc(t.excerpt)}">${SARL.esc(name.slice(0, 80))}</div>
         <div class="src-id">${SARL.esc(t.id)} · ${t.chars} chars · ${t.counts ? t.counts.total : '?'} findings</div></td>
       <td>${v.statePill(t.state)}</td>
@@ -57,9 +57,9 @@ SARL.Tasks = (() => {
       ? '<div class="empty-state">no tasks in this slice of the set — define the first one</div>'
       : `<table class="src-table"><thead><tr><th>Task</th><th>State</th><th>Language</th><th>Defined</th></tr></thead><tbody>${rows.map(taskRow).join('')}</tbody></table>${pager}`;
     return `
-      ${v.header('Tasks', `<button class="btn btn-primary btn-sm" id="tkNew">${SARL.icon('plus', 12)} New Task</button>`)}
+      ${v.header('Tasks', `<button class="btn btn-primary btn-sm" id="tkNew">${SARL.icon('plus', 12)} New task</button>`)}
       <form class="search-bar animate-in" id="tasksForm">
-        <div class="search-input-wrap">
+        <div class="search-field search-input-wrap">
           <span class="search-icon">${SARL.icon('search', 16)}</span>
           <input type="search" id="tasksQ" placeholder="Search tasks — title, content, rule fired…" value="${SARL.esc(st.q || '')}" aria-label="Search tasks">
         </div>
@@ -83,8 +83,8 @@ SARL.Tasks = (() => {
   // ── definition face (#tasks/new) — the first process step ──
   function renderDefine() {
     return `
-      ${v.header('New Task', `<a href="#tasks" class="back-link">← all tasks</a>`)}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">The first step of the documented review process: write the <strong>markdown document</strong>, then declare the set of checks it must face. Defining journals the task in <em>created</em> — the review itself runs from the task detail.</p>
+      ${v.header('New task', `<a href="#tasks" class="back-link">← all tasks</a>`)}
+      <p class="text-sm text-muted animate-in measure">The first step of the documented review process: write the <strong>markdown document</strong>, then declare the set of checks it must face. Defining journals the task in <em>created</em> — the review itself runs from the task detail.</p>
       <form id="defineForm" class="define-grid animate-in">
         <div class="chart-card">
           <div class="chart-head"><div><span class="eyebrow">step one</span><h3>The document</h3></div></div>
@@ -141,8 +141,8 @@ SARL.Tasks = (() => {
             <div class="check-list" id="ntGlossaries"><div class="empty-inline">loading…</div></div>
             <span class="form-hint">forbidden terms raise errors; aliases, warnings</span>
           </div>
-          <button type="submit" class="btn btn-primary btn-lg" id="ntSave" style="margin-top:var(--space-2)">${SARL.icon('check', 16)} Define task</button>
-          <div class="form-hint" style="margin-top:var(--space-2)">defining does not run the review — run it from the task detail</div>
+          <button type="submit" class="btn btn-primary btn-lg mt-2" id="ntSave">${SARL.icon('check', 16)} Define task</button>
+          <div class="form-hint mt-2">defining does not run the review — run it from the task detail</div>
         </div>
       </form>`;
   }

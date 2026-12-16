@@ -15,25 +15,25 @@ ACSMS.Charts = {
 
     let svg = '';
     [0, 25, 50, 75, 100].forEach(g => {
-      svg += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--color-border-light)" stroke-width="1"></line>`;
-      svg += `<text x="${pad.l - 6}" y="${y(g) + 3}" text-anchor="end" style="fill:var(--color-text-muted);font-size:9px;font-family:var(--font-mono)">${g}%</text>`;
+      svg += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(g)}" y2="${y(g)}" class="acms-chart-grid" stroke-width="1"></line>`;
+      svg += `<text x="${pad.l - 6}" y="${y(g) + 3}" text-anchor="end" class="acms-chart-axis">${g}%</text>`;
     });
     const step = Math.max(1, Math.ceil(n / 6));
     labels.forEach((l, i) => {
       if (i % step === 0 || i === n - 1)
-        svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" style="fill:var(--color-text-muted);font-size:9px;font-family:var(--font-mono)">${l}</text>`;
+        svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" class="acms-chart-axis">${l}</text>`;
     });
     series.forEach(s => {
       // contiguous runs of non-null values → separate polylines
       let run = [];
       const flush = () => {
-        if (run.length > 1) svg += `<polyline fill="none" style="stroke:${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${run.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}"></polyline>`;
+        if (run.length > 1) svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${run.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}"></polyline>`;
         run = [];
       };
       s.values.forEach((v, i) => { if (v == null) flush(); else run.push([i, v]); });
       flush();
       s.values.forEach((v, i) => {
-        if (v != null) svg += `<circle cx="${x(i)}" cy="${y(v)}" r="2.4" style="fill:${s.color}"><title>${s.name} · ${v}%</title></circle>`;
+        if (v != null) svg += `<circle cx="${x(i)}" cy="${y(v)}" r="2.4" fill="${s.color}"><title>${s.name} · ${v}%</title></circle>`;
       });
     });
     return `<svg viewBox="0 0 ${W} ${H}" class="line-chart" role="img" aria-label="${series.map(s => s.name).join(', ')} trajectory">${svg}</svg>`;

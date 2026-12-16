@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AOOS — Documentation</title>
-    <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+    <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=a233c01c">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=83a61266">
 <style>
     :root {
       --paper-warm: var(--ink-10);
@@ -26,8 +26,7 @@
     .toc-brand{font-family:var(--serif);font-size:var(--text-lg);color:var(--ink-0);margin-bottom:2px}
     .toc-brand em{font-style:italic;color:var(--oxford)}
     .toc-tag{font-family:var(--mono);font-size:var(--text-xs);letter-spacing: var(--tracking-widest);text-transform:uppercase;color:var(--muted);margin-bottom:26px}
-    .toc-search{width:100%;padding:7px 11px;border:1px solid var(--rule);border-radius:6px;background:var(--paper-2);font-size:var(--text-sm);color:var(--ink-1);margin-bottom:20px;font-family:inherit}
-    .toc-search:focus{outline:2px solid var(--oxford);outline-offset:1px}
+    .toc-search{margin-bottom:20px}
     .toc ol{list-style:none;margin:0;padding:0;counter-reset:toc}
     .toc ol>li{counter-increment:toc;margin-bottom:2px}
     .toc>ol>li>a::before{content:counter(toc) ".  ";color:var(--muted);font-variant-numeric:tabular-nums}
@@ -44,8 +43,8 @@
     nav.site-chrome .links{margin-left:auto;display:flex;gap:22px}
     nav.site-chrome .links a{font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted);text-decoration:none}
     nav.site-chrome .links a:hover{color:var(--oxford)}
-    footer.site-colophon{max-width:860px;margin:0 auto;padding:26px 56px 60px;font-family:var(--mono);font-size:var(--text-xs);color:var(--muted);border-top:1px solid var(--rule)}
-    @media(max-width:900px){footer.site-colophon{padding:22px 24px 48px}}
+    .plate-footer .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+    @media(max-width:900px){.plate-footer .wrap{padding:0 24px}}
     h1,h2,h3,h4{font-family:var(--serif);color:var(--ink-0);line-height: var(--leading-tight);font-weight:600}
     h1{font-size:var(--text-3xl);letter-spacing: var(--tracking-snug);margin:0 0 8px}
     h2{font-size:var(--text-xl);margin:56px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--rule);scroll-margin-top:20px}
@@ -84,12 +83,13 @@
     .doc-sub{font-family:var(--sans);font-size:var(--text-base);color:var(--muted);margin-top:4px}
     .doc-divider{max-width:1180px;margin:36px auto 0;border:0;border-top:1px solid var(--rule)}
     .doc-foot{max-width:1180px;margin:0 auto;padding:36px 56px 72px;border-top:1px solid var(--rule);font-family:var(--sans);font-size:var(--text-sm);color:var(--muted)}
-    .doc-foot a{font-family:inherit} .foot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+    .doc-foot a{font-family:inherit} .doc-foot .doc-eyebrow{margin-bottom:8px} .doc-foot p{margin:0} .foot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
     .pill{display:inline-block;font-family:var(--mono);font-size:var(--text-xs);background:var(--paper-warm);border:1px solid var(--rule);color:var(--ink-2);padding:2px 9px;border-radius:20px;margin-left:8px}
     @media(max-width:900px){.layout{grid-template-columns:1fr} nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--rule)} main{padding:32px 24px 64px} .doc-foot{padding:32px 24px 64px}}
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/ui/css/search.css?v=90ba353b">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <nav class="toc">
   <div class="toc-brand">Work <em>Organization</em> System</div>
   <div class="toc-tag">AOOS · USER DOCS</div>
-  <input class="toc-search" id="tocSearch" type="search" placeholder="Filter contents…" autocomplete="off">
+  <input class="toc-search search-input" id="tocSearch" type="search" placeholder="Filter contents…" autocomplete="off">
   <ol id="tocList">
     <li><a href="#overview">Overview</a></li>
     <li><a href="#components">The three components</a>
@@ -154,22 +154,22 @@
   <div class="comp-grid">
     <div class="comp-card" id="comp-a">
       <div class="ctag a">A</div>
-      <div><div class="crole">“What to do”</div><h4>Work Organization &amp; Registration</h4>
+      <div><div class="crole">“What to do”</div><h4>Work organization &amp; registration</h4>
         <p>The action hierarchy — action constructs (tasks, projects, routines, commitments, initiatives, objectives) plus their dependency graph, effort estimates, and logical ordering. Operates <em>over</em> MAD records plus a thin operational extension.</p></div>
     </div>
     <div class="comp-card" id="comp-b">
       <div class="ctag b">B</div>
-      <div><div class="crole">“When, against the real calendar”</div><h4>Work Calendarization</h4>
+      <div><div class="crole">“When, against the real calendar”</div><h4>Work calendarization</h4>
         <p>Takes the logical action structure and resolves it against a concrete timeline: recurrence expansion, deadline projection, conflict detection, workload-vs-capacity checks, and policy gating. Block lifecycle: tentative → confirmed → completed.</p></div>
     </div>
     <div class="comp-card" id="comp-c">
       <div class="ctag c">C</div>
-      <div><div class="crole">“How it connects”</div><h4>Platforms Integration</h4>
+      <div><div class="crole">“How it connects”</div><h4>Platforms integration</h4>
         <p>The boundary with the outside world. Adapters normalize external systems into AOOS terms. <strong>Google Calendar</strong> is the primary platform (OAuth 2.0, two-way sync); future platforms plug in via the adapter interface.</p></div>
     </div>
   </div>
 
-  <blockquote><p>Components [B] and [C] together realize what the original formulation called <em>Work Calendarization</em>: [C] brings the platform's calendar <em>in</em>; [B] reasons <em>over</em> it.</p></blockquote>
+  <blockquote><p>Components [B] and [C] together realize what the original formulation called <em>Work calendarization</em>: [C] brings the platform's calendar <em>in</em>; [B] reasons <em>over</em> it.</p></blockquote>
 
   <h2 id="getting-started"><span class="num">03</span>Getting started</h2>
 
@@ -186,7 +186,7 @@ python3 aoos/server.py
   <h3 id="first-steps">First steps</h3>
   <ol>
     <li>Open the <strong>Dashboard</strong> for an at-a-glance summary of your action inventory and schedule.</li>
-    <li>Go to <strong>Actions</strong> and press <span class="kbd">N</span> (or <em>New Action</em>) to create your first action construct — set its kind, effort, and scheduling state.</li>
+    <li>Go to <strong>Actions</strong> and press <span class="kbd">N</span> (or <em>New action</em>) to create your first action construct — set its kind, effort, and scheduling state.</li>
     <li>Open an action's <strong>detail</strong> to add dependencies and schedule a calendar block.</li>
     <li>Visit the <strong>Calendar</strong> to see your blocks across day / week / month / year views; conflicts are surfaced automatically.</li>
     <li>Connect <strong>Google Calendar</strong> when you want live two-way sync (see <a href="#google-calendar">setup</a>).</li>
@@ -235,7 +235,7 @@ python3 aoos/server.py
     <table tabindex="0"><thead><tr><th>View</th><th>What it does</th></tr></thead><tbody>
       <tr><td><strong>Dashboard</strong></td><td>At-a-glance statistics: counts by kind and scheduling state, pinned items, scheduled minutes, conflicts, blocked actions.</td></tr>
       <tr><td><strong>Actions</strong></td><td>The action inventory with filters (kind, scheduling state, project, objective, pinned) and global search.</td></tr>
-      <tr><td><strong>Action Hierarchy</strong></td><td>The Objective → Initiative → Project → Task / Routine tree with the dependency graph.</td></tr>
+      <tr><td><strong>Action hierarchy</strong></td><td>The Objective → Initiative → Project → Task / Routine tree with the dependency graph.</td></tr>
       <tr><td><strong>Calendar</strong></td><td>Four views — <em>Day</em>, <em>Week</em>, <em>Month</em>, <em>Year</em> — over your blocks, with conflict surfacing and workload aggregation.</td></tr>
       <tr><td><strong>Google Calendar</strong></td><td>OAuth connect / disconnect, calendar selection, and manual sync.</td></tr>
       <tr><td><strong>Export</strong></td><td>Download the full dataset as JSON conforming to <code>spec/aoos/schema.json</code>.</td></tr>
@@ -324,7 +324,7 @@ python3 aoos/server.py
     <li>Download the client secret as <code>config/client_secret.json</code> inside <code>aoos/</code> (or set <code>AOOS_GC_CLIENT_SECRET</code> to its absolute path). <strong>Never commit it.</strong></li>
     <li>Install the Google libraries (already in <code>requirements.txt</code>): <span class="mono">google-auth-oauthlib google-api-python-client</span>.</li>
     <li>Open the <em>Google Calendar</em> view and click <strong>Connect</strong>; complete the consent flow. The refresh token is stored in <code>config/token.json</code>.</li>
-    <li>Click <strong>Sync</strong> (header) or <strong>Sync Now</strong> to pull remote events and push local dirty blocks.</li>
+    <li>Click <strong>Sync</strong> (header) or <strong>Sync now</strong> to pull remote events and push local dirty blocks.</li>
   </ol>
   <p>Scope: <code>https://www.googleapis.com/auth/calendar\</code\> (read/write) for two-way sync. The header pill (<code>GC: …</code>) shows the live connection state at a glance.</p>
 
@@ -362,16 +362,16 @@ python3 aoos/server.py
 <div class="doc-foot">
   <div class="foot-grid">
     <div>
-      <div class="doc-eyebrow" style="margin-bottom:8px;">Autoregia</div>
-      <p style="margin:0;">AOOS — Agent Operation Organization System · Operations System (VSM S1).</p>
+      <div class="doc-eyebrow">Autoregia</div>
+      <p>AOOS — Agent Operation Organization System · Operations System (VSM S1).</p>
     </div>
     <div>
-      <div class="doc-eyebrow" style="margin-bottom:8px;">Navigate</div>
-      <p style="margin:0;"><a href="/aoos/">&larr; AOOS app</a> · <a href="#overview">Top</a></p>
+      <div class="doc-eyebrow">Navigate</div>
+      <p><a href="/aoos/">&larr; AOOS app</a> · <a href="#overview">Top</a></p>
     </div>
     <div>
-      <div class="doc-eyebrow" style="margin-bottom:8px;">Companion</div>
-      <p style="margin:0;">Press <span class="kbd">F1</span> in the app for quick help.</p>
+      <div class="doc-eyebrow">Companion</div>
+      <p>Press <span class="kbd">F1</span> in the app for quick help.</p>
     </div>
   </div>
 </div>
@@ -394,7 +394,14 @@ python3 aoos/server.py
     });
   })();
 </script>
-<footer class="site-colophon">Autoregia · AOOS documentation · Agent Operation Organization System</footer>
+<footer class="plate-footer">
+  <div class="wrap">
+    <a class="footer-brand" href="/index.html">Autoregia</a>
+    <nav class="f-links" aria-label="AOOS footer">
+      <a href="/aoos/">AOOS</a>
+    </nav>
+  </div>
+</footer>
 
 </body>
 </html>

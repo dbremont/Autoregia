@@ -42,6 +42,11 @@
   --color-text-secondary: var(--ink-3);
   --color-text-muted:     var(--ink-4);
 
+  /* ── State layers (ui.spec §7.12) ──────────────────────── */
+  --color-state-hover:    var(--color-surface-2);
+  --color-state-selected: var(--oxford-tint);
+  --color-state-pressed:  var(--oxford-bg);
+
   /* ── Oxford Accent (library binding red, deepened) ─────── */
   --oxford:        #7A1A2A;
   --oxford-deep:   #641020;
@@ -106,7 +111,7 @@
   --font-body:    'Inter', sans-serif;
   --font-mono:    'DM Mono', monospace;
 
-  /* Modular type scale — 1.250 (major third) */
+  /* Hand-tuned editorial scale — each role sized for its task, not one ratio */
   --text-2xs:  0.625rem;   /* 10px  — kbd, folio micro */
   --text-xs:   0.6875rem;  /* 11px  — labels, eyebrow */
   --text-2sm:  0.75rem;    /* 12px  — dense labels, table meta */
@@ -222,11 +227,14 @@
   --z-palette:   500;
   --z-toast:     600;
 }
-/* Coarse pointers get the 44px target and a taller control (ui.spec §10.4). */
+/* Coarse pointers get the 44px target and 44px controls (ui.spec §10.4).
+   The large tier keeps a little more height for primary actions. */
 @media (any-pointer: coarse) {
   :root {
     --target-min: 44px;
-    --control-h-md: 40px;
+    --control-h-sm: 44px;
+    --control-h-md: 44px;
+    --control-h-lg: 48px;
   }
 }
 

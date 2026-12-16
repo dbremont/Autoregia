@@ -115,7 +115,7 @@ AO.setupHeaderButtons = function () {
   const na = document.getElementById('btnNewAction'); if (na) na.addEventListener('click', () => AO.Action.openEditor());
   const im = document.getElementById('btnImport'); if (im) im.addEventListener('click', () => document.getElementById('importFile').click());
   const fi = document.getElementById('importFile'); if (fi) fi.addEventListener('change', e => AO.importFile(e));
-  const sv = document.getElementById('btnSaveAction'); if (sv) sv.addEventListener('click', () => AO.Action.saveEditor());
+  const sv = document.getElementById('btnSaveAction'); if (sv) sv.addEventListener('click', () => AO._blockEditing ? AO.Calendar.saveBlock() : AO.Action.saveEditor());
   const sy = document.getElementById('btnSync'); if (sy) sy.addEventListener('click', () => AO.doGoogleSync());
   const hp = document.getElementById('btnHelp'); if (hp) hp.addEventListener('click', () => AO.Help.toggle());
 };
@@ -142,7 +142,7 @@ AO.renderKindNav = function () {
   const stats = AO.Store.getStats();
   const nav = document.getElementById('kindNav'); if (!nav || !stats.by_kind) return;
   nav.innerHTML = Object.entries(stats.by_kind).sort((a, b) => b[1] - a[1]).map(kc =>
-    '<li><a href="#actions" data-view="actions" onclick="AO.filterKind(\'' + kc[0] + '\')">' +
+    '<li><a href="#actions" data-view="actions" data-ui-click="AO.filterKind" data-ui-arg1="' + kc[0] + '">' +
     '<span class="nav-icon"><ao-icon name="' + (AO.KIND_ICONS[kc[0]] || 'circle') + '" size="16"></ao-icon></span>' +
     kc[0] + '<span class="sidebar-count">' + kc[1] + '</span></a></li>').join('');
 };
@@ -194,7 +194,7 @@ AO.ExportView = function () {
   const s = AO.Store.getStats();
   return '<div class="content-header"><div><span class="eyebrow">Derivative</span><h1>Export</h1></div>' +
     '<div class="actions"><a class="btn btn-primary btn-sm" href="/aoos/api/export"><ao-icon name="download" size="16"></ao-icon> Download JSON</a></div></div>' +
-    '<div class="card"><div class="card-body"><p>Export all actions and calendar blocks as JSON conforming to <code>spec/aoos/schema.json</code>. Use Import to merge back in by id.</p>' +
+    '<div class="card"><div class="card-body"><p>Export all actions and calendar blocks as JSON conforming to <code>spec/aoos/schema.json</code>. Use import to merge back in by id.</p>' +
     '<p class="text-muted text-sm">Actions: ' + (s.total_actions || 0) + ' · Blocks: ' + (s.total_blocks || 0) + '.</p></div></div>';
 };
 

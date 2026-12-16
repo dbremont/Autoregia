@@ -23,7 +23,7 @@ ACSMS.Settings = (() => {
         <div class="settings-grid">
           <label class="settings-toggle">
             <input type="checkbox" id="setAutoLog" ${autoLog() ? 'checked' : ''}>
-            <span>Auto Log Practice</span>
+            <span>Auto log practice</span>
             <em class="settings-hint">completed tests post to the skill's practice log</em>
           </label>
         </div>
@@ -34,8 +34,8 @@ ACSMS.Settings = (() => {
   function afterRender() {
     document.getElementById('setAutoLog')?.addEventListener('change', (e) => {
       try { localStorage.setItem(AUTO_KEY, e.target.checked ? '1' : '0'); } catch (err) {}
-      ACSMS.toast(e.target.checked ? 'Auto Log Practice on — completed tests join the skill log'
-                                   : 'Auto Log Practice off — tests stay in the trainer only');
+      ACSMS.toast(e.target.checked ? 'Auto log practice on — completed tests join the skill log'
+                                   : 'Auto log practice off — tests stay in the trainer only');
     });
   }
 

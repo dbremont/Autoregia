@@ -8,7 +8,7 @@ LOOP.VIEWS = [
   { id: 'gap',         label: 'The Gap',        icon: 'target',      desc: 'intention vs reality' },
   { id: 'commitments', label: 'Commitments',    icon: 'flag',        desc: 'the word over time' },
   { id: 'goals',       label: 'Goals',          icon: 'compass',     desc: 'target vs progress' },
-  { id: 'plan',        label: 'Plan vs Actual', icon: 'git-branch',  desc: 'estimate vs effort' },
+  { id: 'plan',        label: 'Plan vs actual', icon: 'git-branch',  desc: 'estimate vs effort' },
   { id: 'resources',   label: 'Resources',      icon: 'activity',    desc: 'floor vs level' },
   { id: 'deviation',   label: 'Deviation',      icon: 'alert-triangle', desc: 'intended vs observed' },
 ];
@@ -94,7 +94,7 @@ LOOP.exportData = function () {
 };
 
 LOOP.openDocs = function () {
-  document.getElementById('modalTitle').textContent = 'Autoregia Agency Dashboard — Documentation';
+  document.getElementById('modalTitle').textContent = 'Autoregia agency dashboard — documentation';
   document.getElementById('modalBody').innerHTML = LOOP.docsHTML();
   const ov = document.getElementById('appModal');
   ov.classList.remove('hidden');
@@ -106,12 +106,12 @@ LOOP.closeModal = function () {
 };
 
 LOOP.docsHTML = function () {
-  const bindings = LOOP.VIEWS.map(v => `<div class="kbd-row"><span>${v.label} — <em class="text-muted">${v.desc}</em></span><span><a href="#${v.id}" onclick="LOOP.closeModal()" class="text-mono text-xs">#${v.id}</a></span></div>`).join('');
+  const bindings = LOOP.VIEWS.map(v => `<div class="kbd-row"><span>${v.label} — <em class="text-muted">${v.desc}</em></span><span><a href="#${v.id}" data-ui-click="LOOP.closeModal" class="text-mono text-xs">#${v.id}</a></span></div>`).join('');
   return `<div class="docs-prose">
     <h4>Purpose</h4>
     <p>An analytical dashboard organized around one principle: the <strong>intention↔reality gap</strong>. Every panel pairs what the agent declared it would do or be (a commitment, a goal target, an estimate, a resource floor, an intended outcome) with what actually happened — and surfaces the gap the agent must reconcile to stay coherent with itself over time.</p>
     <h4>The gaps</h4>
-    <p><strong>Commitments</strong> — deadline vs kept (the word). <strong>Goals</strong> — target vs progress (direction). <strong>Plan vs Actual</strong> — estimate vs effort (self-knowledge). <strong>Resources</strong> — floor vs level (sustain). <strong>Deviation</strong> — intended vs observed outcome (the feedback feed). <strong>The Gap</strong> ranks them and queues what to reconcile now.</p>
+    <p><strong>Commitments</strong> — deadline vs kept (the word). <strong>Goals</strong> — target vs progress (direction). <strong>Plan vs actual</strong> — estimate vs effort (self-knowledge). <strong>Resources</strong> — floor vs level (sustain). <strong>Deviation</strong> — intended vs observed outcome (the feedback feed). <strong>The Gap</strong> ranks them and queues what to reconcile now.</p>
     <h4>Data</h4>
     <p>This prototype runs on a deterministic mock substrate (<code>data/mock_loop.json</code>) spanning ~120 days. Regenerate with <code>python3 loop/data/gen_mock.py</code>. All metrics are computed live in the browser; the window selector re-derives everything instantly.</p>
     <h4>Navigation</h4>

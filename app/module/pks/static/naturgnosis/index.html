@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Naturgnosis Index · PKS</title>
-<link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+<link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-<link rel="stylesheet" href="/ui/css/base.css?v=d5a42d6d">
+<link rel="stylesheet" href="/ui/css/base.css?v=81b54c1d">
+<link rel="stylesheet" href="/ui/css/components.css?v=99ae08f7">
+<link rel="stylesheet" href="/ui/css/views.css?v=42c9026f">
 <style>
   :root {
     --src-social: #7A1A2A;
@@ -51,15 +53,6 @@
     font-size: var(--text-sm); color: var(--ink-3); margin-bottom: var(--space-3);
   }
 
-  .search-box {
-    width: 100%; background: var(--color-surface);
-    border: 1px solid var(--ink-8); color: var(--ink-1);
-    font-family: var(--font-body); font-size: var(--text-sm);
-    padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
-    outline: 0; transition: border-color .15s, box-shadow .15s;
-  }
-  .search-box:focus { border-color: var(--oxford); box-shadow: 0 0 0 3px var(--oxford-bg); }
-  .search-box::placeholder { color: var(--ink-5); }
 
   .search-results { margin-top: var(--space-1); display: flex; flex-direction: column; gap: 1px; }
   .sr {
@@ -238,6 +231,8 @@
   a.dp-ref:hover, button.dp-nbr:hover { border-color: var(--gold); }
   button.dp-nbr { width: 100%; text-align: left; cursor: pointer; font-family: inherit; }
   .dp-nbr-name { font-family: var(--font-display); color: var(--ink-1); }
+  .dp-nbr-meta { font-family: var(--font-mono); font-size: var(--text-2sm); color: var(--ink-4); }
+  .loader-hint-sub { font-size: .85em; }
   .dp-empty {
     color: var(--ink-4); font-family: var(--font-display); font-style: italic;
     text-align: center; padding: var(--space-16) var(--space-5); line-height: var(--leading-relaxed);
@@ -384,16 +379,17 @@
 </style>
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/ui/css/search.css?v=90ba353b">
 </head>
 
 <body>
   <aside class="toolbox">
     <a class="sb-eyebrow" href="/pks/">PKS · Naturgnosis Index</a>
-    <h2 class="sb-title">Space of Spaces</h2>
+    <h2 class="sb-title">Space of spaces</h2>
     <p class="sb-subtitle">One universal space. Every node keeps its origin.</p>
 
     <span class="sb-group-label">Find anything</span>
-    <input type="search" class="search-box" id="search" placeholder="Search all nodes…  ( / )" autocomplete="off">
+    <input type="search" class="search-box search-input" id="search" placeholder="Search all nodes…  ( / )" autocomplete="off">
     <div class="search-results" id="search-results"></div>
 
     <span class="sb-group-label">Spaces</span>
@@ -439,7 +435,7 @@
   <div id="loading-overlay"><div class="loader-text" id="loader-msg">Loading Naturgnosis index</div></div>
 
   <div class="ov-overlay" id="ov-overlay"></div>
-  <div class="ov-modal" id="ov-modal" role="dialog" aria-label="Snapshot overview">
+  <div class="ov-modal" id="ov-modal" role="dialog" aria-modal="true" aria-label="Snapshot overview">
     <button class="ov-close" id="ov-close" aria-label="Close overview">×</button>
     <span class="ov-eyebrow">PKS · Naturgnosis Index</span>
     <h3 class="ov-title">Snapshot</h3>
@@ -456,6 +452,8 @@
     <div class="ov-foot">Press <kbd>?</kbd> or <kbd>Esc</kbd> to close.</div>
   </div>
 
+  <div class="wm-toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/js/ui.js?v=d678d1de"></script>
   <script src="vendor/deck.min.js"></script>
   <script src="vendor/socio-graph.js"></script>
   <script>
@@ -946,17 +944,25 @@
     function deleteCurrentNode() {
       if (!selN) return;
       var node = selN;
-      if (!window.confirm('Delete "' + node.name + '" ?')) return;
-      var uid = node.uid;
-      api('/pks/api/nodes/' + encodeURIComponent(uid), 'DELETE')
-        .then(function () {
-          delete overlayNodes[uid];
-          if (baseUids.has(uid)) tombstones[uid] = { uid: uid };
-          removeFromGraph(uid);
-          closeDetail();
-          refreshCounts();
-        })
-        .catch(function (err) { window.alert('Delete failed: ' + err.message); });
+      AUTOREGIA.confirmDialog({
+        title: 'Delete node',
+        message: 'Delete "' + node.name + '" ?',
+        confirmText: 'Delete'
+      }).then(function (ok) {
+        if (!ok) return;
+        var uid = node.uid;
+        api('/pks/api/nodes/' + encodeURIComponent(uid), 'DELETE')
+          .then(function () {
+            delete overlayNodes[uid];
+            if (baseUids.has(uid)) tombstones[uid] = { uid: uid };
+            removeFromGraph(uid);
+            closeDetail();
+            refreshCounts();
+          })
+          .catch(function (err) {
+            AUTOREGIA.toast('Delete failed: ' + err.message, { id: 'toast' });
+          });
+      });
     }
 
     dpBody.addEventListener('click', function (e) {
@@ -1106,7 +1112,7 @@
         html += '<div class="dp-section-title">Links · ' + all.length + '</div>';
         all.slice(0, 30).forEach(function (m) {
           html += '<button class="dp-nbr" data-uid="' + esc(m.uid) + '"><span class="dp-nbr-name">' +
-            esc(m.name) + '</span><br><span style="font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--ink-4)">' +
+            esc(m.name) + '</span><br><span class="dp-nbr-meta">' +
             esc(m.cat || m.source) + '</span></button>';
         });
       }
@@ -1257,8 +1263,8 @@
     /* ── boot ─────────────────────────────────────────────────────── */
     function fail(msg, hint) {
       document.getElementById('loader-msg').innerHTML =
-        '<span style="color:#A33434">' + esc(msg) + '</span>' +
-        (hint ? '<br><span style="font-size:.85em">' + esc(hint) + '</span>' : '');
+        '<span class="text-danger">' + esc(msg) + '</span>' +
+        (hint ? '<br><span class="loader-hint-sub">' + esc(hint) + '</span>' : '');
     }
     function initGraph(arr) {
       baseUids = new Set(arr.map(function (n) { return n.uid; }));

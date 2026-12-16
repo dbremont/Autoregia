@@ -123,15 +123,15 @@ WOS.Observation = (() => {
   function emptyHtml() {
     const s = st();
     const filtered = !!(s.source || s.cluster || s.q || s.term || s.ivsBand || s.minIvs != null);
-    return `<div class="empty-state obs-empty">
-      <h3>${filtered ? 'Nothing matches' : 'Nothing collected yet'}</h3>
-      <p>${filtered
+    return AUTOREGIA.stateHTML('empty', {
+      title: filtered ? 'Nothing matches' : 'Nothing collected yet',
+      description: filtered
         ? 'No observation in this window matches the current filters.'
-        : 'Sources are read on a schedule; the first items appear after the next read. Check Sources for their state, or Settings to add one.'}</p>
-      ${filtered
-        ? '<button type="button" class="btn btn-secondary btn-sm" id="obsClearAll">clear filters</button>'
-        : '<a class="btn btn-secondary btn-sm" href="#sources">Open Sources</a>'}
-    </div>`;
+        : 'Sources are read on a schedule; the first items appear after the next read. Check sources for their state, or Settings to add one.',
+      actionHTML: filtered
+        ? '<button type="button" class="btn btn-secondary btn-sm" id="obsClearAll">Clear filters</button>'
+        : '<a class="btn btn-secondary btn-sm" href="#sources">Open sources</a>',
+    }).replace('class="empty-state', 'class="empty-state obs-empty');
   }
 
   // ── painting ────────────────────────────────────────────────
@@ -189,8 +189,13 @@ WOS.Observation = (() => {
       WOS.renderSidebar();
     } catch (e) {
       const list = listEl();
-      if (list) list.innerHTML = `<div class="empty-state"><h3>Observation unavailable</h3>
-        <p>The archive could not be read. Sources and Settings still work.</p></div>`;
+      if (list) {
+        AUTOREGIA.renderState(list, 'error', {
+          title: 'Observation unavailable',
+          description: 'The archive could not be read. Sources and settings still work.',
+          onRetry: function () { apply(patch); },
+        });
+      }
     } finally {
       _busy = false;
       listEl()?.classList.remove('is-busy');
@@ -374,7 +379,7 @@ WOS.Observation = (() => {
       : WOS.Store.observations().find(x => x.id === ids[idx]));
 
     function syncRead() {
-      if (readBtn) readBtn.textContent = WOS.Store.isRead(o.id) ? 'Mark Unread' : 'Mark Read';
+      if (readBtn) readBtn.textContent = WOS.Store.isRead(o.id) ? 'Mark unread' : 'Mark read';
     }
     function syncFlag() {
       if (!flagBtn) return;
@@ -423,7 +428,7 @@ WOS.Observation = (() => {
         </div>
         ${ivsExplanation(o)}
         <div class="modal-footer obs-brief-foot">
-          ${openUrl ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(openUrl)}" target="_blank" rel="noopener">Open Original</a>` : ''}
+          ${openUrl ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(openUrl)}" target="_blank" rel="noopener">Open original</a>` : ''}
           <button type="button" class="btn btn-secondary btn-sm" data-obs-read></button>
           <button type="button" class="btn btn-secondary btn-sm" data-obs-flag></button>
         </div>`;
@@ -668,11 +673,11 @@ WOS.Observation = (() => {
           compact:true,
         })}
         <div class="obs-controls">
-          <form class="obs-query" id="obsQueryForm" role="search">
-            <span class="obs-query-ic">${WOS.icon('search', 16)}</span>
+          <form class="obs-query search-field" id="obsQueryForm" role="search">
+            <span class="obs-query-ic search-icon">${WOS.icon('search', 16)}</span>
             <input type="search" id="obsQuery" placeholder="search titles, bodies, authors…" autocomplete="off"
                    value="${WOS.esc(s.q || '')}" aria-label="Search observations">
-            <button type="button" class="obs-clear" id="obsQueryClear" aria-label="Clear query"${s.q ? '' : ' hidden'}>${WOS.icon('x', 12)}</button>
+            <button type="button" class="obs-clear search-clear" id="obsQueryClear" aria-label="Clear query"${s.q ? '' : ' hidden'}>${WOS.icon('x', 12)}</button>
           </form>
           ${v.windowSeg()}
           <select class="src-select obs-ivs-select" id="obsIvsBand" aria-label="Filter by information value band">

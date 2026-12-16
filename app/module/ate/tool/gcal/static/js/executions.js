@@ -50,11 +50,11 @@ GCAL.Executions = (() => {
       ${v.header('Executions')}
       ${selected ? renderDetail(selected) : ''}
       <form class="search-bar animate-in" id="execForm">
-        <div class="search-input-wrap">
+        <div class="search-field search-input-wrap">
           <span class="search-icon">${GCAL.icon('search', 16)}</span>
           <input type="search" id="execQ" placeholder="Search action, error, id…" value="${GCAL.esc(st.q || '')}" aria-label="Search executions">
         </div>
-        <select id="execConn" class="src-select" style="max-width:200px" aria-label="Filter by connection">
+        <select id="execConn" class="src-select exec-select" aria-label="Filter by connection">
           <option value="">all connections</option>
           ${conns.map(c => `<option value="${GCAL.esc(c.id)}" ${st.connection === c.id ? 'selected' : ''}>${GCAL.esc(c.name)}</option>`).join('')}
         </select>
@@ -86,17 +86,17 @@ GCAL.Executions = (() => {
             ${mrow('http', r.http_status != null ? r.http_status : '—')}
             ${mrow('duration', GCAL.Store.fmtDur(r.duration_ms))}
             ${mrow('ran', GCAL.Store.fmtTime(r.created_at))}
-            ${r.error ? mrow('error', `<span style="color:#A33434">${GCAL.esc(r.error)}</span>`) : ''}
+            ${r.error ? mrow('error', `<span class="text-danger">${GCAL.esc(r.error)}</span>`) : ''}
           </div>
         </div>
         <div>
-          <div class="eyebrow" style="margin-bottom:4px">params</div>
+          <div class="eyebrow mb-1">params</div>
           <pre class="code-view">${GCAL.esc(JSON.stringify(r.params ?? {}, null, 2))}</pre>
-          <div class="eyebrow" style="margin:8px 0 4px">result</div>
+          <div class="eyebrow mt-2 mb-1">result</div>
           <pre class="code-view">${r.result != null ? GCAL.esc(JSON.stringify(r.result, null, 2)) : '<span class="text-faint">null</span>'}</pre>
         </div>
       </div>
-      <div class="eyebrow" style="margin:8px 0 4px">response (truncated)</div>
+      <div class="eyebrow mt-2 mb-1">response (truncated)</div>
       <pre class="code-view">${GCAL.esc(r.response || '') || '<span class="text-faint">—</span>'}</pre>
     </div>`;
   }

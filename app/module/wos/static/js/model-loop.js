@@ -239,10 +239,10 @@ WOS.ModelLoop = (() => {
     const ov = document.createElement('div');
     ov.className = 'modal-overlay';
     ov.innerHTML = `
-      <div class="modal loop-modal" role="dialog" aria-labelledby="loopTitle" style="max-width:860px">
+      <div class="modal loop-modal" role="dialog" aria-labelledby="loopTitle">
         <div class="modal-header">
           <div>
-            <span class="doc-kicker">Observation · Instruments</span>
+            <span class="doc-kicker">Observation · instruments</span>
             <h2 id="loopTitle">Model loop — ${WOS.esc(windowLabel())}</h2>
           </div>
           <button class="btn-icon" type="button" aria-label="Close" data-loop-close data-autofocus>${WOS.icon('x', 16)}</button>

@@ -97,6 +97,7 @@
 .acms-table tr[data-target]:hover { background:var(--oxford-bg); }
 .acms-table tr[data-target]:focus-visible { outline:2px solid var(--oxford); outline-offset:-2px; }
 .acms-table-wrap { overflow-x:auto; }
+.acms-meter-col { min-width: 110px; }
 .acms-name b { display:block; font-weight:600; }
 .acms-muted { font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }
 .acms-empty { padding:var(--space-6) var(--space-4); color:var(--color-text-muted); font-family:var(--font-display);
@@ -200,7 +201,7 @@
   letter-spacing:var(--tracking-wide); color:var(--color-text-muted); }
 .acms-field input, .acms-field select, .acms-field textarea {
   font:inherit; font-size:var(--text-sm); color:var(--ink-1); background:var(--color-surface);
-  border:var(--hairline) solid var(--color-border); border-radius:var(--radius-sm);
+  border:var(--hairline) solid var(--color-border-control); border-radius:var(--radius-sm);
   padding:var(--space-1) var(--space-2); width:100%; box-sizing:border-box; }
 .acms-field textarea { font-family:var(--font-mono); font-size:var(--text-2xs); min-height:84px; resize:vertical; }
 .acms-field input:focus, .acms-field select:focus, .acms-field textarea:focus {
@@ -221,7 +222,7 @@
 .acms-palette-box { width:min(620px,calc(100vw - 32px)); background:var(--color-surface);
   border:var(--hairline) solid var(--color-border); border-radius:var(--radius-lg);
   box-shadow:var(--shadow-lg); overflow:hidden; }
-.acms-palette-box input { width:100%; border:0; border-bottom:var(--hairline) solid var(--color-border);
+.acms-palette-box input { width:100%; border:0; border-bottom:var(--hairline) solid var(--color-border-control);
   padding:var(--space-3) var(--space-4); font:inherit; font-size:var(--text-md);
   background:var(--color-surface); color:var(--ink-0); outline:none; }
 .acms-palette-list { max-height:48vh; overflow-y:auto; padding:var(--space-1) 0; }

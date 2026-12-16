@@ -11,10 +11,10 @@ LOOP.Deviation = (() => {
   function render() {
     const d = LOOP.Store.deviationGap();
     const stats = [
-      v.statCard(d.total, 'Deviations Observed'),
+      v.statCard(d.total, 'Deviations observed'),
       v.statCard(d.open, 'Open', d.open > 0 ? 'var(--color-warning)' : ''),
       v.statCard(d.enacted, 'Adapted', 'var(--color-success)'),
-      v.statCard(LOOP.fmtPct(d.closureRate), 'Closure Rate', d.closureRate >= 0.6 ? 'var(--color-success)' : 'var(--color-warning)'),
+      v.statCard(LOOP.fmtPct(d.closureRate), 'Closure rate', d.closureRate >= 0.6 ? 'var(--color-success)' : 'var(--color-warning)'),
     ].join('');
 
     const rows = d.rows.map(r => `<tr>
@@ -25,10 +25,10 @@ LOOP.Deviation = (() => {
     </tr>`).join('');
 
     return `
-    ${v.header('Where Intention Didn\'t Survive Reality', 'Deviation', `
-      <div class="filter-bar" style="margin:0"><span class="filter-label">Window</span>
+    ${v.header('Where intention didn\'t Survive reality', 'Deviation', `
+      <div class="filter-bar m-0"><span class="filter-label">Window</span>
       <div class="seg" id="windowSeg">${LOOP.WINDOWS.map(w => `<button data-w="${w.d}">${w.label}</button>`).join('')}</div></div>`)}
-    <p class="text-sm text-muted" style="max-width:var(--measure);margin-bottom:var(--space-6);">
+    <p class="text-sm text-muted measure mb-6">
       A deviation is the gap between an intended outcome and what actually happened. Open deviations are unresolved incoherence —
       the agent has noticed reality diverged but not yet adapted. Enacting an adaptation closes the deviation and folds the
       lesson back into the agent's models: this is the feedback arc completing.
@@ -37,11 +37,11 @@ LOOP.Deviation = (() => {
     <div class="stat-row animate-in">${stats}</div>
 
     <div class="chart-grid-2">
-      ${v.chartCard('chartClosure', 'The arc closing', 'Cumulative Opened vs Adapted', 'Deviations opened vs those resolved by an enacted adaptation. Divergence = unresolved incoherence accumulating.')}
-      ${v.chartCard('chartStatus', 'State', 'Deviation Status Mix', 'Open (unresolved) vs concluded vs enacted (adapted).')}
+      ${v.chartCard('chartClosure', 'The arc closing', 'Cumulative opened vs Adapted', 'Deviations opened vs those resolved by an enacted adaptation. Divergence = unresolved incoherence accumulating.')}
+      ${v.chartCard('chartStatus', 'State', 'Deviation status mix', 'Open (unresolved) vs concluded vs enacted (adapted).')}
     </div>
 
-    <div class="chart-head" style="margin:var(--space-8) 0 var(--space-3)"><div><span class="eyebrow">The feed</span><h3>Deviations · Observation → Adaptation</h3></div></div>
+    <div class="chart-head mt-8 mb-3"><div><span class="eyebrow">The feed</span><h3>Deviations · Observation → Adaptation</h3></div></div>
     <div class="data-table-scroll animate-in"><table class="data-table"><thead><tr><th>Deviation</th><th>Domain</th><th>Status</th><th>Observation</th><th>Opened</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 

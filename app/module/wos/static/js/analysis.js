@@ -15,13 +15,13 @@ WOS.Representation = (() => {
     { name: 'Dynamics', icon: 'trending-up' },
   ];
   const TABS = [
-    { id:'summary',   label:'Summary View',    mod:'Summary',   family:'Content' },
-    { id:'topic',     label:'Topic View',      mod:'Topic',     family:'Content' },
-    { id:'source',    label:'Source View',     mod:'Source',    family:'Content' },
-    { id:'wordcloud', label:'Word Cloud View', mod:'Wordcloud', family:'Content' },
-    { id:'trends',    label:'Trend View',      mod:'Trends',    family:'Dynamics' },
-    { id:'emerging',  label:'Emerging View',   mod:'Emerging',  family:'Dynamics' },
-    { id:'evolution', label:'Evolution View',  mod:'Evolution', family:'Dynamics' },
+    { id:'summary',   label:'Summary view',    mod:'Summary',   family:'Content' },
+    { id:'topic',     label:'Topic view',      mod:'Topic',     family:'Content' },
+    { id:'source',    label:'Source view',     mod:'Source',    family:'Content' },
+    { id:'wordcloud', label:'Word cloud view', mod:'Wordcloud', family:'Content' },
+    { id:'trends',    label:'Trend view',      mod:'Trends',    family:'Dynamics' },
+    { id:'emerging',  label:'Emerging view',   mod:'Emerging',  family:'Dynamics' },
+    { id:'evolution', label:'Evolution view',  mod:'Evolution', family:'Dynamics' },
   ];
   let active = 'summary';
   // Old tab names keep working: the hash is rewritten in place.
@@ -64,7 +64,7 @@ WOS.Representation = (() => {
     if (tab && TABS.some(t=>t.id===tab)) active = tab;
     return `<div class="ov-page is-representation animate-in">
       ${v.masthead({
-        eyebrow:'Observation · Instruments',
+        eyebrow:'Observation · instruments',
         title:'Representation',
         sub:'The window\'s brief; its topics, sources and words; then what is rising, emerging and shifting.',
         side: v.windowSeg(),

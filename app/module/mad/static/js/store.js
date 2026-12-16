@@ -11,6 +11,13 @@
 window.MAD = window.MAD || {};
 MAD.Store = (() => {
   const KEY = 'mad_records';
+  const WINDOWS = [
+    { h: 24, label: '24h' },
+    { h: 168, label: '7d' },
+    { h: 720, label: '30d' },
+    { h: 0, label: 'All' }
+  ];
+  let _windowH = 168;
   let records = [];
   let listeners = [];
 
@@ -123,10 +130,34 @@ MAD.Store = (() => {
 
   function subscribe(fn) { listeners.push(fn); return () => { listeners = listeners.filter(f => f !== fn); }; }
 
-  function getStats() {
+  function getWindow() { return _windowH; }
+
+  function setWindow(h) {
+    const val = Number(h);
+    _windowH = WINDOWS.some(w => w.h === val) ? val : 0;
+  }
+
+  function windowLabel(h) {
+    const val = h == null ? _windowH : h;
+    const w = WINDOWS.find(x => x.h === val);
+    return w ? (val === 0 ? 'all time' : 'last ' + w.label) : 'all time';
+  }
+
+  function windowRecords(rows) {
+    const all = rows || records;
+    if (!_windowH) return all.slice();
+    const cutoff = Date.now() - _windowH * 3600000;
+    return all.filter(r => {
+      const t = Date.parse(r.created_at || '');
+      return t && t >= cutoff;
+    });
+  }
+
+  function getStats(rows) {
+    const source = rows || records;
     const byType = {}, byStateClass = {}, byDomain = {};
     let withLinks = 0, links = 0;
-    records.forEach(r => {
+    source.forEach(r => {
       byType[r.record_type] = (byType[r.record_type]||0)+1;
       byStateClass[r.state_class || 'Unclassified'] = (byStateClass[r.state_class || 'Unclassified']||0)+1;
       byDomain[r.domain || 'General'] = (byDomain[r.domain || 'General']||0)+1;
@@ -134,7 +165,7 @@ MAD.Store = (() => {
       links += nl;
       if (nl) withLinks++;
     });
-    return { total: records.length, byType, byStateClass, byDomain, withLinks, links };
+    return { total: source.length, byType, byStateClass, byDomain, withLinks, links };
   }
 
   function generateId() {
@@ -161,6 +192,6 @@ MAD.Store = (() => {
   return {
     load, refresh: load, getAll, getById, getByType, filter,
     add, remove, addAnnotation, addRelation, subscribe, getStats,
-    search, generateId
+    search, generateId, WINDOWS, getWindow, setWindow, windowLabel, windowRecords
   };
 })();

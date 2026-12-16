@@ -12,10 +12,10 @@ SARL.VIEWS = [
   { id: 'tasks', label: 'Tasks', icon: 'list', group: 'Review', desc: 'the set of review tasks — searchable' },
 
   { id: 'glossaries', label: 'Glossaries', icon: 'book-open', group: 'Authorities', desc: 'terminological authorities per language' },
-  { id: 'phrases', label: 'Phrase Catalog', icon: 'message-square', group: 'Authorities', desc: 'the editable muletilla / filler lists' },
+  { id: 'phrases', label: 'Phrase catalog', icon: 'message-square', group: 'Authorities', desc: 'the editable muletilla / filler lists' },
 
   { id: 'audit', label: 'Audit', icon: 'history', group: 'System', desc: 'every mutation, recorded' },
-  { id: 'self-monitoring', label: 'Self Monitoring', icon: 'gauge', group: 'System', desc: 'SARL observing itself' },
+  { id: 'self-monitoring', label: 'Self monitoring', icon: 'gauge', group: 'System', desc: 'SARL observing itself' },
   { id: 'settings', label: 'Settings', icon: 'sliders-horizontal', group: 'System', desc: 'defaults and environment' },
   { id: 'documentation', label: 'Documentation', icon: 'file-text', group: 'System', desc: 'how the shell works' },
   { id: 'about', label: 'About', icon: 'info', group: 'System', desc: 'what SARL is' },

@@ -263,7 +263,7 @@
       '<div class="marcador ' + clase + '">' + aciertos + " / " + total + "</div>" +
       "<p>" + porcentaje + "% de acierto. " + mensaje + "</p>" +
       listaErrores +
-      '<div class="zona-acciones" style="justify-content:center">' +
+      '<div class="zona-acciones centered">' +
       '<button class="btn btn-primario btn-repetir">Repetir la sesión</button>' +
       '<a class="btn btn-secundario" href="#/">Volver a los temas</a>' +
       "</div></div>";

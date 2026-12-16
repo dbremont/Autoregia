@@ -13,7 +13,7 @@ GCAL.Runner = (() => {
     const cs = GCAL.Store.connections().filter(c => c.state === 'connected');
     return `
       ${v.header('Runner')}
-      <p class="text-sm text-muted animate-in" style="max-width:var(--measure)">Use drives the lifecycle: every run is gated on the connection's state, logged as evidence, and feeds its health. Disconnected or errored connections answer with the reconnect path, not a bare failure.</p>
+      <p class="text-sm text-muted animate-in measure">Use drives the lifecycle: every run is gated on the connection's state, logged as evidence, and feeds its health. Disconnected or errored connections answer with the reconnect path, not a bare failure.</p>
       <div class="duo-grid animate-in">
         <div class="chart-card">
           <div class="form-group"><label for="rnConn">connection</label>
@@ -26,7 +26,7 @@ GCAL.Runner = (() => {
             <select id="rnAction"><option value="">— pick an action —</option></select></div>
           <div id="rnParams"></div>
           <button class="btn btn-primary" id="rnRun" disabled>${GCAL.icon('play', 16)} Run</button>
-          <span class="form-hint" id="rnStatus" style="margin-left:8px"></span>
+          <span class="form-hint ml-2" id="rnStatus"></span>
         </div>
         <div class="chart-card">
           <div class="chart-head"><div><span class="eyebrow">result</span><h3>Last run</h3></div></div>
@@ -65,8 +65,8 @@ GCAL.Runner = (() => {
   function paramInput(f) {
     const id = `rn-p-${f.name}`;
     if (f.type === 'boolean') {
-      return `<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:var(--text-sm);font-weight:400">
-        <input type="checkbox" id="${id}" data-p="${GCAL.esc(f.name)}" style="width:auto" ${f.default ? 'checked' : ''}> ${GCAL.esc(f.name)}</label>`;
+      return `<label class="form-check-inline">
+        <input type="checkbox" id="${id}" data-p="${GCAL.esc(f.name)}" ${f.default ? 'checked' : ''} class="w-auto"> ${GCAL.esc(f.name)}</label>`;
     }
     if (f.type === 'select') {
       return `<select id="${id}" data-p="${GCAL.esc(f.name)}">
@@ -75,7 +75,7 @@ GCAL.Runner = (() => {
     const type = f.type === 'number' ? 'number' : 'text';
     const val = f.default != null ? f.default : '';
     return f.name === 'body' || f.name === 'payload' || f.name === 'doc' || f.name === 'selector'
-      ? `<textarea id="${id}" data-p="${GCAL.esc(f.name)}" style="font-family:var(--font-mono);font-size:var(--text-2sm)">${GCAL.esc(val)}</textarea>`
+      ? `<textarea id="${id}" data-p="${GCAL.esc(f.name)}" class="text-mono text-2sm">${GCAL.esc(val)}</textarea>`
       : `<input id="${id}" data-p="${GCAL.esc(f.name)}" type="${type}" value="${GCAL.esc(val)}">`;
   }
 
@@ -86,7 +86,7 @@ GCAL.Runner = (() => {
     if (res.ok === False || res.error) {
       host.innerHTML = `
         <div class="meta-table">
-          <div class="meta-row"><span class="meta-key">status</span><span class="meta-val" style="color:#A33434">error${res.class ? ` · ${GCAL.esc(res.class)}` : ''}</span></div>
+          <div class="meta-row"><span class="meta-key">status</span><span class="meta-val text-danger">error${res.class ? ` · ${GCAL.esc(res.class)}` : ''}</span></div>
           <div class="meta-row"><span class="meta-key">error</span><span class="meta-val">${GCAL.esc(res.error || res.message || '')}</span></div>
           ${res.reconnect ? `<div class="meta-row"><span class="meta-key">reconnect</span><span class="meta-val">${GCAL.esc(res.reconnect.message || JSON.stringify(res.reconnect))}</span></div>` : ''}
           ${res.execution_id ? `<div class="meta-row"><span class="meta-key">logged</span><span class="meta-val"><a href="#executions" class="text-mono text-xs">${GCAL.esc(res.execution_id)}</a></span></div>` : ''}
@@ -95,10 +95,10 @@ GCAL.Runner = (() => {
     }
     host.innerHTML = `
       <div class="meta-table">
-        <div class="meta-row"><span class="meta-key">status</span><span class="meta-val" style="color:#3F6E50">ok · ${GCAL.Store.fmtDur(res.duration_ms)}</span></div>
+        <div class="meta-row"><span class="meta-key">status</span><span class="meta-val text-success">ok · ${GCAL.Store.fmtDur(res.duration_ms)}</span></div>
         ${res.execution_id ? `<div class="meta-row"><span class="meta-key">logged</span><span class="meta-val"><a href="#executions" class="text-mono text-xs">${GCAL.esc(res.execution_id)}</a></span></div>` : ''}
       </div>
-      <div class="eyebrow" style="margin:8px 0 4px">result</div>
+      <div class="eyebrow mt-2 mb-1">result</div>
       <pre class="code-view">${GCAL.esc(JSON.stringify(res.result ?? res, null, 2))}</pre>`;
   }
 

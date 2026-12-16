@@ -92,7 +92,7 @@ CTES.Dashboard = (() => {
       return '<div class="q-empty"><div class="q-empty-title">No attention needed.</div><p>Register coherent · no recent failures · backends available.</p></div>';
     }
     return `<div class="q-attention">${items.map(([title, note, href]) =>
-      `<a class="q-attention-row" href="${href}"><span class="src-dot" style="background:var(--color-warning)"></span>
+      `<a class="q-attention-row" href="${href}"><span class="src-dot warning"></span>
         <span><b>${CTES.esc(title)}</b><span>${CTES.esc(note)}</span></span>
         ${CTES.icon('chevron-right', 12)}</a>`).join('')}</div>`;
   }

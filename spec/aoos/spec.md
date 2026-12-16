@@ -538,7 +538,7 @@ is the *measured pursuit* of it.
   - Workload view (effort per period vs. measured throughput).
   - Block lifecycle: tentative → confirmed → completed.
 - **Execution & Actuals ([D])**
-  - Work sessions: timer start/stop (one running session) and manual entry.
+  - Work sessions: one live timer at a time over one or more linked **Subject Actions** (`action_ids`, primary `action_id` for compatibility) — start, pause/resume, stop, restart and manual entry (`paused_at` + `paused_ms` freeze the worked duration; timer endpoints `/api/sessions/start`, `/stop`, `/<id>/pause`, `/<id>/resume`). Each session carries its own `bitacora` lifecycle log (started, paused, resumed, stopped, restarted, edited).
   - Actuals vs estimates per action; totals by day / action / project.
   - Block↔session deviation (the feedback signal to S3\* / AGS).
   - Focus bar (live timer) in the header; session log grouped by day.

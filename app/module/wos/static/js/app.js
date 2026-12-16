@@ -20,7 +20,7 @@ WOS.VIEWS = [
   // itself → the two reference pages.
   { id:'sources',         label:'Sources',         icon:'rss',       group:'System', order:1, desc:'health, cadence, last poll' },
   { id:'settings',        label:'Settings',        icon:'settings',  group:'System', order:2, desc:'what it watches, and how often' },
-  { id:'self-monitoring', label:'Self Monitoring', icon:'gauge',     group:'System', order:3, desc:'the system observing itself' },
+  { id:'self-monitoring', label:'Self monitoring', icon:'gauge',     group:'System', order:3, desc:'the system observing itself' },
   { id:'documentation',   label:'Documentation',   icon:'book-open', group:'System', order:4, desc:'how to read the instruments' },
   { id:'about',           label:'About',           icon:'info',      group:'System', order:5, desc:'what this is, and what it does not do' },
 ];
@@ -547,7 +547,7 @@ WOS.docsHTML = function () {
     {
       id: 'doc-ivs', title: 'Information value',
       chapter: 'Reading the stream',
-      body: `<p class="doc-lede">Every observation carries an <strong>Information Value Score</strong> — a 0–100 reading of how much new, specific, supported and analytically useful information it contains. It is a projection computed after ingest, not a field in the raw record.</p>
+      body: `<p class="doc-lede">Every observation carries an <strong>Information value score</strong> — a 0–100 reading of how much new, specific, supported and analytically useful information it contains. It is a projection computed after ingest, not a field in the raw record.</p>
       <div class="doc-note"><p>A missing score means the projection has not reached that item yet — not a zero, not a verdict.</p></div>
       ${ivsAnatomy()}
       <p>The composite is not a plain weighted average: the two strongest dimensions also earn a bonus, and caps keep quantity from impersonating understanding.</p>
@@ -595,7 +595,7 @@ WOS.docsHTML = function () {
       ])}
       ${docKicker('Information value projection')}
       <p>The scorer runs in the execution service because it needs a corpus baseline. Ingest sends the exact observation IDs; the feeder supplies the missing ones in bounded chunks, one active projection at a time, and the archive is never recomputed. <code>POST /api/ivs/recompute</code> is the explicit full rebuild.</p>
-      <p>Every task runs with emitter <code>wos</code>. <a href="#self-monitoring">Self Monitoring</a> shows the handle projection and derived-data readiness; raw task history lives in the <a href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Execution Queue</a>. A recompute always reads the full corpus; the 24h / 7d / 30d controls only clip what is displayed from the stored result.</p>
+      <p>Every task runs with emitter <code>wos</code>. <a href="#self-monitoring">Self monitoring</a> shows the handle projection and derived-data readiness; raw task history lives in the <a href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Execution queue</a>. A recompute always reads the full corpus; the 24h / 7d / 30d controls only clip what is displayed from the stored result.</p>
       <p>Source polling is scheduled by CSS but executed as a task in the execution service. Word clouds and trends remain cheap reads over rollup buckets in WOS.</p>`,
     },
     {
@@ -640,7 +640,7 @@ WOS.aboutHTML = function () {
     },
     {
       id: 'doc-ivs', title: 'What each reading is worth',
-      body: `<p>Every observation can carry an <b>Information Value Score</b> — a compact 0–100 reading of novelty, specificity, evidence, explanation and surprise. It is a projection, not a judgement written into the archive.</p>
+      body: `<p>Every observation can carry an <b>Information value score</b> — a compact 0–100 reading of novelty, specificity, evidence, explanation and surprise. It is a projection, not a judgement written into the archive.</p>
       <p>The score, its nine dimensions and its bands are documented once, in <a href="#documentation">Documentation → Information value</a>.</p>`,
     },
     {

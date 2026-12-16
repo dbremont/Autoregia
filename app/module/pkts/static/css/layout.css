@@ -40,6 +40,7 @@
 }
 .tab-bar a.active .tab-icon { color: var(--oxford); opacity: 1; }
 .tab-bar .tab-spacer { margin-left: auto; display: inline-flex; align-items: center; }
+.tab-bar .tab-pill { margin-right: var(--space-2); }
 
 /* Floating Toolbox */
 .toolbox {

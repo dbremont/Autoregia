@@ -106,7 +106,7 @@ PT.HomeIndex = (() => {
   function statCards() {
     const o = overview;
     return (
-      card('Total Entries', o ? o.total : '—', o && o.added_this_week ? '+' + o.added_this_week + ' this week' : '', 'book-open') +
+      card('Total entries', o ? o.total : '—', o && o.added_this_week ? '+' + o.added_this_week + ' this week' : '', 'book-open') +
       card('Kinds', o ? o.kinds : '—', 'across categories', 'layers') +
       card('Relationships', o ? o.relationships : '—', 'linked items', 'share-2') +
       card('Updated', o && o.last_updated ? fmtDate(o.last_updated) : '—', 'latest change', 'calendar')
@@ -143,13 +143,13 @@ PT.HomeIndex = (() => {
 
   function render() {
     const sortOpts = [
-      ['relevance', 'Relevance'], ['updated', 'Recently Updated'],
-      ['name', 'Name'], ['created', 'Recently Added'],
+      ['relevance', 'Relevance'], ['updated', 'Recently updated'],
+      ['name', 'Name'], ['created', 'Recently added'],
     ].map(o => '<option value="' + o[0] + '"' + (state.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
     return '<div class="home">' +
       '<section class="home-main">' +
         '<div class="home-hero">' +
-          '<div class="eyebrow">Entry Point</div>' +
+          '<div class="eyebrow">Entry point</div>' +
           '<h1 class="home-hero-title">General Index</h1>' +
           '<div class="hero-rule"></div>' +
           '<p class="home-hero-lede">Your complete knowledge space. Everything from tools and technologies ' +
@@ -172,7 +172,7 @@ PT.HomeIndex = (() => {
         '<div class="home-pagination" id="homePagination"></div>' +
       '</section>' +
       '<aside class="home-rail">' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('command', 12) + ' Quick Actions</div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('command', 12) + ' Quick actions</div>' +
           '<div class="rail-quick">' +
             '<button class="rail-quick-btn" id="railAdd"><pt-icon name="plus" size="16"></pt-icon><span>Add</span></button>' +
             '<button class="rail-quick-btn" id="railImport"><pt-icon name="upload" size="16"></pt-icon><span>Import</span></button>' +
@@ -182,15 +182,15 @@ PT.HomeIndex = (() => {
           '<div class="rail-sub">Spaces</div>' +
           '<div class="rail-spaces" id="railSpaces"></div>' +
           '<div class="rail-sub">Kinds</div>' +
-          '<input type="search" id="railKindSearch" class="rail-search" placeholder="Search kinds…">' +
+          '<input type="search" id="railKindSearch" class="rail-search search-input" placeholder="Search kinds…">' +
           '<div class="rail-checks" id="railKinds"></div></div>' +
         '<div class="rail-card"><div class="rail-title">' + PT.icon('tag', 12) + ' Tags</div>' +
-          '<input type="search" id="railTagSearch" class="rail-search" placeholder="Search tags…">' +
+          '<input type="search" id="railTagSearch" class="rail-search search-input" placeholder="Search tags…">' +
           '<div class="rail-tags" id="railTags"></div></div>' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('share-2', 12) + ' Knowledge Graph</div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('share-2', 12) + ' Knowledge graph</div>' +
           '<div id="railGraph" class="rail-graph"></div>' +
           '<a class="rail-link" href="#graph">Explore relationships between entries <pt-icon name="arrow-right" size="12"></pt-icon></a></div>' +
-        '<div class="rail-card"><div class="rail-title">' + PT.icon('history', 12) + ' Recent Activity</div>' +
+        '<div class="rail-card"><div class="rail-title">' + PT.icon('history', 12) + ' Recent activity</div>' +
           '<div id="railActivity" class="rail-activity"><p class="text-muted text-sm">…</p></div></div>' +
       '</aside>' +
     '</div>';
@@ -202,7 +202,7 @@ PT.HomeIndex = (() => {
     const color = PT.kindColor(e.object_kind);
     const tags = (e.tags || []).slice(0, 3).map(t =>
       '<span class="ix-tag" data-tag="' + PT.esc(t) + '">#' + PT.esc(t) + '</span>').join('');
-    return '<div class="ix-row" onclick="PT.openEntry(\'' + e.id + '\')">' +
+    return '<div class="ix-row" data-ui-click="PT.openEntry" data-ui-arg1="' + e.id + '">' +
       '<div class="ix-entity"><span class="ix-entity-icon" style="color:' + color + ';background:' + color + '14">' + PT.icon(icon, 16) + '</span>' +
         '<span class="ix-entity-name">' + PT.esc(e.name) + '</span>' +
         (e.pinned ? '<span class="ix-pin">' + PT.icon('pin', 12) + '</span>' : '') + '</div>' +
@@ -221,8 +221,11 @@ PT.HomeIndex = (() => {
         '<div class="ix-offline-banner" role="status">Server unreachable — showing locally cached entries.</div>');
     }
     if (!data.entries.length) {
-      box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + PT.icon('search', 32) + '</div>' +
-        '<h3>Nothing found</h3><p>No entries match the current filters. Clear a filter or add a new entry.</p></div>';
+      box.innerHTML = AUTOREGIA.stateHTML('empty', {
+        iconHTML: PT.icon('search', 32),
+        title: 'Nothing found',
+        description: 'No entries match the current filters. Clear a filter or add a new entry.',
+      });
       paintPagination(data); return;
     }
     if (state.mode === 'grid') {
@@ -306,7 +309,7 @@ PT.HomeIndex = (() => {
     box.innerHTML = events.slice(0, 8).map(ev => {
       const m = meta[ev.kind] || meta.viewed;
       const verb = { added: 'Added', updated: 'Updated', viewed: 'Viewed', deleted: 'Deleted' }[ev.kind] || ev.kind;
-      return '<div class="rail-event" onclick="PT.openEntry(\'' + PT.esc(ev.entry_id) + '\')">' +
+      return '<div class="rail-event" data-ui-click="PT.openEntry" data-ui-arg1="' + PT.esc(ev.entry_id) + '">' +
         '<span class="rail-event-icon ' + m.cls + '">' + PT.icon(m.icon, 12) + '</span>' +
         '<span class="rail-event-text">' + verb + ': ' + PT.esc(ev.entry_name || ev.entry_id) + '</span>' +
         '<span class="rail-event-time">' + rel(ev.ts) + '</span></div>';
@@ -402,6 +405,7 @@ PT.HomeIndex = (() => {
     state.kinds = []; state.group = ''; resetPage();
     paintChips(); refreshRail(); fetchIndex();
   }
+  function openGroup(group) { filterAll(); setGroup(group); }
   function filterSpace(space) {
     if (space === 'favorites') { state.pinned = !state.pinned; state.space = state.pinned ? '' : state.space; }
     else { state.space = state.space === space ? '' : space; state.pinned = false; }
@@ -482,5 +486,5 @@ PT.HomeIndex = (() => {
     fetchIndex();
   }
 
-  return { render, afterRender, setQuery, setGroup, filterKind, filterAll, filterSpace };
+  return { render, afterRender, setQuery, setGroup, filterKind, filterAll, filterSpace, openGroup };
 })();

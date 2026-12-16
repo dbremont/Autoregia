@@ -64,18 +64,18 @@ WOS.Dashboard = (() => {
   // ── shell ───────────────────────────────────────────────────
   function phead(title, caption, extra = '') {
     return `<div class="ov-phead">
-      <div class="ov-phead-top"><span class="ov-ptitle">${title}</span>${extra ? `<div class="ov-pactions">${extra}</div>` : ''}</div>
+      <div class="ov-phead-top"><h2 class="ov-ptitle">${title}</h2>${extra ? `<div class="ov-pactions">${extra}</div>` : ''}</div>
       ${caption ? `<span class="ov-pcap">${caption}</span>` : ''}
     </div>`;
   }
 
   function render() {
-    const seg = `<div class="seg" id="ovFlowSeg">${FLOW_WINDOWS.map(w =>
-      `<button class="seg-btn${w.h === flowH ? ' active' : ''}" data-h="${w.h}">${w.label}</button>`).join('')}</div>`;
+    const seg = `<div class="seg" id="ovFlowSeg" role="group" aria-label="Flow window">${FLOW_WINDOWS.map(w =>
+      `<button type="button" class="seg-btn${w.h === flowH ? ' active' : ''}" data-h="${w.h}" aria-pressed="${w.h === flowH ? 'true' : 'false'}">${w.label}</button>`).join('')}</div>`;
     return `<div class="ov-page animate-in">
       ${v.masthead({
         eyebrow:'Observation · Global stream',
-        title:'Global Observation Overview',
+        title:'Global observation overview',
         sub:'What the world is signaling, and what it means.<span class="ov-asof" id="ovAsOf"></span>',
         side:`<div class="ov-readstate">
           <span class="ov-live" id="ovLive" title="auto-refreshes every 60 seconds"><i class="ov-pulse" aria-hidden="true"></i><span id="ovLiveState">Live</span> · <span id="ovUpdated" role="status" aria-live="polite">reading</span></span>
@@ -83,11 +83,11 @@ WOS.Dashboard = (() => {
         </div>`,
       })}
 
-      <div class="ov-stats animate-in delay-1" id="ovKpis">${Array.from({ length: 6 }).map(() =>
+      <div class="ov-stats animate-in delay-1" id="ovKpis" role="group" aria-label="Observation health summary">${Array.from({ length: 6 }).map(() =>
         '<div class="ov-stat ov-skel-stat" aria-hidden="true"></div>').join('')}</div>
 
       <div class="ov-grid">
-        <section class="panel ov-panel ov-c-hero animate-in delay-2">
+        <section class="panel ov-panel ov-c-hero animate-in delay-2" aria-label="What's happening now">
           <div class="ov-hero-head">
             <span class="ov-hero-eyebrow">${WOS.icon('sparkles', 12)} What's happening now?</span>
             <span class="ov-hero-live"><i class="ov-pulse"></i><span id="ovHeroLive">reading the stream</span></span>
@@ -107,41 +107,41 @@ WOS.Dashboard = (() => {
           </div>
         </section>
 
-        <section class="panel ov-panel ov-c-recent animate-in delay-3"><div class="ov-phead ov-phead-stack">
-            <div class="ov-phead-top"><span class="ov-ptitle">Newest Arrival</span><a class="src-viewall" href="#observation">all →</a></div>
+        <section class="panel ov-panel ov-c-recent animate-in delay-3" aria-label="Newest arrival"><div class="ov-phead ov-phead-stack">
+            <div class="ov-phead-top"><h2 class="ov-ptitle">Newest arrival</h2><a class="src-viewall" href="#observation">all →</a></div>
             <span class="ov-pcap">most recent, any age</span>
           </div>
           <div class="ov-pbody" id="ovRecent">${skeletonRows(4)}</div></section>
 
-        <section class="panel ov-panel ov-c-highlight animate-in delay-3"><div class="ov-phead ov-phead-stack">
-            <div class="ov-phead-top"><span class="ov-ptitle">Highlighted Observation</span><a class="src-viewall" href="#observation">flag more →</a></div>
+        <section class="panel ov-panel ov-c-highlight animate-in delay-3" aria-label="Highlighted observation"><div class="ov-phead ov-phead-stack">
+            <div class="ov-phead-top"><h2 class="ov-ptitle">Highlighted observation</h2><a class="src-viewall" href="#observation">flag more →</a></div>
             <span class="ov-pcap" id="ovHighlightCap">flagged by you · newest first</span>
           </div>
           <div class="ov-pbody" id="ovHighlight">${skeletonRows(4)}</div></section>
 
-        <section class="panel ov-panel ov-c-topicflow animate-in delay-3">${phead('Topic Flow', 'How topics evolve over time')}
+        <section class="panel ov-panel ov-c-topicflow animate-in delay-3" aria-label="Topic flow">${phead('Topic flow', 'How topics evolve over time')}
           <div class="ov-pbody"><div id="ovTopicFlow" class="ov-chart ov-chart-flow">${empty('reading topic flow…')}</div><div class="ov-flow-legend" id="ovTopicLegend"></div></div></section>
 
-        <section class="panel ov-panel ov-c-semantic animate-in delay-3"><div class="ov-phead">
-            <div class="ov-phead-top"><span class="ov-ptitle">Semantic Space</span><a class="src-viewall" href="#representation/semantic">open atlas →</a></div>
+        <section class="panel ov-panel ov-c-semantic animate-in delay-3" aria-label="Semantic space"><div class="ov-phead">
+            <div class="ov-phead-top"><h2 class="ov-ptitle">Semantic space</h2><a class="src-viewall" href="#representation/semantic">open atlas →</a></div>
             <span class="ov-pcap" id="ovSemCap">representative sample</span>
           </div>
           <div class="ov-pbody"><div id="ovSemantic" class="ov-chart ov-chart-semantic">${empty('reading semantic space…')}</div><div class="ov-flow-legend" id="ovSemLegend"></div></div></section>
 
-        <section class="panel ov-panel ov-c-insights animate-in delay-4">${phead('Key Insight')}
+        <section class="panel ov-panel ov-c-insights animate-in delay-4" aria-label="Key insight">${phead('Key insight')}
           <div class="ov-pbody" id="ovInsights">${skeletonRows(3)}</div></section>
 
-        <section class="panel ov-panel ov-c-comp animate-in delay-4">${phead('Source Share')}
+        <section class="panel ov-panel ov-c-comp animate-in delay-4" aria-label="Source share">${phead('Source share')}
           <div class="ov-pbody">
             <div class="ov-comp-total" id="ovCompTotal">—</div>
             <div class="ov-comp-list" id="ovCompList">${skeletonRows(3)}</div>
           </div></section>
 
-        <section class="panel ov-panel ov-c-flow animate-in delay-4">${phead('Observation Flow', 'How volume moves over time', seg)}
+        <section class="panel ov-panel ov-c-flow animate-in delay-4" aria-label="Volume over time">${phead('Observation flow', 'How volume moves over time', seg)}
           <div class="ov-pbody"><div id="ovFlow" class="ov-chart ov-chart-flow">${empty('reading observation flow…')}</div><div class="ov-flow-legend" id="ovFlowLegend"></div></div></section>
 
-        <section class="panel ov-panel ov-c-attention animate-in delay-4"><div class="ov-phead">
-            <div class="ov-phead-top"><span class="ov-ptitle">Needs Attention</span><a class="src-viewall" href="#sources">sources →</a></div>
+        <section class="panel ov-panel ov-c-attention animate-in delay-4" aria-label="Needs attention"><div class="ov-phead">
+            <div class="ov-phead-top"><h2 class="ov-ptitle">Needs attention</h2><a class="src-viewall" href="#sources">sources →</a></div>
             <span class="ov-pcap" id="ovAttentionCap">checking sources…</span>
           </div>
           <div class="ov-pbody" id="ovAttention">${skeletonRows(2)}</div></section>
@@ -399,7 +399,7 @@ WOS.Dashboard = (() => {
         return `<li><span class="ov-why-plain">${body}</span></li>`;
       }).join('')
       : `<li><span class="ov-why-plain"><span class="ov-why-ic t-ink">${WOS.icon('circle-dot', 12)}</span><span>No surge, failure or tone shift in the current window.</span></span></li>`;
-    why.innerHTML = `<div class="ov-why-head">Why this?</div>
+    why.innerHTML = `<h3 class="ov-why-head">Why this?</h3>
       <ul class="ov-why-list">${list}</ul>
       <a class="ov-why-link" href="#observation">Open observations ${WOS.icon('arrow-right', 12)}</a>`;
   }
@@ -856,8 +856,11 @@ WOS.Dashboard = (() => {
       b.addEventListener('click', () => {
         if (flowH === parseInt(b.dataset.h, 10)) return;
         flowH = parseInt(b.dataset.h, 10);
-        document.querySelectorAll('#ovFlowSeg .seg-btn').forEach(x =>
-          x.classList.toggle('active', x === b));
+        document.querySelectorAll('#ovFlowSeg .seg-btn').forEach(x => {
+          const on = x === b;
+          x.classList.toggle('active', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         fetch('./api/analytics?hours=' + flowH).then(r => { if (!r.ok) throw 0; return r.json(); })
           .then(j => { flowVolume = j.volume || null; drawFlow(); })
           .catch(() => { WOS.toast('Could not refresh flow data'); });

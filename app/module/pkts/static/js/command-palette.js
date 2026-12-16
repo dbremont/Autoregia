@@ -17,11 +17,11 @@ PKTS.CommandPalette = {
     const navCmds = PKTS.TABS.map(t=>({icon:t.icon, title:t.label, sub:`Navigate to the ${t.label} tab`,
       action:()=>{this.close();PKTS.navigate(t.id);}}));
     const commands = [
-      {icon:'pencil-line',title:'Quick Capture',sub:'Open scratchpad for quick capture',action:()=>PKTS.scratchpad.open()},
-      {icon:'download',title:'Export Dataset',sub:'Download the keystroke dataset as JSON',action:()=>{this.close();PKTS.exportData();}},
-      {icon:'keyboard',title:'Keyword Bindings',sub:'View navigation bindings',action:()=>{this.close();PKTS.openDocs('bindings');}},
+      {icon:'pencil-line',title:'Quick capture',sub:'Open scratchpad for quick capture',action:()=>PKTS.scratchpad.open()},
+      {icon:'download',title:'Export dataset',sub:'Download the keystroke dataset as JSON',action:()=>{this.close();PKTS.exportData();}},
+      {icon:'keyboard',title:'Keyword bindings',sub:'View navigation bindings',action:()=>{this.close();PKTS.openDocs('bindings');}},
       {icon:'clipboard-list',title:'Documentation',sub:'Open PKTS documentation',action:()=>{this.close();PKTS.openDocs('docs');}},
-      {icon:'search',title:'Search Events...',sub:'Focus the global search field',action:()=>{this.close();document.getElementById('globalSearch').focus();}},
+      {icon:'search',title:'Search events...',sub:'Focus the global search field',action:()=>{this.close();document.getElementById('globalSearch').focus();}},
       ...navCmds,
     ];
     let html = '<div class="cmd-group-label">Commands</div>';
@@ -38,7 +38,7 @@ PKTS.CommandPalette = {
         html += '<div class="cmd-group-label">Events</div>';
         evs.forEach(e => {
           html += `<div class="cmd-result-item">
-            <span class="cmd-result-icon" style="color:var(--oxford)">${PKTS.icon('circle-dot', 16)}</span>
+            <span class="cmd-result-icon text-oxford">${PKTS.icon('circle-dot', 16)}</span>
             <div class="cmd-result-text"><div class="cmd-result-title">${PKTS.esc(e.event.key||e.event.key_code)} · ${PKTS.esc(e.session_id)}</div>
             <div class="cmd-result-subtitle">${PKTS.esc(e.event_id)} · dwell ${e.timing.hold_time_ms}ms</div></div>
           </div>`;

@@ -10,37 +10,37 @@ PKTS.Overview = {
     const hasData = o.sessionCount > 0;
     const dash = (x) => hasData ? x : '—';
     return `
-    ${v.header('At a Glance', 'Overview', `<span class="text-sm text-muted">${o.sessionCount} sessions · ${elapsedMin} min active</span>`)}
+    ${v.header('At a glance', 'Overview', `<span class="text-sm text-muted">${o.sessionCount} sessions · ${elapsedMin} min active</span>`)}
     <div class="stat-row animate-in">
-      ${v.statCard(o.totalKeystrokes.toLocaleString(), 'Total Keystroke Volume')}
-      ${v.statCard(dash(o.avgWpm + ' wpm'), 'Average Speed (WPM)')}
-      ${v.statCard(dash(o.consistencyPct + '%'), 'Consistency Score', hasData ? 'var(--oxford)' : '')}
-      ${v.statCard(o.sessionCount, 'Total Session Count')}
+      ${v.statCard(o.totalKeystrokes.toLocaleString(), 'Total keystroke volume')}
+      ${v.statCard(dash(o.avgWpm + ' wpm'), 'Average speed (WPM)')}
+      ${v.statCard(dash(o.consistencyPct + '%'), 'Consistency score', hasData ? 'var(--oxford)' : '')}
+      ${v.statCard(o.sessionCount, 'Total session count')}
     </div>
     <div class="chart-grid-2">
-      ${v.chartCard('chartTS','Time-Series Visualization','Keystrokes Time Series + Derivative','Throughput (keys) with first-order derivative (velocity). Exposes bursts, pauses, transitions.')}
-      ${v.chartCard('chartStates','Distribution','Behavioral State Distribution','Inferred cognitive/motor state mapping (focus / casual / tired).')}
+      ${v.chartCard('chartTS','Time-Series visualization','Keystrokes time series + Derivative','Throughput (keys) with first-order derivative (velocity). Exposes bursts, pauses, transitions.')}
+      ${v.chartCard('chartStates','Distribution','Behavioral state distribution','Inferred cognitive/motor state mapping (focus / casual / tired).')}
     </div>
     <div class="chart-grid-2">
-      ${v.chartCard('chartTrend','Difference Vector','Cross-Session Trend','First-order differences of WPM &amp; mean dwell across consecutive sessions.')}
-      ${v.chartCard('chartProd','Composite Metric','Productivity Telemetry','Per-session throughput vs. revision burden.')}
+      ${v.chartCard('chartTrend','Difference vector','Cross-Session trend','First-order differences of WPM &amp; mean dwell across consecutive sessions.')}
+      ${v.chartCard('chartProd','Composite metric','Productivity telemetry','Per-session throughput vs. revision burden.')}
     </div>
     <div class="meta-section animate-in">
-      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Session Rhythm Profile &amp; Derived Scalars</div>
+      <div class="meta-section-header"><span class="chevron">${PKTS.icon('chevron-right', 16)}</span> Session rhythm profile &amp; derived scalars</div>
       <div class="meta-section-body">
         <div class="grid-3">
-          ${v.statCard(o.dwell.mean + ' ms', 'Mean Dwell Time')}
-          ${v.statCard(o.flight.mean + ' ms', 'Mean Flight Time')}
-          ${v.statCard(o.dwell.stddev.toFixed(1) + ' ms', 'Dwell Std Dev')}
+          ${v.statCard(o.dwell.mean + ' ms', 'Mean dwell time')}
+          ${v.statCard(o.flight.mean + ' ms', 'Mean flight time')}
+          ${v.statCard(o.dwell.stddev.toFixed(1) + ' ms', 'Dwell std dev')}
         </div>
         <p class="pkts-derived">
           Global consistency index <b>${dash(o.consistencyIndex.toFixed(2))}</b>
           <span>·</span> Fatigue events <b>${o.fatigueEventCount}</b>
           <span>·</span> Throughput <b>${o.throughputKeysPerMin} k/m</b>
         </p>
-        <p class="text-sm text-muted" style="margin-top:var(--space-4);max-width:var(--measure);">
-          The <strong>Session Rhythm Profile</strong> segments keystroke density into warm-up, flow, and degradation phases. The
-          <strong>Productivity Telemetry Artifact</strong> aggregates throughput, interruption density, revision burden, and cadence into a composite vector for organizational analytics.
+        <p class="text-sm text-muted mt-4 measure">
+          The <strong>Session rhythm profile</strong> segments keystroke density into warm-up, flow, and degradation phases. The
+          <strong>Productivity telemetry artifact</strong> aggregates throughput, interruption density, revision burden, and cadence into a composite vector for organizational analytics.
         </p>
       </div>
     </div>`;

@@ -7,24 +7,24 @@ PKTS.Signature = {
     const v = PKTS.view;
     const hr = PKTS.Store.handRatio();
     return `
-    ${v.header('Identity Continuity', 'Behavioral Signature', `<span class="text-sm text-muted">Hand-alternation ${hr.ratio}</span>`)}
+    ${v.header('Identity continuity', 'Behavioral signature', `<span class="text-sm text-muted">Hand-alternation ${hr.ratio}</span>`)}
     <div class="chart-grid-2">
-      ${v.chartCard('chartDwell','Probability Distribution','Dwell Time Fingerprint','Full PDF of key-hold durations — biometric matching &amp; state feature.')}
-      ${v.chartCard('chartFlight','Probability Distribution','Flight Time Fingerprint','Full PDF of inter-key intervals — digraph modeling &amp; anomaly feature.')}
+      ${v.chartCard('chartDwell','Probability distribution','Dwell time fingerprint','Full PDF of key-hold durations — biometric matching &amp; state feature.')}
+      ${v.chartCard('chartFlight','Probability distribution','Flight time fingerprint','Full PDF of inter-key intervals — digraph modeling &amp; anomaly feature.')}
     </div>
     <div class="chart-grid-3">
-      ${v.chartCard('chartHand','Scalar Ratio','Hand-Alternation Ratio','Touch-typing vs. hunt-and-peck; expertise proxy.')}
-      ${v.chartCard('chartFinger','Biomechanical Distribution','Finger Utilization','Estimated finger usage frequency from keyboard geometry.')}
-      ${v.chartCard('chartMod','Interaction Strain','Modifier Strain','Shift/Ctrl/Alt chord frequency &amp; asymmetry.')}
+      ${v.chartCard('chartHand','Scalar ratio','Hand-Alternation ratio','Touch-typing vs. hunt-and-peck; expertise proxy.')}
+      ${v.chartCard('chartFinger','Biomechanical distribution','Finger utilization','Estimated finger usage frequency from keyboard geometry.')}
+      ${v.chartCard('chartMod','Interaction strain','Modifier strain','Shift/Ctrl/Alt chord frequency &amp; asymmetry.')}
     </div>
     <div class="chart-grid-2">
       <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">Spatial Heatmap</span><h3>Keyboard Reach Heatmap</h3></div></div>
+        <div class="chart-head"><div><span class="eyebrow">Spatial heatmap</span><h3>Keyboard reach heatmap</h3></div></div>
         <div class="chart-sub">Spatial projection of key-activation density onto physical keyboard coordinates.</div>
         <div id="kbHeat" class="kb-heatmap"></div>
       </div>
       <div class="chart-card animate-in">
-        <div class="chart-head"><div><span class="eyebrow">Topological Signature</span><h3>Correction Topology</h3></div></div>
+        <div class="chart-head"><div><span class="eyebrow">Topological signature</span><h3>Correction topology</h3></div></div>
         <div class="chart-sub">Backspace frequency, correction depth, and distribution.</div>
         <div class="chart-box" id="chartCorr"></div>
         ${this.correctionSummary()}
@@ -33,10 +33,10 @@ PKTS.Signature = {
   },
   correctionSummary() {
     const c = PKTS.Store.correctionTopology();
-    return `<div class="grid-3" style="margin-top:var(--space-4);">
-      <div><div class="stat-label">Backspaces</div><div class="stat-value" style="font-size:var(--text-xl);">${c.backspaces}</div></div>
-      <div><div class="stat-label">Correction Runs</div><div class="stat-value" style="font-size:var(--text-xl);">${c.correctionRuns}</div></div>
-      <div><div class="stat-label">Delete Ratio</div><div class="stat-value" style="font-size:var(--text-xl);color:var(--oxford);">${c.ratio}</div></div>
+    return `<div class="grid-3 mt-4">
+      <div><div class="stat-label">Backspaces</div><div class="stat-value stat-value-sm">${c.backspaces}</div></div>
+      <div><div class="stat-label">Correction runs</div><div class="stat-value stat-value-sm">${c.correctionRuns}</div></div>
+      <div><div class="stat-label">Delete ratio</div><div class="stat-value stat-value-sm text-oxford">${c.ratio}</div></div>
     </div>`;
   },
   afterRender() {
@@ -56,7 +56,7 @@ PKTS.Signature = {
                   "q w e r t y u i o p [ ]".split(' '),
                   "a s d f g h j k l ; '".split(' '),
                   "z x c v b n m , . /".split(' ')];
-    document.getElementById('kbHeat').innerHTML = `<div class="kb-heatmap" style="background:transparent;border:none;padding:0;">${
+    document.getElementById('kbHeat').innerHTML = `<div class="kb-heatmap kb-heatmap-flush">${
       rows.map(row=>`<div class="kb-row">${row.map(k=>{
         const c=hm[k]||0; const t=c/max;
         const bg = t>0 ? `rgba(122,26,42,${0.08+t*0.7})` : 'var(--color-surface)';

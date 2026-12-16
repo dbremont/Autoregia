@@ -16,7 +16,7 @@ GCAL.VIEWS = [
   { id: 'executions', label: 'Executions', icon: 'history', group: 'Use', desc: 'the evidence log' },
 
   { id: 'audit', label: 'Audit', icon: 'shield', group: 'System', desc: 'every mutation, recorded' },
-  { id: 'self-monitoring', label: 'Self Monitoring', icon: 'gauge', group: 'System', desc: 'GCAL observing itself' },
+  { id: 'self-monitoring', label: 'Self monitoring', icon: 'gauge', group: 'System', desc: 'GCAL observing itself' },
   { id: 'settings', label: 'Settings', icon: 'sliders-horizontal', group: 'System', desc: 'defaults and environment' },
   { id: 'documentation', label: 'Documentation', icon: 'file-text', group: 'System', desc: 'how the shell works' },
   { id: 'about', label: 'About', icon: 'info', group: 'System', desc: 'what GCAL is' },

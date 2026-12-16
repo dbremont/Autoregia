@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   PKTS Scratchpad — Quick Capture (Ctrl+Shift+N)
+   PKTS Scratchpad — Quick capture (Ctrl+Shift+N)
    Capture is acknowledged via a toast; continuous keystroke
    telemetry is the collector's concern (pkts/collector.py),
    not this analysis client.

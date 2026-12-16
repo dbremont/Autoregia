@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="ATE — the Agent Toolbox Ecosystem: the tools an Autoregia agent uses to get work done.">
 <title>ATE — Agent Toolbox Ecosystem</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=a233c01c">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=83a61266">
 <style>
   /* ATE plate — page rules only. Tokens, fonts and aliases come from /ui/css. */
 
@@ -94,48 +94,11 @@
     color: var(--muted);
   }
 
-  .search-field {
+  /* Standard search control lives in the shared search stylesheet; page owns layout only. */
+  .filter-bar .search-field {
     grid-area: search; justify-self: end;
-    display: flex; align-items: center; gap: var(--space-2);
     width: min(300px, 100%);
-    padding: 6px var(--space-3);
-    background: var(--surface);
-    border: 1px solid var(--rule-soft);
-    border-radius: 999px;
-    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
   }
-  .search-field:hover { border-color: var(--rule); }
-  .search-field:focus-within {
-    border-color: var(--oxford);
-    background: var(--color-surface);
-    box-shadow: 0 0 0 3px var(--oxford-tint);
-  }
-  .search-icon { display: inline-flex; color: var(--muted); transition: color .18s ease; }
-  .search-field:focus-within .search-icon { color: var(--oxford); }
-  .search-field input {
-    flex: 1; min-width: 0; padding: 2px 0;
-    border: 0; outline: none; background: transparent;
-    font: inherit; font-size: var(--text-sm); color: var(--ink);
-    appearance: none;
-  }
-  .search-field input::placeholder { color: var(--muted); }
-  .search-field input::-webkit-search-cancel-button,
-  .search-field input::-webkit-search-decoration { display: none; }
-  .search-hint {
-    font-family: var(--mono); font-size: var(--text-2xs); color: var(--muted);
-    line-height: var(--leading-relaxed); padding: 0 5px;
-    border: 1px solid var(--rule-soft); border-radius: var(--radius-xs);
-    transition: opacity .15s ease;
-  }
-  .search-field:focus-within .search-hint { opacity: 0; }
-  .search-clear {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 24px; height: 24px; padding: 0;
-    border: 0; border-radius: 50%; background: transparent;
-    color: var(--muted); font-size: var(--text-md); line-height: 1; cursor: pointer;
-  }
-  .search-clear:hover { color: var(--oxford); background: var(--oxford-tint); }
-  .search-clear[hidden] { display: none; }
 
   .chips {
     grid-area: chips; display: flex; flex-wrap: wrap;
@@ -157,52 +120,61 @@
   .tool-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-4);
-    margin-top: var(--space-4);
+    grid-auto-rows: 1fr;
+    align-content: start;
+    gap: var(--space-6) var(--space-5);
+    margin-top: var(--space-6);
   }
   a.tool-card, div.tool-card {
-    display: flex; flex-direction: column; gap: var(--space-2);
-    min-height: 168px;
-    padding: var(--space-4);
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
+    height: 100%; min-height: 150px;
+    padding: var(--space-3) var(--space-4);
     background: var(--surface);
-    border: 1px solid var(--rule-soft);
-    border-radius: var(--radius-lg);
-    color: var(--ink); text-decoration: none;
-    transition: background .15s, border-color .15s, box-shadow .15s;
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--gold);
+    color: inherit; text-decoration: none;
+    transition: border-color .16s, background .16s, box-shadow .16s;
   }
   a.tool-card:hover, a.tool-card:focus-visible {
-    background: var(--oxford-tint); border-color: var(--oxford);
+    background: var(--gold-tint); border-color: var(--ink-6); border-top-color: var(--gold);
     box-shadow: var(--shadow-sm);
   }
+  a.tool-card:active { border-color: var(--ink-5); border-top-color: var(--gold); box-shadow: none; }
   div.tool-card.is-pending { opacity: .68; }
-  .card-head { display: flex; align-items: center; gap: var(--space-2); }
-  .tool-icon { display: inline-flex; color: var(--oxford); transition: color .15s; }
-  a.tool-card:hover .tool-icon, a.tool-card:focus-visible .tool-icon { color: var(--oxford-deep); }
+  .card-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+  .tool-icon { display: inline-flex; color: var(--gold-ink); margin-top: 1px; transition: color .16s; }
+  a.tool-card:hover .tool-icon, a.tool-card:focus-visible .tool-icon { color: var(--oxford); }
   .card-head .code {
-    font-family: var(--mono); font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-wide); text-transform: uppercase;
-    color: var(--muted);
+    font-family: var(--mono); font-size: var(--text-xs); font-weight: 600;
+    line-height: var(--leading-snug); letter-spacing: var(--tracking-wider);
+    text-transform: uppercase; color: var(--gold-ink);
   }
   .tool-card .name {
-    font-family: var(--serif); font-size: var(--text-md); font-weight: 400;
-    line-height: var(--leading-snug); text-wrap: balance;
+    margin: 2px 0 0; font-family: var(--serif); font-size: var(--text-lg); font-weight: 500;
+    line-height: var(--leading-snug); letter-spacing: var(--tracking-snug);
+    color: var(--ink-1); text-wrap: balance; transition: color .16s;
+  }
+  a.tool-card:hover .name, a.tool-card:focus-visible .name {
+    color: var(--oxford-deep); text-decoration: underline;
+    text-decoration-color: var(--rule-gold); text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
   .tool-card .summary {
-    flex: 1;
-    font-size: var(--text-sm); color: var(--muted); line-height: var(--leading-normal);
+    flex: 1; margin: 0;
+    font-family: var(--serif); font-size: var(--text-base); line-height: var(--leading-normal);
+    color: var(--ink-3);
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
     overflow: hidden; text-wrap: pretty;
   }
   .card-foot {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: baseline; justify-content: space-between;
     gap: var(--space-2); margin-top: auto; padding-top: var(--space-2);
-    border-top: 1px solid var(--rule-soft);
-    font-family: var(--mono); font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-wide); text-transform: uppercase;
-    color: var(--muted);
+    font-family: var(--mono); font-size: var(--text-xs); font-weight: 500;
+    letter-spacing: var(--tracking-wider); text-transform: uppercase;
+    color: var(--gold-ink);
   }
   .card-foot .open {
-    color: var(--oxford); white-space: nowrap; display: inline-block;
+    color: var(--gold-ink); white-space: nowrap; display: inline-block;
     transition: transform .15s;
   }
   a.tool-card:hover .card-foot .open,
@@ -223,24 +195,7 @@
     font-size: var(--text-sm); border-bottom: 1px solid var(--rule-soft);
   }
 
-  /* ── footer ─────────────────────────────────────────────────────────── */
-  footer.plate-footer {
-    margin-top: auto; padding-top: var(--space-8);
-    border-top: 1px solid var(--rule-soft);
-  }
-  footer.plate-footer { margin-top: auto; }
-  footer.plate-footer .wrap {
-    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
-    gap: var(--space-3) var(--space-6); padding: var(--space-4) 0 var(--space-5);
-    font-family: var(--mono); font-size: var(--text-2sm); color: var(--muted);
-  }
-  .f-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
-  footer .f-brand { color: var(--ink); letter-spacing: var(--tracking-wide); }
-  .f-right { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
-  .f-links { display: flex; gap: var(--space-4); }
-  .f-links a { color: var(--muted); text-decoration: none; }
-  .f-links a:hover { color: var(--oxford); }
-  .f-meta { white-space: nowrap; }
+  /* ── footer — shared .plate-footer (64px separation + hairline); main:flex keeps it pinned ── */
 
   @media (max-width: 1100px) { .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 900px) {
@@ -251,7 +206,7 @@
       grid-template-areas: "title" "search" "chips";
       gap: var(--space-2);
     }
-    .search-field { justify-self: stretch; width: 100%; }
+    .filter-bar .search-field { justify-self: stretch; width: 100%; }
     .chips {
       flex-wrap: nowrap; overflow-x: auto; gap: var(--space-3);
       padding-bottom: 2px; scrollbar-width: none;
@@ -260,9 +215,10 @@
   }
   @media (max-width: 640px) { .tool-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=681e327f">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=bc425e41">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+<link rel="stylesheet" href="/ui/css/search.css?v=90ba353b">
 </head>
 <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -315,28 +271,20 @@
 
   <footer class="plate-footer">
     <div class="wrap">
-      <div class="f-left">
-        <span><span class="f-brand">ATE</span> · Agent Toolbox Ecosystem</span>
-      </div>
-      <div class="f-right">
-        <nav class="f-links" aria-label="Footer">
-          <a href="/index.html">Autoregia</a>
-          <a href="/about.html">About</a>
-          <a href="/docs.html">Docs</a>
-        </nav>
-        <span class="f-meta"><span id="tool-total">—</span> tools</span>
-      </div>
+      <nav class="f-links" aria-label="ATE footer">
+        <a href="/about.html">About</a>
+        <a href="/docs.html">Docs</a>
+      </nav>
     </div>
   </footer>
 
-  <script src="/ui/js/icons.js?v=ba794ebf"></script>
+  <script src="/ui/js/icons.js?v=2d2e3921"></script>
   <script>
     const API_BASE = "/ate";
     const grid = document.getElementById("tool-grid");
     const chipsHost = document.getElementById("tool-chips");
     const search = document.getElementById("tool-search");
     const count = document.getElementById("tool-count");
-    const total = document.getElementById("tool-total");
     const empty = document.getElementById("tool-empty");
     const clear = document.getElementById("search-clear");
 
@@ -348,7 +296,7 @@
       return node.innerHTML;
     };
     const icon = (name) => (window.AUTOREGIA && AUTOREGIA.icon)
-      ? AUTOREGIA.icon(name, 18, "tool-icon") : "";
+      ? AUTOREGIA.icon(name, 16, "tool-icon") : "";
 
     function visibleTools() {
       const needle = state.query.trim().toLowerCase();
@@ -420,12 +368,10 @@
         state.tools = data.tools || [];
         renderChips();
         render();
-        total.textContent = state.tools.length;
       } catch (err) {
         grid.innerHTML = '<p class="load-error">The toolbox registry is unavailable — '
           + esc(err.message) + ".</p>";
         count.textContent = "—";
-        total.textContent = "—";
         chipsHost.hidden = true;
       }
     }

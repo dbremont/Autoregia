@@ -140,3 +140,24 @@ img, video { max-width: 100%; height: auto; }
   /* Wide editorial tables scroll rather than push the page. */
   .wrap table, article table { display: block; max-width: 100%; overflow-x: auto; }
 }
+
+/* Coarse pointers: every shared control meets the 44px target and inputs
+   stay at 16px to prevent iOS focus zoom (ui.spec §10.4). */
+@media (any-pointer: coarse) {
+  .skip-link,
+  .topnav-about,
+  .filter-bar .seg button,
+  .sidebar-nav a,
+  .data-table th button,
+  .btn,
+  .btn-sm,
+  .btn-lg,
+  .btn-icon,
+  button { min-height: var(--target-min); }
+  .btn-icon { min-width: var(--target-min); }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="search"]),
+  select, textarea {
+    min-height: var(--target-min);
+    font-size: var(--text-md) !important;
+  }
+}

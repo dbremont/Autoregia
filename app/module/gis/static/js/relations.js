@@ -238,7 +238,7 @@ PT.Graph = (() => {
     };
     const tags = (e.tags || []).map(t => '<code class="doc-tag">#' + PT.esc(t) + '</code>').join(' ');
     const relRows = rels.map(function (r) {
-      return '<div class="insp-rel" onclick="PT.Graph.select(\'' + r.other.id + '\')">' +
+      return '<div class="insp-rel" data-ui-click="PT.Graph.select" data-ui-arg1="' + r.other.id + '">' +
         '<span class="insp-rel-kind">' + PT.esc(r.kind.replace(/_/g, ' ')) + '</span>' +
         '<span class="insp-rel-arrow">' + (r.dir === 'out' ? '→' : '←') + '</span>' +
         '<span class="insp-rel-name">' + PT.esc(r.other.name) + '</span>' +
@@ -258,7 +258,7 @@ PT.Graph = (() => {
             '<div class="insp-kind">' + PT.esc(PT.prettyEnum(e.object_kind)) + '</div>' +
           '</div>' +
           PT.badge('badge-status-' + e.status, PT.prettyEnum(e.status)) +
-          '<button class="insp-close" onclick="PT.Graph.clear()" title="Close inspector">' + PT.icon('x', 12) + '</button>' +
+          '<button class="insp-close" data-ui-click="PT.Graph.clear" title="Close inspector">' + PT.icon('x', 12) + '</button>' +
         '</div>' +
         (tags ? '<div class="insp-tags">' + tags + '</div>' : '') +
         (e.summary ? '<p class="insp-summary">' + PT.esc(e.summary) + '</p>' : '') +
@@ -272,7 +272,7 @@ PT.Graph = (() => {
         mi('Owner', PT.esc(e.owner || 'self')) +
         mi('Updated', e.updated_at ? new Date(e.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—') +
       '</div>' +
-      '<div class="insp-card"><div class="rail-title">' + PT.icon('git-branch', 12) + ' Key Relationships <span class="insp-count">' + rels.length + '</span></div>' +
+      '<div class="insp-card"><div class="rail-title">' + PT.icon('git-branch', 12) + ' Key relationships <span class="insp-count">' + rels.length + '</span></div>' +
         (rels.length ? '<div class="insp-rels">' + relRows + '</div>' : '<p class="text-muted text-sm">No relationships.</p>') +
       '</div>' +
       (sources.length ? '<div class="insp-card"><div class="rail-title">' + PT.icon('external-link', 12) + ' Sources</div>' +
@@ -281,8 +281,8 @@ PT.Graph = (() => {
             '<span>' + s[0] + '</span><span class="insp-source-url">' + PT.esc(String(s[1]).replace(/^https?:\/\//, '').slice(0, 28)) + ' ↗</span></a>';
         }).join('') + '</div>' : '') +
       '<div class="insp-actions">' +
-        '<button class="btn btn-secondary btn-sm" onclick="PT.Entry.openEditor(PT.Store.getById(\'' + e.id + '\'))">' + PT.icon('edit', 12) + ' Edit</button>' +
-        '<button class="btn btn-ghost btn-sm" onclick="PT.togglePin(\'' + e.id + '\')">' + PT.icon('pin', 12) + ' ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
+        '<button class="btn btn-secondary btn-sm" data-ui-click="PT.Entry.openEditor" data-ui-arg1="' + e.id + '">' + PT.icon('edit', 12) + ' Edit</button>' +
+        '<button class="btn btn-ghost btn-sm" data-ui-click="PT.togglePin" data-ui-arg1="' + e.id + '">' + PT.icon('pin', 12) + ' ' + (e.pinned ? 'Unpin' : 'Pin') + '</button>' +
       '</div>';
     if (chart) setTimeout(function () { chart.resize(); }, 0);
   }
@@ -303,7 +303,7 @@ PT.Graph = (() => {
     const box = document.getElementById('graphLegend'); if (!box) return;
     const counts = {};
     PT.Store.getAll().forEach(e => { counts[e.object_kind] = (counts[e.object_kind] || 0) + 1; });
-    box.innerHTML = '<div class="legend-title">Node Types</div>' +
+    box.innerHTML = '<div class="legend-title">Node types</div>' +
       Object.entries(counts).sort((a, b) => b[1] - a[1]).map(k =>
         '<div class="legend-row"><span class="legend-dot" style="background:' + PT.kindColor(k[0]) + '"></span>' +
         PT.prettyEnum(k[0]) + '<span class="legend-count">' + k[1] + '</span></div>').join('');
@@ -311,14 +311,14 @@ PT.Graph = (() => {
 
   // ── shell + bindings ───────────────────────────────────────
   function render() {
-    const kindOpts = ['<option value="">All Kinds</option>'].concat(
+    const kindOpts = ['<option value="">All kinds</option>'].concat(
       PT.ENUMS.object_kind.map(k => '<option value="' + k + '"' + (state.kind === k ? ' selected' : '') + '>' + PT.prettyEnum(k) + '</option>')).join('');
-    const statusOpts = ['<option value="">All Status</option>'].concat(
+    const statusOpts = ['<option value="">All statuses</option>'].concat(
       PT.ENUMS.status.map(k => '<option value="' + k + '"' + (state.status === k ? ' selected' : '') + '>' + PT.prettyEnum(k) + '</option>')).join('');
-    const relOpts = ['<option value="">All Relations</option>'].concat(
+    const relOpts = ['<option value="">All relations</option>'].concat(
       PT.ENUMS.relation_kind.map(k => '<option value="' + k + '"' + (state.relation === k ? ' selected' : '') + '>' + k.replace(/_/g, ' ') + '</option>')).join('');
     return '<div class="graph-header">' +
-      '<div class="graph-title"><span class="eyebrow">Graph</span><h1>Knowledge Graph</h1></div>' +
+      '<div class="graph-title"><span class="eyebrow">Graph</span><h1>Knowledge graph</h1></div>' +
       '<div class="dash-tabs graph-tabs">' +
         '<button class="dash-tab' + (state.mode === 'network' ? ' active' : '') + '" data-mode="network">' + PT.icon('share-2', 12) + ' Network</button>' +
         '<button class="dash-tab' + (state.mode === 'cluster' ? ' active' : '') + '" data-mode="cluster">' + PT.icon('layers', 12) + ' Cluster</button>' +
@@ -330,9 +330,9 @@ PT.Graph = (() => {
             '<select id="gKind" class="graph-select" aria-label="Filter by kind">' + kindOpts + '</select>' +
             '<select id="gStatus" class="graph-select" aria-label="Filter by status">' + statusOpts + '</select>' +
             '<select id="gRelation" class="graph-select" aria-label="Relation depth">' + relOpts + '</select>' +
-            '<div class="graph-search-wrap">' +
-              '<span class="search-glyph"><pt-icon name="search" size="12"></pt-icon></span>' +
-              '<input type="search" id="gSearch" class="graph-search" placeholder="Search in graph…" aria-label="Search in graph" value="' + PT.esc(state.q) + '">' +
+            '<div class="graph-search-wrap search-field">' +
+              '<span class="search-icon"><pt-icon name="search" size="16"></pt-icon></span>' +
+              '<input type="search" id="gSearch" placeholder="Search in graph…" aria-label="Search in graph" value="' + PT.esc(state.q) + '">' +
             '</div>' +
           '</div>' +
           '<div class="graph-canvas">' +

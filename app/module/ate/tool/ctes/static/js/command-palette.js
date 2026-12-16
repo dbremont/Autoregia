@@ -40,7 +40,7 @@ CTES.CommandPalette = {
     if (handles.length) {
       html += '<div class="cmd-group-label">Handlers</div>';
       handles.forEach(h => {
-        html += `<div class="cmd-result-item data-handler" data-handler="${CTES.esc(h.id)}"><span class="cmd-result-icon" style="color:var(--oxford)">${CTES.icon('box', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${CTES.esc(h.id)} — ${CTES.esc(h.name || '')}</div><div class="cmd-result-subtitle">${CTES.esc(h.entry_point)} · ${CTES.esc(h.status || 'active')}</div></div></div>`;
+        html += `<div class="cmd-result-item data-handler" data-handler="${CTES.esc(h.id)}"><span class="cmd-result-icon text-oxford">${CTES.icon('box', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${CTES.esc(h.id)} — ${CTES.esc(h.name || '')}</div><div class="cmd-result-subtitle">${CTES.esc(h.entry_point)} · ${CTES.esc(h.status || 'active')}</div></div></div>`;
       });
     }
     el.innerHTML = html;
@@ -56,7 +56,7 @@ CTES.CommandPalette = {
         if (runs.length) {
           let rhtml = '<div class="cmd-group-label">Runs</div>';
           runs.forEach(r => {
-            rhtml += `<div class="cmd-result-item data-run" data-run="${CTES.esc(r.id)}"><span class="cmd-result-icon" style="color:var(--gold)">${CTES.icon('radio', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${CTES.esc(r.id)} — ${CTES.esc(r.status)}</div><div class="cmd-result-subtitle">${CTES.esc(r.handle_id)} · ${CTES.esc(CTES.Store.fmtTime(r.started_at))}</div></div></div>`;
+            rhtml += `<div class="cmd-result-item data-run" data-run="${CTES.esc(r.id)}"><span class="cmd-result-icon text-gold">${CTES.icon('radio', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${CTES.esc(r.id)} — ${CTES.esc(r.status)}</div><div class="cmd-result-subtitle">${CTES.esc(r.handle_id)} · ${CTES.esc(CTES.Store.fmtTime(r.started_at))}</div></div></div>`;
           });
           el.insertAdjacentHTML('beforeend', rhtml);
           this._bindRuns(); this._highlight();

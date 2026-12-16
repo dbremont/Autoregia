@@ -75,6 +75,35 @@
         esc(h.text) + '</a>';
     }).join('');
     tocEl.open = window.matchMedia('(min-width: 980px)').matches;
+
+    // Reading position: keep the contents rail in step with the heading
+    // currently being read, without stealing focus.
+    var links = Array.prototype.slice.call(tocNav.querySelectorAll('a'));
+    var markCurrent = function (id) {
+      links.forEach(function (a) {
+        var on = a.getAttribute('href') === '#' + id;
+        a.classList.toggle('is-current', on);
+        if (on) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    };
+    var targets = links.map(function (a) {
+      return document.getElementById((a.getAttribute('href') || '').slice(1));
+    }).filter(Boolean);
+    if (targets.length && 'IntersectionObserver' in window) {
+      var visible = {};
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+        var first = targets.filter(function (el) { return visible[el.id]; })[0];
+        if (first) markCurrent(first.id);
+      }, { rootMargin: '-96px 0px -65% 0px', threshold: 0 });
+      targets.forEach(function (el) { io.observe(el); });
+      markCurrent(targets[0].id);
+    }
+    if (/^#h-\d+$/.test(location.hash)) {
+      var activeTarget = document.getElementById(location.hash.slice(1));
+      if (activeTarget) markCurrent(activeTarget.id);
+    }
   } else {
     var doc = document.querySelector('.policy-doc');
     if (doc) doc.classList.add('no-toc');

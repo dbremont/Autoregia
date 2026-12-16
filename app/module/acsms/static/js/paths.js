@@ -9,7 +9,7 @@ window.ACSMS = window.ACSMS || {};
 ACSMS.Paths = {
   render() {
     const actions = `<button class="btn btn-primary btn-sm" id="definePathBtn">${ACSMS.icon('plus', 16)} Define path</button>`;
-    return `<div class="animate-in">${ACSMS.view.header('Skill Paths', actions)}
+    return `<div class="animate-in">${ACSMS.view.header('Skill paths', actions)}
       <p class="catalog-lede">Ordered curricula: sequence skills into programs, follow the current step, and let progress emerge from the practice stream.</p>
       </div>
       <div class="path-grid" id="pathGrid"></div>`;
@@ -57,7 +57,7 @@ ACSMS.Paths = {
     const paths = ACSMS.Store.paths();
     grid.innerHTML = paths.length
       ? paths.map(p => this.cardHTML(p)).join('')
-      : `<div class="empty-state" style="grid-column:1/-1"><h3>No paths defined</h3>
+      : `<div class="empty-state grid-col-full"><h3>No paths defined</h3>
          <p>A path sequences skills into a deliberate program — define one and pick the skills, in order.</p></div>`;
     grid.querySelectorAll('.path-card [data-skill]').forEach(b =>
       b.addEventListener('click', () => {
@@ -125,7 +125,7 @@ ACSMS.Paths = {
         <button class="btn btn-primary btn-sm" data-save>${isEdit ? 'Save path' : 'Define path'}</button>
       </div></div>`;
     document.body.appendChild(ov);
-    const dlg = AUTOREGIA.dialog(ov, { label: isEdit ? 'Edit path' : 'Define path' });
+    const dlg = AUTOREGIA.dialog(ov, { label: isEdit ? 'Edit path' : 'Define path', onClose: () => ov.remove() });
     const close = () => { dlg.close(); ov.remove(); };
     ov.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
 

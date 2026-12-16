@@ -38,7 +38,7 @@
     if (!lista.length) {
       html += hayCambios
         ? '<p class="meta">El texto cambió, pero el corrector no detalló las correcciones.</p>'
-        : '<div class="feedback ok" style="margin-top:16px"><p class="veredicto">\u2714 Impecable</p><p>El texto ya cumple la norma culta: no encontramos nada que corregir.</p></div>';
+        : '<div class="feedback ok mt-4"><p class="veredicto">\u2714 Impecable</p><p>El texto ya cumple la norma culta: no encontramos nada que corregir.</p></div>';
     } else {
       html += "<h2>Correcciones (" + lista.length + ")</h2>";
       html += lista.map(function (c) {

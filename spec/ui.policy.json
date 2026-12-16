@@ -311,6 +311,42 @@
       28,
       32,
       40
+    ],
+    "coarse_control_heights": [
+      44,
+      44,
+      48
+    ]
+  },
+  "platform": {
+    "color_scheme": "light",
+    "reduced_transparency": true,
+    "coarse_target_min": 44,
+    "input_text_min": 16
+  },
+  "styleguide": {
+    "landmarks": [
+      "header",
+      "nav",
+      "main",
+      "footer"
+    ],
+    "required": [
+      "error-summary",
+      "aria-invalid",
+      "aria-describedby",
+      "aria-sort",
+      "aria-selected",
+      "data-table-scroll",
+      "tooltip",
+      "cmd-palette",
+      "scratchpad",
+      "wm-toast",
+      "aria-live",
+      "data-minimap",
+      "form-error",
+      "btn-lg",
+      "badge"
     ]
   },
   "forbidden": {

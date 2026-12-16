@@ -4,7 +4,7 @@ window.AO = window.AO || {};
 /* ── Header: view switch, navigation, today, label, schedule ── */
 AO.CalendarView = function () {
   return '<div class="content-header">' +
-    '<div><span class="eyebrow">Component B · Work Calendarization</span><h1>Calendar</h1></div>' +
+    '<div><span class="eyebrow">Component B · Work calendarization</span><h1>Calendar</h1></div>' +
     '<div class="actions cal-toolbar">' +
       AO.Calendar._viewSwitch() +
       '<span class="cal-nav">' +
@@ -13,7 +13,7 @@ AO.CalendarView = function () {
         '<button class="btn btn-ghost btn-sm" id="btnCalNext" title="Next"><ao-icon name="chevron-right" size="16"></ao-icon></button>' +
       '</span>' +
       '<span id="calLabel" class="cal-label"></span>' +
-      '<button class="btn btn-primary btn-sm" onclick="AO.Calendar.openBlockEditor()"><ao-icon name="plus" size="16"></ao-icon> Schedule Block</button>' +
+      '<button class="btn btn-primary btn-sm" data-ui-click="AO.Calendar.openBlockEditor"><ao-icon name="plus" size="16"></ao-icon> Schedule block</button>' +
     '</div></div>' +
     '<div id="calGrid"></div>';
 };
@@ -32,7 +32,7 @@ AO.Calendar._viewSwitch = function () {
   const modes = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
   return '<div class="view-switch">' + modes.map(m =>
     '<button class="view-switch-btn' + (AO.Calendar._mode === m[0] ? ' is-active' : '') +
-    '" onclick="AO.Calendar.setMode(\'' + m[0] + '\')">' + m[1] + '</button>').join('') + '</div>';
+    '" data-ui-click="AO.Calendar.setMode" data-ui-arg1="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>';
 };
 
 AO.Calendar.bind = function () {
@@ -154,7 +154,7 @@ AO.Calendar._dayHead = function (day) {
   const d = new Date(day.date + 'T00:00:00');
   const today = new Date();
   const isToday = AO.Calendar._sameDay(d, today);
-  return '<div class="time-dayhead' + (isToday ? ' is-today' : '') + '" onclick="AO.Calendar._drillDay(\'' + day.date + '\')">' +
+  return '<div class="time-dayhead' + (isToday ? ' is-today' : '') + '" data-ui-click="AO.Calendar._drillDay" data-ui-arg1="' + day.date + '">' +
     '<span class="time-dayhead-dow">' + d.toLocaleDateString('en-US', { weekday: 'short' }) + '</span>' +
     '<span class="time-dayhead-num' + (isToday ? ' is-today' : '') + '">' + d.getDate() + '</span>' +
     '<span class="time-dayhead-hrs">' + AO.Calendar._fmtHours(day.scheduled_minutes) + '</span></div>';
@@ -182,7 +182,7 @@ AO.Calendar._timeBlock = function (b) {
   const conflicts = (b.conflict_flags || []).length;
   const color = conflicts ? '#A33434' : '#3F6092';
   return '<div class="time-block" style="top:' + top + 'px;height:' + height + 'px;border-left:3px solid ' + color + '"' +
-    ' onclick="AO.Calendar.showBlock(\'' + b.id + '\')">' +
+    ' data-ui-click="AO.Calendar.showBlock" data-ui-arg1="' + b.id + '">' +
     '<span class="time-block-time">' + AO.Calendar._fmtClock(s) + ' – ' + AO.Calendar._fmtClock(e) + '</span>' +
     '<span class="time-block-title">' + AO.esc(b.title || b.action_id || 'block') + '</span>' +
     (conflicts ? '<span class="time-block-conf">!' + conflicts + '</span>' : '') +
@@ -242,13 +242,13 @@ AO.Calendar._monthCell = function (cell) {
   let chips = visible.map(b => {
     const conflicts = (b.conflict_flags || []).length;
     const color = conflicts ? '#A33434' : '#3F6092';
-    return '<div class="month-chip" style="border-left:2px solid ' + color + '" onclick="event.stopPropagation();AO.Calendar.showBlock(\'' + b.id + '\')">' +
+    return '<div class="month-chip" style="border-left:2px solid ' + color + '" data-ui-click="AO.Calendar.showBlock" data-ui-arg1="' + b.id + '">' +
       '<span class="month-chip-time">' + AO.Calendar._fmtClock(new Date(b.starts_at)) + '</span> ' +
       AO.esc(b.title || b.action_id || 'block') + '</div>';
   }).join('');
   if (extra > 0) chips += '<div class="month-more">+' + extra + ' more</div>';
   return '<div class="month-cell' + (inMonth ? '' : ' is-outside') + (isToday ? ' is-today' : '') +
-    '" onclick="AO.Calendar._drillDay(\'' + cell.date + '\')">' +
+    '" data-ui-click="AO.Calendar._drillDay" data-ui-arg1="' + cell.date + '">' +
     '<div class="month-cell-head"><span class="month-cell-num' + (isToday ? ' is-today' : '') + '">' + d.getDate() + '</span>' +
     (cell.scheduled_minutes ? '<span class="month-cell-hrs">' + AO.Calendar._fmtHours(cell.scheduled_minutes) + '</span>' : '') + '</div>' +
     '<div class="month-cell-blocks">' + chips + '</div></div>';
@@ -271,7 +271,7 @@ AO.Calendar._renderYear = async function () {
 
 AO.Calendar._miniMonth = function (year, mo) {
   const active = mo.block_count > 0;
-  let h = '<div class="mini-month' + (active ? ' is-active' : '') + '" onclick="AO.Calendar._drillMonth(' + year + ',' + mo.month + ')">';
+  let h = '<div class="mini-month' + (active ? ' is-active' : '') + '" data-ui-click="AO.Calendar._drillMonth" data-ui-num1="' + year + '" data-ui-num2="' + mo.month + '">';
   h += '<div class="mini-month-head"><span class="mini-month-name">' + mo.name + '</span>' +
     '<span class="mini-month-hrs">' + (active ? AO.Calendar._fmtHours(mo.scheduled_minutes) : '—') + '</span></div>';
   h += '<div class="mini-weekhead">' + AO.Calendar.WEEKDAYS.map(w => '<span>' + w[0] + '</span>').join('') + '</div>';
@@ -310,7 +310,7 @@ AO.Calendar.showBlock = function (id) {
   document.getElementById('detailTitle').textContent = b.title || 'Block';
   document.getElementById('detailBody').innerHTML =
     '<div class="detail-grid">' +
-    '<div class="detail-field"><label>Block Id</label><span class="mono">' + AO.esc(b.id) + '</span></div>' +
+    '<div class="detail-field"><label>Block id</label><span class="mono">' + AO.esc(b.id) + '</span></div>' +
     '<div class="detail-field"><label>Action</label><span class="mono">' + AO.esc(b.action_id || '—') + '</span></div>' +
     '<div class="detail-field"><label>Starts</label><span>' + AO.fmtDate(b.starts_at) + '</span></div>' +
     '<div class="detail-field"><label>Ends</label><span>' + AO.fmtDate(b.ends_at) + '</span></div>' +
@@ -318,7 +318,7 @@ AO.Calendar.showBlock = function (id) {
     '<div class="detail-field"><label>Status</label><span>' + AO.prettyEnum(b.status) + '</span></div>' +
     '</div>' +
     (cf ? '<div class="detail-section"><h3>Conflicts</h3>' + cf + '</div>' : '') +
-    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" onclick="AO.Calendar.deleteBlock(\'' + b.id + '\')"><ao-icon name="trash-2" size="12"></ao-icon> Delete</button></div>';
+    '<div class="detail-actions"><button class="btn btn-ghost btn-sm" data-ui-click="AO.Calendar.deleteBlock" data-ui-arg1="' + b.id + '"><ao-icon name="trash-2" size="12"></ao-icon> Delete</button></div>';
   AO._detailDlg = AO.openDialog('detailModal', 'Block detail');
 };
 
@@ -329,21 +329,20 @@ AO.Calendar.deleteBlock = async function (id) {
 
 AO.Calendar.openBlockEditor = function () {
   const actions = AO.Store.getActions().filter(a => a.kind === 'Task' || a.kind === 'Routine' || a.kind === 'Commitment');
-  document.getElementById('actionModalTitle').textContent = 'Schedule Block';
+  document.getElementById('actionModalTitle').textContent = 'Schedule block';
   document.getElementById('actionModalBody').innerHTML =
     '<div class="form-grid">' +
     '<label class="form-field form-field-wide"><span>Action</span><select class="select" id="bf_action">' +
     actions.map(a => '<option value="' + a.id + '">' + a.id + ' (' + a.kind + ')</option>').join('') +
     '</select></label>' +
-    '<label class="form-field"><span>Starts At</span><input class="input" id="bf_start" type="datetime-local"></label>' +
-    '<label class="form-field"><span>Ends At</span><input class="input" id="bf_end" type="datetime-local"></label>' +
+    '<label class="form-field"><span>Starts at</span><input class="input" id="bf_start" type="datetime-local"></label>' +
+    '<label class="form-field"><span>Ends at</span><input class="input" id="bf_end" type="datetime-local"></label>' +
     '<label class="form-field"><span>Calendar</span><input class="input" id="bf_cal" value="work"></label>' +
     '<label class="form-field"><span>Title</span><input class="input" id="bf_title" placeholder="optional"></label>' +
-    '<label class="form-field"><span>Status</span><select class="select" id="bf_status"><option value="confirmed">Confirmed</option><option value="tentative">Tentative</option></select></label>' +
+    '<label class="form-field"><span>Status</span><select class="select" id="bf_status"><option value="confirmed">confirmed</option><option value="tentative">tentative</option></select></label>' +
     '</div>';
   AO._blockEditing = true;
-  document.getElementById('actionModal').classList.remove('hidden');
-  document.getElementById('btnSaveAction').onclick = AO.Calendar.saveBlock;
+  AO._editorDlg = AO.openDialog('actionModal', 'Schedule block');
 };
 
 AO.Calendar.saveBlock = async function () {
@@ -359,7 +358,6 @@ AO.Calendar.saveBlock = async function () {
   await AO.Store.addBlock(data);
   AO._editorDlg = AO.closeDialog(AO._editorDlg, 'actionModal');
   AO._blockEditing = false;
-  document.getElementById('btnSaveAction').onclick = AO.Action.saveEditor;
   AO.Calendar.render();
   AO.toast('Block scheduled');
 };

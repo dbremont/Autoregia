@@ -11,19 +11,32 @@ SOPCS.Reader = {
     this._id = id;
     return `<div class="animate-in" id="readerWrap">
       <a class="back-link" href="#library">${SOPCS.icon('chevron-left', 12)} Library</a>
-      <div class="empty-state"><h3>Loading…</h3></div>
+      ${AUTOREGIA.stateHTML('loading', { title: 'Loading procedure…', skeleton: true })}
     </div>`;
   },
 
   afterRender() {
-    SOPCS.Store.getDoc(this._id).then((doc) => {
-      this.paint(doc);
-    }).catch((err) => {
+    const self = this;
+    const load = function () {
       const wrap = document.getElementById('readerWrap');
-      wrap.innerHTML = `<div class="empty-state"><h3>Could not load the procedure</h3>
-        <p>${SOPCS.esc(err.message)}</p>
-        <button class="btn btn-secondary btn-sm" onclick="location.hash='#library'">Back to the library</button></div>`;
-    });
+      if (!wrap) return;
+      wrap.innerHTML = `<a class="back-link" href="#library">${SOPCS.icon('chevron-left', 12)} Library</a>` +
+        AUTOREGIA.stateHTML('loading', { title: 'Loading procedure…', skeleton: true });
+      SOPCS.Store.getDoc(self._id).then((doc) => {
+        self.paint(doc);
+      }).catch((err) => {
+        const host = document.getElementById('readerWrap');
+        if (!host) return;
+        host.innerHTML = `<a class="back-link" href="#library">${SOPCS.icon('chevron-left', 12)} Library</a>
+          <div id="readerError"></div>`;
+        AUTOREGIA.renderState('readerError', 'error', {
+          title: 'Could not load the procedure',
+          description: err.message + ' Check that the SOPCS store is reachable, then retry.',
+          onRetry: load,
+        });
+      });
+    };
+    load();
   },
 
   paint(doc) {
@@ -53,7 +66,7 @@ SOPCS.Reader = {
           <button class="btn btn-secondary btn-sm" id="docDelete">${SOPCS.icon('trash-2', 12)} Delete</button>
         </div>
       </div>
-      ${doc.summary ? `<p class="rc-preview" style="max-width:var(--measure);margin-bottom:var(--space-6)">${SOPCS.esc(doc.summary)}</p>` : ''}
+      ${doc.summary ? `<p class="rc-preview measure mb-6">${SOPCS.esc(doc.summary)}</p>` : ''}
       <div class="doc-grid-reader">
         <article class="doc-body">${AUTOREGIA.Markdown.render(doc.body)}</article>
         <aside class="toc-rail">

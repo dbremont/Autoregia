@@ -12,8 +12,8 @@ const ACSMS = window.ACSMS;
 ACSMS.VIEWS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'gauge', group: 'Overview', desc: 'practice health, attention queue, recent activity' },
 
-  { id: 'skills', label: 'Skill Set', icon: 'layers', group: 'Catalog', desc: 'the skill catalog — define, edit, retire' },
-  { id: 'paths', label: 'Skill Paths', icon: 'route', group: 'Catalog', desc: 'ordered curricula that sequence skills into programs' },
+  { id: 'skills', label: 'Skill set', icon: 'layers', group: 'Catalog', desc: 'the skill catalog — define, edit, retire' },
+  { id: 'paths', label: 'Skill paths', icon: 'route', group: 'Catalog', desc: 'ordered curricula that sequence skills into programs' },
 
   { id: 'about', label: 'About', icon: 'info', group: 'System', desc: 'what ACSMS is' },
   { id: 'settings', label: 'Settings', icon: 'settings', group: 'System', desc: 'training recording preference' },

@@ -68,49 +68,14 @@
   margin-right: 0;
   gap: var(--space-2);
 }
-.app-header .header-actions .btn { height: 34px; border-radius: var(--radius-md); }
+.app-header .header-actions .btn { min-height: var(--control-h-md); border-radius: var(--radius-md); }
 
-/* one search pill: icon cell + borderless input, 34px tall like a btn */
+/* Header search: layout only; the standard control lives in /ui/css/search.css */
 .app-header .header-search {
-  position: relative;
   flex: 0 1 480px;
-  display: flex;
-  align-items: center;
   min-width: 0;
   max-width: 480px;
   margin: 0;
-  height: 34px;
-  border: var(--hairline) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-.app-header .header-search .search-icon {
-  position: static;
-  transform: none;
-  margin: 0 0 0 var(--space-3);
-  flex-shrink: 0;
-  display: inline-flex;
-  color: var(--color-text-muted);
-}
-.app-header .header-search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0 var(--space-3) 0 var(--space-2);
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-text);
-}
-.app-header .header-search input::placeholder { color: var(--color-text-muted); }
-.app-header .header-search input:focus { outline: none; box-shadow: none; }
-.app-header .header-search:hover { border-color: var(--color-border-strong); }
-.app-header .header-search:focus-within {
-  border-color: var(--oxford);
-  outline: 2px solid var(--oxford); outline-offset: 1px;
 }
 
 /* main, footer and rail share the same gutter */
@@ -160,10 +125,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-}
-
-@media (max-width: 640px) {
-  .app-header .header-search { display: none; }
 }
 
 /* ── KPI ledger — a ruled row, not a wall of cards ────────── */

@@ -50,7 +50,7 @@ WOS.Sources = (() => {
 
   function typesPanel() {
     return v.panel({
-      title:'Source Types',
+      title:'Source types',
       body:`<div class="src-types-body">
         <div class="src-donut-wrap">
           <div class="chart-box src-donut-box" id="srcTypesChart"></div>
@@ -70,7 +70,7 @@ WOS.Sources = (() => {
         <span class="src-action-txt"><b>${label}</b><i>${hint}</i></span>
       </button>`;
     return v.panel({
-      title:'Quick Actions',
+      title:'Quick actions',
       body:`<div class="src-action-list">
         ${act('srcManage', 'settings', 'Manage sources', 'Add, pause, retime or remove a source.')}
         ${act('srcViewFailed', 'alert-triangle', 'View failing', 'Sources whose last read returned an error.')}
@@ -81,7 +81,7 @@ WOS.Sources = (() => {
 
   function activityPanel() {
     return v.panel({
-      title:'Observation Activity',
+      title:'Observation activity',
       actions:`<select class="src-select src-select-bare" id="srcActRange" aria-label="Activity window">
           <option value="24"${actHours === 24 ? ' selected' : ''}>Last 24 hours</option>
           <option value="168"${actHours === 168 ? ' selected' : ''}>Last 7 days</option>
@@ -103,7 +103,7 @@ WOS.Sources = (() => {
   function toolbar() {
     return `<div class="src-filterbar">
       <div class="src-filter-row src-filter-top">
-        <div class="src-search"><span class="src-search-ic">${WOS.icon('search', 12)}</span>
+        <div class="src-search search-field"><span class="src-search-ic search-icon">${WOS.icon('search', 16)}</span>
           <input type="search" id="srcSearchInput" placeholder="Search sources by name, id or query…" autocomplete="off"></div>
         <div class="src-filter-selects">
           <select class="src-select" id="srcTypeSel" aria-label="Filter by type"><option value="all">Type</option></select>
@@ -131,14 +131,14 @@ WOS.Sources = (() => {
         body:'<div class="src-feed" id="srcFeed"><div class="src-status-loading">Loading…</div></div>',
       })}
       ${v.panel({
-        title:'Collection Status',
+        title:'Collection status',
         body:'<div id="srcStatusHost"><div class="src-status src-status-loading">…</div></div>',
       })}
       ${v.panel({
-        title:'Next Poll',
+        title:'Next poll',
         actions:'<span class="src-next-in" id="srcNextIn">—</span>',
         body:`<div class="src-next-body">
-          <div class="src-next-bar"><i id="srcNextBar" style="width:0%"></i></div>
+          <div class="src-next-bar"><i id="srcNextBar"></i></div>
           <div class="src-next-meta" id="srcNextMeta">—</div>
         </div>`,
       })}
@@ -621,7 +621,7 @@ WOS.Sources = (() => {
         ${v.panel({
           title:'Configuration audit', cap:'spec changes · newest first',
           body: audits ? `<div class="src-audit-list">${audits}</div>`
-            : `<div class="empty-state"><h3>No changes recorded</h3><p>Edits from Settings will appear here.</p></div>`,
+            : `<div class="empty-state"><h3>No changes recorded</h3><p>Edits from settings will appear here.</p></div>`,
         })}
       </div>
       ${v.panel({

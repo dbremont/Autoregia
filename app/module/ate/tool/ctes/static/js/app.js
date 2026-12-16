@@ -11,10 +11,10 @@ CTES.VIEWS = [
   { id: 'dashboard', label: 'Dashboard', icon: 'home', group: 'Overview', order: 1, desc: 'outcomes, queue, activity' },
 
   { id: 'handlers', label: 'Handler', icon: 'box', group: 'System', order: 1, desc: 'the register of runnable packages' },
-  { id: 'self-monitoring', label: 'Self Monitoring', icon: 'gauge', group: 'System', order: 2, desc: 'CTES observing itself' },
+  { id: 'self-monitoring', label: 'Self monitoring', icon: 'gauge', group: 'System', order: 2, desc: 'CTES observing itself' },
   { id: 'settings', label: 'Setting', icon: 'sliders-horizontal', group: 'System', order: 3, desc: 'defaults and environment' },
 
-  { id: 'queue', label: 'Execution Queue', icon: 'activity', group: 'Execution', order: 1, desc: 'tasks and their journals' },
+  { id: 'queue', label: 'Execution queue', icon: 'activity', group: 'Execution', order: 1, desc: 'tasks and their journals' },
 
   { id: 'documentation', label: 'Documentation', icon: 'book-open', group: 'Help', order: 1, desc: 'how the shell works' },
   { id: 'about', label: 'About', icon: 'info', group: 'Help', order: 2, desc: 'what CTES is' },
@@ -256,7 +256,7 @@ CTES.aboutHTML = function () {
     },
     {
       id: 'doc-place', title: 'Where it sits',
-      body: `<p>CTES is VSM System 1 execution. WOS delegates clustering and semantic jobs here and observes the tasks in its Self Monitoring view. PKTS/PWTS raw drops and workers are the older, domain-specific version of the same pattern.</p>`,
+      body: `<p>CTES is VSM system 1 execution. WOS delegates clustering and semantic jobs here and observes the tasks in its self monitoring view. PKTS/PWTS raw drops and workers are the older, domain-specific version of the same pattern.</p>`,
     },
     {
       id: 'doc-not', title: 'What it deliberately does not do',
@@ -293,16 +293,16 @@ CTES.docsHTML = function () {
   return CTES.docPage([
     {
       id: 'doc-start', title: 'Start here',
-      body: `<p class="doc-lede">CTES registers code, dispatches work, and keeps one journal of what actually ran. The Execution Queue is the daily surface.</p>
-      <p><strong>Run code</strong> from a <a href="#handlers">Handler</a>. <strong>Watch work</strong> in the <a href="#queue">Execution Queue</a>. <strong>Inspect a task</strong> from the queue or from a link in another tool. Every execution is a task; an empty queue means idle, not broken.</p>`,
+      body: `<p class="doc-lede">CTES registers code, dispatches work, and keeps one journal of what actually ran. The execution queue is the daily surface.</p>
+      <p><strong>Run code</strong> from a <a href="#handlers">Handler</a>. <strong>Watch work</strong> in the <a href="#queue">Execution queue</a>. <strong>Inspect a task</strong> from the queue or from a link in another tool. Every execution is a task; an empty queue means idle, not broken.</p>`,
     },
     {
       id: 'doc-surfaces', title: 'The surfaces',
       body: rows([
         ['Dashboard', '<b>What is happening now?</b> Live queue, outcome rates, attention and the environment.'],
         ['Handler', '<b>What code can run?</b> The register: packages, contracts, dependencies and lifecycle.'],
-        ['Execution Queue', '<b>What is pending, running or finished?</b> Tasks, their journals and task-scoped audit.'],
-        ['Self Monitoring', '<b>Is CTES itself sound?</b> Store integrity, register health and backend availability.'],
+        ['Execution queue', '<b>What is pending, running or finished?</b> Tasks, their journals and task-scoped audit.'],
+        ['Self monitoring', '<b>Is CTES itself sound?</b> Store integrity, register health and backend availability.'],
         ['Setting', '<b>What are the defaults?</b> Timeout, backend, log limit, retention and isolation.'],
       ]),
     },
@@ -324,7 +324,7 @@ CTES.docsHTML = function () {
       <p>The return value is the result. Anything printed becomes the run log. The package is mounted read-only; do not write outside it. Network access is off by default.</p>
       ${rows([
         ['entry point', '<code>module:function</code>'],
-        ['timeout', 'per handle, per task, or the Setting default'],
+        ['timeout', 'per handle, per task, or the setting default'],
         ['dependencies', 'declared in the manifest; installed by the environment/image, never at run time'],
         ['inactive', 'the register keeps the handle but refuses new tasks'],
       ])}`,

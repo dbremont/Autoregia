@@ -73,7 +73,7 @@ WOS.Settings = (() => {
         cap:'collection',
         className:'animate-in',
         actions:`<span class="set-count" id="setSpecCount"></span>
-          <input class="set-input set-filter" id="setFilter" type="search"
+          <input class="set-input set-filter search-input" id="setFilter" type="search"
                  placeholder="filter by source, id or query" aria-label="Filter poll specs">`,
         body:'<div id="setSpecs"><div class="sm-loading">loading…</div></div>',
       })}
@@ -327,6 +327,7 @@ WOS.Settings = (() => {
 
   /* ── load / wire ──────────────────────────────────────────── */
   async function load() {
+    AUTOREGIA.renderState('setSpecs', 'loading', { inline: true, title: 'Loading settings…', skeleton: true });
     try {
       const [s, st] = await Promise.all([
         A.api('./api/sources'),
@@ -342,10 +343,11 @@ WOS.Settings = (() => {
       drawInstances();
       drawSpecs();
     } catch (e) {
-      document.getElementById('setSpecs').innerHTML =
-        `<div class="empty-state"><p>Could not load settings.</p>
-         <button type="button" class="btn-primary" id="setRetry">Retry</button></div>`;
-      document.getElementById('setRetry')?.addEventListener('click', load);
+      AUTOREGIA.renderState('setSpecs', 'error', {
+        title: 'Could not load settings',
+        description: e.message + ' Check that the WOS server and CouchDB are reachable, then retry.',
+        onRetry: load,
+      });
     }
   }
 

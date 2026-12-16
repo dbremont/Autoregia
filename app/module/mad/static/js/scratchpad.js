@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════
-   MAD Scratchpad — Quick Capture (Ctrl+Shift+N)
+   MAD Scratchpad — Quick capture (Ctrl+Shift+N)
    Three fields: title, tags, details. The record is an Idea in
    the General domain; everything else is appended later.
    ════════════════════════════════════════════════════════════ */

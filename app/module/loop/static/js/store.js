@@ -109,7 +109,7 @@ LOOP.Store = (() => {
   }
 
   // ═══════════════════════════════════════════════════════════
-  // GAP: Plan vs Actual — estimate (intention) vs spent effort (reality)
+  // GAP: Plan vs actual — estimate (intention) vs spent effort (reality)
   // ═══════════════════════════════════════════════════════════
   function planGap() {
     const acts = fActions();
@@ -195,7 +195,7 @@ LOOP.Store = (() => {
     const domains = [
       { id: 'commitments', label: 'Commitments · the word', icon: 'flag', gap: commitGap, detail: `${com.overdue} of ${com.total} overdue · reliability ${Math.round(com.reliability * 100)}%`, view: 'commitments' },
       { id: 'goals', label: 'Goals · direction', icon: 'target', gap: goalGap, detail: `avg ${goals.avgGap} pts short · ${goals.stalled + goals.regressing} stalled/regressing`, view: 'goals' },
-      { id: 'plan', label: 'Plan vs Actual · effort', icon: 'git-branch', gap: planGapSev, detail: `${plan.overruns} of ${plan.total} overruns · accuracy ${plan.accuracy}×`, view: 'plan' },
+      { id: 'plan', label: 'Plan vs actual · effort', icon: 'git-branch', gap: planGapSev, detail: `${plan.overruns} of ${plan.total} overruns · accuracy ${plan.accuracy}×`, view: 'plan' },
       { id: 'resources', label: 'Resources · sustain', icon: 'activity', gap: resourceGap, detail: `${res.overloadDays} overload days · ${res.vars.filter(v => v.breaches > 0).length} reserves breaching floor`, view: 'resources' },
       { id: 'deviation', label: 'Deviation · outcomes', icon: 'alert-triangle', gap: deviationGapSev, detail: `${dev.open} open · closure ${Math.round(dev.closureRate * 100)}%`, view: 'deviation' },
     ].sort((a, b) => b.gap - a.gap);

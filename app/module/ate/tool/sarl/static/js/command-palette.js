@@ -21,7 +21,7 @@ SARL.CommandPalette = {
     const seq = ++this._seq;
 
     const commands = [
-      { icon: 'plus', title: 'New Task', sub: 'The document first, then the set of checks', action: () => { this.close(); SARL.navigate('tasks/new'); } },
+      { icon: 'plus', title: 'New task', sub: 'The document first, then the set of checks', action: () => { this.close(); SARL.navigate('tasks/new'); } },
       { icon: 'download', title: 'Export', sub: 'Download tasks + authorities as JSON', action: () => { this.close(); SARL.exportData(); } },
       { icon: 'file-text', title: 'Documentation', sub: 'How the shell works', action: () => { this.close(); SARL.navigate('documentation'); } },
       { icon: 'search', title: 'Focus search', sub: 'Search the task set from the header', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },
@@ -43,13 +43,13 @@ SARL.CommandPalette = {
     if (tasks.length) {
       html += '<div class="cmd-group-label">Tasks in view</div>';
       tasks.forEach(t => {
-        html += `<div class="cmd-result-item data-task" data-task="${SARL.esc(t.id)}"><span class="cmd-result-icon" style="color:var(--oxford)">${SARL.icon('list', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SARL.esc(t.id)} — ${SARL.esc(t.state)}</div><div class="cmd-result-subtitle">${SARL.esc((t.excerpt || '').slice(0, 72))}</div></div></div>`;
+        html += `<div class="cmd-result-item data-task" data-task="${SARL.esc(t.id)}"><span class="cmd-result-icon text-oxford">${SARL.icon('list', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SARL.esc(t.id)} — ${SARL.esc(t.state)}</div><div class="cmd-result-subtitle">${SARL.esc((t.excerpt || '').slice(0, 72))}</div></div></div>`;
       });
     }
     if (glossaries.length) {
       html += '<div class="cmd-group-label">Glossaries</div>';
       glossaries.forEach(g => {
-        html += `<div class="cmd-result-item data-glossary" data-glossary="${SARL.esc(g.id)}"><span class="cmd-result-icon" style="color:var(--gold)">${SARL.icon('book-open', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SARL.esc(g.name)}</div><div class="cmd-result-subtitle">${SARL.esc(g.language)} · ${g.entry_count || (g.entries || []).length} entries</div></div></div>`;
+        html += `<div class="cmd-result-item data-glossary" data-glossary="${SARL.esc(g.id)}"><span class="cmd-result-icon text-gold">${SARL.icon('book-open', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SARL.esc(g.name)}</div><div class="cmd-result-subtitle">${SARL.esc(g.language)} · ${g.entry_count || (g.entries || []).length} entries</div></div></div>`;
       });
     }
     el.innerHTML = html;
@@ -66,7 +66,7 @@ SARL.CommandPalette = {
         if (rows.length) {
           let rhtml = '<div class="cmd-group-label">Task journal</div>';
           rows.forEach(t => {
-            rhtml += `<div class="cmd-result-item data-task" data-task="${SARL.esc(t.id)}"><span class="cmd-result-icon" style="color:var(--gold)">${SARL.icon('search', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SARL.esc(t.id)} — ${SARL.esc(t.state)}</div><div class="cmd-result-subtitle">${SARL.esc((t.excerpt || '').slice(0, 72))}</div></div></div>`;
+            rhtml += `<div class="cmd-result-item data-task" data-task="${SARL.esc(t.id)}"><span class="cmd-result-icon text-gold">${SARL.icon('search', 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${SARL.esc(t.id)} — ${SARL.esc(t.state)}</div><div class="cmd-result-subtitle">${SARL.esc((t.excerpt || '').slice(0, 72))}</div></div></div>`;
           });
           el.insertAdjacentHTML('beforeend', rhtml);
           this._bindTasks(); this._highlight();

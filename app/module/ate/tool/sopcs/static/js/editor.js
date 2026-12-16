@@ -18,7 +18,7 @@ SOPCS.Editor = {
       <a class="back-link" href="${this._id ? `#doc/${SOPCS.esc(this._id)}` : '#library'}">${SOPCS.icon('chevron-left', 12)} ${this._id ? 'Back to the procedure' : 'Library'}</a>
       <div class="content-header">
         <div><span class="eyebrow">${this._id ? 'Editing' : 'New procedure'}</span>
-        <h1 id="edHeading">${this._id ? 'Edit SOP' : 'Write a Standard Operating Procedure'}</h1></div>
+        <h1 id="edHeading">${this._id ? 'Edit SOP' : 'Write a standard operating procedure'}</h1></div>
       </div>
       <div class="editor-form">
         <div class="form-grid">

@@ -10,10 +10,10 @@ LOOP.Commitments = (() => {
   function render() {
     const c = LOOP.Store.commitmentsGap();
     const stats = [
-      v.statCard(c.total, 'Commitments Made'),
+      v.statCard(c.total, 'Commitments made'),
       v.statCard(c.kept, 'Kept', 'var(--color-success)'),
       v.statCard(c.overdue, 'Overdue', c.overdue > 0 ? 'var(--color-danger)' : ''),
-      v.statCard(c.open, 'Still Open'),
+      v.statCard(c.open, 'Still open'),
       v.statCard(LOOP.fmtPct(c.reliability), 'Reliability', c.reliability >= 0.7 ? 'var(--color-success)' : 'var(--color-warning)'),
     ].join('');
 
@@ -28,10 +28,10 @@ LOOP.Commitments = (() => {
     }).join('');
 
     return `
-    ${v.header('The Word Over Time', 'Commitments', `
-      <div class="filter-bar" style="margin:0"><span class="filter-label">Window</span>
+    ${v.header('The word over time', 'Commitments', `
+      <div class="filter-bar m-0"><span class="filter-label">Window</span>
       <div class="seg" id="windowSeg">${LOOP.WINDOWS.map(w => `<button data-w="${w.d}">${w.label}</button>`).join('')}</div></div>`)}
-    <p class="text-sm text-muted" style="max-width:var(--measure);margin-bottom:var(--space-6);">
+    <p class="text-sm text-muted measure mb-6">
       A commitment is the agent binding its future self. Each carries a deadline (the intention) and resolves to kept or
       broken (the reality). Reliability — the share kept on time — is the direct measure of whether the agent's word holds
       across time. Overdue items are ranked first; they are the live coherence breaks.
@@ -39,11 +39,11 @@ LOOP.Commitments = (() => {
 
     <div class="stat-row animate-in">${stats}</div>
     <div class="chart-grid-2">
-      ${v.chartCard('chartRel', 'The Word', 'Reliability Gauge', 'Share of commitments met by their deadline. The agent\'s word, quantified.')}
-      ${v.chartCard('chartDom', 'Distribution', 'Commitments by Domain', 'Where the agent has bound itself most.')}
+      ${v.chartCard('chartRel', 'The word', 'Reliability gauge', 'Share of commitments met by their deadline. The agent\'s word, quantified.')}
+      ${v.chartCard('chartDom', 'Distribution', 'Commitments by domain', 'Where the agent has bound itself most.')}
     </div>
 
-    <div class="chart-head" style="margin:var(--space-8) 0 var(--space-3)"><div><span class="eyebrow">The ledger</span><h3>Every Commitment · Intention vs Reality</h3></div></div>
+    <div class="chart-head mt-8 mb-3"><div><span class="eyebrow">The ledger</span><h3>Every commitment · intention vs reality</h3></div></div>
     <div class="data-table-scroll animate-in"><table class="data-table"><thead><tr><th>Commitment</th><th>Domain</th><th>Priority</th><th>State</th><th>Due</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 

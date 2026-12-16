@@ -5,20 +5,6 @@
     (§3); sizes via --text-*, spacing via --space-*.
     ════════════════════════════════════════════════════════════ */
 
-/* ── header search: flex pill (icon cell + borderless input) ── */
-.header-search{flex:1;max-width:448px;
-  margin:0 var(--space-4) 0 auto;
-  display:flex;align-items:center;gap:var(--space-2);
-  border:var(--hairline) solid var(--color-border);border-radius:var(--radius-md);
-  background:var(--color-surface-2);padding:0 var(--space-3);height:36px;
-  transition:border-color var(--transition-fast),background var(--transition-fast),box-shadow var(--transition-fast)}
-.header-search .search-icon{display:inline-flex;flex-shrink:0;color:var(--color-text-muted);pointer-events:none}
-.header-search input{flex:1;min-width:0;border:none;background:transparent;padding:0;
-  font-size:var(--text-sm);font-family:inherit;color:var(--color-text);box-shadow:none}
-.header-search input::placeholder{color:var(--color-text-muted)}
-.header-search input:focus{outline:none;box-shadow:none}
-.header-search:focus-within{border-color:var(--oxford);background:var(--color-surface);box-shadow:var(--ring-focus)}
-
 /* ── library hero (oxford book-plate) ───────────────────────── */
 .lib-hero{
   position:relative;overflow:hidden;
@@ -74,31 +60,14 @@
 .sort-select{
   font-family:var(--font-mono);font-size:var(--text-2sm);color:var(--ink-2);
   padding:var(--space-1) var(--space-2);
-  border:var(--hairline) solid var(--color-border);border-radius:var(--radius-md);
+  border:var(--hairline) solid var(--color-border-control);border-radius:var(--radius-md);
   background:var(--color-surface-1);cursor:pointer;
   transition:border-color var(--transition-fast),box-shadow var(--transition-fast);
 }
 .sort-select:focus{outline:none;border-color:var(--oxford);box-shadow:var(--ring-focus)}
 .sort-select:disabled{opacity:0.45;cursor:default}
 .search-bar{display:flex;gap:var(--space-2);align-items:stretch;flex:1;min-width:260px;max-width:620px}
-.search-input-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
-.search-input-wrap .search-icon{
-  position:absolute;left:12px;top:50%;transform:translateY(-50%);
-  color: var(--ink-4);pointer-events:none;display:inline-flex;
-}
-.search-input-wrap input{
-  width:100%;min-width:0;
-  padding:var(--space-2) var(--space-8) var(--space-2) var(--space-8);
-  border:var(--hairline) solid var(--color-border);border-radius:var(--radius-md);
-  background:var(--color-surface-1);color:var(--ink-1);
-  font:inherit;font-size:var(--text-sm);
-  transition:border-color var(--transition-fast),background var(--transition-fast),box-shadow var(--transition-fast);
-}
-.search-input-wrap input:focus{
-  outline:none;border-color:var(--oxford);background:var(--color-surface);
-  box-shadow:var(--ring-focus);
-}
-.search-input-wrap input::placeholder{color:var(--ink-6)}
+.search-input-wrap{flex:1;min-width:0}
 
 /* segmented controls (mode / status) */
 .seg{
@@ -125,7 +94,7 @@
 .facet-chip{
   font-family:var(--font-mono);font-size:var(--text-2sm);
   padding:var(--space-1) var(--space-2);
-  border:1px solid var(--color-border);
+  border:1px solid var(--color-border-control);
   border-radius:var(--radius-pill);background:var(--color-surface-1);
   color:var(--ink-3);cursor:pointer;transition:var(--transition-fast);
   white-space:nowrap;
@@ -232,7 +201,7 @@ color:var(--gold-ink);font-weight:600;margin-bottom:var(--space-2)}
 .form-grid .form-group{margin-bottom:var(--space-3)}
 @media (max-width:760px){.form-grid{grid-template-columns:1fr}}
 .editor-toolbar{display:flex;align-items:center;gap:var(--space-1);flex-wrap:wrap;
-  padding:var(--space-2);border:var(--hairline) solid var(--color-border);
+  padding:var(--space-2);border:var(--hairline) solid var(--color-border-control);
   border-bottom:none;border-radius:var(--radius-md) var(--radius-md) 0 0;background:var(--color-surface-1)}
 .editor-toolbar .tb-btn{
   border:none;background:transparent;cursor:pointer;
