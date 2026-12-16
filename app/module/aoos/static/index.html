@@ -8,18 +8,18 @@
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/base.css?v=67ddb359">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=4f0b6c02">
+  <link rel="stylesheet" href="/ui/css/base.css?v=d5a42d6d">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=e91bca64">
   <link rel="stylesheet" href="/aoos/css/layout.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/components.css?v=55acf09f">
-  <link rel="stylesheet" href="/ui/css/views.css?v=94c1f09c">
+  <link rel="stylesheet" href="/ui/css/views.css?v=6f1b9753">
   <link rel="stylesheet" href="/aoos/css/views.css">
   <link rel="stylesheet" href="/ui/css/command-palette.css?v=4b3abe69">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=84f2173e">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=681e327f">
   <link rel="stylesheet" href="/ui/css/shell.css?v=ae7a5843">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=34523661">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=31c51fe0">
 </head>
 <body>
 
@@ -29,13 +29,14 @@
   <!-- ═══ Header ═══ -->
   <header class="app-header">
     <div class="header-row">
-      <div class="header-brand">
+      <a class="header-brand" href="/index.html" title="Autoregia — all systems">
         <span class="header-monogram" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
         <span class="brand-wordmark">
           <span class="brand-name">Agent <em>Operation</em></span>
           <span class="brand-kind">Organization System</span>
         </span>
-      </div>
+      </a>
+      <a class="header-all-systems" href="/index.html" title="Autoregia — all systems">All systems</a>
       <div class="header-search">
         <span class="search-icon"><ao-icon name="search" size="16"></ao-icon></span>
         <input type="search" id="globalSearch" placeholder="Search actions…" aria-label="Search actions" autocomplete="off">
@@ -89,7 +90,6 @@
     <div class="sidebar-colophon">
       <div class="colophon-rule"></div>
       <div class="colophon-title">AOOS · Operations System</div>
-      <div class="colophon-meta">VSM SYSTEM 1 — v0.1</div>
     </div>
   </aside>
 
@@ -98,9 +98,10 @@
 
   <footer class="app-footer">
     <div class="footer-rule"></div>
-    <div class="footer-title">Agent Operation Organization System · the operational loop</div>
-    <span class="pill gold">mock</span>
-    <div class="footer-meta">v0.1</div>
+    <nav class="footer-links" aria-label="AOOS footer">
+      <a href="/index.html">Autoregia</a>
+      <a href="/about.html">About</a>
+    </nav>
   </footer>
 
 </div>
@@ -226,7 +227,7 @@
 <script src="/aoos/js/icons.js"></script>
 <script src="/aoos/js/vendor/echarts.min.js"></script>
 <script src="/ui/js/charts.js?v=18045a95"></script>
-<script src="/ui/js/ui.js?v=6011135b"></script>
+<script src="/ui/js/ui.js?v=4b38b86a"></script>
 
 <script src="/aoos/js/app.js"></script>
 <script src="/aoos/js/intents.js"></script>
@@ -243,6 +244,6 @@
   document.addEventListener('DOMContentLoaded', () => { AO.init(); });
 </script>
 
-<script src="/ui/js/aside.js?v=9c5b33d8"></script>
+<script src="/ui/js/aside.js?v=f032aa92"></script>
 </body>
 </html>

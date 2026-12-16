@@ -24,6 +24,6 @@ ACSMS.capture = {
 // The footer buttons are static markup — bind once, never rebind.
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('qc-save')?.addEventListener('click', async () => {
-    if (await ACSMS.Practice.submitForm('qc')) { ACSMS.capture.close(); ACSMS.updateFooter(); }
+    if (await ACSMS.Practice.submitForm('qc')) { ACSMS.capture.close(); }
   });
 });

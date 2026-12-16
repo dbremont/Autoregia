@@ -36,8 +36,14 @@ CTES.runAction = function (name) {
 CTES.toast = function (msg) { AUTOREGIA.toast(msg, { id: 'toast' }); };
 CTES.confirm = (opts) => AUTOREGIA.confirmDialog(opts);
 
-CTES.init = async function () {
-  try { await CTES.Store.load(); } catch (e) { console.error('load failed', e); }
+CTES.setUIState = function (state) {
+  const c = document.getElementById('appContent');
+  if (!c) return;
+  c.dataset.uiState = state;
+  c.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+};
+
+CTES.init = function () {
   this.current = 'dashboard';
   this.renderSidebar();
   this.setupRouter();
@@ -45,6 +51,11 @@ CTES.init = async function () {
   this.setupHeader();
   this.setupWindow();
   this.navigate(this.getHash() || 'dashboard');
+  // Data follows the first paint; refill non-dashboard views once it lands.
+  CTES.Store.load().then(() => {
+    this.renderSidebar();
+    if (this.current !== 'dashboard') this.navigate(this.current);
+  }).catch((e) => console.error('load failed', e));
 };
 
 CTES.renderSidebar = function () {
@@ -96,16 +107,18 @@ CTES.navigate = function (view) {
   });
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+  this.setUIState('loading');
   c.innerHTML = (CTES[cap] && CTES[cap].render) ? CTES[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;
-  setTimeout(() => { if (CTES[cap] && CTES[cap].afterRender) CTES[cap].afterRender(sub); this.setupWindow(); this.updateFooter(); }, 40);
+  setTimeout(() => {
+    if (CTES.current !== view) return;
+    if (CTES[cap] && CTES[cap].afterRender) CTES[cap].afterRender(sub);
+    this.setupWindow();
+    // The dashboard marks itself ready once its data settles; the other
+    // views are complete when their render hook returns.
+    if (base !== 'dashboard') CTES.setUIState('ready');
+  }, 40);
 };
 
-CTES.updateFooter = function () {
-  const fr = document.getElementById('footerRegister');
-  if (fr) { const hs = CTES.Store.handles(); fr.textContent = `${hs.filter(h => h.status === 'active').length} active · ${hs.length} total`; }
-  const fm = document.getElementById('footerFilter');
-  if (fm) { const s = CTES.Store.filterSummary(); fm.textContent = s ? ('filter: ' + s) : 'no filter'; }
-};
 
 // ── click→filter bus ──
 CTES.applyFilter = async function (patch) {

@@ -174,7 +174,10 @@ def _effective_ms(doc: dict) -> int:
 # the only mutable part: a high-water mark plus a bounded set of individually
 # acknowledged ids. Observations stay immutable.
 _NOTIFY_ID = "NOTIFY-STATE"
-_NOTIFY_SEEN_MAX = 500
+# A shown batch is at most 50 rows (the API cap). This bound only has to hold
+# the individually acknowledged ids that are newer than the high-water mark;
+# "mark shown" is deliberately scoped, so it cannot advance that mark safely.
+_NOTIFY_SEEN_MAX = 2000
 
 
 def _notification_state() -> dict:
@@ -182,43 +185,70 @@ def _notification_state() -> dict:
     raw_ids = doc.get("seen_ids")
     if not isinstance(raw_ids, list):
         raw_ids = []
+    raw_at = doc.get("seen_at")
+    if not isinstance(raw_at, dict):
+        raw_at = {}
+    seen_at = {}
+    for key, value in raw_at.items():
+        if isinstance(key, str) and isinstance(value, (int, float)):
+            seen_at[key] = int(value)
     seen_ids = []
-    for value in raw_ids:
+    for value in list(raw_ids) + list(seen_at.keys()):
         if isinstance(value, str) and value not in seen_ids:
             seen_ids.append(value)
+    if len(seen_ids) > _NOTIFY_SEEN_MAX:
+        seen_ids = seen_ids[-_NOTIFY_SEEN_MAX:]
+        keep = set(seen_ids)
+        seen_at = {k: v for k, v in seen_at.items() if k in keep}
     return {
         "id": _NOTIFY_ID,
         "doc_type": "notification_state",
         "last_seen_ms": int(doc.get("last_seen_ms") or 0),
-        "seen_ids": seen_ids[-_NOTIFY_SEEN_MAX:],
+        "seen_ids": seen_ids,
+        "seen_at": seen_at,
         "created_at": doc.get("created_at") or now_iso(),
         "updated_at": doc.get("updated_at") or now_iso(),
     }
 
 
-def _notification_docs() -> list[dict]:
-    docs = [d for d in store.all() if d.get("doc_type") == "observation"]
-    docs.sort(key=_effective_ms, reverse=True)
-    return docs
+def _notification_total() -> int:
+    """Observation count from the time view, never a corpus scan."""
+    return _count_structured(None, 0)
+
+
+def _notification_candidates(start_ms: int, limit: int) -> list[dict]:
+    """Up to ``limit`` observations at/after ``start_ms``, newest first."""
+    if limit <= 0:
+        return []
+    return _page_structured(None, start_ms, 0, min(limit, 1000))
 
 
 def _notification_payload(limit: int = 10) -> dict:
     state = _notification_state()
-    docs = _notification_docs()
     seen = set(state["seen_ids"])
+    seen_at = state.get("seen_at") or {}
     last_seen = state["last_seen_ms"]
-
-    def unread(doc):
-        return _effective_ms(doc) > last_seen and doc.get("id") not in seen
-
-    unread_docs = [doc for doc in docs if unread(doc)]
+    # The view range is inclusive; +1 makes the high-water mark itself read.
+    start = last_seen + 1
+    newer = _count_structured(None, start)
+    # Only individually acknowledged docs newer than the watermark reduce the
+    # count. Legacy ids without a recorded time are still honoured (the state
+    # writer migrates them to ``seen_at`` on the next POST).
+    seen_newer = sum(1 for ms in seen_at.values() if ms > last_seen)
+    legacy = sum(1 for value in state["seen_ids"] if value not in seen_at)
+    unread_count = max(0, newer - seen_newer - legacy)
+    # Fetch enough rows to skip the acknowledged ids inside the window. The
+    # bound is generous (max page + capped seen set) and still far smaller
+    # than the old store.all() scan.
+    docs = _notification_candidates(start, limit + len(seen))
+    unread_docs = [doc for doc in docs if doc.get("id") not in seen]
     items = _reader_items(unread_docs[:limit])
     for item in items:
         item["notification_unread"] = True
     return {
         "items": items,
-        "unread": len(unread_docs),
-        "total": len(docs),
+        "unread": unread_count,
+        "total": _notification_total(),
         "last_seen_ms": last_seen,
         "checked_at": now_iso(),
     }
@@ -1121,9 +1151,10 @@ def mark_notifications_seen():
     body = request.get_json(force=True, silent=True) or {}
     state = _notification_state()
     if body.get("all") is True:
-        docs = _notification_docs()
-        state["last_seen_ms"] = max((_effective_ms(d) for d in docs), default=0)
+        newest = _notification_candidates(0, 1)
+        state["last_seen_ms"] = _effective_ms(newest[0]) if newest else 0
         state["seen_ids"] = []
+        state["seen_at"] = {}
     else:
         raw_ids = body.get("ids")
         if not isinstance(raw_ids, list) or not raw_ids:
@@ -1134,11 +1165,30 @@ def mark_notifications_seen():
                 return jsonify({"error": "ids must contain strings"}), 400
             if value not in ids:
                 ids.append(value)
-        merged = list(state["seen_ids"])
+        last_seen = state["last_seen_ms"]
+        seen_at = dict(state.get("seen_at") or {})
+        # One-time migration from the old id-only state: keep only docs that
+        # still exist as observations, and learn their effective timestamps
+        # so the unread count can be corrected without a corpus scan.
+        for value in state["seen_ids"]:
+            if value in seen_at:
+                continue
+            doc = store.get(value)
+            if doc and doc.get("doc_type") == "observation":
+                ms = _effective_ms(doc)
+                if ms > last_seen:
+                    seen_at[value] = ms
         for value in ids:
-            if value not in merged:
-                merged.append(value)
-        state["seen_ids"] = merged[-_NOTIFY_SEEN_MAX:]
+            doc = store.get(value)
+            if doc and doc.get("doc_type") == "observation":
+                ms = _effective_ms(doc)
+                if ms > last_seen:
+                    seen_at[value] = ms
+        if len(seen_at) > _NOTIFY_SEEN_MAX:
+            kept = sorted(seen_at.items(), key=lambda kv: kv[1], reverse=True)
+            seen_at = dict(kept[:_NOTIFY_SEEN_MAX])
+        state["seen_at"] = seen_at
+        state["seen_ids"] = list(seen_at.keys())
     state["updated_at"] = now_iso()
     store.put(state)
     return jsonify(_notification_payload(10))
@@ -1285,8 +1335,9 @@ def api_search():
     Structured filters (source/since_ms) run as ddoc-view ranges; ``q``
     runs as token prefix lookups composed with Mango. Response envelope:
     ``{"items": [...], "has_more": bool, "offset": int, "page": int,
-    "total": int}`` — ``total`` is the size of the bounded query window, not
-    a full-corpus count. ``q`` terms shorter than 2 chars (or non-latin)
+    "total": int, "newest_ms": int}`` — ``total`` is the size of the bounded
+    query window, not a full-corpus count; ``newest_ms`` is the newest
+    effective timestamp in that same result set, independent of paging. ``q`` terms shorter than 2 chars (or non-latin)
     fall back to a window-local substring filter, matching legacy behavior.
 
     ``facets=1`` adds ``facets.source``: observation counts per source over
@@ -1347,12 +1398,19 @@ def api_search():
                     counts[src] = counts.get(src, 0) + 1
             facets = {"source": counts}
 
+    if structured:
+        newest_docs = _page_structured(source, since, 0, 1) if total else []
+        newest_ms = _effective_ms(newest_docs[0]) if newest_docs else 0
+    else:
+        newest_ms = max((_effective_ms(d) for d in docs), default=0)
+
     payload = {
         "items": items,
         "has_more": (offset + len(items)) < total,
         "offset": offset,
         "page": (offset // limit) + 1 if limit else 1,
         "total": total,
+        "newest_ms": newest_ms,
         "capped": capped,
     }
     if facets is not None:

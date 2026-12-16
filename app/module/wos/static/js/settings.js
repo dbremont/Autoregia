@@ -183,7 +183,7 @@ WOS.Settings = (() => {
       return;
     }
     const defaults = typeDefaults();
-    host.innerHTML = `<div class="src-table-wrap"><table class="src-table set-table">
+    host.innerHTML = `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table set-table">
       <thead><tr>
         <th scope="col">Source</th><th scope="col">Query</th><th scope="col">Interval</th>
         <th scope="col">On</th><th scope="col">Origin</th><th scope="col"><span class="sr-only">Actions</span></th>

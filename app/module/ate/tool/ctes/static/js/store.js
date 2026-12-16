@@ -36,10 +36,18 @@ CTES.Store = (() => {
     body: body != null ? JSON.stringify(body) : undefined,
   });
 
+  let _loadPromise = null;
   async function load() {
-    // resilient boot: one failing fetch must never leave the store half-empty
-    const results = await Promise.allSettled([loadHandles(), loadSettings(), loadSpecs()]);
-    results.forEach((r, i) => { if (r.status === 'rejected') console.error('ctes: load failed', r.reason); });
+    // Boot and the dashboard share one register load; the shell never waits
+    // for a second copy of the same three requests.
+    if (_loadPromise) return _loadPromise;
+    _loadPromise = (async () => {
+      // resilient boot: one failing fetch must never leave the store half-empty
+      const results = await Promise.allSettled([loadHandles(), loadSettings(), loadSpecs()]);
+      results.forEach((r, i) => { if (r.status === 'rejected') console.error('ctes: load failed', r.reason); });
+    })();
+    try { return await _loadPromise; }
+    finally { _loadPromise = null; }
   }
 
   async function loadHandles() { _handles = await _get('api/handles'); return _handles; }
@@ -117,7 +125,13 @@ CTES.Store = (() => {
   const handleById = (id) => _handles.find(h => h.id === id);
 
   function esc(s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
-  function fmtTime(iso) { return iso ? iso.replace('T', ' ').slice(0, 16) : ''; }
+  function fmtTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).replace('T', ' ').slice(0, 16);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
   function fmtDur(ms) {
     if (ms == null) return '—';
     if (ms < 1000) return ms + 'ms';

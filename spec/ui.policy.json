@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Machine-checkable UI policy (ui.spec \u00a714). ui_audit.py --lint reads this file; ui.spec cites it instead of duplicating numbers.",
+  "description": "Machine-checkable UI policy (ui.spec §14). ui_audit.py --lint reads this file; ui.spec cites it instead of duplicating numbers.",
   "contrast": {
     "text_min": 4.5,
     "nontext_min": 3.0,
@@ -323,12 +323,12 @@
     "prefers_color_scheme": true
   },
   "roles": {
-    "display": "--text-3xl",
-    "headline": "--text-2xl",
-    "title": "--text-xl",
-    "subtitle": "--text-lg",
-    "body": "--text-base",
-    "body-sm": "--text-sm",
+    "display": "--text-4xl",
+    "headline": "--text-3xl",
+    "title": "--text-2xl",
+    "subtitle": "--text-xl",
+    "body": "--text-md",
+    "body-sm": "--text-base",
     "caption": "--text-2sm",
     "label": "--text-xs",
     "micro": "--text-2xs"

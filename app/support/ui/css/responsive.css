@@ -53,18 +53,22 @@ img, video { max-width: 100%; height: auto; }
     min-width: 0;
     padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
   }
-  .sidebar-nav a {
+  .app-sidebar .sidebar-nav a {
     flex: 0 0 auto;
+    min-height: var(--control-h-md);
     white-space: nowrap;
     border-left: 0;
     border-bottom: 2px solid transparent;
     border-radius: var(--radius-sm);
     margin-bottom: 0;
     scroll-snap-align: start;
+    scroll-margin-inline: var(--space-6);
   }
-  .sidebar-nav a:hover { background: transparent; }
-  .sidebar-nav a.active {
-    border-left-color: transparent;
+  .app-sidebar .sidebar-nav a:hover { background: transparent; }
+  /* More specific than the shell's desktop left-rule: the mobile strip uses
+     one bottom mark and must not reserve a phantom 3px rail. */
+  .app-sidebar .sidebar-nav a.active {
+    border-left: 0;
     border-bottom-color: var(--rule-gold);
   }
   .sidebar-label, .sidebar-sublabel, .sidebar-colophon { display: none; }

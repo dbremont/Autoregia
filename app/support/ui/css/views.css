@@ -71,7 +71,7 @@
 .pill.accent { background: var(--oxford-tint); color: var(--oxford-deep); border-color: transparent; }
 .pill.gold   { background: var(--gold-tint); color: var(--gold-ink); border-color: transparent; }
 .pill.success{ background: var(--color-success-light); color: var(--color-success); border-color: transparent; }
-.pill.warning{ background: var(--color-warning-light); color: var(--color-warning); border-color: transparent; }
+.pill.warning{ background: var(--color-warning-light); color: var(--color-warning-ink); border-color: transparent; }
 .pill.danger { background: var(--color-danger-light); color: var(--color-danger); border-color: transparent; }
 .pill.info   { background: var(--color-info-light); color: var(--color-info); border-color: transparent; }
 
@@ -253,7 +253,7 @@
 .doc-body { max-width: var(--measure); }
 .doc-toc { display: none; }
 .doc-toc-label { display: block; font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--color-text-muted); margin-bottom: var(--space-2); }
-.doc-toc-link { display: block; width: 100%; text-align: left; background: none; border: none; border-left: 2px solid var(--color-border); padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--ink-4); cursor: pointer; }
+.doc-toc-link { display: flex; align-items: center; width: 100%; min-height: var(--target-min); text-align: left; background: none; border: none; border-left: 2px solid var(--color-border); padding: var(--space-1) var(--space-2); font: inherit; font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--ink-4); cursor: pointer; }
 .doc-toc-link:hover { color: var(--ink-1); border-left-color: var(--ink-6); }
 .doc-toc-link.active { color: var(--oxford); border-left-color: var(--oxford); }
 .doc-toc-link:focus-visible { outline: 2px solid var(--oxford); outline-offset: -2px; }
@@ -306,6 +306,8 @@
   pointer-events: none;
 }
 .wm-toast.show { opacity: 1; transform: translateY(0); }
+.wm-toast.is-error, .toast.is-error { background: var(--color-danger); }
+.wm-toast.is-success, .toast.is-success { background: var(--color-success); }
 
 /* ═══ Gap-hero components ═══════════════════════════════════ */
 .coherence-card {

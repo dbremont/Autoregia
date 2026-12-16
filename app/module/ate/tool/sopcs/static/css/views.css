@@ -48,7 +48,7 @@
 .pill.accent { background: var(--oxford-tint); color: var(--oxford-deep); border-color: transparent; }
 .pill.gold   { background: var(--gold-tint); color: var(--gold-ink); border-color: transparent; }
 .pill.success{ background: var(--color-success-light); color: var(--color-success); border-color: transparent; }
-.pill.warning{ background: var(--color-warning-light); color: var(--color-warning); border-color: transparent; }
+.pill.warning{ background: var(--color-warning-light); color: var(--color-warning-ink); border-color: transparent; }
 .pill.danger { background: var(--color-danger-light); color: var(--color-danger); border-color: transparent; }
 .pill.info   { background: var(--color-info-light); color: var(--color-info); border-color: transparent; }
 

@@ -59,6 +59,21 @@ FILE_VIEW_LIMIT = 200_000        # max chars served by the code viewer
 BOOTED_AT = time.time()
 
 store = Store("ctes", seed_paths=[SEED_PATH])
+# The audit trail is by far the largest collection. Counting it through a
+# Mango _find transfers tens of thousands of records on every dashboard load;
+# an id-range read transfers only keys, and the short cache keeps a 60-second
+# poll from paying even that.
+_AUDIT_COUNT = {"n": None, "at": 0.0}
+
+
+def _audit_count() -> int:
+    now = time.time()
+    if _AUDIT_COUNT["n"] is None or now - _AUDIT_COUNT["at"] > 60:
+        _AUDIT_COUNT["n"] = len(store.ids_range("AUD-", "AUD."))
+        _AUDIT_COUNT["at"] = now
+    return _AUDIT_COUNT["n"]
+
+
 store.ensure_indexes([
     {"name": "idx-type", "fields": ["type"]},
     {"name": "idx-runs", "fields": ["type", "handle_id", "started_at"]},
@@ -1514,9 +1529,15 @@ def self_monitor():
                 disk += os.path.getsize(os.path.join(dirpath, fn))
             except OSError:
                 pass
-    type_counts = {}
-    for t in ("handle", "task_spec", "task", "run", "audit", "settings"):
-        type_counts[t] = len(store.find({"type": t}))
+    # Reuse the scans above instead of repeating them for the type ledger.
+    type_counts = {
+        "handle": len(docs),
+        "task_spec": len(store.find({"type": "task_spec"})),
+        "task": len(tasks),
+        "run": len(runs),
+        "audit": _audit_count(),
+        "settings": len(store.find({"type": "settings"})),
+    }
     return jsonify({
         "generated_at": _now(),
         "uptime_s": int(time.time() - BOOTED_AT),

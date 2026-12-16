@@ -157,3 +157,29 @@ html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
   a { text-decoration: underline; }
   :focus-visible { outline-color: Highlight; }
 }
+
+/* Plate print contract (ui.spec §10.15): plates do not link base.css, so
+   the shell's print block is carried here as well. The diagram prints at
+   its natural width instead of the phone scroller. */
+@media print {
+  @page { margin: 18mm 16mm; }
+  body {
+    background: #fff !important;
+    color: var(--ink-0);
+    font-size: 11pt !important;
+    line-height: var(--leading-relaxed) !important;
+  }
+  .skip-link, .topnav, .placenav, .pager, .minimap, .aside,
+  .plate-hint, .command-palette, .cmd-palette-overlay { display: none !important; }
+  .wrap { max-width: none !important; padding: 0 !important; }
+  .page-col { padding: 0 !important; }
+  .plate {
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .plate svg { min-width: 0 !important; }
+  a { color: inherit; text-decoration: underline; }
+  h1, h2, h3 { break-after: avoid; }
+}

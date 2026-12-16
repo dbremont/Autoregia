@@ -191,7 +191,6 @@ WOS.Representation = (() => {
     mountChapter(id);
     m.afterRender();
     if (WOS.setupWindow) WOS.setupWindow();
-    if (WOS.updateFooter) WOS.updateFooter();
     window.scrollTo(0, 0);
   }
 

@@ -54,3 +54,6 @@ jobs:
 
       - name: Browser audit at 320-1440 (overflow + axe-core)
         run: python app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440 --url http://127.0.0.1:8090
+
+      - name: SPA view audit (settled first paint + axe-core)
+        run: python app/support/tools/ui_audit.py --check --views --axe --only wos#dashboard,ctes#dashboard,wos#observation,ctes#queue --widths 320,390,768,1024,1280,1440 --url http://127.0.0.1:8090

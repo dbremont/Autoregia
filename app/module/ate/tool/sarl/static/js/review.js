@@ -188,9 +188,9 @@ SARL.ReviewDetail = (() => {
           <div class="doc-foot">
             <span class="results-meta">${visible.length} finding(s) in view</span>
             <div class="pager" style="padding:0">
-              <button class="btn btn-secondary btn-sm" id="docPrev" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-left', 12)}</button>
+              <button class="btn btn-secondary btn-sm" id="docPrev" aria-label="Previous finding" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-left', 12)}</button>
               <span class="results-meta">${visible.length ? `${pos} / ${visible.length}` : '—'}</span>
-              <button class="btn btn-secondary btn-sm" id="docNext" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-right', 12)}</button>
+              <button class="btn btn-secondary btn-sm" id="docNext" aria-label="Next finding" ${visible.length ? '' : 'disabled'}>${SARL.icon('chevron-right', 12)}</button>
             </div>
             <span class="results-meta">${md.length} chars · markdown</span>
           </div>

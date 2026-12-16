@@ -128,7 +128,7 @@ CTES.Queue = (() => {
   function nowTable(active) {
     return `<div class="src-table-wrap"><table class="src-table q-table">
       <thead><tr><th>Task</th><th>State</th><th>Emitter</th><th>Handle</th><th>Waiting</th><th></th></tr></thead>
-      <tbody>${active.map(t => `<tr data-task="${esc(t.id)}" role="button" tabindex="0" aria-label="Open task ${esc(t.id)}">
+      <tbody>${active.map(t => `<tr data-task="${esc(t.id)}" role="button" tabindex="0">
         <td><div class="src-src-names"><div class="src-name">${esc(t.objective || t.id)}</div>
           <div class="src-id">${esc(t.id)}${t.priority && t.priority !== 'normal' ? ' · ' + esc(t.priority) : ''}</div></div></td>
         <td>${statusPill(t.state)}</td>
@@ -142,7 +142,7 @@ CTES.Queue = (() => {
   function recentTable(recent) {
     return `<div class="src-table-wrap"><table class="src-table q-table">
       <thead><tr><th>Task</th><th>State</th><th>Emitter</th><th>Handle</th><th>Duration</th><th>Finished</th><th></th></tr></thead>
-      <tbody>${recent.map(t => `<tr data-task="${esc(t.id)}" role="button" tabindex="0" aria-label="Open task ${esc(t.id)}">
+      <tbody>${recent.map(t => `<tr data-task="${esc(t.id)}" role="button" tabindex="0">
         <td><div class="src-src-names"><div class="src-name">${esc(t.objective || t.id)}</div>
           <div class="src-id">${esc(t.id)}</div></div></td>
         <td>${statusPill(t.state)}</td>

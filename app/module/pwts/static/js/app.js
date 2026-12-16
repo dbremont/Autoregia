@@ -31,14 +31,6 @@
     }
   }
 
-  async function pollJobs() {
-    const j = await PWTS.fetchJobs();
-    const el = document.getElementById("jobsStatus");
-    if (el && j) {
-      el.textContent = `raw batches: ${j.raw_batches} · pending: ${j.pending_batches} · events: ${j.processed_events}`;
-    }
-  }
-
   document.getElementById("btnRefresh").addEventListener("click", render);
   document.getElementById("btnExport").addEventListener("click", () => {
     const a = document.createElement("a");
@@ -62,7 +54,5 @@
   });
 
   render();
-  pollJobs();
   setInterval(render, 15000);   // refresh dashboard every 15 s
-  setInterval(pollJobs, 10000);
 })();

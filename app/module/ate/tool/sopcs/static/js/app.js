@@ -76,23 +76,8 @@ SOPCS.navigate = function (route) {
   c.innerHTML = render;
   c.scrollTop = 0;
   if (after) setTimeout(after, 20);
-  this.updateFooter();
 };
 
-SOPCS.updateFooter = function () {
-  const fd = document.getElementById('footerDocs');
-  const self = SOPCS.Store.self();
-  if (fd && self && self.catalog) fd.textContent = `${self.catalog.sops} sops · ${self.catalog.words} words`;
-  const ff = document.getElementById('footerFilter');
-  if (ff) {
-    const st = SOPCS.Store.state;
-    const bits = [];
-    if (st.q) bits.push(`“${st.q}”`);
-    if (st.status) bits.push(st.status);
-    if (st.tag) bits.push(`#${st.tag}`);
-    ff.textContent = bits.length ? bits.join(' · ') : 'no filter';
-  }
-};
 
 SOPCS.setupKeyboard = function () {
   document.addEventListener('keydown', (e) => {

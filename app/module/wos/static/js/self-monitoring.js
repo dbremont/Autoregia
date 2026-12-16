@@ -154,7 +154,7 @@ WOS.SelfMonitoring = (() => {
         '<a class="btn btn-secondary btn-sm" href="/ate/tool/ctes/#queue" target="_blank" rel="noopener">Open CTES Queue</a>');
       return;
     }
-    host.innerHTML = `<div class="src-table-wrap"><table class="src-table sm-handle-table">
+    host.innerHTML = `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table sm-handle-table">
       <thead><tr>
         <th scope="col">Handle</th>
         <th scope="col">Live</th>
@@ -220,7 +220,7 @@ WOS.SelfMonitoring = (() => {
         '<a class="btn btn-secondary btn-sm" href="#sources">Open Sources</a>');
       return;
     }
-    host.innerHTML = `<div class="src-table-wrap"><table class="src-table sm-audit-table">
+    host.innerHTML = `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table sm-audit-table">
       <thead><tr>
         <th scope="col">When</th><th scope="col">Change</th>
         <th scope="col">Source</th><th scope="col">Detail</th>

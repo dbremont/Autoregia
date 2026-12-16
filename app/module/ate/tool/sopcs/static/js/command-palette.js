@@ -27,7 +27,6 @@ SOPCS.CommandPalette = {
             const r = await SOPCS.Store.reindex();
             SOPCS.toast(`re-indexed ${r.indexed} procedure(s)`);
             await SOPCS.Store.loadSelf();
-            SOPCS.updateFooter();
           } catch (e) { SOPCS.toast(e.message); }
         } },
       { icon: 'search', title: 'Focus search', sub: 'Search the catalog from the header', action: () => { this.close(); document.getElementById('globalSearch')?.focus(); } },

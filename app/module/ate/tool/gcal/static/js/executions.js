@@ -36,10 +36,12 @@ GCAL.Executions = (() => {
     const conns = GCAL.Store.connections();
     const rows = GCAL.Store.execPage();
     const summary = GCAL.Store.filterSummary();
+    const from = pg.offset + 1;
+    const to = pg.offset + rows.length;
     const pager = `<div class="pager animate-in">
-        <button class="btn btn-secondary btn-sm" id="pagePrev" ${pg.page > 1 ? '' : 'disabled'}>${GCAL.icon('chevron-left', 12)} prev</button>
-        <span class="results-meta">page ${pg.page}</span>
-        <button class="btn btn-secondary btn-sm" id="pageNext" ${pg.has_more ? '' : 'disabled'}>next ${GCAL.icon('chevron-right', 12)}</button>
+        <span class="pager-status" aria-live="polite">${from}–${to} of ${pg.total}${pg.has_more ? '+' : ''}</span>
+        <button class="btn btn-secondary btn-sm" id="pagePrev" ${pg.page > 1 ? '' : 'disabled'}>${GCAL.icon('chevron-left', 12)} Previous</button>
+        <button class="btn btn-secondary btn-sm" id="pageNext" ${pg.has_more ? '' : 'disabled'}>Next ${GCAL.icon('chevron-right', 12)}</button>
       </div>`;
     const list = !rows.length
       ? '<div class="empty-state">no executions in this slice of the log</div>'

@@ -20,13 +20,12 @@ WOS.Dashboard = (() => {
   const TERM_COLORS = ['#7A1A2A', '#8A6A2F', '#3F6092', '#5B574E'];
   const esc = (...a) => WOS.esc(...a);
   const charts = {};
-  let flowH = 24, status = null, a = {}, flowObs = [], recent = [], highlights = [], semantic = null;
-  let loading = false, lastLoadAt = 0, lastAnalyticsAt = 0, refreshTimer = null, freshnessTimer = null, paused = false;
+  let flowH = 24, status = null, a = {}, flowVolume = null, recent = [], highlights = [], semantic = null;
+  let loading = false, _loadPromise = null, lastLoadAt = 0, lastAnalyticsAt = 0, refreshTimer = null, freshnessTimer = null, paused = false;
 
   const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cap = (s) => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
   const num = (n) => (Number.isFinite(+n) ? (+n).toLocaleString() : '—');
-  const cut = () => Date.now() - flowH * 3600000;
 
   const mk = (id) => {
     const el = document.getElementById(id);
@@ -35,7 +34,7 @@ WOS.Dashboard = (() => {
     charts[id] = echarts.init(el, null, { renderer: 'canvas' });
     return charts[id];
   };
-  const empty = (msg) => `<div class="empty-inline">${msg || 'nothing yet — wait for the next poll'}</div>`;
+  const empty = (msg) => `<div class="empty-inline">${msg || 'nothing in this window yet.'}</div>`;
   const skeletonRows = (n) => Array.from({ length: n }).map(() =>
     `<div class="ov-skel-row" aria-hidden="true"></div>`).join('');
   const termColor = (i) => i < 5 ? TERM_COLORS[0] : i < 18 ? TERM_COLORS[1] : i < 34 ? TERM_COLORS[2] : TERM_COLORS[3];
@@ -78,9 +77,10 @@ WOS.Dashboard = (() => {
         eyebrow:'Observation · Global stream',
         title:'Global Observation Overview',
         sub:'What the world is signaling, and what it means.<span class="ov-asof" id="ovAsOf"></span>',
-        side:`<span class="ov-live" title="auto-refreshes every 60 seconds"><i class="ov-pulse"></i> live · <span id="ovUpdated">reading</span></span>
-          <button type="button" class="btn btn-ghost btn-sm" id="ovPause" aria-pressed="false" title="Pause auto-refresh">Pause refresh</button>
-          <span class="ov-date" id="ovDate"></span>`,
+        side:`<div class="ov-readstate">
+          <span class="ov-live" id="ovLive" title="auto-refreshes every 60 seconds"><i class="ov-pulse" aria-hidden="true"></i><span id="ovLiveState">Live</span> · <span id="ovUpdated" role="status" aria-live="polite">reading</span></span>
+          <button type="button" class="ov-refresh-toggle" id="ovPause" aria-pressed="false" title="Pause auto-refresh" aria-label="Pause auto-refresh">${WOS.icon('pause', 12)}<span id="ovPauseLabel">Pause</span></button>
+        </div>`,
       })}
 
       <div class="ov-stats animate-in delay-1" id="ovKpis">${Array.from({ length: 6 }).map(() =>
@@ -95,7 +95,7 @@ WOS.Dashboard = (() => {
           <div class="ov-hero-grid">
             <div class="ov-hero-main">
               <h2 class="ov-hero-line" id="ovHeroLine">Reading the stream…</h2>
-              <p class="ov-hero-sub" id="ovHeroSub">The first poll will start the record.</p>
+              <p class="ov-hero-sub" id="ovHeroSub">The record is being read; this page fills as data arrives.</p>
               <div class="ov-terms" id="ovTerms"></div>
               <div class="ov-hero-activity" id="ovHeroActivity"></div>
             </div>
@@ -103,45 +103,45 @@ WOS.Dashboard = (() => {
           </div>
           <div class="ov-hero-cloud-wrap">
             <span class="ov-cloud-cap">Term field · sized by frequency</span>
-            <div id="ovCloud" class="ov-chart ov-chart-cloud">${empty('no terms yet')}</div>
+            <div id="ovCloud" class="ov-chart ov-chart-cloud">${empty('reading the term field…')}</div>
           </div>
         </section>
 
         <section class="panel ov-panel ov-c-recent animate-in delay-3"><div class="ov-phead ov-phead-stack">
-            <div class="ov-phead-top"><span class="ov-ptitle">Newest arrivals</span><a class="src-viewall" href="#observation">all →</a></div>
+            <div class="ov-phead-top"><span class="ov-ptitle">Newest Arrival</span><a class="src-viewall" href="#observation">all →</a></div>
             <span class="ov-pcap">most recent, any age</span>
           </div>
           <div class="ov-pbody" id="ovRecent">${skeletonRows(4)}</div></section>
 
         <section class="panel ov-panel ov-c-highlight animate-in delay-3"><div class="ov-phead ov-phead-stack">
-            <div class="ov-phead-top"><span class="ov-ptitle">Highlighted observations</span><a class="src-viewall" href="#observation">flag more →</a></div>
+            <div class="ov-phead-top"><span class="ov-ptitle">Highlighted Observation</span><a class="src-viewall" href="#observation">flag more →</a></div>
             <span class="ov-pcap" id="ovHighlightCap">flagged by you · newest first</span>
           </div>
           <div class="ov-pbody" id="ovHighlight">${skeletonRows(4)}</div></section>
 
         <section class="panel ov-panel ov-c-topicflow animate-in delay-3">${phead('Topic Flow', 'How topics evolve over time')}
-          <div class="ov-pbody"><div id="ovTopicFlow" class="ov-chart ov-chart-flow">${empty()}</div><div class="ov-flow-legend" id="ovTopicLegend"></div></div></section>
+          <div class="ov-pbody"><div id="ovTopicFlow" class="ov-chart ov-chart-flow">${empty('reading topic flow…')}</div><div class="ov-flow-legend" id="ovTopicLegend"></div></div></section>
 
         <section class="panel ov-panel ov-c-semantic animate-in delay-3"><div class="ov-phead">
             <div class="ov-phead-top"><span class="ov-ptitle">Semantic Space</span><a class="src-viewall" href="#representation/semantic">open atlas →</a></div>
             <span class="ov-pcap" id="ovSemCap">representative sample</span>
           </div>
-          <div class="ov-pbody"><div id="ovSemantic" class="ov-chart ov-chart-semantic">${empty()}</div><div class="ov-flow-legend" id="ovSemLegend"></div></div></section>
+          <div class="ov-pbody"><div id="ovSemantic" class="ov-chart ov-chart-semantic">${empty('reading semantic space…')}</div><div class="ov-flow-legend" id="ovSemLegend"></div></div></section>
 
-        <section class="panel ov-panel ov-c-insights animate-in delay-4">${phead('Key Insights')}
+        <section class="panel ov-panel ov-c-insights animate-in delay-4">${phead('Key Insight')}
           <div class="ov-pbody" id="ovInsights">${skeletonRows(3)}</div></section>
 
-        <section class="panel ov-panel ov-c-comp animate-in delay-4">${phead('Source share')}
+        <section class="panel ov-panel ov-c-comp animate-in delay-4">${phead('Source Share')}
           <div class="ov-pbody">
             <div class="ov-comp-total" id="ovCompTotal">—</div>
             <div class="ov-comp-list" id="ovCompList">${skeletonRows(3)}</div>
           </div></section>
 
         <section class="panel ov-panel ov-c-flow animate-in delay-4">${phead('Observation Flow', 'How volume moves over time', seg)}
-          <div class="ov-pbody"><div id="ovFlow" class="ov-chart ov-chart-flow">${empty()}</div><div class="ov-flow-legend" id="ovFlowLegend"></div></div></section>
+          <div class="ov-pbody"><div id="ovFlow" class="ov-chart ov-chart-flow">${empty('reading observation flow…')}</div><div class="ov-flow-legend" id="ovFlowLegend"></div></div></section>
 
         <section class="panel ov-panel ov-c-attention animate-in delay-4"><div class="ov-phead">
-            <div class="ov-phead-top"><span class="ov-ptitle">Needs attention</span><a class="src-viewall" href="#sources">Sources →</a></div>
+            <div class="ov-phead-top"><span class="ov-ptitle">Needs Attention</span><a class="src-viewall" href="#sources">sources →</a></div>
             <span class="ov-pcap" id="ovAttentionCap">checking sources…</span>
           </div>
           <div class="ov-pbody" id="ovAttention">${skeletonRows(2)}</div></section>
@@ -151,9 +151,12 @@ WOS.Dashboard = (() => {
 
   // ── data ────────────────────────────────────────────────────
   async function load(opts = {}) {
-    if (loading) return;
+    // A route change during the 60s refresh must not strand the shell in a
+    // loading state: join the in-flight read instead of dropping the request.
+    if (_loadPromise) return _loadPromise;
     loading = true;
     const quiet = !!opts.quiet;
+    _loadPromise = (async () => {
     try {
       let analyticsDown = false;
       const hadAnalytics = !!WOS.Store.analytics();
@@ -164,22 +167,21 @@ WOS.Dashboard = (() => {
       a = WOS.Store.analytics() || {};
       let failures = 0;
       const fail = () => { failures++; return null; };
-      const [st, fo, rc, hi, se] = await Promise.all([
+      const [st, fv, rc, hi, se] = await Promise.all([
         fetch('./api/sources/status').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
-        fetch('./api/search?limit=1000&since_ms=' + cut()).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
+        fetch('./api/analytics?hours=' + flowH).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
         fetch('./api/search?limit=8').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
         fetch('./api/highlights?limit=8').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
         fetch('./api/semantic?hours=720').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(fail),
       ]);
       if (st) status = st;
-      if (fo) flowObs = (fo && fo.items) || [];
+      if (fv) flowVolume = fv.volume || null;
       if (rc) recent = (rc && rc.items) || [];
       if (hi) highlights = (hi && hi.items) || [];
       if (se) semantic = se;
       lastLoadAt = Date.now();
       if (failures === 5 && !quiet) WOS.toast('Dashboard data unavailable — server unreachable');
 
-      drawMasthead();
       drawAsOf();
       drawKpis();
       drawHero();
@@ -199,7 +201,12 @@ WOS.Dashboard = (() => {
       updateFreshness();
     } finally {
       loading = false;
+      _loadPromise = null;
+      // A refresh that outlives the view must not mark the next view ready.
+      if (WOS.current === 'dashboard') WOS.setUIState('ready');
     }
+    })();
+    return _loadPromise;
   }
 
   // explicit failure state for the analytics panels, with a retry link —
@@ -215,12 +222,6 @@ WOS.Dashboard = (() => {
   }
 
   // ── masthead ────────────────────────────────────────────────
-  function drawMasthead() {
-    const el = document.getElementById('ovDate');
-    if (el) el.textContent = new Date().toLocaleDateString('en-US',
-      { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-  }
-
   function relFresh() {
     if (!lastLoadAt) return 'reading';
     const s = Math.max(0, Math.round((Date.now() - lastLoadAt) / 1000));
@@ -230,9 +231,20 @@ WOS.Dashboard = (() => {
   function updateFreshness() {
     const el = document.getElementById('ovUpdated');
     if (!el) { clearInterval(freshnessTimer); return; }
+    const live = document.getElementById('ovLive');
+    const state = document.getElementById('ovLiveState');
+    if (live) {
+      live.classList.toggle('is-paused', paused);
+      live.title = paused ? 'auto-refresh paused' : 'auto-refreshes every 60 seconds';
+    }
+    if (state) state.textContent = paused ? 'Paused' : 'Live';
     el.textContent = relFresh();
+    // Freshness lives once, in the masthead; the hero only says it is reading
+    // while the first load is in flight.
     const hero = document.getElementById('ovHeroLive');
-    if (hero) hero.textContent = lastLoadAt ? `updated ${relFresh()}` : 'reading the stream';
+    const heroWrap = hero && hero.closest('.ov-hero-live');
+    if (hero) hero.textContent = lastLoadAt ? '' : 'reading the stream';
+    if (heroWrap) heroWrap.hidden = !!lastLoadAt;
   }
 
   // The figures come from materialised buckets, so they are as of the last
@@ -346,7 +358,7 @@ WOS.Dashboard = (() => {
       else if (t.specs) bits.push(`all ${t.specs} sources healthy`);
       if (tn) bits.push(`tone leans ${lean}`);
       sub.textContent = bits.slice(0, 3).join(' · ') + (bits.length ? '.' : '');
-      if (!bits.length) sub.textContent = 'No observations have arrived yet — the next poll starts the record.';
+      if (!bits.length) sub.textContent = 'No observations in the last day; the record still holds earlier items.';
     }
 
     // chips: the terms the field is made of
@@ -552,30 +564,22 @@ WOS.Dashboard = (() => {
   }
 
   // ── observation flow (stacked by source) ─────────────────────
+  // Analytics already aggregates the full window (hour or day buckets), so
+  // the chart never depends on a 1,000-row search page to look complete.
   function flowData() {
-    const nb = flowH <= 24 ? 24 : flowH / 24;
-    const step = (flowH / nb) * 3600000;
-    const start = cut();
-    const buckets = [...Array(nb).keys()].map(i => {
-      const d = new Date(start + (i + 1) * step);
-      return flowH <= 24 ? d.toISOString().slice(11, 13) + ':00' : d.toISOString().slice(5, 10);
-    });
-    const per = {};
-    flowObs.forEach(o => {
-      const ms = WOS.view.when(o);
-      if (ms < start) return;
-      const bi = Math.min(nb - 1, Math.floor((ms - start) / step));
-      const s = o.source || '?';
-      (per[s] = per[s] || new Array(nb).fill(0))[bi]++;
-    });
-    const ranked = Object.entries(per).sort((x, y) =>
-      y[1].reduce((m, n) => m + n, 0) - x[1].reduce((m, n) => m + n, 0));
+    const vol = flowVolume || {};
+    const buckets = (vol.buckets || []).map(b =>
+      b.includes('T') ? b.slice(11, 13) + ':00' : b.slice(5));
+    const ranked = (vol.series || []).map(s => ({
+      name: s.name || '?', data: s.data || [],
+    })).sort((x, y) =>
+      y.data.reduce((m, n) => m + n, 0) - x.data.reduce((m, n) => m + n, 0));
     const top = ranked.slice(0, 6);
     const rest = ranked.slice(6);
-    const series = top.map(([name, data]) => ({ name, data }));
+    const series = top.map(s => ({ name: s.name, data: s.data }));
     if (rest.length) {
-      const data = new Array(nb).fill(0);
-      rest.forEach(([, d]) => d.forEach((v, i) => { data[i] += v; }));
+      const data = new Array(buckets.length).fill(0);
+      rest.forEach(s => s.data.forEach((v, i) => { data[i] += v; }));
       series.push({ name: 'other', data });
     }
     return { buckets, series };
@@ -584,7 +588,7 @@ WOS.Dashboard = (() => {
   function drawFlow() {
     const el = document.getElementById('ovFlow');
     if (!el) return;
-    if (!flowObs.length) { el.innerHTML = empty('no observations in this window'); return; }
+    if (!flowVolume || !(flowVolume.series || []).length) { el.innerHTML = empty('no observations in this window'); return; }
     el.innerHTML = '';
     const ch = mk('ovFlow');
     if (!ch) return;
@@ -815,7 +819,6 @@ WOS.Dashboard = (() => {
           <span class="ov-issue-sub">${esc(s.query || s.id || 'no query')}</span>
           <span class="ov-issue-sub ov-issue-detail">${esc(detail)}</span>
         </span>
-        <span class="ov-issue-act">Sources ${WOS.icon('arrow-right', 12)}</span>
       </a>`;
     }).join('');
     host.innerHTML = `<div class="ov-issues">${items}</div>`
@@ -842,10 +845,11 @@ WOS.Dashboard = (() => {
     if (pauseBtn) pauseBtn.addEventListener('click', () => {
       paused = !paused;
       pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
-      pauseBtn.textContent = paused ? 'Resume refresh' : 'Pause refresh';
-      pauseBtn.title = paused ? 'Resume auto-refresh' : 'Pause auto-refresh';
-      const live = document.querySelector('.ov-live');
-      if (live) live.title = paused ? 'auto-refresh paused' : 'auto-refreshes every 60 seconds';
+      const title = paused ? 'Resume auto-refresh' : 'Pause auto-refresh';
+      pauseBtn.title = title;
+      pauseBtn.setAttribute('aria-label', title);
+      pauseBtn.innerHTML = `${WOS.icon(paused ? 'play' : 'pause', 12)}<span>${paused ? 'Resume' : 'Pause'}</span>`;
+      updateFreshness();
       WOS.toast(paused ? 'Auto-refresh paused' : 'Auto-refresh resumed');
     });
     document.getElementById('ovFlowSeg')?.querySelectorAll('button').forEach(b =>
@@ -854,8 +858,8 @@ WOS.Dashboard = (() => {
         flowH = parseInt(b.dataset.h, 10);
         document.querySelectorAll('#ovFlowSeg .seg-btn').forEach(x =>
           x.classList.toggle('active', x === b));
-        fetch('./api/search?limit=1000&since_ms=' + cut()).then(r => { if (!r.ok) throw 0; return r.json(); })
-          .then(j => { flowObs = (j && j.items) || []; drawFlow(); })
+        fetch('./api/analytics?hours=' + flowH).then(r => { if (!r.ok) throw 0; return r.json(); })
+          .then(j => { flowVolume = j.volume || null; drawFlow(); })
           .catch(() => { WOS.toast('Could not refresh flow data'); });
       }));
 
@@ -895,11 +899,20 @@ WOS.Dashboard = (() => {
       });
     }
 
-    drawMasthead();
     updateFreshness();
     startTimers();
     load();
   }
 
-  return { render, afterRender };
+  // Called by the router when the chart library lands after the shell. Data
+  // may not have arrived yet; in that case load() draws the charts itself.
+  function chartsReady() {
+    if (!lastLoadAt) return;
+    drawCloud();
+    drawTopicFlow();
+    drawFlow();
+    drawSemantic();
+  }
+
+  return { render, afterRender, chartsReady };
 })();

@@ -56,7 +56,7 @@
 .acms-stat span { display:block; margin-top:var(--space-1); font-family:var(--font-body); font-size:var(--text-xs);
   font-weight:600; line-height: var(--leading-snug); text-transform:uppercase; letter-spacing: var(--tracking-wider); color:var(--color-text-muted); }
 .acms-stat.is-bad b { color:var(--color-danger); }
-.acms-stat.is-warn b { color:var(--color-warning); }
+.acms-stat.is-warn b { color: var(--color-warning-ink); }
 
 /* ── the focal reading ────────────────────────────────────────────────── */
 .acms-now { background:var(--oxford-tint); border-left:3px solid var(--oxford);
@@ -69,9 +69,9 @@
 .acms-now-line b { color:var(--ink-0); font-weight:600; }
 .acms-now-line span { color:var(--color-text-secondary); }
 .acms-now-sub { margin:0; font-size:var(--text-sm); color:var(--color-text-secondary); }
-.acms-now-alert { margin:0; font-size:var(--text-sm); color:var(--color-danger); display:flex;
-  align-items:center; gap:var(--space-1); flex-wrap:wrap; }
-.acms-now-alert a { color:var(--oxford); }
+.acms-now-alert { margin:0; font-size:var(--text-sm); color:var(--color-danger); line-height:var(--leading-normal); }
+.acms-now-alert svg { vertical-align:-2px; margin-right:var(--space-1); }
+.acms-now-alert a { color:var(--oxford); text-decoration:underline; text-underline-offset:2px; }
 .acms-now-actions { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-1); }
 .acms-now-actions .acms-btn { text-decoration:none; display:inline-flex; align-items:center; }
 
@@ -150,7 +150,7 @@
   letter-spacing:var(--tracking-wide); border-radius:var(--radius-sm); padding:0 var(--space-1);
   border:var(--hairline) solid var(--color-border); }
 .acms-sev.down { color:var(--color-danger); border-color:var(--color-danger); }
-.acms-sev.degraded { color:var(--color-warning); border-color:var(--color-warning); }
+.acms-sev.degraded { color: var(--color-warning-ink); border-color:var(--color-warning); }
 .acms-sev.resolved { color:var(--color-text-muted); }
 .acms-mono { font-family:var(--font-mono); font-size:var(--text-2xs); font-variant-numeric:tabular-nums; }
 .acms-danger { color:var(--color-danger); }

@@ -52,8 +52,10 @@
   cursor:pointer;letter-spacing: var(--tracking-ui)}
 .filter-chip:hover{background:var(--oxford-deep)}
 .filter-chip:focus-visible{outline:2px solid var(--oxford);outline-offset:1px}
-.pager{display:flex;align-items:center;justify-content:center;gap:var(--space-3);padding:var(--space-4) 0}
+.pager{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4) 0}
 .pager .btn[disabled]{opacity:0.4;cursor:default}
+.pager-status{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted);
+  margin-right:auto;letter-spacing:var(--tracking-wide);font-variant-numeric:tabular-nums}
 
 /* ── selects ───────────────────────────────────────────────── */
 .src-select{font:inherit;font-size:var(--text-xs);color:var(--ink-2);
@@ -313,7 +315,7 @@ mark.finding-hl.hl-ignored .hl-num{background:var(--ink-5)}
   border-radius:var(--radius-pill);font-size:var(--text-2xs);font-weight:600;
   text-transform:uppercase;letter-spacing:var(--tracking-wide);}
 .sev-error{background:var(--color-danger-light);color:var(--color-danger)}
-.sev-warning{background:var(--color-warning-light);color:var(--color-warning)}
+.sev-warning{background:var(--color-warning-light);color: var(--color-warning-ink)}
 .sev-suggestion{background:var(--color-info-light);color:var(--color-info)}
 .dim-tag{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--gold-ink);
   letter-spacing:var(--tracking-wide)}

@@ -157,7 +157,7 @@ window.ACMSApp = (() => {
       <span>${cap || ''}</span>${actions ? `<div class="acms-actions">${actions}</div>` : ''}</div>${body}</section>`;
   }
   function table(headers, rows, empty = 'Nothing here.') {
-    return `<div class="acms-table-wrap"><table class="acms-table"><thead><tr>${
+    return `<div class="acms-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="acms-table"><thead><tr>${
       headers.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
       <tbody>${rows.length ? rows.join('') : `<tr><td colspan="${headers.length}" class="acms-empty">${esc(empty)}</td></tr>`}</tbody></table></div>`;
   }

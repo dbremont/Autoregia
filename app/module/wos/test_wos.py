@@ -911,6 +911,25 @@ def test_notifications_count_and_mark_individual_seen(client):
     assert len(ids) == 1
 
 
+def test_notifications_mark_given_ids_leaves_the_rest_unread(client):
+    _ingest(client,
+            _obs(1, observed_at_ms=2000, title="oldest"),
+            _obs(2, observed_at_ms=3000, title="middle"),
+            _obs(3, observed_at_ms=4000, title="newest"))
+    payload = client.get("/api/notifications?limit=10").get_json()
+    shown = [item["id"] for item in payload["items"][:2]]
+
+    marked = client.post("/api/notifications/seen", json={"ids": shown})
+    assert marked.status_code == 200
+    body = marked.get_json()
+    assert body["unread"] == 1
+    assert [item["title"] for item in body["items"]] == ["oldest"]
+
+    again = client.get("/api/notifications?limit=10").get_json()
+    assert again["unread"] == 1
+    assert [item["title"] for item in again["items"]] == ["oldest"]
+
+
 def test_notifications_mark_all_and_new_arrival_reopens(client):
     _ingest(client,
             _obs(1, observed_at_ms=2000),
@@ -929,6 +948,16 @@ def test_notifications_mark_all_and_new_arrival_reopens(client):
 def test_notifications_reject_empty_seen_request(client):
     res = client.post("/api/notifications/seen", json={"ids": []})
     assert res.status_code == 400
+
+
+def test_notifications_unknown_id_does_not_change_unread(client):
+    _ingest(client,
+            _obs(1, observed_at_ms=2000),
+            _obs(2, observed_at_ms=3000))
+    marked = client.post("/api/notifications/seen", json={"ids": ["missing-id"]})
+    assert marked.status_code == 200
+    assert marked.get_json()["unread"] == 2
+    assert client.get("/api/notifications?limit=10").get_json()["unread"] == 2
 
 
 def test_ensure_search_layer_idempotent():

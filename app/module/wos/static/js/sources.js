@@ -326,9 +326,9 @@ WOS.Sources = (() => {
         <tbody>${slice.map(tr).join('')}</tbody>
       </table>
       ${rows.length ? `<div class="src-pager" id="srcPager">
-        <button class="src-page-btn" id="srcPrev" ${page > 0 ? '' : 'disabled'} aria-label="Previous page">${WOS.icon('chevron-left', 16)}</button>
-        <span class="src-page-ind">${page + 1} / ${pc}</span>
-        <button class="src-page-btn" id="srcNext" ${page < pc - 1 ? '' : 'disabled'} aria-label="Next page">${WOS.icon('chevron-right', 16)}</button>
+        <span class="src-page-ind">${page * PAGE_SIZE + 1}–${Math.min(rows.length, (page + 1) * PAGE_SIZE)} of ${rows.length.toLocaleString()}</span>
+        <button class="btn btn-secondary btn-sm" id="srcPrev" ${page > 0 ? '' : 'disabled'}>${WOS.icon('chevron-left', 12)} Previous</button>
+        <button class="btn btn-secondary btn-sm" id="srcNext" ${page < pc - 1 ? '' : 'disabled'}>Next ${WOS.icon('chevron-right', 12)}</button>
       </div>` : `<div class="empty-state"><h3>No sources match</h3><p>Adjust the search or filters.</p></div>`}`;
 
     document.getElementById('srcPrev')?.addEventListener('click', () => { page--; drawTable(); });
@@ -613,7 +613,7 @@ WOS.Sources = (() => {
         ${v.panel({
           title:'Polling history', cap:`${history.length} recorded attempt${history.length === 1 ? '' : 's'} · newest first`,
           body: history.length
-            ? `<div class="src-table-wrap"><table class="src-table src-history-table">
+            ? `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table src-history-table">
                 <thead><tr><th>When</th><th>Result</th><th>Fetched</th><th>Written</th><th>Rejected</th><th>Duration</th><th>Error</th></tr></thead>
                 <tbody>${rows}</tbody></table></div>`
             : `<div class="empty-state"><h3>No poll attempts yet</h3><p>History starts with the next sweep.</p></div>`,

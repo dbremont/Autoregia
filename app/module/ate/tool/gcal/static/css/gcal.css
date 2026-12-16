@@ -43,8 +43,10 @@
   background:var(--oxford);color:var(--paper-on-accent);border-radius:var(--radius-pill);
   cursor:pointer;letter-spacing: var(--tracking-ui)}
 .filter-chip:hover{background:var(--oxford-deep)}
-.pager{display:flex;align-items:center;justify-content:center;gap:var(--space-3);padding:var(--space-4) 0}
+.pager{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4) 0}
 .pager .btn[disabled]{opacity:0.4;cursor:default}
+.pager-status{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--color-text-muted);
+  margin-right:auto;letter-spacing:var(--tracking-wide);font-variant-numeric:tabular-nums}
 
 /* ── tables ───────────────────────────────────────────────── */
 .src-table{width:100%;border-collapse:collapse}
@@ -98,7 +100,7 @@ pre.code-view{font-family:var(--font-mono);font-size:var(--text-2sm);line-height
   text-transform:uppercase;letter-spacing:var(--tracking-wide);}
 .state-connected{background:var(--color-success-light);color:var(--color-success)}
 .state-disconnected{background:var(--color-surface-2);color:var(--ink-4)}
-.state-awaiting_consent{background:var(--color-warning-light);color:var(--color-warning)}
+.state-awaiting_consent{background:var(--color-warning-light);color: var(--color-warning-ink)}
 .state-error{background:var(--color-danger-light);color:var(--color-danger)}
 .state-ok{background:var(--color-success-light);color:var(--color-success)}
 .kind-tag{font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--gold-ink);

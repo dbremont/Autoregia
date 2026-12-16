@@ -97,7 +97,7 @@
     });
 
     pager.hidden = count <= 1;
-    if (status) status.textContent = 'Page ' + page + ' of ' + count;
+    if (status) status.textContent = (start + 1) + '–' + Math.min(end, cards.length) + ' of ' + cards.length;
     if (prev) prev.disabled = page <= 1;
     if (next) next.disabled = page >= count;
   }

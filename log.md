@@ -14,6 +14,46 @@
 
 ## Index
 
+### 2026 — Minimap actions are scoped to the rows on screen and run optimistically
+
+**Question.** "Mark all seen" in the World Observation and Cluster Status mini
+apps acknowledged the whole store, and the WOS notification endpoints took
+9–11 seconds because each call materialized every observation. How should the
+minimap act without surprising the user or stalling?
+
+**Decision.**
+1. **Scope to rendered rows.** The dialog sends the ids of the rows currently
+   displayed; `all: true` remains an explicit API-client/test mode, never the
+   UI path. Buttons read `Mark 8 shown seen` / `Acknowledge 8 shown`.
+2. **Optimistic, reversible actions.** Rows, count and rail badge change at
+   once; the button gets an `aria-disabled` busy state; a persistent live
+   region announces the result; failure restores the previous state.
+3. **View-backed notifications.** `_notification_payload()` uses the
+   `by_time` view counts and page reads instead of `store.all()`. Seen state
+   records effective timestamps (`seen_at`) so the unread count is exact and
+   unknown ids cannot skew it.
+4. **Cache, refresh, focus.** Each mini app paints its last state then
+   refreshes on open; polling only runs while open and visible; repaints
+   preserve scroll and the focused control via `data-focus-key`. The panel is
+   a labelled dialog, focus enters on open and returns to the trigger; the
+   mobile drawer is modal with an inert background and a Tab trap.
+
+**Rationale.** A bulk action whose visible label names fewer rows than it
+modifies destroys trust, and a 10-second POST is indistinguishable from a dead
+control. Scoping the action, updating locally, and making the server read only
+the required view rows keeps both correctness and perceived speed.
+
+**Trade-offs accepted.** A shown batch cannot advance the global watermark, so
+the seen-id set is bounded at 2000 ids and compacted by trimming oldest
+timestamps; older unread items require another explicit shown batch. Cached
+panels can show stale content briefly while the background refresh runs, marked
+`Updating…`.
+
+**Implements.** [`app/support/ui/js/aside.js`](app/support/ui/js/aside.js) ·
+[`app/support/ui/css/aside.css`](app/support/ui/css/aside.css) ·
+[`app/module/wos/server.py`](app/module/wos/server.py) ·
+[`spec/ui.spec`](spec/ui.spec) · [`app/support/tools/ui_audit.py`](app/support/tools/ui_audit.py).
+
 ### 2026 — Existing host converted to the cluster on its existing CouchDB volume
 
 **Question.** The host still ran standalone `autoregia` and `couchdb`

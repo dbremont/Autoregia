@@ -86,8 +86,16 @@ WOS.runAction = function (name) {
   WOS.toast('Unknown action: ' + name);
 };
 
-WOS.init = async function () {
-  try { await WOS.Store.load(); } catch(e){ console.error('load failed', e); }
+// The shell paints first; data is allowed to arrive afterwards. Audits and
+// assistive technology read this one state instead of guessing from skeletons.
+WOS.setUIState = function (state) {
+  const c = document.getElementById('appContent');
+  if (!c) return;
+  c.dataset.uiState = state;
+  c.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+};
+
+WOS.init = function () {
   this.current = 'dashboard';
   this.renderSidebar();
   this.setupRouter();
@@ -95,6 +103,12 @@ WOS.init = async function () {
   this.setupHeader();
   this.setupWindow();
   this.navigate(this.getHash() || 'dashboard');
+  // Never hold the first paint behind the corpus load. When it lands, refill
+  // the view the reader is actually on (the Dashboard owns its own fetch).
+  WOS.Store.load().then(() => {
+    this.renderSidebar();
+    if (this.current !== 'dashboard') this.navigate(this.current);
+  }).catch((e) => console.error('load failed', e));
 };
 
 WOS.renderSidebar = function () {
@@ -179,18 +193,27 @@ WOS.navigate = async function (view) {
       a.addEventListener('focus', prefetch, { once: true });
     }
   });
-  if (WOS._CHART_VIEWS[base]) await WOS.ensureCharts();
+  this.setUIState('loading');
+  // Start the chart library load, but do not await it: the view's literal
+  // shell and data panels belong on screen before the 1 MB chart payload.
+  const chartsReady = WOS._CHART_VIEWS[base] ? WOS.ensureCharts() : Promise.resolve();
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p=>p.charAt(0).toUpperCase()+p.slice(1)).join('');
   c.innerHTML = (WOS[cap] && WOS[cap].render) ? WOS[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;
-  setTimeout(()=>{ if(WOS[cap]&&WOS[cap].afterRender) WOS[cap].afterRender(sub); this.setupWindow(); this.bindMeta(); this.updateFooter(); }, 40);
-};
-
-WOS.updateFooter = function () {
-  const fw = document.getElementById('footerWindow');
-  if (fw){ const w = WOS.Store.getWindow(); fw.textContent = w? (w>=168?(w/24)+'d':w+'h') : 'All'; }
-  const fm = document.getElementById('footerFilter');
-  if (fm){ const s = WOS.Store.filterSummary(); fm.textContent = s?('filter: '+s):'no filter'; }
+  setTimeout(()=>{
+    if (WOS.current !== view) return;
+    if (WOS[cap] && WOS[cap].afterRender) WOS[cap].afterRender(sub);
+    this.setupWindow();
+    this.bindMeta();
+    // Dashboard.load() marks itself ready when its data settles; all other
+    // views are complete once their render hook has run.
+    if (base !== 'dashboard') WOS.setUIState('ready');
+  }, 40);
+  chartsReady.then(() => {
+    if (WOS.current !== view) return;
+    const mod = WOS[cap];
+    if (mod && typeof mod.chartsReady === 'function') mod.chartsReady();
+  });
 };
 
 // ── click→filter bus ──
@@ -204,6 +227,7 @@ WOS.setupKeyboard = function () {
   document.addEventListener('keydown', (e) => {
     const el = document.activeElement;
     const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+    if (e.key==='F1' || (e.key==='?' && !typing)){ e.preventDefault(); WOS.Help.toggle(); return; }
     if ((e.metaKey||e.ctrlKey) && e.key==='k'){ e.preventDefault(); WOS.CommandPalette.open(''); }
     if ((e.metaKey||e.ctrlKey) && e.shiftKey && (e.key==='N'||e.key==='n')){ e.preventDefault(); WOS.scratchpad.open(); }
     if (e.key==='/' && !typing){
@@ -212,7 +236,7 @@ WOS.setupKeyboard = function () {
       const local = WOS.current === 'observation' ? document.getElementById('obsQuery') : null;
       (local || document.getElementById('globalSearch'))?.focus();
     }
-    if (e.key==='Escape'){ WOS.CommandPalette.close(); WOS.scratchpad.close(); }
+    if (e.key==='Escape'){ WOS.CommandPalette.close(); WOS.scratchpad.close(); WOS.Help.close(); }
   });
 };
 
@@ -300,7 +324,7 @@ const docKeys = (items) => `<div class="doc-keys">${items.map(([k, v]) =>
 
 const docKicker = (text) => `<span class="doc-kicker">${text}</span>`;
 
-const docTable = (head, rows) => `<figure class="doc-figure"><div class="doc-table-wrap">
+const docTable = (head, rows) => `<figure class="doc-figure"><div class="doc-table-wrap" tabindex="0" role="region" aria-label="Table">
   <table class="doc-table">
     <thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
@@ -432,6 +456,75 @@ WOS.bindDoc = function () {
   links.forEach(l => { const el = document.getElementById(l.dataset.goto); if (el) WOS._docIO.observe(el); });
 };
 
+// Single source for the keyboard reference: rendered by Documentation
+// (Finding your way) and by the F1 / ? shortcuts dialog.
+WOS.SHORTCUTS = {
+  stream: [
+    ['Command palette', ['Ctrl', 'K']],
+    ['Quick capture', ['Ctrl', '⇧', 'N']],
+    ['Jump to the stream search', ['/']],
+    ['Move between items', ['J', 'K']],
+    ['Open the focused item', ['↵']],
+    ['Mark read / unread', ['M']],
+    ['Highlight / unhighlight', ['F']],
+    ['Turn the page', ['←', '→']],
+    ['Close overlays and dialogs', ['Esc']],
+  ],
+  item: [
+    ['Next / previous item — turns the page at the ends', ['←', '→']],
+  ],
+  help: [
+    ['This shortcuts dialog', ['F1', '?']],
+  ],
+};
+
+WOS.Help = {
+  _ov: null,
+  _dlg: null,
+  open() {
+    if (this._dlg) return;
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.innerHTML = `<div class="modal wos-help-modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+      <div class="modal-header">
+        <h2>Keyboard shortcuts</h2>
+        <button type="button" class="btn-icon" data-help-close aria-label="Close keyboard shortcuts">${WOS.icon('x', 16)}</button>
+      </div>
+      <div class="modal-body wos-help-body">
+        <p class="wos-help-lede">Every shortcut in the stream, and in an open item.</p>
+        <span class="wos-help-kicker">In the stream</span>
+        ${docKeys(WOS.SHORTCUTS.stream)}
+        <span class="wos-help-kicker">In an open item</span>
+        ${docKeys(WOS.SHORTCUTS.item)}
+        <span class="wos-help-kicker">Anywhere</span>
+        ${docKeys(WOS.SHORTCUTS.help)}
+      </div>
+      <div class="modal-footer">
+        <a class="wos-help-doc" href="#documentation" data-help-docs>Documentation → Finding your way</a>
+        <button type="button" class="btn btn-secondary btn-sm" data-help-close>Close</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+    this._ov = ov;
+    this._dlg = AUTOREGIA.dialog(ov, {
+      label: 'Keyboard shortcuts',
+      onClose: () => { ov.remove(); this._ov = null; this._dlg = null; },
+    });
+    ov.querySelectorAll('[data-help-close]').forEach(b => b.addEventListener('click', () => this.close()));
+    ov.querySelector('[data-help-docs]')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.close();
+      WOS.navigate('documentation');
+      setTimeout(() => {
+        const el = document.getElementById('doc-keys');
+        if (el) el.scrollIntoView({ block: 'start' });
+      }, 60);
+    });
+  },
+  close() { if (this._dlg) this._dlg.close(); },
+  toggle() { if (this._dlg) this.close(); else this.open(); },
+};
+
 WOS.docsHTML = function () {
   return WOS.docPage([
     {
@@ -522,21 +615,11 @@ WOS.docsHTML = function () {
       chapter: 'Working with it',
       body: `<p>The command palette reaches every surface without touching the sidebar. The stream search box filters by title, body and author.</p>
       ${docKicker('In the stream')}
-      ${docKeys([
-        ['Command palette', ['Ctrl', 'K']],
-        ['Quick capture', ['Ctrl', '⇧', 'N']],
-        ['Jump to the stream search', ['/']],
-        ['Move between items', ['J', 'K']],
-        ['Open the focused item', ['↵']],
-        ['Mark read / unread', ['M']],
-        ['Highlight / unhighlight', ['F']],
-        ['Turn the page', ['←', '→']],
-        ['Close overlays and dialogs', ['Esc']],
-      ])}
+      ${docKeys(WOS.SHORTCUTS.stream)}
       ${docKicker('In an open item')}
-      ${docKeys([
-        ['Next / previous item — turns the page at the ends', ['←', '→']],
-      ])}`,
+      ${docKeys(WOS.SHORTCUTS.item)}
+      ${docKicker('Anywhere')}
+      ${docKeys(WOS.SHORTCUTS.help)}`,
     },
     {
       id: 'doc-limits', title: 'Limits',

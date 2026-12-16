@@ -114,11 +114,10 @@ ACSMS.Skills = {
     const from = list.length ? C.page * C.PAGE + 1 : 0;
     const to = Math.min((C.page + 1) * C.PAGE, list.length);
     document.getElementById('catalogPager').innerHTML =
-      `<span class="pager-info">Showing ${from}–${to} of ${list.length} skill${list.length === 1 ? '' : 's'}</span>
+      `<span class="pager-info">${from}–${to} of ${list.length}</span>
        <span class="pager-btns">
-         <button class="btn btn-secondary btn-sm" data-page="prev" ${C.page === 0 ? 'disabled' : ''}>‹</button>
-         <span class="pager-ind">${C.page + 1} / ${pages}</span>
-         <button class="btn btn-secondary btn-sm" data-page="next" ${C.page >= pages - 1 ? 'disabled' : ''}>›</button>
+         <button class="btn btn-secondary btn-sm" data-page="prev" aria-label="Previous page" ${C.page === 0 ? 'disabled' : ''}>Previous</button>
+         <button class="btn btn-secondary btn-sm" data-page="next" aria-label="Next page" ${C.page >= pages - 1 ? 'disabled' : ''}>Next</button>
        </span>`;
     this.bindRows();
   },
@@ -219,7 +218,6 @@ ACSMS.Skills = {
       await ACSMS.Store.updateSkill(s.id, { status });
       await ACSMS.Store.refresh();
       this.refreshCurrent();
-      ACSMS.updateFooter();
       ACSMS.toast(`Skill ${status === 'paused' ? 'paused' : status === 'retired' ? 'retired — decision recorded' : 'activated'}`);
     } catch (e) { ACSMS.toast('Could not update: ' + e.message); }
   },
@@ -469,7 +467,6 @@ ACSMS.Skills = {
           await ACSMS.Store.deletePractice(b.dataset.del);
           await ACSMS.Store.refresh();
           ACSMS.navigate(ACSMS.current);
-          ACSMS.updateFooter();
         } catch (e) { ACSMS.toast('Could not delete: ' + e.message); }
       }));
     }
@@ -576,7 +573,6 @@ ACSMS.Skills = {
         data: Object.assign({ skill: 'typing' }, data),
       }).then(async () => {
         await ACSMS.Store.refresh();
-        ACSMS.updateFooter();
         ACSMS.toast(`Practice recorded — ${wpm} wpm`);
       }).catch(err => ACSMS.toast('Could not record practice: ' + err.message));
     });
@@ -647,7 +643,6 @@ ACSMS.Skills = {
         else await ACSMS.Store.createSkill(body);
         await ACSMS.Store.refresh();
         this.refreshCurrent();
-        ACSMS.updateFooter();
         ACSMS.toast(isEdit ? 'Skill updated — change recorded' : 'Skill defined — practice can now be reported on it');
         close();
       } catch (e) { ACSMS.toast('Could not save: ' + e.message); }

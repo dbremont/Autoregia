@@ -6,9 +6,9 @@
 <title>Agency Grounding System</title>
   <link rel="stylesheet" href="/ui/css/tokens.css?v=364ebc3b">
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/base.css?v=67ddb359">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=f90bdc67">
-  <link rel="stylesheet" href="/ags/static/css/ags.css?v=20261218a">
+  <link rel="stylesheet" href="/ui/css/base.css?v=d5a42d6d">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=a233c01c">
+  <link rel="stylesheet" href="/ags/static/css/ags.css?v=20261218c">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -54,7 +54,6 @@
       <div class="ags-search-panel" data-search-panel hidden>
         <div class="ags-search-panel-head">
           <span data-search-count aria-live="polite"></span>
-          <span class="ags-search-panel-hint" aria-hidden="true">↑↓ move · Enter open</span>
         </div>
         <ul class="ags-search-list" id="agsSearchList" role="listbox" aria-label="Documents"></ul>
       </div>
@@ -100,8 +99,8 @@
     {% endif %}
 
     <nav class="note-pagination" data-note-pager aria-label="Index pages" hidden>
-      <button class="note-page-link" type="button" data-page-prev disabled>← Previous</button>
       <span class="note-page-status" data-page-status aria-live="polite"></span>
+      <button class="note-page-link" type="button" data-page-prev disabled>← Previous</button>
       <button class="note-page-link" type="button" data-page-next disabled>Next →</button>
     </nav>
   </div>
@@ -119,7 +118,7 @@
 
 <script id="agsDocsData" type="application/json">{{ autocomplete_documents|tojson }}</script>
 <script src="/ags/static/js/search.js?v=20261214i"></script>
-<script src="/ags/static/js/index.js?v=20261214k"></script>
+<script src="/ags/static/js/index.js?v=20261214l"></script>
 
 </body>
 </html>

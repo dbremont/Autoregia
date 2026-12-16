@@ -171,7 +171,6 @@ MAD.record.pagerHTML = function(total, pages, start, shown) {
     <span class="rec-pager-status" aria-live="polite">${from}–${to} of ${total}</span>
     <div class="rec-pager-buttons">
       <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.setPage(${this.page - 1})"${this.page <= 1 ? ' disabled' : ''}>Previous</button>
-      <span class="rec-pager-page">Page ${this.page} of ${pages}</span>
       <button type="button" class="btn btn-secondary btn-sm" onclick="MAD.record.setPage(${this.page + 1})"${this.page >= pages ? ' disabled' : ''}>Next</button>
     </div>
   </nav>`;

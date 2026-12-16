@@ -66,15 +66,9 @@ ACSMS.navigate = function (view) {
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
   c.innerHTML = (ACSMS[cap] && ACSMS[cap].render) ? ACSMS[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;
-  setTimeout(() => { if (ACSMS[cap] && ACSMS[cap].afterRender) ACSMS[cap].afterRender(sub); this.updateFooter(); }, 40);
+  setTimeout(() => { if (ACSMS[cap] && ACSMS[cap].afterRender) ACSMS[cap].afterRender(sub); }, 40);
 };
 
-ACSMS.updateFooter = function () {
-  const fm = document.getElementById('footerMeta');
-  if (!fm) return;
-  const st = ACSMS.Store.stats();
-  fm.textContent = st ? `${st.skills.total} skills · ${st.practices.total} practices` : '';
-};
 
 ACSMS.setupKeyboard = function () {
   document.addEventListener('keydown', (e) => {

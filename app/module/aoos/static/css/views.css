@@ -62,11 +62,11 @@
 .badge-status-active    { background: var(--color-success-light); color: var(--color-success); border-color: rgba(63,110,80,0.2); }
 .badge-status-trial     { background: var(--color-info-light); color: var(--color-info); border-color: rgba(63,96,146,0.2); }
 .badge-status-provisional{ background: var(--color-surface-2); color: var(--color-text-secondary); }
-.badge-status-backup    { background: var(--color-warning-light); color: var(--color-warning); border-color: rgba(180,116,42,0.2); }
+.badge-status-backup    { background: var(--color-warning-light); color: var(--color-warning-ink); border-color: rgba(180,116,42,0.2); }
 .badge-status-deprecated{ background: var(--color-danger-light); color: var(--color-danger); border-color: rgba(163,52,52,0.2); }
 .badge-status-retired   { background: var(--color-surface-2); color: var(--color-text-muted); text-decoration: line-through; }
 .badge-priority-critical{ background: var(--oxford-tint); color: var(--oxford-deep); }
-.badge-priority-high    { background: var(--color-warning-light); color: var(--color-warning); }
+.badge-priority-high    { background: var(--color-warning-light); color: var(--color-warning-ink); }
 .badge-priority-medium  { background: var(--color-gold-light); color: var(--gold-ink); }
 .badge-priority-low     { background: var(--color-surface-2); color: var(--color-text-muted); }
 
@@ -154,7 +154,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .annotation-date { color: var(--color-text-muted); font-family: var(--font-mono); }
 .annotation-kind { font-size: var(--text-2xs); text-transform: capitalize; font-weight: 600; color: var(--oxford-deep); background: var(--oxford-tint); padding: 1px var(--space-2); border-radius: var(--radius-pill); letter-spacing: var(--tracking-wide); }
 .annotation-state { font-size: var(--text-2xs); text-transform: capitalize; font-weight: 600; padding: 1px var(--space-2); border-radius: var(--radius-pill); letter-spacing: var(--tracking-wide); }
-.annotation-state.open { background: var(--color-warning-light); color: var(--color-warning); }
+.annotation-state.open { background: var(--color-warning-light); color: var(--color-warning-ink); }
 .annotation-state.resolved { background: var(--color-success-light); color: var(--color-success); }
 .annotation-state.superseded { background: var(--color-surface-2); color: var(--color-text-muted); }
 .annotation-text { font-size: var(--text-sm); color: var(--ink-1); line-height: var(--leading-relaxed); font-family: var(--font-display); }
@@ -605,7 +605,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .sess-row + .sess-row{border-top:1px solid var(--color-border-light)}
 .sess-time{font-family:var(--font-mono);font-size:var(--text-xs);color:var(--color-text-muted);letter-spacing: var(--tracking-ui);font-variant-numeric:tabular-nums}
 .sess-dur{font-family:var(--font-mono);font-size:var(--text-sm);font-weight:600;color: var(--gold-ink);font-variant-numeric:tabular-nums;text-align:right}
-.sess-row.is-active .sess-dur{color:var(--color-warning)}
+.sess-row.is-active .sess-dur{color: var(--color-warning-ink)}
 .sess-main{min-width:0}
 .sess-title{font-family:var(--font-display);font-size:var(--text-md);color:var(--ink-1);line-height: var(--leading-snug);margin-bottom: 2px}
 .sess-title .text-muted{font-size:var(--text-sm);font-style:italic}
@@ -613,7 +613,7 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .sess-action-chip{display:inline-flex;align-items:center;gap: var(--space-1);font-family:var(--font-mono);font-size:var(--text-2xs);color:var(--oxford);background:var(--oxford-tint);padding: 1px var(--space-2);border-radius:var(--radius-pill);letter-spacing: var(--tracking-ui)}
 .sess-src{color:var(--color-text-muted);display:inline-flex;align-items:center;gap: var(--space-1)}
 .sess-badge{font-family:var(--font-mono);font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-wide);font-weight:600;padding: 1px var(--space-2);border-radius:var(--radius-pill);margin-right:var(--space-1)}
-.sess-badge.active{background:var(--color-warning-light);color:var(--color-warning)}
+.sess-badge.active{background:var(--color-warning-light);color: var(--color-warning-ink)}
 .sess-badge.abandoned{background:var(--ink-9);color:var(--color-text-muted)}
 .sess-act{display:flex;align-items:center;gap:var(--space-1);opacity:0;transition:opacity var(--transition-fast)}
 .sess-row:hover .sess-act,.sess-row.is-active .sess-act{opacity:1}

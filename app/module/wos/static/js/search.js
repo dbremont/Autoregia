@@ -69,16 +69,16 @@ WOS.Observation = (() => {
       ? `<span class="obs-ivs" style="${ivsStyle(o.ivs)}" title="${WOS.esc(o.ivs_band || '')} information value · ${WOS.esc(o.ivs_class || '')}">IVS ${WOS.esc(o.ivs)}</span>`
       : '<span class="obs-ivs is-pending" title="The information-value projection has not run for this item yet">IVS —</span>';
     const flagged = !!o.highlighted;
-    return `<article class="obs-row${read ? ' is-read' : ''}" data-id="${WOS.esc(o.id)}"
-        tabindex="0" role="button" aria-label="${WOS.esc(src + ': ' + title)}">
+    const flagLabel = flagged ? 'Remove highlight' : 'Highlight this observation';
+    return `<article class="obs-row${read ? ' is-read' : ''}" data-id="${WOS.esc(o.id)}">
       <time class="obs-when">${gutter(o, prev)}</time>
       <span class="obs-src"><i style="background:${v.sourceColor(src)}" aria-hidden="true"></i><span class="obs-src-name">${WOS.esc(src)}</span></span>
-      <h3 class="obs-title">${WOS.Store.highlight(title)}</h3>
+      <h3 class="obs-title"><button type="button" class="obs-open">${WOS.Store.highlight(title)}</button></h3>
       <span class="obs-by">${WOS.esc(o.author || '')}${more}</span>
       ${ivs}
       <span class="obs-score">${score}</span>
       <button type="button" class="obs-flag${flagged ? ' is-on' : ''}" data-flag="${WOS.esc(o.id)}"
-        aria-pressed="${flagged}" title="${flagged ? 'Remove highlight' : 'Highlight this observation'}">${WOS.icon('flag', 12)}</button>
+        aria-pressed="${flagged}" aria-label="${flagLabel}" title="${flagLabel}">${WOS.icon('flag', 12)}</button>
     </article>`;
   }
 
@@ -107,19 +107,17 @@ WOS.Observation = (() => {
     const limit = pg.limit || shown || 1;
     const total = pg.total || 0;
     const totalLabel = total.toLocaleString() + (pg.capped ? '+' : '');
-    const pages = Math.max(1, Math.ceil(total / limit));
     const from = total ? pg.offset + 1 : 0;
     const to = Math.min(total, pg.offset + shown);
     const slice = Math.min(limit, Math.max(0, total - pg.offset));
     const hidden = slice > shown ? slice - shown : 0;
-    return `<button type="button" class="btn btn-secondary btn-sm" id="obsPrev"${pg.page > 1 ? '' : ' disabled'}>
-        ${WOS.icon('chevron-left', 12)} prev</button>
-      <span class="obs-range">${from}–${to} of ${totalLabel}</span>
-      <span class="obs-pagen">p${pg.page}/${pages}</span>
+    return `<span class="obs-range">${from}–${to} of ${totalLabel}</span>
+      ${hidden ? `<span class="obs-hidden">${hidden} hidden</span>` : ''}${pg.capped ? '<span class="obs-hidden">bounded search window</span>' : ''}
+      <span class="obs-foot-spacer" aria-hidden="true"></span>
+      <button type="button" class="btn btn-secondary btn-sm" id="obsPrev"${pg.page > 1 ? '' : ' disabled'}>
+        ${WOS.icon('chevron-left', 12)} Previous</button>
       <button type="button" class="btn btn-secondary btn-sm" id="obsNext"${pg.has_more ? '' : ' disabled'}>
-        next ${WOS.icon('chevron-right', 12)}</button>
-      <span class="obs-keys">j k move · ↵ open · m read · f flag · ← → page</span>
-      ${hidden ? `<span class="obs-hidden">${hidden} hidden</span>` : ''}${pg.capped ? '<span class="obs-hidden">bounded search window</span>' : ''}`;
+        Next ${WOS.icon('chevron-right', 12)}</button>`;
   }
 
   function emptyHtml() {
@@ -164,18 +162,19 @@ WOS.Observation = (() => {
     if (foot) foot.innerHTML = page.length ? footHtml(obs.length) : '';
 
     const pg = WOS.Store.getPaging();
-    const unread = page.filter(o => !WOS.Store.isRead(o.id)).length;
-    const newest = page[0];
-    const sub = document.getElementById('obsSub');
-    if (sub) {
+    const totalEl = document.getElementById('obsTotal');
+    if (totalEl) totalEl.textContent = `${(pg.total || 0).toLocaleString()}${pg.capped ? '+' : ''}`;
+    const newestEl = document.getElementById('obsNewest');
+    if (newestEl) newestEl.textContent = pg.newest_ms ? v.fmtRel(pg.newest_ms) : '—';
+    const pendingEl = document.getElementById('obsIvsPending');
+    if (pendingEl) {
       const cov = WOS.Store.ivs ? WOS.Store.ivs() : null;
-      sub.textContent = [
-        `${(pg.total || 0).toLocaleString()}${pg.capped ? '+' : ''} in ${v.windowLabel()}`,
-        unread ? `${unread} unread here` : '',
-        newest ? `newest ${v.fmtRel(when(newest))}` : '',
-        cov ? `${cov.scored} scored · ${cov.pending} pending` : '',
-        (hideRead && obs.length < page.length) ? `${page.length - obs.length} hidden as read` : '',
-      ].filter(Boolean).join(' · ');
+      const pending = cov ? Number(cov.pending) || 0 : 0;
+      pendingEl.hidden = !pending;
+      if (pending) {
+        pendingEl.textContent = `IVS ${pending.toLocaleString()} pending`;
+        pendingEl.title = `${(Number(cov.scored) || 0).toLocaleString()} scored of ${(Number(cov.observations) || 0).toLocaleString()} observations`;
+      }
     }
   }
 
@@ -188,7 +187,6 @@ WOS.Observation = (() => {
       await WOS.Store.applyFilter(patch);
       paint();
       WOS.renderSidebar();
-      WOS.updateFooter();
     } catch (e) {
       const list = listEl();
       if (list) list.innerHTML = `<div class="empty-state"><h3>Observation unavailable</h3>
@@ -299,7 +297,7 @@ WOS.Observation = (() => {
 
   function ivsStyle(value) {
     const hue = ivsHue(value);
-    return `--ivs-color:hsl(${hue} 70% 30%);--ivs-tint:hsl(${hue} 70% 95%)`;
+    return `--ivs-color:hsl(${hue} 70% 23%);--ivs-tint:hsl(${hue} 70% 95%)`;
   }
 
   function ivsPill(o) {
@@ -428,7 +426,6 @@ WOS.Observation = (() => {
           ${openUrl ? `<a class="btn btn-primary btn-sm" href="${WOS.esc(openUrl)}" target="_blank" rel="noopener">Open Original</a>` : ''}
           <button type="button" class="btn btn-secondary btn-sm" data-obs-read></button>
           <button type="button" class="btn btn-secondary btn-sm" data-obs-flag></button>
-          <span class="obs-keys obs-brief-keys" aria-hidden="true">← → browse · page turns at edge</span>
         </div>`;
 
       // First paint builds the overlay surface; later paints swap its
@@ -556,7 +553,9 @@ WOS.Observation = (() => {
         if (!b) return;
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.title = on ? 'Remove highlight' : 'Highlight this observation';
+        const label = on ? 'Remove highlight' : 'Highlight this observation';
+        b.title = label;
+        b.setAttribute('aria-label', label);
       });
       WOS.toast(on ? 'Highlighted' : 'Highlight removed');
     } catch (e) {
@@ -628,7 +627,7 @@ WOS.Observation = (() => {
       rows.forEach(r => r.classList.remove('is-cursor'));
       const row = rows[Math.max(0, Math.min(rows.length - 1, j))];
       row.classList.add('is-cursor');
-      row.focus();
+      (row.querySelector('.obs-open') || row).focus();
       return row;
     };
     if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); move(i < 0 ? 0 : i + 1); }
@@ -661,13 +660,17 @@ WOS.Observation = (() => {
         ${v.masthead({
           eyebrow:'Observation · The archive',
           title:'Observation',
-          sub:'<span id="obsSub">reading the stream…</span>',
+          sub:'Everything collected, newest first.',
+          side:`<div class="obs-summary" id="obsSummary">
+            <span class="obs-summary-item"><b id="obsTotal">—</b> observations</span>
+            <span class="obs-summary-item">newest <b id="obsNewest">—</b></span>
+          </div>`,
           compact:true,
         })}
         <div class="obs-controls">
           <form class="obs-query" id="obsQueryForm" role="search">
             <span class="obs-query-ic">${WOS.icon('search', 16)}</span>
-            <input type="search" id="obsQuery" placeholder="search titles, bodies, authors — ↵" autocomplete="off"
+            <input type="search" id="obsQuery" placeholder="search titles, bodies, authors…" autocomplete="off"
                    value="${WOS.esc(s.q || '')}" aria-label="Search observations">
             <button type="button" class="obs-clear" id="obsQueryClear" aria-label="Clear query"${s.q ? '' : ' hidden'}>${WOS.icon('x', 12)}</button>
           </form>
@@ -676,6 +679,7 @@ WOS.Observation = (() => {
             <option value="">All IVS bands</option>
             ${(WOS.Store.ivs()?.bands || IVS_BANDS.map(([slug,label,min,max]) => ({slug,label,min,max}))).map(b => `<option value="${WOS.esc(b.slug)}"${st().ivsBand === b.slug ? ' selected' : ''}>${WOS.esc(b.label)} ${b.min}–${b.max}</option>`).join('')}
           </select>
+          <span class="obs-ivs-pending" id="obsIvsPending" hidden></span>
           <div class="obs-modes">
             <button type="button" class="obs-mode" id="obsUnread" aria-pressed="${hideRead}" title="Hide items you have read">unread</button>
             <button type="button" class="obs-mode" id="obsThreads" aria-pressed="${dedup}" title="Collapse duplicate threads">threads</button>

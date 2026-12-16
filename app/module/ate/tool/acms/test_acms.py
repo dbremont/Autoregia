@@ -843,6 +843,25 @@ def test_incident_bulk_ack_and_unacked_filter(client):
 
 
 @requires_store
+def test_incident_bulk_ack_with_ids_leaves_others_open(client):
+    for name in ("Shown one", "Shown two", "Still open"):
+        target_id = client.post("/api/targets", json={
+            "name": name, "kind": "tcp",
+            "spec": {"host": "127.0.0.1", "port": 1},
+            "interval_s": 60}).get_json()["id"]
+        client.post(f"/api/targets/{target_id}/probe")
+    unacked = client.get("/api/incidents?state=open&unacked=1").get_json()
+    assert len(unacked) >= 3
+    shown = [i["id"] for i in unacked[:2]]
+    result = client.post("/api/incidents/ack", json={"ids": shown}).get_json()
+    assert result["ok"] is True and result["acked"] == 2
+    remaining = client.get("/api/incidents?state=open&unacked=1").get_json()
+    assert result["unacked"] == len(remaining)
+    assert shown[0] not in {i["id"] for i in remaining}
+    assert shown[1] not in {i["id"] for i in remaining}
+
+
+@requires_store
 def test_metrics_catalog_latest_and_series_shape(client):
     payload = client.get("/api/metrics").get_json()
     keys = {m["key"] for m in payload["catalog"]}

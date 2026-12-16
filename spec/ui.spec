@@ -1,12 +1,12 @@
 # Autoregia UI Specification
 
-> This document establishes the **canonical user-interface standard for every Autoregia sub-project** — the Personal Binnacle System (PBS), the Personal Keyword Tracking System (PKTS), the Autoregia landing/index pages, and any future tool developed within this workspace.
+> This document establishes the **canonical user-interface standard for every Autoregia sub-project** — the Memory Aid System (MAD), the Personal Keyword Tracking System (PKTS), the Autoregia landing/index pages, and any future tool developed within this workspace.
 
 > Its purpose is **standardization and consistency**: a single visual language, a single design-token vocabulary, and a single component grammar shared across all surfaces, so that any Autoregia tool is instantly recognizable and behaves predictably.
 
-> The reference implementation is **MAD** (`app/module/mad/static/`) for composition; its predecessor, the Personal Binnacle System (PBS) prototype, no longer exists in the tree. The canonical token file is `app/support/ui/css/tokens.css` (§11.2) — the source of truth for values. This spec wins on intent and `spec/ui.policy.json` wins on enforcement (§11.6); all other sub-projects converge on them.
+> The reference implementation is **MAD** (`app/module/mad/static/`) for composition; its predecessor prototype no longer exists in the tree. The canonical token file is `app/support/ui/css/tokens.css` (§11.2) — the source of truth for values. This spec wins on intent and `spec/ui.policy.json` wins on enforcement (§11.6); all other sub-projects converge on them.
 
-> **Relation to other specs:** This is the *project-wide* UI layer. Sub-project conceptual/architectural specs live alongside it: [`spec/pbs/`](pbs/) (PBS foundations & functionality) and [`spec/pkts/`](pkts/) (PKTS client behavior). Where a sub-project spec describes *what* a screen must do, this document specifies *how every screen must look and feel*.
+> **Relation to other specs:** This is the *project-wide* UI layer. Sub-project conceptual/architectural specs live alongside it: [`spec/mad/`](mad/) (MAD foundations & functionality) and [`spec/pkts/`](pkts/) (PKTS client behavior). Where a sub-project spec describes *what* a screen must do, this document specifies *how every screen must look and feel*.
 >
 > **Normative companions.** [`spec/ui.policy.json`](ui.policy.json) holds the machine-checkable constants (contrast pair matrix, icon set, breakpoints, pointer targets) that `ui_audit.py --lint` enforces; [`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css) holds the values. Tie-break: **`tokens.css` wins on values, this spec wins on intent, `policy.json` wins on enforcement** — any disagreement is a bug filed against this spec. `design.md` is the front page and restates no rule.
 
@@ -32,7 +32,7 @@ This register is mandatory across all sub-projects. A dark neon telemetry theme,
 | -------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | **Interaction Model**      | Keyboard shortcuts             | The most relevant actions should be accessible via keyboard, including a command palette, shortcuts, bulk operations, and navigation optimized for power users. |
 | **Interaction Model**      | Progressive disclosure         | Expose essential information first; reveal advanced metadata, provenance, diagnostics, and configuration only when needed.               |
-| **Interaction Model**      | Command palette everywhere     | Provide a universal command interface (`Ctrl/Cmd + K`) for all actions and navigation on every surface.                                  |
+| **Interaction Model**      | Command palette everywhere     | Provide one command interface (`Ctrl/Cmd + K`) for all actions and navigation on every application-shell surface with global navigation. |
 | **Data Integrity & Trust** | Validity in the editor         | Surface schema violations, grammar errors, broken references, and enum mismatches inline.                                                |
 | **Data Integrity & Trust** | Immutable-by-default model     | Make revisions explicit; keep history and diffs always discoverable.                                                                     |
 | **Data Integrity & Trust** | Transparent system state       | Clearly communicate save status, synchronization, validation, and background processing states.                                          |
@@ -127,7 +127,7 @@ resolves to the AA-passing `--ink-4` step. There is no second faint alias.
 | `--gold`             | `#A8854A`        |
 | `--gold-soft`        | `#C7A972`        |
 | `--gold-tint`        | `#F6EFE1`        |
-| `--gold-ink`         | `#8A6A2F`        |
+| `--gold-ink`         | `#7C5C22`        |
 | `--rule-gold`        | `--gold-soft`    |
 | `--color-gold`       | `--gold`         |
 | `--color-gold-light` | `--gold-tint`    |
@@ -214,7 +214,7 @@ source of truth.
 
 ### 4.1 Type Families
 
-> Self-hosted and offline-first. No web-font CDNs. All fonts are OFL/IBM licensed and committed per project under `static/fonts/`.
+> Self-hosted and offline-first. No web-font CDNs. All fonts are OFL/IBM licensed and committed once in the shared layer under `app/support/ui/fonts/` (served at `/ui/fonts/`).
 
 | Token             | Stack                                                            | Role                                  |
 | ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
@@ -272,7 +272,8 @@ by `ui_audit.py --lint`.
 **Type floor (policy P-05).** 12px (`--text-2sm`) is the minimum for
 secondary/UI text; 11px (`--text-xs`) is reserved for labels and eyebrows;
 10px (`--text-2xs`) only for folios, keycaps, and metadata set in mono.
-Nothing readable is set below 10px — the 9px step is retired.
+Nothing readable is set below 10px — the 9px step is retired. Print styles
+may use physical `pt` sizes for the paper measure; screen surfaces never do.
 
 ### 4.3 Leading, Tracking, Measure
 
@@ -335,7 +336,7 @@ All paddings, margins, gaps, and grid gutters must be drawn from this scale.
 | `--header-height`   | `58px`   | Sticky top header           |
 | `--content-max`     | `1200px` | Max content column          |
 
-The canonical **application shell** is a two-column CSS grid: a sticky header spanning both columns, a warm-toned left sidebar, and a scrolling main content region. This shell is normative for full application surfaces (PBS, PKTS).
+The canonical **application shell** is a two-column CSS grid: a sticky header spanning both columns, a warm-toned left sidebar, and a scrolling main content region. This shell is normative for full application surfaces (MAD, PKTS, WOS, CTES and their peers).
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -352,7 +353,7 @@ The canonical **application shell** is a two-column CSS grid: a sticky header sp
 When that name is wider than the left column — the wordmark has
 `--sidebar-width` minus the header's `--space-6` padding and the monogram
 (202px at 1440) — the classifying word moves to a second line as
-`.brand-kind` (9px mono, uppercase, `--ink-4`), so the lockup stays inside the
+`.brand-kind` (`--text-2xs` / 10px mono, uppercase, `--ink-4`), so the lockup stays inside the
 aside's edge instead of running across the sidebar rule. The markup opts in:
 a wordmark containing `.brand-kind` stacks (`.brand-name` on top, `.brand-kind`
 beneath); a wordmark without one renders unchanged.
@@ -413,7 +414,7 @@ steps. The shared layer is on the list; module and plate css still carry
 off-list values in any first-party stylesheet, page or JS `matchMedia` — the
 lint fails on any value outside the list.
 
-Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 640px). Detail/reading views center within `max-width: 760px` (manuscript column). Content padding scales down at 980px; below 640px the sidebar hides and grids collapse to a single column.
+Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 640px). Detail/reading views center within `--rail-narrow` (680px manuscript column). Content padding scales down at 980px; below 640px the sidebar hides and grids collapse to a single column.
 
 ### 5.4 Right aside (minimap)
 
@@ -448,17 +449,38 @@ shell or standalone plate — opts in with one empty element.
 - One tile is expanded at a time. The panel remembers the last mini app in
   `sessionStorage` and reopens on the next plate within the session; Esc, the
   close control, or a second click on the tile closes it, returning focus to
-  the tile.
+  the control that opened it. Opening moves focus into the panel; a
+  session-restored panel does not steal focus.
 - A tile is a `button` with `aria-controls` + `aria-expanded`, its name in
-  `aria-label` and in a hairline tooltip on hover/focus — the rail is icon-only,
-  so the name must be reachable without a pointer. The tooltip is a real
-  `role="tooltip"` element rendered by `aside.js`, dismissible with Esc and
-  hoverable (WCAG 1.4.13), not a `::after` pseudo-element.
+  `aria-label`. The hairline hint on hover/focus is a visual aid only
+  (`aria-hidden`), dismissible with Esc and hoverable (WCAG 1.4.13), not a
+  `::after` pseudo-element and not the tile's accessible name.
 - A tile may carry **one** badge: a count (`99+` cap) in `--color-danger`,
   mono tabular. A badge is attention, never a label or a status word.
 - Below 1100px the rail collapses to one floating button (`--shadow-md` pill,
   bottom-right) and the panel becomes a full-height drawer over a scrim; the
-  mini apps render as a tab row across the drawer's top.
+  mini apps render as a tab row across the drawer's top. The drawer is modal:
+  the background is inert, Tab cycles the drawer chrome and body, focus is
+  trapped inside, and the page behind does not scroll while it is open.
+- The panel is a `dialog` named by its heading. Its `aria-modal` follows the
+  breakpoint: `false` beside the rail, `true` in the drawer.
+- Every mini app paints its last good state from cache before refreshing, then
+  refreshes on open. First paint uses skeleton rows, never a bare `Reading…`
+  line. Empty, error and stale states are explicit; an error offers Retry.
+- Automatic refresh runs only while the panel is open and the document is
+  visible. A repaint preserves scroll position and the focused control by its
+  `data-focus-key`; it never silently moves focus.
+- Mutating actions are optimistic and **scoped to the rows rendered in the
+  panel**. The dialog sends the ids of those rows, never `all: true`. The rows
+  leave immediately, the count and badge decrement by exactly that many, the
+  button becomes busy with `aria-busy`/`aria-disabled` (not `disabled`, so
+  focus stays), and a persistent live region announces the result. A failed
+  request restores the previous rows/count/badge and says nothing changed.
+- Scope labels are explicit: `Mark 8 shown seen` / `Acknowledge 8 shown`. The
+  panel never implies that older unseen items were included.
+- Busy controls keep focus; success uses a confirmed label; row actions move
+  focus to the next row action, then the bulk action. A panel-local
+  `role="status" aria-live="polite"` region survives repaints.
 
 **Mini apps.** Situation (`/api/situation`), World Observation
 (`/wos/api/notifications`, badged with unread arrivals), Actions (AOOS), Cluster
@@ -474,7 +496,7 @@ shared JS — a plate under `prefix_assets.py` would have `"/api/…"` rewritten
 
 > Icons are drawn from the **Lucide** monoline set: 1.6px stroke, 24px grid, rounded line caps/joins. **No Unicode glyphs or emoji** may substitute for an icon.
 
-Icons are rendered via a per-project custom element (`<pbs-icon name="…">` in PBS; each tool defines an analogous `<*-icon>` element) backed by a self-hosted icon registry (`icons.js`). Icon color inherits `currentColor` so icons tint with their context; opacity sits at ~0.85 inside buttons and ~0.9 in nav.
+Icons are rendered via a tool-local custom element (for example `<mad-icon name="…">`) backed by the shared self-hosted icon registry (`/ui/js/icons.js`). Icon color inherits `currentColor` so icons tint with their context; opacity sits at ~0.85 inside buttons and ~0.9 in nav.
 
 **Sizes (policy P-07).** One 4px-grid set, declared in `tokens.css` and
 mirrored in `spec/ui.policy.json`: `--icon-2xs` `12px` (dense inline glyphs) ·
@@ -495,7 +517,7 @@ and read-only modules; app shells use the registry.
 ### 7.1 Buttons
 
 `.btn` (base, inline-flex, `--radius-md`, `--transition-fast`).
-Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-secondary` (surface fill, hairline border), `.btn-ghost` (transparent, surface-2 on hover). Sizes: `.btn-sm`, `.btn-lg`. Icons inside buttons use `.pbs-icon` at `size="15"`–`17`.
+Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-secondary` (surface fill, hairline border), `.btn-ghost` (transparent, surface-2 on hover). Sizes: `.btn-sm`, `.btn-lg`. Icons inside buttons use the shared icon element at `--icon-sm` (16px) or `--icon-2xs` (12px); any larger step belongs to a standalone action tile, not a control.
 
 `.btn-icon` — 32×32 square icon button (transparent → surface-2 on hover), used for close/overflow actions; its minimum box is `--target-min` (24px fine pointer, 44px coarse). `.btn-secondary` draws its border with `--color-border-control` (≥ 3:1). Control heights come from `--control-h-sm/md/lg` (`28 / 32 / 40px`).
 
@@ -618,15 +640,18 @@ instrument surfaces may (§9).
 | mount | `.minimap[data-minimap]` | empty `aside` with `aria-label`; the runtime builds the rest |
 | rail | `.minimap-strip` | 52px column, `--paper`, hairline `--rule` left, tiles from the header down |
 | tile | `.minimap-tile` | 36×36 button, `--icon-lg` registry glyph in `--ink-3`; hover `--oxford` on `--oxford-tint`; expanded `--oxford-deep` + `2px --gold` inset left rule |
-| tooltip | `.minimap-tooltip[role=tooltip]` | the tile's `data-label` in mono `--text-2xs`, paper + hairline; shown on hover/focus, Esc dismisses, hoverable; never on the drawer's tab row |
+| tooltip | `.minimap-tooltip[aria-hidden]` | visual hint in mono `--text-2xs`, paper + hairline; shown on hover/focus, Esc dismisses, hoverable; never on the drawer's tab row; not the accessible name |
 | badge | `.minimap-badge` | `--color-danger`, `--text-2xs`, tabular, pill, `99+` cap |
-| panel | `.minimap-panel` | `--aside-panel` wide, `--paper`, hairline left, `--shadow-lg`, offset by `--header-height` |
-| head | `.minimap-panel-head` | mini app name in mono `--text-2xs` `--tracking-widest` `--gold-ink`, close control right |
-| body | `.minimap-panel-body` | one per mini app, `--space-4` padding, scrolls, `overscroll-behavior: contain` |
+| panel | `.minimap-panel` | `role="dialog"` (`aria-modal` follows breakpoint), `--aside-panel` wide, `--paper`, hairline left, `--shadow-lg`, offset by `--header-height` |
+| head | `.minimap-panel-head` | mini app name as an `h2` in mono `--text-2xs` `--tracking-widest` `--gold-ink`, close control right (target-min) |
+| live | `.mm-live` | visually hidden `role="status" aria-live="polite"` region outside the repainted body |
+| body | `.minimap-panel-body` | one per mini app, `--space-4` padding, scrolls, `overscroll-behavior: contain`; `aria-busy` while loading/acting |
+| skeleton | `.mm-skeleton` + `.mm-loading` | first paint: shimmer rows (motion-guarded) plus a quiet loading label |
 | row | `.mm-row` | serif title + mono `--text-2xs` `--color-text-muted` meta, hairline separated, links underline their title on hover |
-| empty | `.mm-empty` | italic `--color-text-muted` — a panel is never silently blank; the first paint says `Reading…` |
-| fab | `.minimap-fab` | ≤1100px only; 44px pill, `--paper`, `--shadow-md` |
-| scrim | `.minimap-scrim` | drawer only, `var(--scrim-drawer)`, click to close |
+| empty | `.mm-empty` | italic `--color-text-muted` — a panel is never silently blank |
+| error | `.mm-error` + `.mm-linkbtn` | AA-safe warning ink with an inline Retry action; stale content stays visible while updating |
+| fab | `.minimap-fab` | ≤1100px only; 44px pill, `--paper`, `--shadow-md`; `aria-expanded` mirrors the panel |
+| scrim | `.minimap-scrim` | drawer only, `var(--scrim-drawer)`, click to close; background is inert and page scroll is locked while open |
 
 The rail is chrome, not content: it takes no surface tint, and the only gold it
 carries is the expanded tile's rule and the panel's eyebrow. States follow
@@ -867,8 +892,8 @@ visibly on failure.
 
 ### 10.9 Retained platform rules
 
-- **Offline-first:** fonts and icons are self-hosted per project; no
-  runtime CDN dependencies for core UI.
+- **Offline-first:** fonts are self-hosted once in `/ui/fonts/` and icons are
+  in the shared registry; no runtime CDN dependencies for core UI.
 - **Reduced motion:** respected (§9).
 - **Reduced transparency:** the paper-grain overlay (`body::before`) is
   hidden under `@media (prefers-reduced-transparency: reduce)`.
@@ -928,11 +953,12 @@ announced with `role="status"` / `aria-live="polite"` and never steal focus.
 
 ### 10.15 Print
 
-*Fine print craft* includes paper. Every reading surface defines
-`@media print`: chrome (nav, footer, rails, search, pager, contents rail)
-hidden; background white, text black; prose at 11pt / 1.55; `break-after:
-avoid` on headings; external link URLs shown; tables and figures fit the page.
-The AGS print block is the reference implementation.
+*Fine print craft* includes paper. The shared layers (`base.css` for app
+shells, `standalone.css` for plates) define one `@media print` contract:
+chrome (nav, footer, rails, search, pager, contents rail) hidden; background
+white, text black; prose at 11pt / `--leading-relaxed`; `break-after: avoid`
+on headings; external link URLs shown; tables and figures fit the page. AGS
+adds its chapter-specific print block on top of that contract.
 
 ### 10.16 Remaining AA criteria
 
@@ -981,7 +1007,7 @@ standing form of it.
 
 ### 11.1 Stack
 
-> UI is built with **vanilla CSS, JS, and HTML**. Libraries are permitted; **frameworks are not.** (Per the PBS technical element set; applies project-wide.)
+> UI is built with **vanilla CSS, JS, and HTML**. Libraries are permitted; **frameworks are not.** (Per the MAD technical element set; applies project-wide.)
 
 Exceptions for data-rich visualization surfaces (e.g., PKTS) may adopt a charting library (Apache ECharts) — but must do so *within* this design system: chart palettes, typography, and grid must reference the tokens in §3–§4, not introduce an alien theme.
 
@@ -1060,8 +1086,8 @@ and styles share, DOM ownership does not.
 
 The MAD implementation (`app/module/mad/static/`) is the reference for
 composition and the canonical token consumer — when in doubt about how a
-component is assembled, read MAD. PBS was its predecessor and no longer
-exists in the tree.
+component is assembled, read MAD. The old predecessor prototype is not part
+of the tree.
 
 **Tie-break (normative).** `tokens.css` wins on values, this spec wins on
 intent, `spec/ui.policy.json` wins on enforcement. Where implementation and
@@ -1265,7 +1291,7 @@ The editorial register is part of the system, not a per-page choice.
 ## References
 
 - [Autoregia](../README.md) — workspace overview & VSM mapping.
-- [PBS — README](pbs/README.md) / [spec](pbs/spec.md) — conceptual foundations, functionality, and the `UI - UX Guiding Principle` table this spec promotes project-wide.
+- [MAD — README](mad/README.md) / [spec](mad/spec.md) — conceptual foundations, functionality, and the reference composition this spec promotes project-wide.
 - [PKTS — client spec](pkts/client.spec) — analytical surface to be reconciled with this standard.
 - [Personal Viable System Model (PVSM)](https://app.notion.com/p/Personal-Viable-System-Model-PVSM-2bcc0f5171ec80878d83d041ea5723f6)
 - [Lucide Icons](https://lucide.dev) — icon source set.

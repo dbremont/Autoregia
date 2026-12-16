@@ -18,7 +18,7 @@ body {
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);
-  line-height: var(--leading-normal);
+  line-height: var(--leading-relaxed);
   min-height: 100vh;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
   letter-spacing: var(--tracking-normal);
@@ -65,6 +65,43 @@ html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
   transition: transform var(--transition-fast);
 }
 .skip-link:focus { transform: translateY(0); }
+
+/* Paper is part of the craft (ui.spec §10.15). One shared print contract:
+   chrome disappears, prose takes the page, and blocks never split across
+   sheets. AGS adds its chapter-specific rules on top. */
+@media print {
+  @page { margin: 18mm 16mm; }
+  html { background: #fff; }
+  body {
+    background: #fff !important;
+    color: var(--ink-0);
+    font-size: 11pt;
+    line-height: var(--leading-relaxed);
+  }
+  body::before { display: none !important; }
+  .skip-link, .app-header, .app-sidebar, .app-footer, .minimap,
+  .topnav, .placenav, .pager, .command-palette, .cmd-palette-overlay,
+  .toast, .modal-overlay, .ov-pause, .wos-pager { display: none !important; }
+  .app-shell { display: block; }
+  .app-main {
+    overflow: visible !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  a { color: inherit; text-decoration: underline; }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--ink-3);
+  }
+  h1, h2, h3, h4 { break-after: avoid; }
+  .card, .panel, .ov-panel, .q-panel, figure, table, tr, img {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+  .card, .panel, .ov-panel, .q-panel { border-color: var(--ink-7); }
+}
 
 /* ── Typography ──────────────────────────────────────── */
 h1, h2, h3, h4, h5, h6 {

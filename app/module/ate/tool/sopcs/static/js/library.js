@@ -200,9 +200,11 @@ SOPCS.Library = {
     // pager (catalog browsing only; search results come back as one list)
     const pager = document.getElementById('docPager');
     if (!searching && res.pages > 1) {
+      const from = res.total ? (res.page - 1) * res.per_page + 1 : 0;
+      const to = Math.min(from + items.length - 1, res.total);
       pager.innerHTML = `
-        <button class="btn btn-secondary btn-sm" data-page="${res.page - 1}" ${res.page <= 1 ? 'disabled' : ''}>${SOPCS.icon('chevron-left', 12)} Prev</button>
-        <span class="pager-ind">page ${res.page} / ${res.pages}</span>
+        <span class="pager-ind" aria-live="polite">${from}–${to} of ${res.total}</span>
+        <button class="btn btn-secondary btn-sm" data-page="${res.page - 1}" ${res.page <= 1 ? 'disabled' : ''}>${SOPCS.icon('chevron-left', 12)} Previous</button>
         <button class="btn btn-secondary btn-sm" data-page="${res.page + 1}" ${!res.has_more ? 'disabled' : ''}>Next ${SOPCS.icon('chevron-right', 12)}</button>`;
     } else {
       pager.innerHTML = '';

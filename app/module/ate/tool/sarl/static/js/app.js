@@ -92,15 +92,9 @@ SARL.navigate = function (view) {
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
   c.innerHTML = (SARL[cap] && SARL[cap].render) ? SARL[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;
-  setTimeout(() => { if (SARL[cap] && SARL[cap].afterRender) SARL[cap].afterRender(sub); this.updateFooter(); }, 40);
+  setTimeout(() => { if (SARL[cap] && SARL[cap].afterRender) SARL[cap].afterRender(sub); }, 40);
 };
 
-SARL.updateFooter = function () {
-  const fr = document.getElementById('footerRegister');
-  if (fr) fr.textContent = `${SARL.Store.tasksPage().length} in view`;
-  const fm = document.getElementById('footerFilter');
-  if (fm) { const s = SARL.Store.filterSummary(); fm.textContent = s ? ('filter: ' + s) : 'no filter'; }
-};
 
 // ── click→filter bus ──
 SARL.applyFilter = async function (patch) {

@@ -80,7 +80,7 @@ const WOS_VIEW = (() => {
       : '';
     return `<section class="panel ov-panel ${className}"${id ? ` id="${id}"` : ''}>
       ${head}
-      <div class="ov-pbody ${bodyClass}">${body}</div>
+      <div class="ov-pbody ${bodyClass}"${bodyClass.includes('is-scroll') ? ` tabindex="0" role="region" aria-label="${title || 'Scrollable panel'}"` : ''}>${body}</div>
       ${foot ? `<div class="ov-pfoot">${foot}</div>` : ''}
     </section>`;
   }

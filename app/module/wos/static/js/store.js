@@ -9,6 +9,7 @@ WOS.Store = (() => {
   const API = '.'; // mounted under /wos/, so relative "." resolves to /wos/
 
   let _analytics = null, _obs = [], _sources = [], _clustersMeta = {}, _ivs = null;
+  let _analyticsPromise = null;
   let _stopwords = new Set();
   // filter state — the click→filter bus reads and writes this
   const state = { source:null, cluster:null, term:null, sinceMs:null, q:'', hideRead:false, sort:'recent', minIvs:null, ivsBand:null };
@@ -56,10 +57,17 @@ WOS.Store = (() => {
     if (window.WOS && WOS.Vader) WOS.Vader.setLexicon(L.vader || {});
   }
   async function loadAnalytics(){
-    const params = {};
-    if (_windowH) params.hours = _windowH;
-    _analytics = await _j(`${API}/api/analytics`, params);
-    return _analytics;
+    // Boot and the dashboard can ask for the same payload at the same time;
+    // one in-flight request keeps the first paint from doubling the latency.
+    if (_analyticsPromise) return _analyticsPromise;
+    _analyticsPromise = (async () => {
+      const params = {};
+      if (_windowH) params.hours = _windowH;
+      _analytics = await _j(`${API}/api/analytics`, params);
+      return _analytics;
+    })();
+    try { return await _analyticsPromise; }
+    finally { _analyticsPromise = null; }
   }
   async function loadObservations(){
     const params = { limit: _pageSize, offset: _offset, facets: 1 };
@@ -72,10 +80,19 @@ WOS.Store = (() => {
     if (state.minIvs != null) params.min_ivs = state.minIvs;
     if (state.ivsBand) params.ivs_band = state.ivsBand;
     const res = await _j(`${API}/api/search`, params);
-    if (Array.isArray(res)) { _obs = res; _paging = { has_more:false, page:1, total:res.length, limit:_pageSize }; _facets = null; }
-    else {
+    if (Array.isArray(res)) {
+      _obs = res;
+      const newest_ms = _obs.reduce((latest, o) => {
+        const pub = o.observed_at_ms || 0, cap = o.captured_at_ms || 0;
+        const ms = pub && cap ? Math.min(pub, cap) : (cap || pub || 0);
+        return Math.max(latest, ms);
+      }, 0);
+      _paging = { has_more:false, page:1, total:res.length, limit:_pageSize, newest_ms };
+      _facets = null;
+    } else {
       _obs = res.items || [];
-      _paging = { has_more:!!res.has_more, page:res.page||1, total:res.total||0, limit:_pageSize, capped:!!res.capped };
+      _paging = { has_more:!!res.has_more, page:res.page||1, total:res.total||0,
+        limit:_pageSize, capped:!!res.capped, newest_ms:res.newest_ms||0 };
       _facets = res.facets || null;
     }
     return _obs;

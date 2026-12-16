@@ -92,15 +92,9 @@ GCAL.navigate = function (view) {
   const c = document.getElementById('appContent');
   const cap = base.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('');
   c.innerHTML = (GCAL[cap] && GCAL[cap].render) ? GCAL[cap].render(sub) : `<div class="empty-state"><h3>Unknown view</h3></div>`;
-  setTimeout(() => { if (GCAL[cap] && GCAL[cap].afterRender) GCAL[cap].afterRender(sub); this.updateFooter(); }, 40);
+  setTimeout(() => { if (GCAL[cap] && GCAL[cap].afterRender) GCAL[cap].afterRender(sub); }, 40);
 };
 
-GCAL.updateFooter = function () {
-  const fr = document.getElementById('footerRegister');
-  if (fr) fr.textContent = `${GCAL.Store.connections().length} connection(s)`;
-  const fm = document.getElementById('footerFilter');
-  if (fm) { const s = GCAL.Store.filterSummary(); fm.textContent = s ? ('filter: ' + s) : 'no filter'; }
-};
 
 // ── click→filter bus ──
 GCAL.applyFilter = async function (patch) {

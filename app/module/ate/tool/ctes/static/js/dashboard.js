@@ -23,6 +23,8 @@ CTES.Dashboard = (() => {
     return queue.filter(t => t.state === 'completed' || t.state === 'failed')
       .sort((a, b) => (atMs(b.finished_at) || atMs(b.updated_at)) - (atMs(a.finished_at) || atMs(a.updated_at)))[0] || null;
   }
+  const skelRows = (n = 3) => `<div class="q-skel-stack" aria-hidden="true">${
+    Array.from({ length: n }).map(() => '<div class="q-skel-row"></div>').join('')}</div>`;
 
   function render() {
     return `<div class="ov-page q-page animate-in">
@@ -30,21 +32,21 @@ CTES.Dashboard = (() => {
         eyebrow: 'Overview',
         title: 'Dashboard',
         sub: 'What CTES is doing now, what needs attention, and how execution is moving.',
-        side: `<span class="ov-live"><span class="ov-pulse" id="dashPulse"></span><span id="dashLive">Loading…</span></span>
+        side: `<span class="ov-live"><span class="ov-pulse" id="dashPulse"></span><span id="dashLive" role="status" aria-live="polite">Reading…</span></span>
           <span class="ov-asof" id="dashUpdated">—</span>`,
       })}
-      <div id="dashStats"></div>
+      <div id="dashStats">${v.statRow([], { skeleton: 6, className: 'is-ledger' })}</div>
       <div class="duo-grid">
         ${v.panel({
           title: 'Now',
           cap: 'pending and running work',
           className: 'q-now',
-          body: '<div id="dashQueue"><div class="q-empty"><div class="q-empty-title">Loading queue…</div></div></div>',
+          body: `<div id="dashQueue">${skelRows(3)}</div>`,
         })}
         ${v.panel({
           title: 'Attention',
           cap: 'code, failures, register',
-          body: '<div id="dashAttention"><div class="q-empty"><div class="q-empty-title">Checking…</div></div></div>',
+          body: `<div id="dashAttention">${skelRows(2)}</div>`,
         })}
       </div>
       <div class="duo-grid">
@@ -52,26 +54,26 @@ CTES.Dashboard = (() => {
           title: 'Runs by status',
           cap: 'all recorded runs',
           bodyClass: 'q-chart-body',
-          body: '<div class="chart-box" id="dashStatus"></div>',
+          body: '<div class="chart-box q-skel-chart" id="dashStatus" aria-hidden="true"></div>',
         })}
         ${v.panel({
           title: 'Runs per handle',
           cap: 'execution share',
           bodyClass: 'q-chart-body',
-          body: '<div class="chart-box" id="dashHandles"></div>',
+          body: '<div class="chart-box q-skel-chart" id="dashHandles" aria-hidden="true"></div>',
         })}
       </div>
       <div class="duo-grid">
         ${v.panel({
           title: 'Execution environments',
           cap: 'backend availability',
-          body: '<div id="dashBackends"><div class="q-empty">Loading…</div></div>',
+          body: `<div id="dashBackends">${skelRows(3)}</div>`,
         })}
         ${v.panel({
           title: 'Latest runs',
           cap: 'newest first',
           actions: '<a href="#queue" class="text-mono text-xs">all tasks →</a>',
-          body: '<div id="dashRecent"><div class="q-empty">Loading…</div></div>',
+          body: `<div id="dashRecent">${skelRows(3)}</div>`,
         })}
       </div>
     </div>`;
@@ -146,6 +148,7 @@ CTES.Dashboard = (() => {
   function drawCharts() {
     (CTES._charts || []).forEach(c => { try { c.dispose(); } catch (e) {} });
     CTES._charts = [];
+    ['dashStatus', 'dashHandles'].forEach(id => document.getElementById(id)?.classList.remove('q-skel-chart'));
     const byStatus = (selfBlob.runs || {}).by_status || {};
     const chart1 = echarts.init(document.getElementById('dashStatus'));
     chart1.setOption({
@@ -209,19 +212,28 @@ CTES.Dashboard = (() => {
   }
 
   async function afterRender() {
+    const routeAtStart = CTES.current;
     try {
-      const [selfData, runRows, queueRows] = await Promise.all([
+      const [, selfData, runRows, queueRows] = await Promise.all([
+        CTES.Store.load(),
         CTES.Store.selfBlob(),
         fetch('api/runs?limit=200').then(r => r.json()),
         fetch('api/queue?limit=500').then(r => r.json()),
       ]);
+      if (CTES.current !== routeAtStart) return;
       selfBlob = selfData;
       runs = runRows;
       queue = queueRows;
       draw();
     } catch (e) {
-      document.getElementById('dashStats').innerHTML = '';
-      document.getElementById('dashRecent').innerHTML = `<div class="q-empty"><div class="q-empty-title">Could not reach the store.</div><p>${CTES.esc(e.message)}</p></div>`;
+      if (CTES.current !== routeAtStart) return;
+      const stats = document.getElementById('dashStats');
+      const recent = document.getElementById('dashRecent');
+      if (stats) stats.innerHTML = '';
+      if (recent) recent.innerHTML = `<div class="q-empty"><div class="q-empty-title">Could not reach the store.</div><p>${CTES.esc(e.message)}</p></div>`;
+    } finally {
+      // A slow dashboard read must not mark a view the reader has moved to.
+      if (CTES.current === routeAtStart) CTES.setUIState('ready');
     }
   }
 

@@ -112,9 +112,17 @@ AUTOREGIA.toast = function (msg, opts) {
   const t = document.getElementById(o.id || 'toast');
   if (!t) return;
   const cls = o.cls || 'show';
-  t.textContent = msg; t.classList.add(cls);
+  const text = String(msg == null ? '' : msg);
+  const type = o.type || (/^(could not|failed|cannot|can't|error|not saved|unavailable)\b| failed\b|\bfailure\b/i.test(text) ? 'error' : '');
+  t.textContent = text;
+  t.classList.toggle('is-error', type === 'error');
+  t.classList.toggle('is-success', type === 'success');
+  t.classList.add(cls);
   clearTimeout(t._autoregiaToastTimer);
-  t._autoregiaToastTimer = setTimeout(function () { t.classList.remove(cls); }, o.ms || 2200);
+  t._autoregiaToastTimer = setTimeout(function () {
+    t.classList.remove(cls);
+    t.classList.remove('is-error', 'is-success');
+  }, o.ms || (type === 'error' ? 5000 : 2200));
 };
 
 /* Fetch wrapper: checks res.ok, throws Error{status} with the
@@ -213,6 +221,34 @@ AUTOREGIA.CHART = {
     return out;
   }
 };
+
+/* One navigation rule for the mobile strip: the active link is never left
+   half-hidden under the edge mask. Desktop sidebars are untouched because
+   they have no horizontal overflow. */
+AUTOREGIA.centerActiveNav = function (root) {
+  const nav = (root || document).querySelector('.sidebar-nav');
+  if (!nav) return;
+  // On phones the sidebar is the horizontal scroller; the nav itself grows
+  // to its content width, so measuring the nav always says "nothing to do".
+  const scroller = nav.closest('.app-sidebar') || nav;
+  if (scroller.scrollWidth <= scroller.clientWidth) return;
+  const active = nav.querySelector('a.active, a[aria-current="page"]');
+  if (!active) return;
+  const sr = scroller.getBoundingClientRect();
+  const ar = active.getBoundingClientRect();
+  if (ar.left >= sr.left + 8 && ar.right <= sr.right - 8) return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+};
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () { AUTOREGIA.centerActiveNav(); }, 60);
+  });
+  window.addEventListener('hashchange', function () {
+    setTimeout(function () { AUTOREGIA.centerActiveNav(); }, 60);
+  });
+}
 
 /* ── internals ──────────────────────────────────────────── */
 AUTOREGIA.esc = function (s) {

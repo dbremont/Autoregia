@@ -411,7 +411,7 @@ CTES.Handlers = (() => {
   function renderCatalogTable(rows = filteredHandles()) {
     if (!rows.length) return '<div class="q-empty"><div class="q-empty-title">No handles match.</div><p>Adjust the search or status filter, or scan packages.</p></div>';
     return `<div class="src-table-wrap"><table class="src-table q-table"><thead><tr><th>Handle</th><th>Entry point</th><th>Status</th><th>Backend</th><th>Dependencies</th><th>Last run</th><th>Runs</th><th></th></tr></thead><tbody>
-      ${rows.map(h => `<tr data-id="${CTES.esc(h.id)}" role="button" tabindex="0" aria-label="Open handle ${CTES.esc(h.id)}">
+      ${rows.map(h => `<tr data-id="${CTES.esc(h.id)}" role="button" tabindex="0">
         <td><div class="src-src-names"><div class="src-name">${CTES.esc(h.name || h.id)}</div><div class="src-id">${CTES.esc(h.id)}</div></div></td>
         <td class="src-id">${CTES.esc(h.entry_point)}</td>
         <td>${statusPill(h)}</td>

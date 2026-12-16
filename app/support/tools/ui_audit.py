@@ -102,7 +102,7 @@ VIEWS = [
     ("css#schedule", "/ate/tool/css/#schedule", "#cssSchedules"),
     ("css#schedule-detail", "/ate/tool/css/#schedule/wos-sweep", "#cssDetail"),
     ("css#documentation", "/ate/tool/css/#documentation", ".css-doc"),
-    ("ctes#dashboard", "/ate/tool/ctes/#dashboard", "#dashQueue"),
+    ("ctes#dashboard", "/ate/tool/ctes/#dashboard", '#appContent[data-ui-state="ready"]'),
     ("ctes#handlers", "/ate/tool/ctes/#handlers", "#handlerTableHost"),
     ("ctes#handler-detail", "/ate/tool/ctes/#handlers/wos-semantic", "#dHistory"),
     ("ctes#self-monitoring", "/ate/tool/ctes/#self-monitoring", "#smStats"),
@@ -112,13 +112,13 @@ VIEWS = [
     ("ctes#queue", "/ate/tool/ctes/#queue", "#qNow"),
     ("ctes#queue-journal", "/ate/tool/ctes/#queue/latest", "#qJournal"),
     ("wos#settings", "/wos/#settings", "#setInstances .set-inst"),
-    ("wos#dashboard", "/wos/#dashboard", "#ovKpis .ov-stat"),
+    ("wos#dashboard", "/wos/#dashboard", '#appContent[data-ui-state="ready"]'),
     ("wos#rep-trends", "/wos/#representation/trends", "#trendStats .ov-stat"),
     ("wos#rep-emerging", "/wos/#representation/emerging", "#emergingStats .ov-stat"),
     ("wos#rep-evolution", "/wos/#representation/evolution", "#evoStats .ov-stat"),
     ("wos#rep-clusters", "/wos/#representation/clusters", "#clStats .ov-stat"),
     ("wos#rep-composition", "/wos/#representation/composition", "#compStats .ov-stat"),
-    ("wos#rep-flow", "/wos/#representation/flow", "#chartFlow"),
+    ("wos#rep-summary", "/wos/#representation/summary", "#sumStats .ov-stat"),
     ("wos#rep-wordcloud", "/wos/#representation/wordcloud", "#wcStats .ov-stat"),
     ("wos#rep-semantic", "/wos/#representation/semantic", "#semMap"),
     ("wos#observation", "/wos/#observation", ".obs-list, .empty-state"),
@@ -263,6 +263,35 @@ def lint():
             print("       ", item)
     else:
         print("  ok   every font-size is a token or prose-relative em")
+
+    # Readable text may not use the decorative warning tone or the muted
+    # ink-5 step. Borders, icons, dots, rules and disabled controls keep the
+    # primitive colour where WCAG asks for 3:1, not 4.5:1.
+    muted_text = []
+    decorative = ("icon", "chev", "dot", "glyph", "pulse", "swatch", "rule",
+                  "border", "disabled", "aria-disabled", "t-warn")
+    for p in css_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"(?<!-)\bcolor:\s*var\(--(color-warning|ink-5)\)", text):
+            ob = text.rfind("{", 0, m.start())
+            cb = text.rfind("}", 0, m.start())
+            if ob < cb:
+                continue
+            ss = text.rfind("}", 0, ob)
+            sel = text[ss + 1:ob][-400:]
+            if any(k in sel for k in decorative):
+                continue
+            line = text[:m.start()].count("\n") + 1
+            muted_text.append(f"{p.relative_to(ROOT)}:{line} ({m.group(1)})")
+    if muted_text:
+        problems.append(f"{len(muted_text)} readable text colour(s) below AA")
+        print(f"  FAIL readable warning/ink-5 text: {len(muted_text)}")
+        for item in muted_text[:10]:
+            print("       ", item)
+    else:
+        print("  ok   readable text uses AA-safe warning/ink steps")
 
     # ── typography discipline ────────────────────────────────────
     typography = []
@@ -620,6 +649,25 @@ def lint_docs():
         problems.append("ui.spec does not reference spec/ui.policy.json")
         print("  FAIL ui.spec does not reference policy.json")
 
+    # 3b. policy type roles must be the same steps base.css implements.
+    expected_roles = {
+        "display": "--text-4xl", "headline": "--text-3xl", "title": "--text-2xl",
+        "subtitle": "--text-xl", "body": "--text-md", "body-sm": "--text-base",
+        "caption": "--text-2sm", "label": "--text-xs", "micro": "--text-2xs",
+    }
+    if policy.get("roles") != expected_roles:
+        problems.append("policy type roles out of sync with base.css")
+        print("  FAIL policy type roles != base.css")
+    else:
+        print("  ok   policy type roles match base.css")
+
+    # 3c. retired PBS prose must not reappear as a live document link.
+    if "spec/pbs/" in spec or "#8A6A2F" in spec:
+        problems.append("ui.spec still carries retired PBS/gold values")
+        print("  FAIL ui.spec retired PBS path or gold hex")
+    else:
+        print("  ok   ui.spec has no retired PBS path or gold hex")
+
     # 4. every /ui/ css+js reference carries the current content hash
     import hashlib as _h
     ui_dir = ROOT / "app" / "support" / "ui"
@@ -734,7 +782,7 @@ def _evaluate(cdp, expression):
     return probe.get("result", {}).get("value")
 
 
-def _wait_for(cdp, selector, timeout_s=8.0):
+def _wait_for(cdp, selector, timeout_s=15.0):
     """Wait until ``selector`` exists (views render asynchronously)."""
     if not selector:
         time.sleep(1.2)
@@ -744,6 +792,10 @@ def _wait_for(cdp, selector, timeout_s=8.0):
     while time.time() < deadline:
         try:
             if _evaluate(cdp, expr):
+                # Reflow after the last data write, and after the self-hosted
+                # faces are actually available, so first-paint defects cannot
+                # hide behind a fallback font.
+                _evaluate(cdp, "document.fonts && document.fonts.ready ? document.fonts.ready.then(()=>true) : true")
                 time.sleep(0.35)          # let the render settle
                 return
         except Exception:
@@ -759,7 +811,11 @@ PROBE = (
     "wide:[...document.querySelectorAll('body *')]"
     ".filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.right>window.innerWidth+1||r.left<-1)&&!(el.closest('svg')&&el.tagName!=='svg');})"
     ".sort((a,b)=>a.getBoundingClientRect().width-b.getBoundingClientRect().width)"
-    ".slice(0,4).map(el=>el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'?'.'+el.className.trim().split(/\\s+/).slice(0,2).join('.'):'')+' right='+Math.round(el.getBoundingClientRect().right)+' w='+Math.round(el.getBoundingClientRect().width))})"
+    ".slice(0,4).map(el=>el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'?'.'+el.className.trim().split(/\\s+/).slice(0,2).join('.'):'')+' right='+Math.round(el.getBoundingClientRect().right)+' w='+Math.round(el.getBoundingClientRect().width)),"
+    "ui:(()=>{const c=document.querySelector('#appContent');if(!c)return null;const t=(c.innerText||'').trim();"
+    "return {state:c.dataset.uiState||'',text:t.length,"
+    "skel:c.querySelectorAll('.ov-skel-stat,.ov-skel-row,.q-skel-row,.q-skel-chart').length,"
+    "dash:!!(document.getElementById('dashQueue')||document.getElementById('ovKpis'))};})()})"
 )
 
 
@@ -822,12 +878,28 @@ def browser_check(base_url, widths, capture_dir, only=None, views=False, axe_js=
                 })
                 cdp.send("Page.navigate", {"url": url})
                 _wait_for(cdp, wait)
+                if not wait:
+                    # Surfaces with an app shell join the same settled-state
+                    # contract as the per-view audit; plates have no state.
+                    try:
+                        if _evaluate(cdp, "!!document.querySelector('#appContent[data-ui-state]')"):
+                            _wait_for(cdp, '#appContent[data-ui-state="ready"]', 30)
+                    except Exception:
+                        pass
                 data = json.loads(_evaluate(cdp, PROBE))
                 overflow = data["sw"] > data["iw"] + 1
                 errs = [e for e in data["errs"] if "favicon" not in e.lower()]
-                ok = not overflow and not errs
+                ui = data.get("ui") or {}
+                still_loading = ui.get("state") == "loading"
+                leftover_skel = bool(ui.get("dash") and ui.get("state") == "ready"
+                                     and ui.get("skel", 0) > 0)
+                blank = bool(ui.get("state") == "ready" and ui.get("text", 0) < 20)
+                ok = not overflow and not errs and not still_loading and not leftover_skel and not blank
                 status = "ok" if ok else ("OVERFLOW" if overflow else "") + \
-                         (("  " + "; ".join(errs[:2])) if errs else "")
+                         (("  " + "; ".join(errs[:2])) if errs else "") + \
+                         ("  STILL LOADING" if still_loading else "") + \
+                         ("  READY-WITH-SKELETON" if leftover_skel else "") + \
+                         ("  BLANK" if blank else "")
                 print(f"  {sid:16s} {width:5d} {data['sw']:7d} {data['iw']:6d}  {status}")
                 if overflow:
                     problems.append(f"{sid}@{width}: overflow {data['sw']} > {data['iw']}")
@@ -836,6 +908,12 @@ def browser_check(base_url, widths, capture_dir, only=None, views=False, axe_js=
                         problems.append(f"{sid}@{width}: wide {w}")
                 if errs:
                     problems.append(f"{sid}@{width}: {errs[0]}")
+                if still_loading:
+                    problems.append(f"{sid}@{width}: still loading after the wait")
+                if leftover_skel:
+                    problems.append(f"{sid}@{width}: ready while skeleton placeholders remain")
+                if blank:
+                    problems.append(f"{sid}@{width}: blank app content after ready")
 
                 if axe_js:
                     _evaluate(cdp, axe_js)

@@ -62,11 +62,11 @@
 .badge-status-active    { background: var(--color-success-light); color: var(--color-success); border-color: rgba(63,110,80,0.2); }
 .badge-status-trial     { background: var(--color-info-light); color: var(--color-info); border-color: rgba(63,96,146,0.2); }
 .badge-status-provisional{ background: var(--color-surface-2); color: var(--color-text-secondary); }
-.badge-status-backup    { background: var(--color-warning-light); color: var(--color-warning); border-color: rgba(180,116,42,0.2); }
+.badge-status-backup    { background: var(--color-warning-light); color: var(--color-warning-ink); border-color: rgba(180,116,42,0.2); }
 .badge-status-deprecated{ background: var(--color-danger-light); color: var(--color-danger); border-color: rgba(163,52,52,0.2); }
 .badge-status-retired   { background: var(--color-surface-2); color: var(--color-text-muted); text-decoration: line-through; }
 .badge-priority-critical{ background: var(--oxford-tint); color: var(--oxford-deep); }
-.badge-priority-high    { background: var(--color-warning-light); color: var(--color-warning); }
+.badge-priority-high    { background: var(--color-warning-light); color: var(--color-warning-ink); }
 .badge-priority-medium  { background: var(--color-gold-light); color: var(--gold-ink); }
 .badge-priority-low     { background: var(--color-surface-2); color: var(--color-text-muted); }
 
@@ -228,7 +228,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 .annotation-date { color: var(--color-text-muted); font-family: var(--font-mono); }
 .annotation-kind { font-size: var(--text-2xs); text-transform: capitalize; font-weight: 600; color: var(--oxford-deep); background: var(--oxford-tint); padding: 1px var(--space-2); border-radius: var(--radius-pill); letter-spacing: var(--tracking-wide); }
 .annotation-state { font-size: var(--text-2xs); text-transform: capitalize; font-weight: 600; padding: 1px var(--space-2); border-radius: var(--radius-pill); letter-spacing: var(--tracking-wide); }
-.annotation-state.open { background: var(--color-warning-light); color: var(--color-warning); }
+.annotation-state.open { background: var(--color-warning-light); color: var(--color-warning-ink); }
 .annotation-state.resolved { background: var(--color-success-light); color: var(--color-success); }
 .annotation-state.superseded { background: var(--color-surface-2); color: var(--color-text-muted); }
 .annotation-text { font-size: var(--text-sm); color: var(--ink-1); line-height: var(--leading-relaxed); font-family: var(--font-display); }

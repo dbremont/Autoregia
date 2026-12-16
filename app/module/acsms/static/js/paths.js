@@ -90,7 +90,6 @@ ACSMS.Paths = {
           await ACSMS.Store.deletePath(p.id);
           await ACSMS.Store.loadPaths();
           this.renderCards();
-          ACSMS.updateFooter();
           ACSMS.toast('Path deleted');
         } catch (e) { ACSMS.toast('Could not delete: ' + e.message); }
       }));
@@ -179,7 +178,6 @@ ACSMS.Paths = {
         else await ACSMS.Store.createPath(body);
         await ACSMS.Store.refresh();
         this.renderCards();
-        ACSMS.updateFooter();
         ACSMS.toast(isEdit ? 'Path updated' : 'Path defined — follow the current step');
         close();
       } catch (e) { ACSMS.toast('Could not save: ' + e.message); }
