@@ -57,6 +57,7 @@ AO.CommandPalette._commands = function () {
     { label: 'Go to calendar', icon: 'calendar', run: () => AO.navigate('calendar') },
     { label: 'Go to sessions', icon: 'timer', run: () => AO.navigate('sessions') },
     { label: 'Go to Google Calendar', icon: 'cloud', run: () => AO.navigate('google') },
+    { label: 'Go to about', icon: 'info', run: () => AO.navigate('about') },
     { label: 'New action', icon: 'plus', run: () => AO.Action.openEditor() },
     { label: 'Open help (F1)', icon: 'help-circle', run: () => AO.Help.open() },
     { label: 'Sync Google Calendar', icon: 'refresh-cw', run: () => AO.doGoogleSync() },

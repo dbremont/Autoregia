@@ -49,6 +49,9 @@ AO.navigate = function (view) {
   if (this.currentView === 'analytics' && view !== 'analytics' && AO.Analytics && AO.Analytics._teardown) {
     AO.Analytics._teardown();
   }
+  if (this.currentView === 'about' && view !== 'about' && AO.About && AO.About._docIO) {
+    AO.About._docIO.disconnect(); AO.About._docIO = null;
+  }
   this.currentView = view; location.hash = '#' + view;
   document.querySelectorAll('.sidebar-nav a').forEach(a => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
   const active = document.querySelector('.sidebar-nav a[data-view="' + view + '"]');
@@ -56,7 +59,7 @@ AO.navigate = function (view) {
   const c = document.getElementById('appContent');
   const views = { dashboard: 'Dashboard', actions: 'Actions', intents: 'Intents', hierarchy: 'Hierarchy',
                   goals: 'Goals', calendar: 'Calendar', sessions: 'Sessions',
-                  google: 'Google', analytics: 'Analytics', export: 'Export' };
+                  google: 'Google', analytics: 'Analytics', export: 'Export', about: 'About' };
   if (view === 'dashboard') c.innerHTML = AO.DashboardView();
   else if (view === 'actions') c.innerHTML = AO.ActionsView();
   else if (view === 'intents') { c.innerHTML = AO.IntentsView(); AO.bindIntents(); }
@@ -67,6 +70,7 @@ AO.navigate = function (view) {
   else if (view === 'google') { c.innerHTML = AO.GoogleView(); AO.Google.bind(); }
   else if (view === 'analytics') { c.innerHTML = AO.AnalyticsView(); AO.Analytics.bind(); }
   else if (view === 'export') c.innerHTML = AO.ExportView();
+  else if (view === 'about') { c.innerHTML = AO.About.render(); AO.About.afterRender(); }
   else c.innerHTML = '<div class="content-header"><h1>Not found</h1></div>';
   if (view === 'dashboard') AO.bindDashboard();
   if (view === 'actions') AO.bindActions();
