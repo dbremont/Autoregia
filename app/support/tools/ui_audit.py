@@ -126,7 +126,7 @@ VIEWS = [
     ("wos#observation", "/wos/#observation", ".obs-list, .empty-state"),
     ("wos#documentation", "/wos/#documentation", ".doc-section h2"),
     ("wos#about", "/wos/#about", ".doc-section h2"),
-    ("aoos#intents", "/aoos/#intents", "#intentsBoard"),
+    ("aoos#problems", "/aoos/#problems", "#problemList .empty-state, .prob-card"),
     ("aoos#about", "/aoos/#about", ".doc-section h2"),
     ("aoos#representation", "/aoos/#representation", "#representationBody"),
     ("aoos#representation-sessions", "/aoos/#sessions", "#sessionList"),

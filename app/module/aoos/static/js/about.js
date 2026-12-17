@@ -39,14 +39,13 @@ AO.About = {
 
         <section class="doc-section" id="about-components" tabindex="-1" aria-labelledby="about-components-h">
           <h2 id="about-components-h">The operating components</h2>
-          <p>AOOS is one System 1 composite of four cooperating components. The conceptual separation is real; the deployment boundary is one project.</p>
+          <p>AOOS is one System 1 composite of three cooperating components. The conceptual separation is real; the deployment boundary is one project.</p>
           <div class="doc-rows">
             <div class="doc-row"><span class="doc-row-k">[A] Work organization</span><span class="doc-row-v"><b>What to do</b> Action constructs (Objective, Initiative, Project, Task, Routine, Commitment), the dependency graph, effort estimates, capacity profiles and scheduling state — over MAD records plus a thin operational extension.</span></div>
             <div class="doc-row"><span class="doc-row-k">[B] Calendarization</span><span class="doc-row-v"><b>When, against the real calendar</b> Concrete calendar blocks, recurrence expansion, deadline projection, conflict detection, workload against capacity, and the block lifecycle <code class="text-mono text-xs">tentative → confirmed → completed</code>.</span></div>
             <div class="doc-row"><span class="doc-row-k">[D] Execution &amp; actuals</span><span class="doc-row-v"><b>What really happened</b> Work sessions: the minimap’s Work Session mini app runs the timer; Sessions is the actuals register tab under Representation, with day-grouped entries and manual editing. Planned block versus actual session is the deviation signal that closes the loop.</span></div>
-            <div class="doc-row"><span class="doc-row-k">[G] Goal tracking</span><span class="doc-row-v"><b>What I am committing to</b> Measurable objectives: a declared target against a measured present, decomposed into Key Results, with derived progress, status and momentum.</span></div>
           </div>
-          <p>The sidebar is organized by system function: <strong>Main</strong> (Dashboard), <strong>Problematization</strong> (Intents, read-only from MAD; Goals), <strong>Action Organization</strong> (Actions, Action hierarchy), <strong>Representation</strong> (Analytics and Sessions tabs), <strong>Toolbox</strong> (Calendar), and <strong>About</strong> (About, Help).</p>
+          <p>The sidebar is organized by system function: <strong>Main</strong> (Dashboard), <strong>Problematization</strong> (Problems — declared problems with status, severity, context, impact, root cause and linked actions), <strong>Action Organization</strong> (Actions, Action hierarchy), <strong>Representation</strong> (Analytics and Sessions tabs), <strong>Toolbox</strong> (Calendar), and <strong>About</strong> (About, Help).</p>
         </section>
 
         <section class="doc-section" id="about-not" tabindex="-1" aria-labelledby="about-not-h">
@@ -55,14 +54,14 @@ AO.About = {
             <div class="doc-row"><span class="doc-row-k">Record store</span><span class="doc-row-v">MAD is the single source of truth for records. AOOS holds only the thin operational extension — dependencies, estimates, scheduling state, blocks, sessions.</span></div>
             <div class="doc-row"><span class="doc-row-k">External calendar</span><span class="doc-row-v">AOOS holds only local calendar blocks and reasons over them; external platforms stay outside this system.</span></div>
             <div class="doc-row"><span class="doc-row-k">Execution trace</span><span class="doc-row-v">The durable event stream stays MAD-backed. AOOS holds the operational session object the agent records.</span></div>
-            <div class="doc-row"><span class="doc-row-k">Declared end</span><span class="doc-row-v">The identity and direction facet belongs to AGS. [G] operationalizes a measurable target, progress and momentum.</span></div>
-            <div class="doc-row"><span class="doc-row-k">Intents and Analytics</span><span class="doc-row-v">Read-only views over MAD and the analytics dataset. Neither writes to actions, blocks or sessions.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Problematization</span><span class="doc-row-v">Problems are declared and tracked in AOOS as <code class="text-mono text-xs">PRB-*</code> records; linking them to actions does not replace the action hierarchy.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Analytics</span><span class="doc-row-v">Read-only view over the analytics dataset. It never writes to actions, blocks or sessions.</span></div>
           </div>
         </section>
 
         <section class="doc-section" id="about-data" tabindex="-1" aria-labelledby="about-data-h">
           <h2 id="about-data-h">Where the data lives</h2>
-          <p>Actions (<code class="text-mono text-xs">ACT-*</code>), calendar blocks (<code class="text-mono text-xs">BLK-*</code>) and sessions (<code class="text-mono text-xs">SES-*</code>) persist in the CouchDB database <code class="text-mono text-xs">aoos</code>, seeded from <code class="text-mono text-xs">data/mock_*.json</code> on first run against an empty store. If CouchDB is unreachable, the module falls back to the JSON fixtures.</p>
+          <p>Actions (<code class="text-mono text-xs">ACT-*</code>), calendar blocks (<code class="text-mono text-xs">BLK-*</code>), sessions (<code class="text-mono text-xs">SES-*</code>) and problems (<code class="text-mono text-xs">PRB-*</code>) persist in the CouchDB database <code class="text-mono text-xs">aoos</code>, seeded from <code class="text-mono text-xs">data/mock_*.json</code> on first run against an empty store. If CouchDB is unreachable, the module falls back to the JSON fixtures.</p>
           <p>Analytics reads a separate read-only dataset (<code class="text-mono text-xs">data/mock_todoist.json</code>) — synthetic by default, never mixed into your action store.</p>
         </section>
 

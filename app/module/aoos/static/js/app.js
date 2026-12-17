@@ -45,6 +45,7 @@ AO.getHashView = function () { return location.hash.slice(1); };
 AO.navigate = function (view, tab) {
   if (view === 'analytics') { view = 'representation'; tab = 'analytics'; }
   else if (view === 'sessions') { view = 'representation'; tab = 'sessions'; }
+  else if (view === 'goals') { view = 'problems'; }
   if (AO.Analytics && AO.Analytics._teardown) AO.Analytics._teardown();
   if (this.currentView === 'about' && view !== 'about' && AO.About && AO.About._docIO) {
     AO.About._docIO.disconnect(); AO.About._docIO = null;
@@ -60,9 +61,8 @@ AO.navigate = function (view, tab) {
   const c = document.getElementById('appContent');
   if (view === 'dashboard') c.innerHTML = AO.DashboardView();
   else if (view === 'actions') c.innerHTML = AO.ActionsView();
-  else if (view === 'intents') { c.innerHTML = AO.IntentsView(); AO.bindIntents(); }
+  else if (view === 'problems') { c.innerHTML = AO.ProblemsView(); AO.bindProblems(); }
   else if (view === 'hierarchy') { c.innerHTML = AO.HierarchyView(); AO.renderHierarchy(); }
-  else if (view === 'goals') { c.innerHTML = AO.GoalsView(); AO.bindGoals(); }
   else if (view === 'calendar') { c.innerHTML = AO.CalendarView(); AO.Calendar.bind(); }
   else if (view === 'representation') { c.innerHTML = AO.RepresentationView(); AO.Representation.bind(); }
   else if (view === 'about') { c.innerHTML = AO.About.render(); AO.About.afterRender(); }
@@ -88,7 +88,7 @@ AO.setupKeyboard = function () {
     // F1 (?) — quick help
     else if (e.key === 'F1') { e.preventDefault(); AO.Help.toggle(); }
     else if (e.key === '?' && !isInputFocused() && !e.shiftKey) { AO.Help.open(); }
-    if (e.key === 'Escape') { AO.CommandPalette.close(); AO.Action.closeEditor(); AO.Action.closeDetail(); AO.Help.close(); }
+    if (e.key === 'Escape') { AO.CommandPalette.close(); AO.Action.closeEditor(); AO.Action.closeDetail(); AO.Help.close(); AO.Problems.closeEditor(); }
   });
 };
 function isInputFocused() {

@@ -5,9 +5,10 @@ Flask backend implementing the AOOS components:
   [A] Work Organization & Registration  — /api/actions (CRUD, search, dependencies)
   [B] Work Calendarization               — /api/blocks, /api/calendar, conflict detection
   [D] Execution & Actuals                — /api/sessions (timer + manual; deviation signal)
+  [P] Problematization                   — /api/problems (problem register CRUD)
 
-Actions, blocks, and sessions are persisted in CouchDB (db ``aoos``),
-discriminated by their id prefix (``ACT-`` / ``BLK-`` / ``SES-``).
+Actions, blocks, sessions, and problems are persisted in CouchDB (db ``aoos``),
+discriminated by their id prefix (``ACT-`` / ``BLK-`` / ``SES-`` / ``PRB-``).
 The read-only Todoist analytics dataset remains a local JSON file. All
 collections seed from data/mock_*.json on first run against an empty database.
 Conforms to spec/aoos/schema.json.
@@ -37,6 +38,7 @@ HERE = os.path.dirname(__file__)
 ACTIONS_PATH = os.path.join(HERE, "data", "mock_actions.json")
 BLOCKS_PATH = os.path.join(HERE, "data", "mock_blocks.json")
 SESSIONS_PATH = os.path.join(HERE, "data", "mock_sessions.json")
+PROBLEMS_PATH = os.path.join(HERE, "data", "mock_problems.json")
 TODOIST_PATH = os.path.join(HERE, "data", "mock_todoist.json")
 
 # CouchDB store backing actions (ACT-*), blocks (BLK-*), and sessions (SES-*).
@@ -47,7 +49,7 @@ TODOIST_PATH = os.path.join(HERE, "data", "mock_todoist.json")
 store = None
 if Store is not None:
     try:
-        store = Store("aoos", seed_paths=[ACTIONS_PATH, BLOCKS_PATH, SESSIONS_PATH])
+        store = Store("aoos", seed_paths=[ACTIONS_PATH, BLOCKS_PATH, SESSIONS_PATH, PROBLEMS_PATH])
     except StoreError as _exc:
         print(f"[aoos] CouchDB connect failed; using JSON-fixture fallback ({_exc}).")
         store = None
@@ -70,6 +72,10 @@ def _is_session_doc(d):
     return str(d.get("id", "")).startswith("SES-")
 
 
+def _is_problem_doc(d):
+    return str(d.get("id", "")).startswith("PRB-")
+
+
 def load(path):
     """Collection reader.
 
@@ -84,6 +90,8 @@ def load(path):
             return [d for d in store.all() if _is_block_doc(d)]
         if path == SESSIONS_PATH:
             return [d for d in store.all() if _is_session_doc(d)]
+        if path == PROBLEMS_PATH:
+            return [d for d in store.all() if _is_problem_doc(d)]
     if os.path.exists(path):
         with open(path, "r") as f:
             return json.load(f)
@@ -97,7 +105,7 @@ def save(path, data):
     documents present in ``data`` are touched; others in the database are left
     intact. Non-action/block paths fall back to a JSON file write.
     """
-    if store is not None and path in (ACTIONS_PATH, BLOCKS_PATH, SESSIONS_PATH):
+    if store is not None and path in (ACTIONS_PATH, BLOCKS_PATH, SESSIONS_PATH, PROBLEMS_PATH):
         for doc in data:
             if isinstance(doc, dict) and doc.get("id"):
                 store.put(doc)
@@ -168,7 +176,6 @@ def create_action():
         "external_mappings": [],
         "pinned": data.get("pinned", False),
         "strategic": data.get("strategic", {}),
-        "goal": data.get("goal"),
         "annotations": [],
         "created_at": now, "updated_at": now,
     }
@@ -185,7 +192,7 @@ def update_action(action_id):
         return jsonify({"error": "Action not found"}), 404
     data = request.get_json()
     for k in ("kind", "scheduling_state", "effort_estimate", "capacity_profile",
-              "dependencies", "pinned", "strategic", "goal"):
+              "dependencies", "pinned", "strategic"):
         if k in data:
             a[k] = data[k]
     a["updated_at"] = now_iso()
@@ -211,123 +218,107 @@ def toggle_pin(action_id):
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# Component G — Goal Tracking
+# [P] Problematization — Problem declaration register
 # ════════════════════════════════════════════════════════════════════════════
-def _goal_momentum(history):
-    """Derive momentum (advancing/stalled/regressing) from the progress-history slope."""
-    pts = sorted((h for h in (history or []) if "pct" in h and "date" in h), key=lambda h: h["date"])
-    if len(pts) < 2:
-        return "stalled"
-    half = max(1, len(pts) // 2)
-    first = sum(p["pct"] for p in pts[:half]) / half
-    last = sum(p["pct"] for p in pts[half:]) / max(1, len(pts) - half)
-    diff = last - first
-    if diff > 2:
-        return "advancing"
-    if diff < -2:
-        return "regressing"
-    return "stalled"
+PROBLEM_STATUSES = ("open", "investigating", "acting", "resolved", "dropped")
+PROBLEM_SEVERITIES = ("low", "medium", "high", "critical")
+PROBLEM_FIELDS = ("title", "statement", "domain", "context", "impact", "root_cause")
 
 
-def _goal_view(a):
-    g = a.get("goal")
-    if not g:
-        return None
-    target = g.get("target") or {}
-    history = g.get("progress_history", [])
-    return {
-        "id": a["id"],
-        "record_id": a.get("record_id"),
-        "title": target.get("metric") or (a.get("strategic") or {}).get("objective") or a["id"],
-        "objective_id": g.get("objective_id") or (a.get("strategic") or {}).get("objective"),
-        "scheduling_state": a.get("scheduling_state"),
-        "target": target,
-        "baseline": g.get("baseline"),
-        "current": g.get("current"),
-        "progress_pct": g.get("progress_pct", 0),
-        "status": g.get("status", "on-track"),
-        "horizon": g.get("horizon"),
-        "deadline": g.get("deadline"),
-        "owner": g.get("owner"),
-        "key_results": g.get("key_results", []),
-        "progress_history": history,
-        "momentum": _goal_momentum(history),
-        "updated_at": a.get("updated_at"),
-    }
+def _problem_action_ids(value):
+    if not isinstance(value, list):
+        return []
+    return [str(v) for v in value if v]
 
 
-@app.route("/api/goals", methods=["GET"])
-def get_goals():
-    goals = [gv for a in load(ACTIONS_PATH) if (gv := _goal_view(a))]
-    horizon = request.args.get("horizon")
+@app.route("/api/problems", methods=["GET"])
+def get_problems():
+    problems = load(PROBLEMS_PATH)
     status = request.args.get("status")
-    if horizon:
-        goals = [g for g in goals if g.get("horizon") == horizon]
+    severity = request.args.get("severity")
+    domain = request.args.get("domain")
     if status:
-        goals = [g for g in goals if g.get("status") == status]
-    return jsonify(goals)
+        problems = [p for p in problems if p.get("status") == status]
+    if severity:
+        problems = [p for p in problems if p.get("severity") == severity]
+    if domain:
+        problems = [p for p in problems if p.get("domain") == domain]
+    problems.sort(key=lambda p: p.get("updated_at") or p.get("created_at") or "", reverse=True)
+    return jsonify(problems)
 
 
-@app.route("/api/goals/<action_id>", methods=["GET"])
-def get_goal(action_id):
-    a = next((x for x in load(ACTIONS_PATH) if x["id"] == action_id), None)
-    if not a or not a.get("goal"):
-        return jsonify({"error": "Goal not found"}), 404
-    return jsonify(_goal_view(a))
+@app.route("/api/problems/<problem_id>", methods=["GET"])
+def get_problem(problem_id):
+    p = next((x for x in load(PROBLEMS_PATH) if x["id"] == problem_id), None)
+    return jsonify(p) if p else (jsonify({"error": "Problem not found"}), 404)
 
 
-@app.route("/api/analytics/goals", methods=["GET"])
-def analytics_goals():
-    """Goal-tracking analytics (Component G): progress, momentum, status, at-risk."""
-    goals = [gv for a in load(ACTIONS_PATH) if (gv := _goal_view(a))]
-    now = datetime.now(timezone.utc)
-    if not goals:
-        return jsonify({"count": 0, "avg_progress": 0, "goals": [],
-                        "by_status": {}, "by_momentum": {}, "by_horizon": {},
-                        "at_risk": [], "achieved": 0})
-    by_status, by_momentum, by_horizon = {}, {}, {}
-    for g in goals:
-        by_status[g["status"]] = by_status.get(g["status"], 0) + 1
-        by_momentum[g["momentum"]] = by_momentum.get(g["momentum"], 0) + 1
-        if g.get("horizon"):
-            by_horizon[g["horizon"]] = by_horizon.get(g["horizon"], 0) + 1
-    avg_progress = round(sum(g["progress_pct"] for g in goals) / len(goals))
-    at_risk = sorted(
-        [g for g in goals if g["status"] in ("at-risk", "off-track")],
-        key=lambda g: g["progress_pct"])
-    # deadline pressure: days to deadline (None if no deadline)
-    for g in goals:
-        if g.get("deadline"):
-            try:
-                dl = parse_ts(g["deadline"])
-                g["days_to_deadline"] = (dl - now).days
-            except Exception:
-                g["days_to_deadline"] = None
-        else:
-            g["days_to_deadline"] = None
-    # progress trajectory: mean progress_pct over time (union of history dates)
-    date_pcts = {}
-    for g in goals:
-        for h in g["progress_history"]:
-            date_pcts.setdefault(h["date"], []).append(h["pct"])
-    trajectory = [{"date": d, "pct": round(sum(v) / len(v))} for d, v in sorted(date_pcts.items())]
-    return jsonify({
-        "count": len(goals),
-        "avg_progress": avg_progress,
-        "by_status": by_status,
-        "by_momentum": by_momentum,
-        "by_horizon": by_horizon,
-        "advancing": by_momentum.get("advancing", 0),
-        "stalled": by_momentum.get("stalled", 0),
-        "regressing": by_momentum.get("regressing", 0),
-        "at_risk": [{"id": g["id"], "title": g["title"], "status": g["status"],
-                     "progress_pct": g["progress_pct"], "momentum": g["momentum"],
-                     "deadline": g.get("deadline"), "days_to_deadline": g.get("days_to_deadline")}
-                    for g in at_risk],
-        "achieved": by_status.get("achieved", 0),
-        "trajectory": trajectory,
-        "goals": goals,
-    })
+@app.route("/api/problems", methods=["POST"])
+def create_problem():
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title") or "").strip()
+    statement = str(data.get("statement") or "").strip()
+    if not title or not statement:
+        return jsonify({"error": "title and statement are required"}), 400
+    problems = load(PROBLEMS_PATH)
+    now = now_iso()
+    status = data.get("status") if data.get("status") in PROBLEM_STATUSES else "open"
+    severity = data.get("severity") if data.get("severity") in PROBLEM_SEVERITIES else "medium"
+    p = {
+        "id": data.get("id") or f"PRB-{now[:4]}-{uuid.uuid4().hex[:5].upper()}",
+        "title": title,
+        "statement": statement,
+        "domain": str(data.get("domain") or "").strip(),
+        "status": status,
+        "severity": severity,
+        "context": str(data.get("context") or "").strip(),
+        "impact": str(data.get("impact") or "").strip(),
+        "root_cause": str(data.get("root_cause") or "").strip(),
+        "action_ids": _problem_action_ids(data.get("action_ids")),
+        "created_at": now,
+        "updated_at": now,
+    }
+    problems.append(p)
+    save(PROBLEMS_PATH, problems)
+    return jsonify(p), 201
+
+
+@app.route("/api/problems/<problem_id>", methods=["PUT"])
+def update_problem(problem_id):
+    problems = load(PROBLEMS_PATH)
+    p = next((x for x in problems if x["id"] == problem_id), None)
+    if not p:
+        return jsonify({"error": "Problem not found"}), 404
+    data = request.get_json(silent=True) or {}
+    if "title" in data and not str(data.get("title") or "").strip():
+        return jsonify({"error": "title is required"}), 400
+    if "statement" in data and not str(data.get("statement") or "").strip():
+        return jsonify({"error": "statement is required"}), 400
+    for k in PROBLEM_FIELDS:
+        if k in data:
+            p[k] = str(data.get(k) or "").strip()
+    if data.get("status") in PROBLEM_STATUSES:
+        p["status"] = data["status"]
+    if data.get("severity") in PROBLEM_SEVERITIES:
+        p["severity"] = data["severity"]
+    if "action_ids" in data:
+        p["action_ids"] = _problem_action_ids(data.get("action_ids"))
+    p["updated_at"] = now_iso()
+    save(PROBLEMS_PATH, problems)
+    return jsonify(p)
+
+
+@app.route("/api/problems/<problem_id>", methods=["DELETE"])
+def delete_problem(problem_id):
+    problems = load(PROBLEMS_PATH)
+    p = next((x for x in problems if x["id"] == problem_id), None)
+    if not p:
+        return jsonify({"error": "Problem not found"}), 404
+    if store is not None:
+        store.delete(problem_id)
+    else:
+        save(PROBLEMS_PATH, [x for x in problems if x["id"] != problem_id])
+    return jsonify({"deleted": problem_id})
 
 
 # ════════════════════════════════════════════════════════════════════════════

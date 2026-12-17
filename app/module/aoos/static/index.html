@@ -59,8 +59,7 @@
     <nav class="sidebar-section">
       <div class="sidebar-label">Problematization</div>
       <ul class="sidebar-nav">
-        <li><a href="#intents" data-view="intents"><span class="nav-icon"><ao-icon name="lightbulb" size="16"></ao-icon></span> Intents</a></li>
-        <li><a href="#goals" data-view="goals"><span class="nav-icon"><ao-icon name="target" size="16"></ao-icon></span> Goals</a></li>
+        <li><a href="#problems" data-view="problems"><span class="nav-icon"><ao-icon name="alert-triangle" size="16"></ao-icon></span> Problems</a></li>
       </ul>
     </nav>
 
@@ -155,6 +154,21 @@
   </div>
 </div>
 
+<!-- ═══ Problem Editor Modal ═══ -->
+<div class="modal-overlay hidden" id="problemModal">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="problemModalTitle">
+    <div class="modal-header">
+      <h2 id="problemModalTitle">Declare problem</h2>
+      <button class="btn-icon" aria-label="Close problem editor" data-ui-click="AO.Problems.closeEditor"><ao-icon name="x" size="16"></ao-icon></button>
+    </div>
+    <div class="modal-body" id="problemModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-sm" data-ui-click="AO.Problems.closeEditor">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="btnSaveProblem" data-ui-click="AO.Problems.saveEditor">Save problem</button>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ Session Editor Modal ═══ -->
 <div class="modal-overlay hidden" id="sessionModal">
   <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="sessionModalTitle">
@@ -195,10 +209,10 @@
         <h3>Views</h3>
         <div class="shortcut-grid">
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="gauge" size="16"></ao-icon></span> Dashboard</span><span>at-a-glance stats &amp; summaries</span></div>
+          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="alert-triangle" size="16"></ao-icon></span> Problems</span><span>declare and track operational problems</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="bar-chart-3" size="16"></ao-icon></span> Representation</span><span>Analytics + Sessions tabs</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="list-checks" size="16"></ao-icon></span> Actions</span><span>filter, search, create, edit</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="git-fork" size="16"></ao-icon></span> Hierarchy</span><span>Objective → Initiative → Project → Task</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="target" size="16"></ao-icon></span> Goals</span><span>tracked objectives · target vs progress · key results</span></div>
           <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="calendar" size="16"></ao-icon></span> Calendar</span><span>day / week / month / year blocks</span></div>
         </div>
       </div>
@@ -230,12 +244,11 @@
 <script src="/ui/js/ui.js?v=d678d1de"></script>
 
 <script src="/aoos/js/app.js"></script>
-<script src="/aoos/js/intents.js"></script>
+<script src="/aoos/js/problems.js"></script>
 <script src="/aoos/js/actions.js"></script>
 <script src="/aoos/js/hierarchy.js"></script>
 <script src="/aoos/js/calendar.js"></script>
 <script src="/aoos/js/dashboard.js"></script>
-<script src="/aoos/js/goals.js"></script>
 <script src="/aoos/js/analytics.js"></script>
 <script src="/aoos/js/sessions.js"></script>
 <script src="/aoos/js/representation.js"></script>

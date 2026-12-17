@@ -577,36 +577,6 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 @media(max-width:760px){.sessions-overview{grid-template-columns:1fr}}
 @media(max-width:760px){.sess-row{grid-template-columns:1fr;gap: var(--space-1)}.sess-time,.sess-dur{text-align:left}.sess-act{opacity:1}}
 
-/* ── Component G — Goal Tracking ─────────────────────────── */
-.goal-card{border:1px solid var(--color-border-light);border-radius:var(--radius-md);padding:var(--space-4);margin-bottom:var(--space-3);background:var(--color-surface-1)}
-.goal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3)}
-.goal-eyebrow{font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-wide);color:var(--color-text-muted);margin-bottom: 2px}
-.goal-title{font-family:var(--font-display);font-size:var(--text-md);font-weight:600;color:var(--ink-0);margin: 0;line-height: var(--leading-snug)}
-.goal-pills{display:flex;gap: var(--space-1);flex-shrink:0;align-items:center}
-.goal-progress{margin-bottom:var(--space-3)}
-.goal-prog-track{height:11px;background:var(--color-surface-2);border-radius:var(--radius-pill);overflow:hidden;margin-bottom: var(--space-1)}
-.goal-prog-fill{height:100%;border-radius:var(--radius-pill);transition:width var(--transition-slow)}
-.goal-prog-label{font-size:var(--text-xs);color:var(--color-text-secondary);font-variant-numeric:tabular-nums}
-.goal-prog-label strong{color:var(--ink-1);font-size:var(--text-sm)}
-.goal-krs{border-top:1px dashed var(--color-border-light);padding-top:var(--space-3);margin-bottom:var(--space-3)}
-.goal-kr-label{font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-wide);color: var(--gold-ink);margin-bottom:var(--space-2)}
-.kr-row{margin-bottom:var(--space-2)}
-.kr-meta{display:flex;justify-content:space-between;gap:var(--space-2);margin-bottom: var(--space-1)}
-.kr-desc{font-size:var(--text-xs);color:var(--color-text-secondary)}
-.kr-val{font-size:var(--text-2xs);color:var(--color-text-muted);white-space:nowrap}
-.kr-track{height:6px;background:var(--color-surface-2);border-radius:var(--radius-pill);overflow:hidden}
-.kr-fill{height:100%;border-radius:var(--radius-pill);transition:width var(--transition-slow)}
-.goal-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
-.checkin-form{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--color-border-light);display:flex;gap:var(--space-2);align-items:flex-end;flex-wrap:wrap}
-.checkin-form .form-label{display:block;font-size:var(--text-2xs);text-transform:uppercase;letter-spacing:var(--tracking-wide);color:var(--color-text-muted);margin-bottom:var(--space-1);}
-.checkin-form input{width:160px;padding: var(--space-1) var(--space-2);border:1px solid var(--color-border-control);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:var(--text-sm)}
-.checkin-form input:focus{outline:none;border-color:var(--oxford)}
-.goal-mini-row{display:flex;align-items:center;gap:var(--space-2);margin-bottom:var(--space-2)}
-.goal-mini-row .gm-label{width:210px;flex-shrink:0;font-size:var(--text-xs);color:var(--color-text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.goal-mini-row .gm-track{flex:1;height:8px;background:var(--color-surface-2);border-radius:var(--radius-pill);overflow:hidden}
-.goal-mini-row .gm-fill{display:block;height:100%;border-radius:var(--radius-pill)}
-.goal-mini-row .gm-val{width:64px;text-align:right;font-size:var(--text-xs);font-family:var(--font-mono);color:var(--color-text-muted);font-variant-numeric:tabular-nums}
-
 /* ── Dashboard KPI ledger (10 columns; KPI = 2, panel = 5) ─────
    The audit's "card wall": same data, ruled as one instrument row. */
 #dashGrid {
@@ -642,31 +612,28 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
   #dashGrid > .stat-card-wide { grid-column: span 2; }
 }
 
-/* ── Intents — read-only view over MAD ─────────────────────────────────── */
-.intent-summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-2) var(--space-5);
+/* ── Problems — Problematization register ─────────────────────────────── */
+.prob-summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-2) var(--space-5);
   margin-bottom:var(--space-5); font-family:var(--font-mono); font-size:var(--text-2sm);
   color:var(--color-text-muted); }
-.intent-summary b { margin-right:var(--space-1); font-size:var(--text-md); font-weight:600; color:var(--color-text); }
-.intent-group { margin-bottom:var(--space-6); }
-.intent-group h2 { margin:0 0 var(--space-3); font-family:var(--font-display); font-size:var(--text-lg); }
-.intent-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:var(--space-4); }
-.intent-card { display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-4);
-  background:var(--color-surface); border:var(--hairline) solid var(--color-border);
-  border-radius:var(--radius-lg); }
-.intent-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
-.intent-content { margin:0; font-family:var(--font-display); font-size:var(--text-md);
-  font-weight:500; line-height:var(--leading-snug); }
-.intent-detail { margin:0; font-size:var(--text-sm); color:var(--color-text-secondary); }
-.intent-meta { font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }
-.intent-tags { display:flex; flex-wrap:wrap; gap:var(--space-1); }
-.intent-tag { font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }
-.intent-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-  gap:var(--space-2); margin-top:auto; padding-top:var(--space-2);
+.prob-summary b { margin-right:var(--space-1); font-size:var(--text-md); font-weight:600; color:var(--color-text); }
+.prob-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:var(--space-4); }
+.prob-card { display:flex; flex-direction:column; }
+.prob-card .card-body { display:flex; flex-direction:column; gap:var(--space-3); }
+.prob-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); flex-wrap:wrap; }
+.prob-pills { display:flex; align-items:center; gap:var(--space-1); flex-wrap:wrap; }
+.prob-meta { font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }
+.prob-title { margin:0; font-family:var(--font-display); font-size:var(--text-lg);
+  font-weight:600; line-height:var(--leading-snug); color:var(--ink-0); }
+.prob-statement { margin:0; font-size:var(--text-sm); color:var(--color-text-secondary);
+  line-height:var(--leading-relaxed); }
+.prob-detail { display:grid; gap:var(--space-2); }
+.prob-detail-row { font-size:var(--text-sm); color:var(--color-text-secondary); line-height:var(--leading-relaxed); }
+.prob-detail-row b { display:block; font-family:var(--font-mono); font-size:var(--text-2xs);
+  font-weight:500; text-transform:uppercase; letter-spacing:var(--tracking-wide);
+  color:var(--color-text-muted); margin-bottom:var(--space-px); }
+.prob-actions-links { display:flex; flex-wrap:wrap; gap:var(--space-1); }
+.prob-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:var(--space-2); margin-top:auto; padding-top:var(--space-3);
   border-top:var(--hairline) solid var(--color-border-light); }
-.intent-actions { display:flex; flex-wrap:wrap; gap:var(--space-1); }
-.intent-status { padding:1px var(--space-2); border:1px solid var(--color-border);
-  border-radius:999px; font-family:var(--font-mono); font-size:var(--text-2xs);
-  text-transform:uppercase; letter-spacing:var(--tracking-wide); color:var(--color-text-muted); }
-.intent-status.selected, .intent-status.committed { color:var(--oxford); border-color:var(--oxford); background:var(--oxford-tint); }
-.intent-status.fulfilled { color:var(--color-success); border-color:var(--color-success); }
-.intent-status.dropped { color:var(--color-danger); border-color:var(--color-danger); }
+.prob-btns { display:flex; flex-wrap:wrap; gap:var(--space-1); margin-left:auto; }

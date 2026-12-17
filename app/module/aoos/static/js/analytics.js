@@ -57,7 +57,7 @@ AO.Analytics = AO.Analytics || {};
 AO.Analytics._window = 30;
 AO.Analytics._project = '';
 AO.Analytics._SECTIONS = [
-  ['overview', 'Overview'], ['goals', 'Goals'], ['flow', 'Flow & Funnel'], ['temporal', 'Temporal'],
+  ['overview', 'Overview'], ['flow', 'Flow & Funnel'], ['temporal', 'Temporal'],
   ['health', 'Health & Risk'], ['dynamics', 'State dynamics'], ['projects', 'Projects & Activity'], ['compare', 'Compare & Insight'],
 ];
 AO.Analytics._filters = function () {
@@ -137,12 +137,11 @@ AO.Analytics.render = async function () {
       AO._anGet('/aoos/api/analytics/aging'),
       AO._anGet('/aoos/api/analytics/markov?' + q),
       AO._anGet('/aoos/api/analytics/markov-evolution?months=6' + (AO.Analytics._project ? '&project=' + AO.Analytics._project : '')),
-      AO._anGet('/aoos/api/analytics/goals'),
     ]);
     const D = {};
     [D.performance, D.indices, D.summary, D.throughput, D.trajectory, D.funnel, D.rhythm, D.hourly,
      D.monthly, D.cycletime, D.priorityDebt, D.projIntel, D.labels, D.habits,
-     D.activity, D.radar, D.insights, D.reliability, D.aging, D.markov, D.markovEvo, D.goals] = data;
+     D.activity, D.radar, D.insights, D.reliability, D.aging, D.markov, D.markovEvo] = data;
     D.heatmap = await AO._anGet('/aoos/api/analytics/heatmap?year=' + new Date(D.summary.today).getFullYear());
 
     // populate project filter
@@ -200,7 +199,6 @@ AO.Analytics._paint = function (D) {
     AO.Analytics._performanceSection(D.performance) +
     AO._anSection('overview', 'Composite health', 'Overview',
       'single-number readings · decomposable', AO.Analytics._overviewCards(D)) +
-    AO.Analytics._goalsSection(D.goals) +
     AO._anSection('flow', 'Execution', 'Flow & Funnel',
       'how work moves from created to done · last ' + win,
       AO._anCard('anThroughput', 'Throughput', 'created vs completed + 7-day velocity', null, 2) +
@@ -262,7 +260,6 @@ AO.Analytics._paint = function (D) {
     AO.Analytics._renderHabits(D.habits);
     AO.Analytics._renderActivity(D.activity);
     AO.Analytics._chartRadar(D.radar);
-    AO.Analytics._renderGoals(D.goals);
     AO.Analytics._renderHeatmap(D.heatmap);
     window.addEventListener('resize', AO.Analytics._resize);
   });
@@ -544,75 +541,6 @@ AO._contrastText = function (hex) {
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return lum > 0.62 ? '#1E1C19'
     : (getComputedStyle(document.documentElement).getPropertyValue('--paper-on-accent').trim() || '#FAF1E6');
-};
-
-/* ── Component G — Goal Tracking analytics ─────────────────── */
-AO.Analytics._goalKpi = function (label, val, color) {
-  return '<div class="card an-kpi"><div class="card-body"><div class="an-kpi-val" style="color:' + (color || 'var(--ink-0)') + '">' +
-    val + '</div><div class="an-kpi-label">' + label + '</div></div></div>';
-};
-AO.Analytics._goalsSection = function (G) {
-  if (!G || !G.count) {
-    return AO._anSection('goals', 'Component G', 'Goals', 'tracked objectives — target vs progress',
-      '<div class="empty-state"><div class="empty-icon"><ao-icon name="target" size="32"></ao-icon></div>' +
-      '<h3>No tracked goals</h3><p>Attach a <code>goal</code> extension to an Objective action (see the Goals view) to track target vs progress here.</p></div>');
-  }
-  const atRisk = (G.at_risk || []).length;
-  const kpis = '<div class="an-kpi-row">' +
-    AO.Analytics._goalKpi('Tracked goals', G.count, 'var(--oxford)') +
-    AO.Analytics._goalKpi('Mean progress', (G.avg_progress || 0) + '%', 'var(--info)') +
-    AO.Analytics._goalKpi('At risk', atRisk, atRisk ? 'var(--danger)' : 'var(--ink-4)') +
-    AO.Analytics._goalKpi('Advancing', G.advancing || 0, 'var(--success)') +
-    AO.Analytics._goalKpi('Regressing', G.regressing || 0, (G.regressing || 0) ? 'var(--danger)' : 'var(--ink-4)') +
-    '</div>';
-  const rank = { 'off-track': 0, 'at-risk': 1, 'dormant': 2, 'on-track': 3, 'achieved': 4 };
-  const rows = (G.goals || []).slice().sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.progress_pct - b.progress_pct).map(g => {
-    const col = ({ 'on-track': 'var(--success)', 'at-risk': 'var(--warning)', 'off-track': 'var(--danger)',
-      'achieved': 'var(--success)', 'dormant': 'var(--ink-4)' })[g.status] || 'var(--ink-4)';
-    return '<div class="goal-mini-row"><span class="gm-label" title="' + AO.esc(g.title) + '">' + AO.esc(g.title) + '</span>' +
-      '<span class="gm-track"><span class="gm-fill" style="width:' + g.progress_pct + '%;background:' + col + '"></span></span>' +
-      '<span class="gm-val">' + g.progress_pct + '%</span></div>';
-  }).join('');
-  const ledger = '<div class="card an-chart-card an-span-3"><div class="card-body"><div class="an-card-head"><h3>Goal ledger</h3>' +
-    '<span class="an-sub">target vs current · ranked by risk</span></div><div class="an-goal-list">' + rows + '</div></div></div>';
-  return AO._anSection('goals', 'Component G · Goal tracking', 'Goals',
-    G.count + ' tracked objectives · target vs progress · momentum',
-    kpis +
-    AO._anCard('anGoalTraj', 'Progress trajectory', 'mean progress_pct over time', null, 2) +
-    AO._anCard('anGoalStatus', 'Status mix', 'goals by status', null) +
-    ledger);
-};
-AO.Analytics._renderGoals = function (G) {
-  if (!G || !G.count) return;
-  const t = AO._theme;
-  // trajectory
-  const c1 = AO._anMount('anGoalTraj'); if (c1) { const card = document.getElementById('anGoalTraj')?.closest('.card'); const h = card?.querySelector('h3'); document.getElementById('anGoalTraj')?.setAttribute('role','img'); document.getElementById('anGoalTraj')?.setAttribute('aria-label', (h?.textContent || 'Analytics chart') + ' chart'); }
-  if (c1) {
-    const s = G.trajectory || [];
-    c1.setOption(AO._anBase({
-      tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: s.map(d => d.date.slice(5)), boundaryGap: false,
-        axisLine: { lineStyle: { color: t.border } }, axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
-      yAxis: { type: 'value', max: 100, splitLine: { lineStyle: { color: t.border, type: 'dashed' } },
-        axisLabel: { color: t.faint, fontSize: 11, fontFamily: t.mono } },
-      series: [{ type: 'line', data: s.map(d => d.pct), smooth: true, symbol: 'none',
-        lineStyle: { color: t.oxford, width: 2.4 }, areaStyle: { color: 'rgba(122,26,42,0.12)' } }],
-    }));
-  }
-  // status donut
-  const c2 = AO._anMount('anGoalStatus'); if (c2) { const card = document.getElementById('anGoalStatus')?.closest('.card'); const h = card?.querySelector('h3'); document.getElementById('anGoalStatus')?.setAttribute('role','img'); document.getElementById('anGoalStatus')?.setAttribute('aria-label', (h?.textContent || 'Analytics chart') + ' chart'); }
-  if (c2) {
-    const bs = G.by_status || {};
-    const colorMap = { 'on-track': t.success, 'at-risk': t.warning, 'off-track': t.danger, 'achieved': t.info, 'dormant': t.faint };
-    c2.setOption(AO._anBase({
-      legend: { show: false },
-      tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-      series: [{ type: 'pie', radius: ['46%', '70%'], center: ['50%', '52%'], padAngle: 2,
-        itemStyle: { borderRadius: 4, borderColor: t.surface, borderWidth: 2 },
-        label: { color: t.muted, fontFamily: t.mono, fontSize: 11 },
-        data: Object.entries(bs).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: colorMap[k] || t.gold } })) }],
-    }));
-  }
 };
 
 AO.Analytics._renderMarkovFate = function (data) {
