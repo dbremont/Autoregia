@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-12T00:00:00Z",
+  "updated_at": "2026-12-17T00:00:00Z",
   "description": "WOS seed — plain poll specs (source + query). Topic assignment happens downstream in the processing pipeline, not at collection time. Resolution: WOS_SOURCES_FILE env > this file.",
   "settings": {
     "nitter_instances": [
@@ -2002,6 +2002,27 @@
       "id": "nitter-mattlevine21",
       "source": "nitter",
       "query": "mattlevine21",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-pequityresearch",
+      "source": "nitter",
+      "query": "pequityresearch",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-MelMitchell1",
+      "source": "nitter",
+      "query": "MelMitchell1",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-RowanLochrann",
+      "source": "nitter",
+      "query": "RowanLochrann",
       "interval_s": 0,
       "enabled": true
     }
