@@ -6,9 +6,9 @@
 <title>Training camp — typing | ACSMS</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 .8S3.4 6.7 3.4 9.9a4.6 4.6 0 0 0 9.2 0C12.6 6.7 8 .8 8 .8z' fill='%237A1A2A'/%3E%3C/svg%3E">
 <!-- project design system — tokens, self-hosted fonts, base (spec/ui.spec; never CDN fonts) -->
-<link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
+<link rel="stylesheet" href="/ui/css/tokens.css?v=749064c6">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-<link rel="stylesheet" href="/ui/css/base.css?v=81b54c1d">
+<link rel="stylesheet" href="/ui/css/base.css?v=d65a9277">
 <style>
 /* ── Training Camp — typing, measured. Independent practice surface,
    embedded by the ACSMS skill shell (skills.js → .training-frame).
@@ -43,7 +43,8 @@ body.typing .cfg,body.typing .kbd-hint{opacity:.22;transition:opacity .45s}
 /* session controls — they belong to the practice surface (persisted) */
 .cfg{display:flex;align-items:center;gap:var(--space-5);flex-wrap:wrap;margin-top:var(--space-4)}
 .cfg-group{display:flex;align-items:center;gap:var(--space-1)}
-.cfg-group.dim{opacity:.35}
+.cfg-group.dim .val{color:var(--color-text-muted)}
+.cfg-group.dim .val.on{background:transparent;color:var(--color-text-muted);font-weight:400}
 .cfg-name{font-size:var(--text-2xs);letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--color-text-muted);margin-right:var(--space-2);cursor:pointer}
 .cfg .val{font-size:var(--text-2sm);padding:var(--space-1) var(--space-3);border-radius:var(--radius-sm);color:var(--color-text-muted)}
 .cfg .val:hover{color:var(--color-text)}
@@ -322,7 +323,7 @@ tbody tr:hover td{background:var(--color-surface-2)}
 </main>
 
 <div id="toasts" aria-live="polite"></div>
-<input id="ghost" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-hidden="true">
+<input id="ghost" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" tabindex="-1" aria-hidden="true">
 
 <script>
 'use strict';

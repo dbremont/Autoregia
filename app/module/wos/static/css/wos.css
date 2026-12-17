@@ -909,18 +909,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .wos-help-doc { font-size: var(--text-xs); color: var(--oxford); text-underline-offset: 2px; }
 .wos-help-doc:hover { color: var(--oxford-deep); }
 
-/* ── masthead ─────────────────────────────────────────────── */
-.ov-page { display: flex; flex-direction: column; gap: var(--space-5); }
-.ov-masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
-.ov-mast-main { min-width: 0; }
-.ov-eyebrow { display: block; font-family: var(--font-mono); font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-widest); text-transform: uppercase; color: var(--gold-ink);
-  margin-bottom: var(--space-1); }
-.ov-masthead h1 { margin: 0; font-size: var(--text-3xl); letter-spacing: var(--tracking-tight); }
-.ov-sub { font-size: var(--text-sm); color: var(--color-text-secondary);
-  margin: var(--space-1) 0 0; max-width: var(--measure); }
-.ov-mast-side { display: flex; flex-direction: column; align-items: flex-end;
-  gap: var(--space-1); text-align: right; padding-top: var(--space-1); }
+/* ── masthead state controls (grammar lives in the appended block) ── */
 .ov-readstate { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .ov-live { display: inline-flex; align-items: center; gap: var(--space-2);
   min-height: var(--target-min); padding: 0 var(--space-3);
@@ -1415,7 +1404,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .brief-card { display: flex; flex-direction: column; gap: var(--space-3);
   min-width: 0; padding: var(--space-4); background: var(--color-surface);
   border: var(--hairline) solid var(--color-border); border-radius: var(--radius-lg); }
-/* tone budget (design.md §2.4): one focal oxford card, one editorial gold */
+/* tone budget (ui.spec §2.4): one focal oxford card, one editorial gold */
 .brief-card--focal { background: var(--oxford-tint);
   border-color: var(--color-border); border-left: 3px solid var(--oxford); }
 .brief-card--editorial { background: var(--gold-tint);

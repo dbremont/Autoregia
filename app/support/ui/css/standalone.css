@@ -2,7 +2,7 @@
    Autoregia Standalone Alias Layer (shared — /ui/css/standalone.css)
    Legacy/short alias custom properties used by the document plates
    (root plates, policies, landings). Link AFTER tokens.css.
-   ui.spec §11.2 · design.md §3.2
+   ui.spec §11.2 · §12
    ════════════════════════════════════════════════════════════ */
 
 :root {
@@ -146,6 +146,13 @@ html {
   transition: transform var(--transition-fast);
 }
 .skip-link:focus { transform: translateY(0); }
+
+/* Visually hidden text for screen readers (plates do not link base.css). */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: calc(var(--space-px) * -1); overflow: hidden;
+  clip: rect(0,0,0,0); border: 0;
+}
 
 
 /* Reduced motion, plate layer (ui.spec §9, P-11): plates do not link

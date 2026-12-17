@@ -15,9 +15,9 @@ SOPCS.History = {
     const ov = document.createElement('div');
     ov.className = 'modal-overlay';
     ov.innerHTML = `
-      <div class="modal hist-modal" role="dialog">
+      <div class="modal hist-modal" role="dialog" aria-modal="true" aria-labelledby="histTitle">
         <div class="modal-header">
-          <h2>History — ${SOPCS.esc(doc.title)}</h2>
+          <h2 id="histTitle">History — ${SOPCS.esc(doc.title)}</h2>
           <button class="btn-icon" aria-label="Close" data-x="close">${SOPCS.icon('x', 16)}</button>
         </div>
         <div class="modal-body hist-layout">

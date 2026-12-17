@@ -48,6 +48,7 @@ are honoured (`spec/ui.spec` §10.9).
 | --- | --- |
 | Token values and their tiers | `app/support/ui/css/tokens.css`; `spec/ui.spec` §3 |
 | Colour, typography and roles, spacing, rails, icons | `spec/ui.spec` §3–§6 |
+| Semantic surface tones (focal, editorial, instrument) | `spec/ui.spec` §2.4 |
 | Component catalog, states, editing tables, minimap | `spec/ui.spec` §7 |
 | Shortcuts, focus, APG widget contracts | `spec/ui.spec` §8 |
 | Motion vocabulary and guards | `spec/ui.spec` §9 |
@@ -100,8 +101,10 @@ no local token or component fork, and passes the four enforcement tiers of
 4. **Review** — criteria marked `review` in `spec/ui.spec` §10.0, checked at
    PR time.
 
-CI runs all four tiers on every push (`.github/workflows/ui.yml`). A change
-to a rule ships the specification and its implementation in one diff.
+CI runs the three machine tiers — lint, docs reconciliation, and browser —
+on every push (`.github/workflows/ui.yml`); the review tier is applied at PR
+time. A change to a rule ships the specification and its implementation in
+one diff.
 
 ---
 

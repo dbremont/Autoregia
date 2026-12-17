@@ -6,20 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GSS — General Scratchpad System</title>
   <script>try{if(localStorage.getItem('gss.rail')==='0')document.documentElement.classList.add('gss-rail-off')}catch(e){}</script>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=749064c6">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/base.css?v=81b54c1d">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=0b711d65">
+  <link rel="stylesheet" href="/ui/css/base.css?v=d65a9277">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=345c47d8">
   <link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
-  <link rel="stylesheet" href="/ui/css/layout.css?v=b0a9d249">
-  <link rel="stylesheet" href="/ui/css/components.css?v=99ae08f7">
-  <link rel="stylesheet" href="/ui/css/views.css?v=42c9026f">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=825cf700">
+  <link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
+  <link rel="stylesheet" href="/ui/css/views.css?v=8af970a1">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="css/gss.css?v=20261215c">
-  <link rel="stylesheet" href="/ui/css/responsive.css?v=bc425e41">
-  <link rel="stylesheet" href="/ui/css/shell.css?v=e29680cc">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=e567b70c">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
 </head>
@@ -115,17 +115,17 @@
           <section class="ed-card">
             <div class="ed-toolbar">
               <div class="tool-group" role="toolbar" aria-label="Formatting">
-                <button class="tool" data-wrap="**" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
-                <button class="tool" data-wrap="*" title="Italic (Ctrl/Cmd+I)"><i>I</i></button>
-                <button class="tool" data-wrap="`" title="Inline code">‹›</button>
+                <button class="tool" data-wrap="**" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><b aria-hidden="true">B</b></button>
+                <button class="tool" data-wrap="*" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><i aria-hidden="true">I</i></button>
+                <button class="tool" data-wrap="`" title="Inline code" aria-label="Inline code"><span aria-hidden="true">‹›</span></button>
                 <span class="tool-divider"></span>
-                <button class="tool" data-prefix="# " title="Heading">H₁</button>
-                <button class="tool" data-prefix="## " title="Subheading">H₂</button>
-                <button class="tool" data-prefix="- " title="List">☷</button>
-                <button class="tool" data-prefix="&gt; " title="Quote">❞</button>
+                <button class="tool" data-prefix="# " title="Heading" aria-label="Heading"><span aria-hidden="true">H₁</span></button>
+                <button class="tool" data-prefix="## " title="Subheading" aria-label="Subheading"><span aria-hidden="true">H₂</span></button>
+                <button class="tool" data-prefix="- " title="List" aria-label="List"><span aria-hidden="true">☷</span></button>
+                <button class="tool" data-prefix="&gt; " title="Quote" aria-label="Quote"><span aria-hidden="true">❞</span></button>
                 <span class="tool-divider"></span>
-                <button class="tool" data-insert="[text](url)" title="Insert link">↗</button>
-                <button class="tool" data-insert="$$\n\n$$" title="Insert equation">∑</button>
+                <button class="tool" data-insert="[text](url)" title="Insert link" aria-label="Insert link"><span aria-hidden="true">↗</span></button>
+                <button class="tool" data-insert="$$\n\n$$" title="Insert equation" aria-label="Insert equation"><span aria-hidden="true">∑</span></button>
               </div>
               <div class="ed-modes">
                 <button class="tool vim-toggle" id="btnVim" title="Vim mode (modal editing)"

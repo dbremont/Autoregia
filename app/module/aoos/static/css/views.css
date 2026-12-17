@@ -217,8 +217,8 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .card-row{display:flex;align-items:center;gap: var(--space-2);margin-bottom: var(--space-1)}
 .card-title{font-family:var(--font-display);font-size:var(--text-md);font-weight:600;color:var(--color-text);margin-bottom:var(--space-1)}
 .card-meta{font-size:var(--text-2sm);color:var(--color-text-muted);display:flex;gap: var(--space-1);flex-wrap:wrap}
-.badge-danger{background:#A3343415;color:#A33434}
-.badge-warn{background:#B4742A15;color:#B4742A}
+.badge-danger{background:var(--color-danger-light);color:var(--color-danger)}
+.badge-warn{background:var(--color-warning-light);color:var(--color-warning-ink)}
 .badge-neutral{background:var(--color-surface);color:var(--color-text-secondary);border:1px solid var(--color-border)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap: var(--space-4) var(--space-5)}
 .form-field{display:flex;flex-direction:column;gap: var(--space-1)}
@@ -238,7 +238,6 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 .tree-orphan-label{margin: var(--space-4) 0 var(--space-2);font-family:var(--font-mono);font-size:var(--text-xs);text-transform:uppercase;letter-spacing: var(--tracking-wide);color:var(--color-text-muted);padding-top: var(--space-2);border-top:1px solid var(--color-border)}
 
 /* Stat cards (dashboard) */
-#dashGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap: var(--space-4)}
 .stat-card{cursor:default}
 .stat-card .card-body{display:flex;flex-direction:column;gap: var(--space-1)}
 .stat-card-wide{grid-column:span 2}
@@ -577,10 +576,10 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
 @media(max-width:760px){.sessions-overview{grid-template-columns:1fr}}
 @media(max-width:760px){.sess-row{grid-template-columns:1fr;gap: var(--space-1)}.sess-time,.sess-dur{text-align:left}.sess-act{opacity:1}}
 
-/* ── Dashboard KPI ledger (10 columns; KPI = 2, panel = 5) ─────
+/* ── Dashboard KPI ledger (12 columns; KPI = 2, panel = 6) ────
    The audit's "card wall": same data, ruled as one instrument row. */
 #dashGrid {
-  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 0; border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
   margin-bottom: var(--space-6);
@@ -590,26 +589,26 @@ ao-icon { display: inline-flex; align-items: center; justify-content: center; li
   border-right: 1px solid var(--color-border); border-radius: 0;
   box-shadow: none; padding: var(--space-5) var(--space-4);
 }
-#dashGrid > .stat-card:nth-child(5n) { border-right: 0; }
+#dashGrid > .stat-card:nth-child(6n) { border-right: 0; }
 #dashGrid > .stat-card-wide {
-  grid-column: span 5; border-top: 1px solid var(--color-border);
+  grid-column: span 6; border-top: 1px solid var(--color-border);
   border-right: 1px solid var(--color-border); padding: var(--space-5);
 }
 #dashGrid > .stat-card-wide:nth-child(even) { border-right: 0; }
 #dashGrid > .stat-card-wide:last-child { border-right: 0; }
 .stat-card ao-icon { display: none; }
 @media (max-width: 1100px) {
-  #dashGrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #dashGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #dashGrid > .stat-card { grid-column: span 1; }
-  #dashGrid > .stat-card:nth-child(5n) { border-right: 0; }
-  #dashGrid > .stat-card:nth-child(2n) { border-right: 1px solid var(--color-border); }
-  #dashGrid > .stat-card-wide { grid-column: span 5; }
+  #dashGrid > .stat-card:nth-child(6n) { border-right: 0; }
+  #dashGrid > .stat-card-wide { grid-column: span 3; }
+  #dashGrid > .stat-card-wide:nth-child(even) { border-right: 0; }
 }
 @media (max-width: 760px) {
   #dashGrid { grid-template-columns: repeat(2, 1fr); }
   #dashGrid > .stat-card { grid-column: span 1; border-right: 0; }
-  #dashGrid > .stat-card:nth-child(2n) { border-right: 0; }
-  #dashGrid > .stat-card-wide { grid-column: span 2; }
+  #dashGrid > .stat-card:nth-child(6n) { border-right: 0; }
+  #dashGrid > .stat-card-wide { grid-column: span 2; border-right: 0; }
 }
 
 /* ── Problems — Problematization register ─────────────────────────────── */

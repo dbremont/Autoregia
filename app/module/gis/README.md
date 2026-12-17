@@ -111,7 +111,7 @@ Per [`../spec/ptocs/spec.md`](../spec/ptocs/spec.md):
   views and out to their sources), **Documentation** (every view, control,
   and shortcut in plain language, plus entry anatomy, kinds, and spaces),
   and **About** (the point → element idea and the system's role). Rendered
-  in the standalone-document archetype (`design.md` §3.2).
+  in the standalone-document archetype (`spec/ui.spec` §12).
 - **Derivative:** JSON export & import (merge-by-id).
 - **Append-only Annotation Log:** per-entry commentary without mutating content.
 

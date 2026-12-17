@@ -179,7 +179,7 @@ color: var(--color-text-muted);
   width: 64px; height: 2px; background: var(--rule-gold);
   pointer-events: none;
 }
-.content-header h1 {
+.content-header :is(h1, .content-header-title) {
   margin: 0;
   font-size: var(--text-3xl);
   font-weight: 500;
@@ -204,7 +204,7 @@ color: var(--color-text-muted);
     gap: var(--space-3); margin-bottom: var(--space-6);
     padding-bottom: var(--space-4);
   }
-  .content-header h1 { font-size: var(--text-2xl); }
+  .content-header :is(h1, .content-header-title) { font-size: var(--text-2xl); }
   .content-header .actions { padding-bottom: 0; }
 }
 
@@ -283,11 +283,11 @@ color: var(--color-text-muted);
 }
 
 /* ── Tool icon element ────────────────────────────────── */
-.mad-icon, .pkts-icon, .pbs-icon, .wos-icon, .aias-icon, .aoos-icon,
+.mad-icon, .pkts-icon, .wos-icon, .aoos-icon,
 .loop-icon, .acsms-icon, .ctes-icon, .gcal-icon, .sarl-icon, .sopcs-icon {
   display: inline-block; vertical-align: -0.18em; flex-shrink: 0;
 }
-mad-icon, pkts-icon, pbs-icon, wos-icon, aias-icon, aoos-icon,
+mad-icon, pkts-icon, wos-icon, aoos-icon,
 loop-icon, acsms-icon, ctes-icon, gcal-icon, sarl-icon, sopcs-icon {
   display: inline-flex; align-items: center; justify-content: center; line-height: 0;
 }

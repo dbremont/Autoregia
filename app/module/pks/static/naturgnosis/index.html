@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Naturgnosis Index · PKS</title>
-<link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
+<link rel="stylesheet" href="/ui/css/tokens.css?v=749064c6">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-<link rel="stylesheet" href="/ui/css/base.css?v=81b54c1d">
-<link rel="stylesheet" href="/ui/css/components.css?v=99ae08f7">
-<link rel="stylesheet" href="/ui/css/views.css?v=42c9026f">
+<link rel="stylesheet" href="/ui/css/base.css?v=d65a9277">
+<link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
+<link rel="stylesheet" href="/ui/css/views.css?v=8af970a1">
 <style>
   :root {
     --src-social: #7A1A2A;
@@ -20,13 +20,13 @@
 
   body {
     display: grid;
-    grid-template-columns: 300px 1fr 0;
+    grid-template-columns: 300px minmax(0, 1fr) minmax(0, 0);
     height: 100vh;
     overflow: hidden;
     background: var(--paper);
     color: var(--ink-1);
   }
-  body.detail-open { grid-template-columns: 300px 1fr 400px; }
+  body.detail-open { grid-template-columns: 300px minmax(0, 1fr) 400px; }
 
   /* ── Sidebar ─────────────────────────────────────────── */
   aside.toolbox {
@@ -86,7 +86,7 @@
   .src-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
   .src-n {
     margin-left: auto; font-family: var(--font-mono);
-    font-size: var(--text-2xs); color: var(--ink-5);
+    font-size: var(--text-2xs); color: var(--color-text-muted);
   }
   .src-actions { display: flex; gap: 6px; margin-bottom: var(--space-2); }
   .mini-btn {
@@ -181,10 +181,12 @@
   aside.detail-panel {
     background: var(--color-surface-warm);
     border-left: 1px solid var(--ink-8);
+    min-width: 0;
     overflow-y: auto; z-index: 10; opacity: 0; pointer-events: none;
     transition: opacity .25s ease; padding: var(--space-6) var(--space-5) var(--space-8);
     position: relative;
   }
+  body:not(.detail-open) aside.detail-panel { padding: 0; border-left: 0; visibility: hidden; }
   body.detail-open aside.detail-panel { opacity: 1; pointer-events: auto; }
   .dp-close {
     position: absolute; top: var(--space-3); right: var(--space-3);
@@ -383,9 +385,10 @@
 </head>
 
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <aside class="toolbox">
     <a class="sb-eyebrow" href="/pks/">PKS · Naturgnosis Index</a>
-    <h2 class="sb-title">Space of spaces</h2>
+    <h1 class="sb-title">Space of spaces</h1>
     <p class="sb-subtitle">One universal space. Every node keeps its origin.</p>
 
     <span class="sb-group-label">Find anything</span>
@@ -400,7 +403,7 @@
     <div id="source-toggles"></div>
   </aside>
 
-  <main class="canvas-area">
+  <main class="canvas-area" id="main" tabindex="-1">
     <canvas id="silhouette-view" aria-hidden="true"></canvas>
     <canvas id="graph-canvas"></canvas>
     <div class="canvas-tools" role="group" aria-label="Canvas actions">
@@ -1120,7 +1123,7 @@
         html += '<div class="dp-section-title">Sources · ' + n.references.length + '</div>';
         n.references.forEach(function (ref) {
           var t = esc(ref.title || ref.link || 'source');
-          if (ref.link) html += '<a class="dp-ref" href="' + esc(ref.link) + '" target="_blank" rel="noopener">' + t + '</a>';
+          if (ref.link) html += '<a class="dp-ref" href="' + esc(ref.link) + '" target="_blank" rel="noopener">' + t + ' <span aria-hidden="true">↗</span><span class="sr-only"> (opens in new tab)</span></a>';
           else html += '<span class="dp-ref">' + t + '</span>';
         });
       }

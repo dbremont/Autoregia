@@ -1030,9 +1030,9 @@ GSS.renderShare = function () {
       '<span class="share-perm ' + (editable ? 'is-edit' : 'is-view') + '" title="Permission">' +
       '<gss-icon name="' + (editable ? 'pencil-line' : 'book-open') + '" size="12"></gss-icon> ' + s.permission + '</span>' +
       '<input class="input share-url" value="' + GSS.esc(url) + '" readonly data-ui-select>' +
-      '<button class="btn-icon-inline" title="Open in new tab" data-open="' + GSS.esc(url) + '"><gss-icon name="external-link" size="12"></gss-icon></button>' +
-      '<button class="btn-icon-inline" title="Copy link" data-copy="' + GSS.esc(url) + '"><gss-icon name="clipboard-list" size="12"></gss-icon></button>' +
-      '<button class="btn-icon-inline" title="Revoke" data-revoke="' + GSS.esc(s.token) + '"><gss-icon name="trash-2" size="12"></gss-icon></button>' +
+      '<button class="btn-icon-inline" title="Open in new tab" aria-label="Open in new tab" data-open="' + GSS.esc(url) + '"><gss-icon name="external-link" size="12"></gss-icon></button>' +
+      '<button class="btn-icon-inline" title="Copy link" aria-label="Copy link" data-copy="' + GSS.esc(url) + '"><gss-icon name="clipboard-list" size="12"></gss-icon></button>' +
+      '<button class="btn-icon-inline" title="Revoke" aria-label="Revoke link" data-revoke="' + GSS.esc(s.token) + '"><gss-icon name="trash-2" size="12"></gss-icon></button>' +
       '</div>';
   }).join('');
   panel.innerHTML =

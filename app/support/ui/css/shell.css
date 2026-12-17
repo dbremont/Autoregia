@@ -1,13 +1,9 @@
 /* ════════════════════════════════════════════════════════════
    Autoregia Shell & Editorial Refinements (shared — /ui/css/shell.css)
    Loaded LAST on application surfaces, after the tool's own css.
-   Standard v2, Phase 2: one KPI grammar, one empty-state voice, a
-   quieter navigation state, and chart rules that match the print
-   register.
-
-   Phase 1 will fold the structural shell primitives into this file;
-   for now it carries the cross-surface refinements that must win
-   over the forked per-tool copies.
+   One KPI grammar, one empty-state voice, a quieter navigation state,
+   and chart rules that match the print register. It carries the
+   cross-surface refinements that must win over per-tool styles.
    ════════════════════════════════════════════════════════════ */
 
 /* ── Navigation: quieter active state ─────────────────────── */

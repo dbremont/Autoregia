@@ -2,7 +2,7 @@
    Autoregia Design Tokens — the single source of truth.
    Served at /ui/css/tokens.css (app/support/ui/). Every surface
    links this file; per-module copies of the token set are gone.
-   Editorial / scholarly aesthetic · ui.spec §3 · design.md §2.1
+   Editorial / scholarly aesthetic · ui.spec §3
    ════════════════════════════════════════════════════════════ */
 
 :root {

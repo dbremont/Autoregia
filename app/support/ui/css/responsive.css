@@ -1,10 +1,8 @@
 /* ════════════════════════════════════════════════════════════
    Autoregia Responsive Contract (shared — /ui/css/responsive.css)
    Loaded LAST on every surface, after the tool's own css, so it
-   can replace the per-tool "hide the sidebar" rules with a real
-   small-screen navigation (a horizontal scroll strip).
-
-   Phase 0 of the UI standard rewrite (spec/ui.spec §5.2):
+   can replace per-tool "hide the sidebar" rules with a real
+   small-screen navigation (a horizontal scroll strip, spec/ui.spec §5.2):
    - one shell: header → nav strip → main → footer below 980px
    - plate nav wraps instead of overflowing below 700px
    ════════════════════════════════════════════════════════════ */

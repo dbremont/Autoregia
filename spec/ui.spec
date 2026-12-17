@@ -47,6 +47,31 @@ This register is mandatory across all sub-projects. A dark neon telemetry theme,
 | **Expert User Experience** | Offline-first                  | Self-host fonts and assets; the interface must function without a network.                                                               |
 | **Expert User Experience** | Data legibility                | Use tabular figures everywhere data appears; honor a defined reading measure for prose.                                                  |
 
+### 2.4 Semantic surface tones
+
+Cards are white by default. Tints are **semantic**, not decoration, and are
+limited to a page's focal material:
+
+| Tone | Treatment | Meaning |
+| --- | --- | --- |
+| Focal / now | `--oxford-tint`, 3px `--oxford` left rule | the current reading or the page's entry point |
+| Editorial / curated | `--gold-tint`, 3px `--gold` left rule; `--gold-ink` for labels, `--rule-gold` for hairlines | material the observer selected or the system singled out |
+| Instrument / data | `--color-surface` white | charts, tables, feeds, queues |
+
+- Aim for one focal oxford-tint panel per page. Keep editorial gold to at
+  most two surfaces — typically one card plus one lead item — so it stays an
+  accent, not a theme.
+- Text on a tint stays `--ink-1` / `--ink-2`; `--gold-ink` is for labels,
+  titles, captions and pills. Never use `--gold` as body text.
+- Data charts that need precise reading stay on white. The hero's sparkline
+  and term field are reading texture and may sit on the focal tint.
+- Status tints (`success` / `warning` / `danger`) remain reserved for status.
+  A tinted card must mean something; if it does not, leave it white.
+
+The WOS dashboard is the reference implementation: `wos.css` carries the
+focal and editorial tones, and every other card on that surface is an
+instrument card.
+
 ---
 
 ## 3. Design Tokens
@@ -1218,8 +1243,10 @@ side is silently overruled.
 ### 11.7 Performance budget
 
 - **Fonts** — self-hosted, `font-display: swap`, and only the weights a
-  surface actually sets are loaded (300/400/500/600 + 400 italic). Every page
-  preloads the Spectral 400 and Inter 400 faces; subsetting is optional.
+  surface actually sets are loaded (300/400/500/600 + 400 italic). App
+  shells and document plates preload the Spectral 400 and Inter 400 faces;
+  read-only readers and embedded trainers rely on `font-display: swap`;
+  subsetting is optional.
 - **Third-party weight** — no render-blocking vendored css/js on a surface
   that does not use it. Vendored libraries load only where they are needed:
   GSS loads KaTeX for its scratchpad math; the AGS chapter reader does not.
@@ -1229,8 +1256,9 @@ side is silently overruled.
   < 0.1.
 - **Interaction** — no main-thread work over 50ms on navigation or keypress;
   INP target < 200ms.
-- **Stylesheets** — one stylesheet per surface; inline `<style>` is for
-  document plates only (§11.2).
+- **Stylesheets** — the shared layer (§11.2) plus at most one tool-owned
+  stylesheet for its own view rules; inline `<style>` is for document plates
+  and embedded trainers only (§11.2).
 
 ---
 
@@ -1386,8 +1414,9 @@ The editorial register is part of the system, not a per-page choice.
   `Intl.NumberFormat` against the page locale; never hand-rolled month or
   plural arrays (§10.17).
 - **Terminology.** One name per concept across surfaces: *scratchpad*,
-  *observation*, *document*, *incident*, *reading*. The glossary lives in
-  `design.md`.
+  *observation*, *document*, *incident*, *reading*. Each sub-system's domain
+  vocabulary lives in its own spec under `spec/`; there is no second UI
+  glossary.
 
 
 ---

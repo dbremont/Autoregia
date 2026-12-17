@@ -217,7 +217,7 @@ window.CSSApp = (() => {
       ? `<div class="css-pbody">${table(['Run', 'Status', 'Started', 'Duration', 'Audit'],
           runs.map(r => `<tr><td class="css-muted">${esc(r.id)}</td><td>${statusPill(r.status)}</td><td class="css-muted">${fmt(r.started_at)}</td><td class="css-muted">${fmtDur(r.duration_ms)}</td><td><a class="css-task" href="#schedule/${esc(s.id)}/runs/${esc(r.id)}">audit →</a></td></tr>`),
           'No runs yet.')}</div>`
-      : `<div class="css-pbody"><div class="css-facts">
+      : `<div class="css-pbody"><dl class="css-facts">
         <div class="css-fact"><dt>target</dt><dd>${esc(displayName(s))} <span class="css-muted">${esc(s.target)}</span></dd></div>
         <div class="css-fact"><dt>schedule</dt><dd>${s.enabled === false ? 'paused' : 'every ' + ((s.schedule || {}).every_s || '?') + 's'}</dd></div>
         <div class="css-fact"><dt>last run</dt><dd>${s.last_run_ms ? rel(s.last_run_ms) : 'never'}</dd></div>
@@ -226,7 +226,7 @@ window.CSSApp = (() => {
         <div class="css-fact"><dt>last result</dt><dd>${last.id ? esc(resultSummary(last)) : '—'} ${task ? `<a class="css-task" href="${task}" target="_blank" rel="noopener">task ↗</a>` : ''}</dd></div>
         <div class="css-fact"><dt>last error</dt><dd>${esc(s.last_error || '—')}</dd></div>
         <div class="css-fact"><dt>description</dt><dd>${esc(s.description || '—')}</dd></div>
-      </div></div>`;
+      </dl></div>`;
     host.innerHTML = `<div class="css-panel">
       <div class="css-phead"><div><h2>${esc(displayName(s))}</h2><span class="css-muted">${esc(s.id)}</span></div><span>${statusPill(s.last_status)}</span></div>
       <div class="css-pbody"><div class="css-actions">

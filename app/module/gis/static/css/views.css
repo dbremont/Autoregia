@@ -383,7 +383,7 @@ pt-icon { display: inline-flex; align-items: center; justify-content: center; li
 .rail-check-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-check-count { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-muted); }
 .rail-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.rail-tag { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-secondary); background: var(--color-surface-2); border: var(--hairline) solid transparent; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-2); cursor: pointer; }
+.rail-tag { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target-min); font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--color-text-secondary); background: var(--color-surface-2); border: var(--hairline) solid transparent; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-2); cursor: pointer; }
 .rail-tag span { color: var(--color-text-muted); }
 .rail-tag:hover { border-color: var(--gold-soft); }
 .rail-tag.active { background: var(--gold-tint); border-color: var(--gold-ink); color: var(--oxford-deep); }

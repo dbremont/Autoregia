@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 UI = ROOT / "app" / "support" / "ui"
-REF = re.compile(r"/(ui/(?:css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(?:\?v=[^\"'\s>]*)?")
+REF = re.compile(r"/(ui/(?:css|js)/[A-Za-z0-9_./-]+\.(?:css|js))(?:\?v=[^\"'<>\s]*)?")
 
 
 def digest(rel):

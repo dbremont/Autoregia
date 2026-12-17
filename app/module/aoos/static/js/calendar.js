@@ -8,9 +8,9 @@ AO.CalendarView = function () {
     '<div class="actions cal-toolbar">' +
       AO.Calendar._viewSwitch() +
       '<span class="cal-nav">' +
-        '<button class="btn btn-ghost btn-sm" id="btnCalPrev" title="Previous"><ao-icon name="chevron-left" size="16"></ao-icon></button>' +
+        '<button class="btn btn-ghost btn-sm" id="btnCalPrev" title="Previous period" aria-label="Previous period"><ao-icon name="chevron-left" size="16"></ao-icon></button>' +
         '<button class="btn btn-ghost btn-sm" id="btnCalToday">Today</button>' +
-        '<button class="btn btn-ghost btn-sm" id="btnCalNext" title="Next"><ao-icon name="chevron-right" size="16"></ao-icon></button>' +
+        '<button class="btn btn-ghost btn-sm" id="btnCalNext" title="Next period" aria-label="Next period"><ao-icon name="chevron-right" size="16"></ao-icon></button>' +
       '</span>' +
       '<span id="calLabel" class="cal-label"></span>' +
       '<button class="btn btn-primary btn-sm" data-ui-click="AO.Calendar.openBlockEditor"><ao-icon name="plus" size="16"></ao-icon> Schedule block</button>' +

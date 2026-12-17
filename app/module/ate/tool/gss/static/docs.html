@@ -5,11 +5,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GSS — Guide</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=b31eaddc">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=749064c6">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/standalone.css?v=83a61266">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=3188f783">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0 }
 
@@ -125,6 +125,8 @@
     }
     table.t td:last-child { text-align: right; white-space: nowrap }
     table.t td.code { font-family: var(--mono); font-size: var(--text-2sm); color: var(--accent) }
+    .t-scroll { overflow-x: auto; max-width: 100%; }
+    .t-scroll:focus-visible { outline: 2px solid var(--oxford); outline-offset: 2px; }
 
     kbd {
       font-family: var(--mono); font-size: var(--text-2sm);
@@ -207,7 +209,8 @@
       <h2>Editor</h2>
       <p class="body">Three modes: <b>Write</b> (Markdown source only), <b>Split</b> (source and rendered side by
         side), and <b>Preview</b> (rendered only). Split is the default on wide screens.</p>
-      <table tabindex="0" class="t">
+      <div class="t-scroll" tabindex="0" role="region" aria-label="Editor shortcuts">
+      <table class="t">
         <thead>
           <tr>
             <th>Action</th>
@@ -233,6 +236,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
       <p class="body">The toolbar covers bold, italic, inline code, headings, lists, quotes, links, and display
         equations. The right rail reports words, characters, lines, and reading time; KaTeX typesets <code>$…$</code>
         and <code>$$…$$</code>.</p>
@@ -243,7 +247,8 @@
       <p class="body">Toggle <b>Vim</b> in the editor toolbar for modal editing. The footer shows
         <b>-- NORMAL --</b>, <b>-- INSERT --</b>, <b>-- VISUAL --</b>, or <b>-- VISUAL LINE --</b>;
         <kbd>Esc</kbd> returns to normal mode.</p>
-      <table tabindex="0" class="t">
+      <div class="t-scroll" tabindex="0" role="region" aria-label="Vim mode keys">
+      <table class="t">
         <thead>
           <tr>
             <th>Normal mode</th>
@@ -281,6 +286,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
       <p class="body">The toggle is remembered per browser. While vim is off, the editor is a plain textarea.</p>
     </section>
 

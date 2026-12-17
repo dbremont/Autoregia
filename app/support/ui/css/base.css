@@ -45,7 +45,8 @@ body::before {
   [class$="-overlay"] { backdrop-filter: none !important; }
 }
 
-/* Reduced motion: one guard for every surface and tool css (ui.spec §9, P-11). */
+/* Reduced motion: the layer-level guard for every surface and tool css
+   (ui.spec §9, P-11); per-tool css keeps its own targeted guards too. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -279,18 +280,6 @@ table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-
   padding: 0; margin: calc(var(--space-px) * -1); overflow: hidden;
   clip: rect(0,0,0,0); border: 0;
 }
-
-/* ── Reduced motion (ui.spec §9) — layer-level catch-all;
-   per-tool css keeps its own targeted guards too ────────── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 
 /* Forced colors: keep component meaning when the palette is stripped
    (ui.spec §10.9). Canvas charts rely on the aria description. */

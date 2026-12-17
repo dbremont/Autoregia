@@ -246,12 +246,6 @@
 .awaiting h3 { color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-1); }
 .awaiting p { font-size: var(--text-xs); max-width: 320px; margin: 0 auto; }
 
-/* ── Empty state ─────────────────────────────────────── */
-.empty-state { text-align: center; padding: var(--space-16) var(--space-6); color: var(--color-text-muted); }
-.empty-state .empty-icon { font-size: var(--text-4xl); margin-bottom: var(--space-4); opacity: 0.35; color: var(--color-text-muted); }
-.empty-state h3 { color: var(--color-text-muted); margin-bottom: var(--space-2); }
-.empty-state p { font-size: var(--text-sm); max-width: var(--measure-narrow); margin: 0 auto; }
-
 /* ── Docs modal body ─────────────────────────────────── */
 .docs-prose { max-width: var(--measure); }
 .docs-prose h4 { color: var(--gold-ink); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-widest); margin: var(--space-4) 0 var(--space-2);}

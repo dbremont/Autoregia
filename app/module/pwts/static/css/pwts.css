@@ -1,5 +1,5 @@
 /* PWTS-specific layout. Reuses the Oxford design tokens (/ui/css/tokens.css)
-   and the shared two-column app shell (design.md §3.1). */
+   and the shared two-column app shell (ui.spec §5.2). */
 
 .pwts-empty { text-align: center; padding: var(--space-16) var(--space-4); color: var(--color-text-secondary); }
 .pwts-empty h2 { font-family: var(--font-display); font-style: italic; font-weight: 400; color: var(--color-text); margin-bottom: var(--space-3); }

@@ -436,7 +436,7 @@ WOS.Observation = (() => {
       // First paint builds the overlay surface; later paints swap its
       // contents so the dialog keeps the same element it captured at open.
       if (dlg) dlg.surface.innerHTML = inner;
-      else ov.innerHTML = `<div class="modal obs-modal" role="dialog" aria-modal="true" tabindex="-1">${inner}</div>`;
+      else ov.innerHTML = `<div class="modal obs-modal" role="dialog" aria-modal="true" aria-label="${WOS.esc(title)}" tabindex="-1">${inner}</div>`;
 
       readBtn = ov.querySelector('[data-obs-read]');
       flagBtn = ov.querySelector('[data-obs-flag]');

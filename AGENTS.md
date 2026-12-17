@@ -23,7 +23,7 @@ app/                 the application
 │                    chapter reader (`notes/` corpus) — spec/ags/
 │       gwob/        plate-only (index.html): served by a root route in
 │                    app.py, NOT SUBSYSTEMS
-│       asrs/ pais/ peos/ …    husks — __pycache__ only, deleted modules
+│       aias/ awes/ pbs/ pras/ pwos/ …  husks — __pycache__/cache only, deleted modules
 │       pks/         Personal Knowledge System: landing plate + Lebrija
 │                    trainer + Naturgnosis Index (universal snapshot +
 │                    CouchDB `pks` node overlay) — spec/pks/
@@ -32,6 +32,8 @@ app/                 the application
 │         └── gcal/  a tool — wave 1 live: 6 connectors (http, rss, github, couchdb, files, smtp), connection lifecycle, execution gateway (spec/gcal/)
 │         └── sarl/  a tool — design plate only, unimplemented (spec/sarl/)
 │         └── css/  Computation Scheduling System — jobs, runs, audit, WOS sweep target
+│         └── sopcs/ Standard Operating Procedure Catalog System — markdown SOP catalog + search
+│         └── gss/  General Scratchpad System — markdown + LaTeX scratchpads, per-page share links
 │         └── acms/ Cluster monitor — declared nodes (autoregia, couchdb,
 │                    redis, nitter + its redis, redlib): Docker state +
 │                    service checks, root-cause incidents (spec/acms/)
@@ -280,7 +282,7 @@ everything else runs out-of-band:
   unreachable. PKS additionally tests the
   committed snapshot offline (completeness, layout, dangling edges).
 - **Design standard:** `design.md` governs every plate and sub-system UI,
-  including the semantic surface tones in §2.4 (oxford-tint = focal/now,
+  including the semantic surface tones in `spec/ui.spec` §2.4 (oxford-tint = focal/now,
   gold-tint = editorial/curated, white = data instrument). Canonical tokens:
   paper `#FAFAF6`, oxford `#7A1A2A`, gold
   `#A8854A`, Spectral/Inter/DM Mono. Fonts are **self-hosted** once in
