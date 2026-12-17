@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/aoos/css/layout.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/components.css?v=99ae08f7">
   <link rel="stylesheet" href="/ui/css/views.css?v=42c9026f">
+  <link rel="stylesheet" href="/aoos/css/components.css?v=20261217a">
   <link rel="stylesheet" href="/aoos/css/views.css">
   <link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=bc425e41">
@@ -186,45 +187,54 @@
 
 <!-- ═══ Help Modal (F1) ═══ -->
 <div class="modal-overlay hidden" id="helpModal">
-  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-    <div class="modal-header">
-      <h2 id="helpTitle"><span class="help-title-icon"><ao-icon name="help-circle" size="20"></ao-icon></span> Help &amp; keyboard shortcuts</h2>
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-header help-header">
+      <div class="help-heading">
+        <span class="help-title-icon" aria-hidden="true"><ao-icon name="help-circle" size="20"></ao-icon></span>
+        <div>
+          <span class="help-eyebrow">AOOS · Quick reference</span>
+          <h2 id="helpTitle">Help &amp; keyboard shortcuts</h2>
+        </div>
+      </div>
       <button class="btn-icon" aria-label="Close help" data-ui-click="AO.Help.close"><ao-icon name="x" size="16"></ao-icon></button>
     </div>
     <div class="modal-body help-body">
       <p class="help-lede">AOOS — the <strong>Agent Operation Organization System</strong> — organizes your action constructs (tasks, projects, routines, commitments, initiatives, objectives) and resolves them against the real calendar.</p>
 
-      <div class="help-section">
+      <section class="help-section">
         <h3>Keyboard shortcuts</h3>
         <div class="shortcut-grid">
-          <div class="shortcut-row"><span>Open this help</span><span><kbd class="kbd">F1</kbd> or <kbd class="kbd">?</kbd></span></div>
-          <div class="shortcut-row"><span>Command palette</span><span><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd> + <kbd class="kbd">K</kbd></span></div>
-          <div class="shortcut-row"><span>New action</span><span><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd> + <kbd class="kbd">N</kbd> &nbsp;·&nbsp; <kbd class="kbd">N</kbd></span></div>
-          <div class="shortcut-row"><span>Global search</span><span>header search box</span></div>
-          <div class="shortcut-row"><span>Close any dialog</span><span><kbd class="kbd">Esc</kbd></span></div>
+          <div class="shortcut-row"><span>Open this help</span><span class="shortcut-keys"><kbd class="kbd">F1</kbd> or <kbd class="kbd">?</kbd></span></div>
+          <div class="shortcut-row"><span>Command palette</span><span class="shortcut-keys"><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd> + <kbd class="kbd">K</kbd></span></div>
+          <div class="shortcut-row"><span>New action</span><span class="shortcut-keys"><kbd class="kbd">Ctrl</kbd>/<kbd class="kbd">⌘</kbd> + <kbd class="kbd">N</kbd> · <kbd class="kbd">N</kbd></span></div>
+          <div class="shortcut-row"><span>Global search</span><span class="shortcut-keys">header search box</span></div>
+          <div class="shortcut-row"><span>Close any dialog</span><span class="shortcut-keys"><kbd class="kbd">Esc</kbd></span></div>
         </div>
-      </div>
+      </section>
 
-      <div class="help-section">
+      <section class="help-section">
         <h3>Views</h3>
-        <div class="shortcut-grid">
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="gauge" size="16"></ao-icon></span> Dashboard</span><span>at-a-glance stats &amp; summaries</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="alert-triangle" size="16"></ao-icon></span> Problems</span><span>declare and track operational problems</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="bar-chart-3" size="16"></ao-icon></span> Representation</span><span>Analytics + Sessions tabs</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="list-checks" size="16"></ao-icon></span> Actions</span><span>filter, search, create, edit</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="git-fork" size="16"></ao-icon></span> Hierarchy</span><span>Objective → Initiative → Project → Task</span></div>
-          <div class="shortcut-row"><span><span class="help-ico"><ao-icon name="calendar" size="16"></ao-icon></span> Calendar</span><span>day / week / month / year blocks</span></div>
+        <div class="view-help-grid">
+          <div class="view-help-item"><span class="help-ico"><ao-icon name="gauge" size="16"></ao-icon></span><div><span class="view-help-name">Dashboard</span><span class="view-help-desc">at-a-glance stats &amp; summaries</span></div></div>
+          <div class="view-help-item"><span class="help-ico"><ao-icon name="bar-chart-3" size="16"></ao-icon></span><div><span class="view-help-name">Representation</span><span class="view-help-desc">Analytics + Sessions tabs</span></div></div>
+          <div class="view-help-item"><span class="help-ico"><ao-icon name="list-checks" size="16"></ao-icon></span><div><span class="view-help-name">Actions</span><span class="view-help-desc">filter, search, create, edit</span></div></div>
+          <div class="view-help-item"><span class="help-ico"><ao-icon name="git-fork" size="16"></ao-icon></span><div><span class="view-help-name">Hierarchy</span><span class="view-help-desc">Objective → Initiative → Project → Task</span></div></div>
+          <div class="view-help-item"><span class="help-ico"><ao-icon name="calendar" size="16"></ao-icon></span><div><span class="view-help-name">Calendar</span><span class="view-help-desc">day / week / month / year blocks</span></div></div>
+          <div class="view-help-item"><span class="help-ico"><ao-icon name="alert-triangle" size="16"></ao-icon></span><div><span class="view-help-name">Problems</span><span class="view-help-desc">declare and track operational problems</span></div></div>
         </div>
-      </div>
+      </section>
 
-      <div class="help-section">
+      <section class="help-section">
         <h3>Core ideas</h3>
-        <div class="help-component"><span class="help-comp-tag">A</span><div><strong>Work Organization</strong> — the action hierarchy &amp; dependency graph. “What to do.”</div></div>
-        <div class="help-component"><span class="help-comp-tag">B</span><div><strong>Calendarization</strong> — blocks, conflict detection, workload. “When, on the real calendar.”</div></div>
-        <div class="help-component"><span class="help-comp-tag">D</span><div><strong>Execution &amp; Actuals</strong> — work sessions / time tracking. “What actually happened” vs the plan.</div></div>
-      </div>
+        <div class="help-components">
+          <div class="help-component"><span class="help-comp-tag">A</span><div><strong>Work Organization</strong><span class="help-component-desc">the action hierarchy &amp; dependency graph. “What to do.”</span></div></div>
+          <div class="help-component"><span class="help-comp-tag">B</span><div><strong>Calendarization</strong><span class="help-component-desc">blocks, conflict detection, workload. “When, on the real calendar.”</span></div></div>
+          <div class="help-component"><span class="help-comp-tag">D</span><div><strong>Execution &amp; Actuals</strong><span class="help-component-desc">work sessions / time tracking. “What actually happened” vs the plan.</span></div></div>
+        </div>
+      </section>
     </div>
-    <div class="modal-footer">
+    <div class="modal-footer help-footer">
+      <span class="help-foot-hint">Press <kbd class="kbd">F1</kbd> anytime</span>
       <a class="btn btn-secondary btn-sm" href="/aoos/docs" target="_blank" rel="noopener"><ao-icon name="book-open" size="16"></ao-icon> Open full documentation</a>
       <button class="btn btn-primary btn-sm" data-ui-click="AO.Help.close">Got it</button>
     </div>
