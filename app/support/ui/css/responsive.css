@@ -1,10 +1,11 @@
 /* ════════════════════════════════════════════════════════════
    Autoregia Responsive Contract (shared — /ui/css/responsive.css)
-   Loaded LAST on every surface, after the tool's own css, so it
-   can replace per-tool "hide the sidebar" rules with a real
-   small-screen navigation (a horizontal scroll strip, spec/ui.spec §5.2):
+   Loaded after the tool's own css and before shell.css / aside.css /
+   search.css (spec/ui.spec §11.2 load order), so it can replace per-tool
+   "hide the sidebar" rules with a real small-screen navigation (a horizontal
+   scroll strip, spec/ui.spec §5.2):
    - one shell: header → nav strip → main → footer below 980px
-   - plate nav wraps instead of overflowing below 700px
+   - plate nav wraps instead of overflowing below 760px
    ════════════════════════════════════════════════════════════ */
 
 img, video { max-width: 100%; height: auto; }
@@ -139,9 +140,9 @@ img, video { max-width: 100%; height: auto; }
   .wrap table, article table { display: block; max-width: 100%; overflow-x: auto; }
 }
 
-/* Coarse pointers: every shared control meets the 44px target and inputs
-   stay at 16px to prevent iOS focus zoom (ui.spec §10.4). */
-@media (any-pointer: coarse) {
+/* Primary coarse pointers: every shared control meets the 44px target and
+   inputs stay at 16px to prevent iOS focus zoom (ui.spec §10.4). */
+@media (pointer: coarse) {
   .skip-link,
   .topnav-about,
   .filter-bar .seg button,

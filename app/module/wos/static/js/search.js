@@ -164,8 +164,12 @@ WOS.Observation = (() => {
     const pg = WOS.Store.getPaging();
     const totalEl = document.getElementById('obsTotal');
     if (totalEl) totalEl.textContent = `${(pg.total || 0).toLocaleString()}${pg.capped ? '+' : ''}`;
+    const windowEl = document.getElementById('obsWindow');
+    if (windowEl) windowEl.textContent = `window · ${v.windowLabel(WOS.Store.getWindow())}`;
     const newestEl = document.getElementById('obsNewest');
     if (newestEl) newestEl.textContent = pg.newest_ms ? v.fmtRel(pg.newest_ms) : '—';
+    const newestAtEl = document.getElementById('obsNewestAt');
+    if (newestAtEl) newestAtEl.textContent = absWhen(pg.newest_ms);
     const pendingEl = document.getElementById('obsIvsPending');
     if (pendingEl) {
       const cov = WOS.Store.ivs ? WOS.Store.ivs() : null;
@@ -658,6 +662,16 @@ WOS.Observation = (() => {
     return Array.from({ length: n }, () => '<div class="obs-skel" aria-hidden="true"></div>').join('');
   }
 
+  function absWhen(ms) {
+    if (!ms) return '—';
+    const d = new Date(ms);
+    try {
+      const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(d);
+      const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(d);
+      return `${day} · ${time}`;
+    } catch { return `${v.date(ms)} · ${v.clock(ms)}`; }
+  }
+
   function render() {
     const s = st();
     return `<div class="obs-sheet" id="obsSheet">
@@ -666,12 +680,18 @@ WOS.Observation = (() => {
           eyebrow:'Observation · The archive',
           title:'Observation',
           sub:'Everything collected, newest first.',
-          side:`<div class="obs-summary" id="obsSummary">
-            <span class="obs-summary-item"><b id="obsTotal">—</b> observations</span>
-            <span class="obs-summary-item">newest <b id="obsNewest">—</b></span>
-          </div>`,
+          side: v.windowSeg(),
           compact:true,
         })}
+        <div role="group" aria-label="Stream summary">
+          ${v.statRow([
+            { icon:'inbox', tint:'ink', value:'<span id="obsTotal">—</span>', label:'Observations',
+              sub:`<span id="obsWindow">window · ${WOS.esc(v.windowLabel(WOS.Store.getWindow()))}</span>`,
+              opts:{ text:false } },
+            { icon:'clock', tint:'ink', value:'<span id="obsNewest">—</span>', label:'Newest',
+              sub:'<span id="obsNewestAt">—</span>', opts:{ text:false } },
+          ], { id:'obsSummary', className:'is-ledger obs-stats-sheet' })}
+        </div>
         <div class="obs-controls">
           <form class="obs-query search-field" id="obsQueryForm" role="search">
             <span class="obs-query-ic search-icon">${WOS.icon('search', 16)}</span>
@@ -679,7 +699,6 @@ WOS.Observation = (() => {
                    value="${WOS.esc(s.q || '')}" aria-label="Search observations">
             <button type="button" class="obs-clear search-clear" id="obsQueryClear" aria-label="Clear query"${s.q ? '' : ' hidden'}>${WOS.icon('x', 12)}</button>
           </form>
-          ${v.windowSeg()}
           <select class="src-select obs-ivs-select" id="obsIvsBand" aria-label="Filter by information value band">
             <option value="">All IVS bands</option>
             ${(WOS.Store.ivs()?.bands || IVS_BANDS.map(([slug,label,min,max]) => ({slug,label,min,max}))).map(b => `<option value="${WOS.esc(b.slug)}"${st().ivsBand === b.slug ? ' selected' : ''}>${WOS.esc(b.label)} ${b.min}–${b.max}</option>`).join('')}

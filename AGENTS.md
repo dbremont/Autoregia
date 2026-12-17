@@ -282,7 +282,7 @@ everything else runs out-of-band:
   unreachable. PKS additionally tests the
   committed snapshot offline (completeness, layout, dangling edges).
 - **Design standard:** `design.md` governs every plate and sub-system UI,
-  including the semantic surface tones in `spec/ui.spec` §2.4 (oxford-tint = focal/now,
+  including the semantic surface tones in `spec/ui.spec` §2.1 (oxford-tint = focal/now,
   gold-tint = editorial/curated, white = data instrument). Canonical tokens:
   paper `#FAFAF6`, oxford `#7A1A2A`, gold
   `#A8854A`, Spectral/Inter/DM Mono. Fonts are **self-hosted** once in

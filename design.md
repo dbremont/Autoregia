@@ -3,7 +3,7 @@
 > Entry point to the Autoregia design-system specification. This page maps
 > the normative documents; it summarizes intent and contains no token values;
 > `spec/ui.spec` remains normative.
-> **Reconciliation stamp.** 2026-12-16 · `spec/ui.spec` revision 2026-12-16.
+> **Reconciliation stamp.** 2026-12-17 · `spec/ui.spec` revision 2026-12-17.
 
 **Normative specification:** [`spec/ui.spec`](spec/ui.spec) — foundations,
 components, interaction, accessibility, governance, policy register, voice.
@@ -48,7 +48,7 @@ are honoured (`spec/ui.spec` §10.9).
 | --- | --- |
 | Token values and their tiers | `app/support/ui/css/tokens.css`; `spec/ui.spec` §3 |
 | Colour, typography and roles, spacing, rails, icons | `spec/ui.spec` §3–§6 |
-| Semantic surface tones (focal, editorial, instrument) | `spec/ui.spec` §2.4 |
+| Semantic surface tones (focal, editorial, instrument) | `spec/ui.spec` §2.1 |
 | Component catalog, states, editing tables, minimap | `spec/ui.spec` §7 |
 | Shortcuts, focus, APG widget contracts | `spec/ui.spec` §8 |
 | Motion vocabulary and guards | `spec/ui.spec` §9 |

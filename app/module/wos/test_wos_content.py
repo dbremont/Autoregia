@@ -169,6 +169,15 @@ def test_stream_drops_the_duplicate_controls():
         assert gone not in src
 
 
+def test_observation_window_lives_in_the_masthead_and_summary_is_a_ledger():
+    src = _js(SEARCH_JS)
+    assert "side: v.windowSeg()" in src
+    assert src.count("v.windowSeg()") == 1
+    assert "is-ledger obs-stats-sheet" in src
+    assert "obsNewestAt" in src and "obsWindow" in src
+    assert ".obs-stats-sheet" in _js(WOS_CSS)
+
+
 def test_store_page_size_is_not_a_constant():
     src = _js(STORE_JS)
     assert "setPageSize" in src and "getPageSize" in src

@@ -396,7 +396,7 @@ def lint():
     else:
         print("  ok   light-only (no prefers-color-scheme branch)")
 
-    # P-25 color-scheme light on both shared layers
+    # P-12 color-scheme light on both shared layers
     scheme_ok = all(re.search(r"html\s*\{[^}]*color-scheme:\s*light", (shared_dir / f).read_text(encoding="utf-8"), re.S)
                     for f in ("base.css", "standalone.css"))
     if not scheme_ok:
@@ -405,7 +405,7 @@ def lint():
     else:
         print("  ok   native controls stay light (color-scheme: light in both layers)")
 
-    # P-26 every interactive control boundary uses --color-border-control
+    # P-03 every interactive control boundary uses --color-border-control
     border_bad = []
     for p in css_files:
         if _skipped(p, {"tokens.css", "fonts.css"}):
@@ -426,7 +426,7 @@ def lint():
     else:
         print("  ok   every interactive control boundary uses --color-border-control")
 
-    # P-27 reduced transparency guard in both layers
+    # P-25 reduced transparency guard in both layers
     trans_ok = all(
         "prefers-reduced-transparency" in (shared_dir / f).read_text(encoding="utf-8")
         and "backdrop-filter: none" in (shared_dir / f).read_text(encoding="utf-8")
@@ -439,12 +439,12 @@ def lint():
     else:
         print("  ok   reduced transparency disables grain and overlay blur in both layers")
 
-    # P-28 coarse pointers: 44px targets, 44/44/48 controls, 16px inputs
+    # P-26 coarse pointers: 44px targets, 44/44/48 controls, 16px inputs
     tokens_txt = (shared_dir / "tokens.css").read_text(encoding="utf-8")
     resp_txt = (shared_dir / "responsive.css").read_text(encoding="utf-8")
-    coarse_tokens = bool(re.search(r"@media\s*\(any-pointer:\s*coarse\)\s*\{.*?--target-min:\s*44px", tokens_txt, re.S)) \
-        and bool(re.search(r"@media\s*\(any-pointer:\s*coarse\)\s*\{.*?--control-h-md:\s*44px", tokens_txt, re.S))
-    coarse_inputs = bool(re.search(r"@media\s*\(any-pointer:\s*coarse\)\s*\{.*?(?:input|select|textarea)[^{}]*\{[^{}]*font-size:\s*var\(--text-md\)", resp_txt, re.S))
+    coarse_tokens = bool(re.search(r"@media\s*\(pointer:\s*coarse\)\s*\{.*?--target-min:\s*44px", tokens_txt, re.S)) \
+        and bool(re.search(r"@media\s*\(pointer:\s*coarse\)\s*\{.*?--control-h-md:\s*44px", tokens_txt, re.S))
+    coarse_inputs = bool(re.search(r"@media\s*\(pointer:\s*coarse\)\s*\{.*?(?:input|select|textarea)[^{}]*\{[^{}]*font-size:\s*var\(--text-md\)", resp_txt, re.S))
     if not (coarse_tokens and coarse_inputs):
         problems.append("coarse-pointer target/input contract incomplete in shared layer")
         print("  FAIL coarse-pointer 44px target / 16px input contract incomplete")

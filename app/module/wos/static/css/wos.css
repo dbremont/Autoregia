@@ -22,10 +22,12 @@ body.wos-sheet-view .app-main { overflow: hidden; }
 .obs-sheet .content-header h1 { font-size: var(--text-2xl); }
 .obs-sheet .page-sub { font-family: var(--font-mono); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--ink-4); margin-top: 2px; }
 
-.obs-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-4);
-  font-size: var(--text-sm); color: var(--color-text-secondary); }
-.obs-summary-item { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.obs-summary b { font-weight: 600; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+.obs-sheet .ov-stats.obs-stats-sheet {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 var(--space-3);
+}
+.obs-sheet .ov-stats.obs-stats-sheet .ov-stat { min-height: 60px; padding: var(--space-2) var(--space-3); gap: var(--space-2); }
+.obs-sheet .ov-stats.obs-stats-sheet .ov-stat-v { font-variant-numeric: tabular-nums; }
 .obs-ivs-pending { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--space-3);
   border: var(--hairline) solid var(--gold); border-radius: var(--radius-pill);
   background: var(--gold-tint); font-family: var(--font-mono); font-size: var(--text-2xs);
@@ -253,6 +255,12 @@ body.wos-sheet-view .app-main { overflow: hidden; }
   .obs-score { display: none; }
   .obs-query { flex: 1 1 100%; }
   .obs-foot { gap: var(--space-2); }
+}
+
+@media (max-width: 480px) {
+  .obs-sheet .ov-stats.obs-stats-sheet .ov-stat { padding: var(--space-2); gap: var(--space-1); }
+  .obs-sheet .ov-stats.obs-stats-sheet .ov-stat-ic { display: none; }
+  .obs-sheet .ov-stats.obs-stats-sheet .ov-stat-v { font-size: var(--text-xl); }
 }
 
 /* segmented controls — shared: search strip, dashboard window selector */
@@ -1304,6 +1312,16 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .ov-masthead.is-compact h1 { font-size: var(--text-2xl); }
 .ov-masthead.is-compact .ov-mast-side { flex-direction: row; align-items: center;
   gap: var(--space-2); text-align: left; padding-top: 0; }
+
+/* Desktop minimap rail: the masthead side (window selector / live state)
+   hangs from the first mini-app tile's top line — header + space-3 —
+   rather than the app-main's space-8 top padding. */
+@media (min-width: 1101px) {
+  .ov-masthead .ov-mast-side {
+    padding-top: 0;
+    margin-top: calc(var(--space-3) - var(--space-8));
+  }
+}
 
 .ov-stats.is-compact { grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); }
 .ov-stats.is-compact .ov-stat { padding: var(--space-3) var(--space-3); }

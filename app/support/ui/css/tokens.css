@@ -6,13 +6,13 @@
    ════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Warm Neutral Ramp (ink: 0 near-black → 9 paper) ────── */
+  /* ── Warm Neutral Ramp (ink: 0 near-black → 10 warm surface) ── */
   --ink-0:  #1E1C19;
   --ink-1:  #2C2A26;   /* primary text */
   --ink-2:  #44413B;
   --ink-3:  #5B574E;   /* secondary text */
   --ink-4:  #6B665B;
-  --ink-5:  #8C877B;   /* muted */
+  --ink-5:  #8C877B;   /* control boundary / decorative glyphs — never text */
   --ink-6:  #A7A296;
   --ink-7:  #C9C4B8;   /* hairline-strong */
   --ink-8:  #E2DED4;   /* borders */
@@ -174,7 +174,7 @@
   --aside-panel: 320px;  /* minimap panel — opens beside the rail */
   --rail-narrow: 680px;  /* manuscript / detail columns */
   --rail:        960px;  /* module default — readers, indexes */
-  --rail-wide:  1200px;  /* app shells, instrument dashboards */
+  --rail-wide:  var(--content-max);  /* app shells, instrument dashboards */
 
   /* Icon box sizes — one 4px-grid set (ui.spec §6) */
   --icon-2xs: 12px;
@@ -227,9 +227,9 @@
   --z-palette:   500;
   --z-toast:     600;
 }
-/* Coarse pointers get the 44px target and 44px controls (ui.spec §10.4).
+/* Primary coarse pointers get the 44px target and 44px controls (ui.spec §10.4).
    The large tier keeps a little more height for primary actions. */
-@media (any-pointer: coarse) {
+@media (pointer: coarse) {
   :root {
     --target-min: 44px;
     --control-h-sm: 44px;

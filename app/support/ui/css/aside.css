@@ -944,6 +944,10 @@
   }
 }
 
+@media (pointer: coarse) {
+  .minimap-tile { width: var(--target-min); height: var(--target-min); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .minimap-panel { animation: mm-in var(--transition-normal) both; }
   .mm-skeleton-row { animation: mm-shimmer 1.6s linear infinite; }

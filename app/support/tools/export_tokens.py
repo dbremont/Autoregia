@@ -14,6 +14,29 @@ SRC = ROOT / "app/support/ui/css/tokens.css"
 OUT = ROOT / "spec/ui.tokens.json"
 
 
+def _type(name, value):
+    """Infer a DTCG token $type from the token name/value."""
+    if name.startswith("--ease-"):
+        return "cubicBezier"
+    if name.startswith("--transition-"):
+        return "transition"
+    if name.startswith("--shadow-") or name == "--ring-focus":
+        return "shadow"
+    if name.startswith("--z-"):
+        return "number"
+    if name in ("--font-display", "--font-body", "--font-mono"):
+        return "fontFamily"
+    if name.startswith(("--ink", "--paper", "--color", "--oxford", "--gold",
+                        "--rule-gold", "--status", "--priority", "--class",
+                        "--scrim")):
+        return "color"
+    if name.startswith(("--leading", "--tracking")):
+        return "number"
+    if value == "0":
+        return "number"
+    return "dimension"
+
+
 def build():
     text = SRC.read_text(encoding="utf-8")
     # root block only (the first :root { ... })
@@ -21,10 +44,10 @@ def build():
     body = text[start:text.index("\n}", start)]
     tokens = {}
     for name, value in re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;]+);", body):
-        tokens[name] = " ".join(value.split())
+        value = " ".join(value.split())
+        tokens[name] = {"$value": value, "$type": _type(name, value)}
     return {
         "$description": "Autoregia design tokens — generated from app/support/ui/css/tokens.css by export_tokens.py; do not edit by hand.",
-        "$type": "design-tokens",
         "tokens": tokens,
     }
 
