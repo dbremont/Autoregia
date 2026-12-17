@@ -119,7 +119,7 @@ Canonical paths below are shown relative to the mount
 | --- | --- |
 | `GET /api/gss/notes` | List documents (id, title, timestamps, word count, share count). |
 | `POST /api/gss/notes` | Create a blank document (`{title?, body?}`). |
-| `GET /api/gss/notes/<id>` | Retrieve one document (materialized `body`, CRDT seq fields). |
+| `GET /api/gss/notes/<id>` | Retrieve one document (materialized `body`, CRDT seq fields; internal `crdt_state` is omitted). |
 | `PUT /api/gss/notes/<id>` | Update `{body?, title?}`; body changes are diffed into the CRDT. |
 | `DELETE /api/gss/notes/<id>` | Delete a document (recreates a default if it was the last). |
 | `PUT /api/gss/notes/order` | Persist the sidebar order (`{ids: [...]}`, every pad once). |

@@ -412,6 +412,50 @@ def test_compaction_merges_ops_into_snapshot(client, monkeypatch):
         assert srv._room_locked(doc["id"]).value == "012"
 
 
+def test_pad_list_uses_prefix_range(client, monkeypatch):
+    _reset()
+    _create(client, title="Range")
+    def fail():
+        raise AssertionError("pad list must not scan every GSS document")
+    monkeypatch.setattr(srv.store, "all", fail)
+    r = client.get("/api/gss/notes")
+    assert r.status_code == 200
+    assert any(p["title"] == "Range" for p in r.get_json()["pads"])
+
+
+def test_rest_documents_omit_crdt_snapshot(client):
+    _reset()
+    doc = _create(client, title="Snap", body="hello")
+    assert client.put("/api/gss/notes/" + doc["id"], json={"body": "hello!"}).status_code == 200
+    stored = srv.store.get(doc["id"])
+    assert stored.get("crdt_state")
+    payloads = [
+        client.post("/api/gss/notes", json={"title": "Fresh", "body": "x"}).get_json(),
+        client.get("/api/gss/notes/" + doc["id"]).get_json(),
+        client.put("/api/gss/notes/" + doc["id"], json={"title": "Snap 2"}).get_json(),
+        client.put("/api/pads/" + doc["id"], json={"body": "hello?"}).get_json(),
+        client.get("/api/scratch").get_json(),
+        client.put("/api/scratch", json={"body": "scratch!"}).get_json(),
+    ]
+    for payload in payloads:
+        assert "crdt_state" not in payload
+
+
+def test_broadcast_skips_share_channels():
+    pad_q = srv.broker.subscribe("pad:one")
+    global_q = srv.broker.subscribe("global")
+    share_q = srv.broker.subscribe("share:token")
+    try:
+        srv.broker.broadcast("pads", {"reason": "updated"}, exclude_prefix="share:")
+        assert pad_q.get_nowait()["event"] == "pads"
+        assert global_q.get_nowait()["event"] == "pads"
+        assert share_q.empty()
+    finally:
+        srv.broker.unsubscribe("pad:one", pad_q)
+        srv.broker.unsubscribe("global", global_q)
+        srv.broker.unsubscribe("share:token", share_q)
+
+
 def test_share_token_live_permissions(client):
     _reset()
     doc = _create(client, title="Shared", body="start")

@@ -29,6 +29,9 @@ GSS.state = {
   openToken: 0,
   composing: false,
   refreshTimer: null,
+  derivedTimer: null,
+  previewDirty: false,
+  previewRendered: '',
 };
 
 GSS.el = function (id) { return document.getElementById(id); };
@@ -118,12 +121,43 @@ GSS.refreshPads = async function () {
   }
 };
 
+GSS.cancelDerived = function () {
+  clearTimeout(GSS.state.derivedTimer);
+  GSS.state.derivedTimer = null;
+};
+
+GSS.clearPreview = function () {
+  const target = GSS.el('preview');
+  if (target && target.firstChild) target.innerHTML = '';
+  GSS.state.previewRendered = '';
+  GSS.state.previewDirty = true;
+};
+
+/* Keep typing off the Markdown/KaTeX path: metrics and preview are derived
+   from the whole document and only need to catch up once the user pauses. */
+GSS.scheduleDerived = function (delay) {
+  GSS.state.previewDirty = true;
+  clearTimeout(GSS.state.derivedTimer);
+  GSS.state.derivedTimer = setTimeout(GSS.flushDerived, delay == null ? 140 : delay);
+};
+
+GSS.flushDerived = function () {
+  GSS.cancelDerived();
+  GSS.renderMetrics();
+  if (GSS.state.mode === 'write') {
+    GSS.clearPreview();
+  } else {
+    GSS.renderPreview();
+  }
+};
+
 GSS.closeSync = function () {
   const sync = GSS.state.sync;
   GSS.state.sync = null;
   GSS.state.syncReady = false;
   GSS.state.syncHydrated = false;
   GSS.el('editor').readOnly = true;
+  GSS.cancelDerived();
   if (sync) sync.destroy();
 };
 
@@ -185,6 +219,20 @@ GSS.onSync = function (data, token) {
   GSS.renderDetails();
 };
 
+GSS.updateActiveRow = function (entry) {
+  if (!entry) return;
+  const row = document.querySelector('.doc-item.is-active[data-id="' + entry.id + '"]');
+  if (!row) return;
+  const name = row.querySelector('.doc-name');
+  const title = entry.title || 'Untitled';
+  if (name && name.textContent !== title) name.textContent = title;
+  const small = row.querySelector('small');
+  if (small) {
+    const words = entry.words || 0;
+    small.textContent = words + ' word' + (words === 1 ? '' : 's') + ' · ' + GSS.relative(entry.updated_at);
+  }
+};
+
 GSS.onLiveMeta = function (data) {
   const doc = GSS.state.doc;
   if (!doc || !data) return;
@@ -204,9 +252,20 @@ GSS.onLiveMeta = function (data) {
     entry.title = doc.title;
     entry.updated_at = doc.updated_at;
     if (data.words != null) entry.words = data.words;
+    GSS.updateActiveRow(entry);
   }
   GSS.renderDetails();
   if (Array.isArray(data.shares) && GSS.state.shareOpen) GSS.renderShare();
+};
+
+GSS.onPadsEvent = function (data) {
+  const doc = GSS.state.doc;
+  const reason = data && data.reason;
+  const padId = data && data.pad_id;
+  // Current-pad edits already arrive as update/meta events; refreshing the
+  // whole list here would fetch /notes and rebuild the sidebar on every save.
+  if (doc && padId === doc.id && (reason === 'updated' || reason === 'meta')) return;
+  GSS.refreshPadsSoon();
 };
 
 GSS.onLiveStatus = function (kind) {
@@ -249,6 +308,8 @@ GSS.openPad = async function (id) {
   GSS.state.titleTouched = false;
   GSS.state.dirty = false;
   GSS.state.syncHydrated = false;
+  GSS.state.previewRendered = '';
+  GSS.state.previewDirty = true;
   GSS.el('docTitle').value = doc.title || '';
   GSS.el('editor').value = doc.body || '';
   GSS.el('editor').readOnly = true;
@@ -267,7 +328,7 @@ GSS.openPad = async function (id) {
     onMeta: function (data) { GSS.onLiveMeta(data); },
     onDeleted: function () { GSS.onPadRemoved(id, token); },
     onStatus: function (kind) { GSS.onLiveStatus(kind); },
-    onPads: function () { GSS.refreshPadsSoon(); },
+    onPads: function (data) { GSS.onPadsEvent(data); },
   });
   GSS.state.sync = sync;
   sync.connect();
@@ -290,8 +351,7 @@ GSS.applyTextToEditor = function (newVal) {
       ta.selectionEnd = Math.max(0, Math.min(e2, len));
     } catch (_) { /* noop */ }
   }
-  GSS.renderMetrics();
-  GSS.renderPreview();
+  GSS.scheduleDerived(80);
   GSS.renderDetails();
 };
 
@@ -454,13 +514,7 @@ GSS.onBodyInput = function () {
     if (input.value !== derived) input.value = derived;
   }
   GSS.state.dirty = true;
-  GSS.renderMetrics();
-  GSS.renderPreview();
-  const doc = GSS.state.doc;
-  if (doc) {
-    const entry = GSS.state.pads.find(function (p) { return p.id === doc.id; });
-    if (entry) entry.words = (value.trim().match(/\S+/g) || []).length;
-  }
+  GSS.scheduleDerived();
 };
 
 GSS.onTitleInput = function () {
@@ -527,7 +581,7 @@ GSS.setSaveState = function (kind) {
 /* ── Rendering ───────────────────────────────────────────────────────── */
 GSS.renderAll = function () {
   GSS.renderMetrics();
-  GSS.renderPreview();
+  GSS.renderPreview(true);
   GSS.renderDetails();
 };
 
@@ -544,12 +598,31 @@ GSS.renderMetrics = function () {
   GSS.el('metaWords').textContent = words + ' word' + (words === 1 ? '' : 's');
   GSS.el('charCount').textContent = chars.toLocaleString();
   GSS.el('lineCount').textContent = lines;
+  const doc = GSS.state.doc;
+  if (doc) {
+    const entry = GSS.state.pads.find(function (p) { return p.id === doc.id; });
+    if (entry && entry.words !== words) {
+      entry.words = words;
+      GSS.updateActiveRow(entry);
+    }
+  }
 };
 
-GSS.renderPreview = function () {
+GSS.renderPreview = function (force) {
   const target = GSS.el('preview');
   if (!target) return;
-  target.innerHTML = AUTOREGIA.Markdown.render(GSS.el('editor').value);
+  if (GSS.state.mode === 'write') {
+    GSS.clearPreview();
+    return;
+  }
+  const text = GSS.el('editor').value;
+  if (!force && GSS.state.previewRendered === text && target.firstChild) {
+    GSS.state.previewDirty = false;
+    return;
+  }
+  target.innerHTML = AUTOREGIA.Markdown.render(text);
+  GSS.state.previewRendered = text;
+  GSS.state.previewDirty = false;
 };
 
 GSS.renderDetails = function () {
@@ -575,7 +648,8 @@ GSS.setMode = function (mode) {
   document.querySelectorAll('#modeSwitch [data-mode]').forEach(function (b) {
     b.classList.toggle('is-active', b.dataset.mode === mode);
   });
-  if (showPreview) GSS.renderPreview();
+  if (showPreview) GSS.renderPreview(true);
+  else GSS.clearPreview();
 };
 
 /* ── Vim mode (basic modal editing) ─────────────────────────────────── */
@@ -1328,8 +1402,18 @@ GSS.onKey = function (e) {
 
 /* ── Utilities ───────────────────────────────────────────────────────── */
 GSS.deriveTitle = function (body) {
-  const line = (body || '').split('\n').find(function (l) { return l.indexOf('# ') === 0; });
-  return line ? line.slice(2).trim().slice(0, 120) || 'Untitled' : 'Untitled';
+  const text = body || '';
+  let start = 0;
+  while (start <= text.length) {
+    let end = text.indexOf('\n', start);
+    if (end === -1) end = text.length;
+    if (text.charCodeAt(start) === 35 && text.charCodeAt(start + 1) === 32) {
+      return text.slice(start + 2, end).trim().slice(0, 120) || 'Untitled';
+    }
+    if (end === text.length) break;
+    start = end + 1;
+  }
+  return 'Untitled';
 };
 
 GSS.esc = function (s) {

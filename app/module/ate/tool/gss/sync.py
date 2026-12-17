@@ -136,17 +136,22 @@ class Broker:
             subscribers = list(self._subs.get(channel, ()))
         self._deliver(subscribers, payload)
 
-    def broadcast(self, event, data):
+    def broadcast(self, event, data, exclude_prefix=None):
         """Send an event to every open stream (every channel, every session).
 
         The pad-list changes ride on each session's single SSE connection
         instead of a second per-tab EventSource: browsers cap HTTP/1.1
         connections per origin at six, so two streams per workspace tab would
-        starve the HTTP op POSTs of other tabs.
+        starve the HTTP op POSTs of other tabs. Share streams do not carry the
+        workspace pad list, so their channels can be skipped.
         """
         payload = {"event": event, "data": data}
         with self._lock:
-            subscribers = [q for subs in self._subs.values() for q in subs]
+            subscribers = [
+                q for channel, subs in self._subs.items()
+                if not (exclude_prefix and channel.startswith(exclude_prefix))
+                for q in subs
+            ]
         self._deliver(subscribers, payload)
 
 

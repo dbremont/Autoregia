@@ -110,7 +110,15 @@ def _new_doc(title="Untitled", body="", pad_id=None, order=0):
 
 
 def _raw_pads():
-    return [d for d in store.all() if str(d.get("id", "")).startswith(PAD_PREFIX)]
+    return [d for d in store.docs_range(PAD_PREFIX, PAD_PREFIX + "~")
+            if str(d.get("id", "")).startswith(PAD_PREFIX)]
+
+
+def _public_doc(doc):
+    """The REST document without the internal CRDT snapshot blob."""
+    out = dict(doc)
+    out.pop("crdt_state", None)
+    return out
 
 
 def _pads():
@@ -289,7 +297,8 @@ def _publish_update(pad, event):
     broker.publish(make_publisher(pad["id"]), "update", event)
     for grant in pad.get("shares") or []:
         broker.publish(f"share:{grant.get('token')}", "update", event)
-    broker.broadcast("pads", {"reason": "updated", "pad_id": pad["id"]})
+    broker.broadcast("pads", {"reason": "updated", "pad_id": pad["id"]},
+                     exclude_prefix="share:")
 
 
 def _publish_meta(pad):
@@ -303,11 +312,13 @@ def _publish_meta(pad):
     share_meta = {k: data[k] for k in ("pad_id", "title", "updated_at")}
     for grant in pad.get("shares") or []:
         broker.publish(f"share:{grant.get('token')}", "meta", share_meta)
-    broker.broadcast("pads", {"reason": "meta", "pad_id": pad["id"]})
+    broker.broadcast("pads", {"reason": "meta", "pad_id": pad["id"]},
+                     exclude_prefix="share:")
 
 
 def _publish_global(reason, pad_id=None):
-    broker.broadcast("pads", {"reason": reason, "pad_id": pad_id})
+    broker.broadcast("pads", {"reason": reason, "pad_id": pad_id},
+                     exclude_prefix="share:")
 
 
 def _sse_response(channel, snapshot_fn):
@@ -398,7 +409,7 @@ def create_pad():
                        body=data.get("body") or "", order=top)
         store.put(doc)
         _publish_global("created", doc["id"])
-    return jsonify(doc), 201
+    return jsonify(_public_doc(doc)), 201
 
 
 @app.route("/api/gss/notes/order", methods=["PUT"])
@@ -427,7 +438,7 @@ def get_pad(pad_id):
         doc = _get_pad(pad_id)
         if not doc:
             return jsonify({"error": "no such scratchpad"}), 404
-        return jsonify(doc)
+        return jsonify(_public_doc(doc))
 
 
 @app.route("/api/gss/notes/<pad_id>", methods=["PUT"])
@@ -446,7 +457,7 @@ def update_pad(pad_id):
         if update:
             event = _apply_update_locked(doc, room, update, title=title)
             _publish_update(doc, event)
-            return jsonify(doc)
+            return jsonify(_public_doc(doc))
         if title is not _MISSING:
             doc["title"] = _clean_title(title)
         elif "body" in data and (doc.get("title") or "") in ("", "Untitled"):
@@ -454,7 +465,7 @@ def update_pad(pad_id):
         doc["updated_at"] = now_iso()
         store.put(doc)
         _publish_meta(doc)
-        return jsonify(doc)
+        return jsonify(_public_doc(doc))
 
 
 @app.route("/api/gss/notes/<pad_id>", methods=["DELETE"])
@@ -650,7 +661,7 @@ def share_page(token):
 @app.route("/api/scratch", methods=["GET"])
 def legacy_get():
     with _LOCK:
-        return jsonify(_default_pad())
+        return jsonify(_public_doc(_default_pad()))
 
 
 @app.route("/api/scratch", methods=["PUT"])
@@ -667,7 +678,7 @@ def legacy_put():
             doc["updated_at"] = now_iso()
             store.put(doc)
             _publish_meta(doc)
-        return jsonify(doc)
+        return jsonify(_public_doc(doc))
 
 
 @app.route("/api/scratch/shared/<token>", methods=["GET"])

@@ -109,6 +109,7 @@ window.GSSL = (function () {
     this.pending = [];
     this.sending = null;
     this.sendTimer = null;
+    this.maxWaitTimer = null;
     this.retryTimer = null;
     this.reconnectTimer = null;
   }
@@ -158,6 +159,7 @@ window.GSSL = (function () {
       this.text = this.doc.get('body', Y.Text);
       this.undoManager = new Y.UndoManager(this.text, {
         trackedOrigins: new Set([LOCAL]),
+        captureTimeout: 300,
       });
       this._bindDoc();
     }
@@ -231,6 +233,7 @@ window.GSSL = (function () {
       this.es = null;
     }
     clearTimeout(this.sendTimer);
+    clearTimeout(this.maxWaitTimer);
     clearTimeout(this.retryTimer);
     this.onDeleted(data);
   };
@@ -248,11 +251,25 @@ window.GSSL = (function () {
     }, 400);
   };
 
+  Session.prototype._clearMaxWait = function () {
+    if (this.maxWaitTimer) {
+      clearTimeout(this.maxWaitTimer);
+      this.maxWaitTimer = null;
+    }
+  };
+
   Session.prototype._enqueue = function (update) {
     if (this.closed) return;
+    var self = this;
     this.pending.push(new Uint8Array(update));
     this.onStatus('saving');
     this._kick(180);
+    if (!this.maxWaitTimer) {
+      this.maxWaitTimer = setTimeout(function () {
+        self.maxWaitTimer = null;
+        self._drain();
+      }, 500);
+    }
   };
 
   Session.prototype._kick = function (delay) {
@@ -263,7 +280,11 @@ window.GSSL = (function () {
 
   Session.prototype._drain = function () {
     if (this.sending) return this.sending;
-    if (!this.pending.length || this.closed) return Promise.resolve();
+    if (!this.pending.length || this.closed) {
+      this._clearMaxWait();
+      return Promise.resolve();
+    }
+    this._clearMaxWait();
     var self = this;
     this.sending = this._drainLoop().then(
       function () { self.sending = null; },
@@ -318,6 +339,7 @@ window.GSSL = (function () {
         this.onMeta({ title: data.title, updated_at: data.updated_at, words: data.words });
       }
     }
+    if (!this.pending.length) this._clearMaxWait();
     if (!this.closed) this.onStatus(this.pending.length ? 'saving' : 'saved');
   };
 
@@ -332,6 +354,7 @@ window.GSSL = (function () {
   Session.prototype.flush = function () {
     var self = this;
     clearTimeout(this.sendTimer);
+    this._clearMaxWait();
     if (this.closed) return Promise.resolve();
     if (this.sending) {
       return this.sending.then(function () {
@@ -353,6 +376,7 @@ window.GSSL = (function () {
     }
     var batch = this.pending;
     this.pending = [];
+    this._clearMaxWait();
     var payload = { update: bytesToBase64(merged) };
     if (this.getTitle) {
       try { payload.title = this.getTitle(); } catch (_) {}
@@ -383,6 +407,11 @@ window.GSSL = (function () {
       if (d.remove > 0) self.text.delete(d.prefix, d.remove);
       if (d.insert) self.text.insert(d.prefix, d.insert);
     }, LOCAL);
+    if (this.undoManager) {
+      const u = this.undoManager;
+      if (u.undoStack && u.undoStack.length > 100) u.undoStack.splice(0, u.undoStack.length - 100);
+      if (u.redoStack && u.redoStack.length > 100) u.redoStack.splice(0, u.redoStack.length - 100);
+    }
     return true;
   };
 
@@ -401,6 +430,7 @@ window.GSSL = (function () {
       this.es = null;
     }
     clearTimeout(this.sendTimer);
+    clearTimeout(this.maxWaitTimer);
     clearTimeout(this.retryTimer);
     clearTimeout(this.reconnectTimer);
     if (this.doc) {

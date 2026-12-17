@@ -52,12 +52,13 @@
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="/ate/tool/gss/js/icons.js?v=20261210"></script>
   <script src="/ui/vendor/yjs/yjs.min.js"></script>
-  <script src="/ate/tool/gss/js/live.js?v=20261217a"></script>
+  <script src="/ate/tool/gss/js/live.js?v=20261217b"></script>
   <script>
     const API = '/ate/tool/gss/api/gss/shared/';
     const TOKEN = (location.pathname.split('/share/')[1] || '').replace(/\/+$/, '');
     let permission = 'view', body = '', updatedAt = '', mode = 'view';
     let live = null, synced = false, statusKind = 'saved';
+    let renderTimer = null;
 
     function esc(s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
     function toast(m) { AUTOREGIA.toast(m); }
@@ -118,10 +119,18 @@
         if (ta) {
           setAreaValue(ta, body);
         } else {
-          renderSurface();
+          renderSurfaceSoon();
         }
       }
       renderStatus();
+    }
+
+    function renderSurfaceSoon() {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(function () {
+        renderTimer = null;
+        renderSurface();
+      }, 140);
     }
 
     function onTextChange(text) {
@@ -130,7 +139,7 @@
       if (ta && (mode === 'edit' && permission === 'edit')) {
         setAreaValue(ta, body);
       } else {
-        renderSurface();
+        renderSurfaceSoon();
       }
       renderStatus();
     }
@@ -216,7 +225,14 @@
 
     function setMode(m) {
       if (mode === m) return;
-      const go = function () { mode = m; renderToolbar(); renderSurface(); renderStatus(); };
+      const go = function () {
+        clearTimeout(renderTimer);
+        renderTimer = null;
+        mode = m;
+        renderToolbar();
+        renderSurface();
+        renderStatus();
+      };
       if (live) live.flush().then(go); else go();
     }
 
