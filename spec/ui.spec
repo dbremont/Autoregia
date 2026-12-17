@@ -61,8 +61,10 @@ limited to a page's focal material:
 - Aim for one focal oxford-tint panel per page. Keep editorial gold to a
   small, deliberate number of surfaces (guideline: one card plus one lead
   item) so it stays an accent, not a theme.
-- Text on a tint stays `--ink-1` / `--ink-2`; `--gold-ink` is for labels,
-  titles, captions and pills. Never use `--gold` as body text.
+- Text on a tint uses the sanctioned §10.1 contrast pairs (`--ink-1` /
+  `--ink-2` by default; `--ink-3` / `--ink-4`, `--gold-ink` and `--oxford`
+  where the matrix passes on that tint); `--gold-ink` is for labels, titles,
+  captions and pills. Never use `--gold` or `--ink-5` as text.
 - Data charts that need precise reading stay on white. The hero's sparkline
   and term field are reading texture and may sit on the focal tint.
 - Status tints (`success` / `warning` / `danger`) remain reserved for status.
@@ -291,7 +293,8 @@ Surfaces select a role by hierarchy, not by HTML tag: page title = headline
 (or title in dense views), section = subtitle, card = title. Base styles map
 raw `h1`/`h2`/`h3` elements to the default steps shown in the size table;
 that mapping is not a second role system. `--text-sm` is the compact
-control/search step — body copy uses `.type-body` or `.type-body-sm`.
+control/search and dense-panel body step — prose body copy uses `.type-body`
+or `.type-body-sm`.
 
 | Token          | Size        | ≈px | Role                          |
 | -------------- | ----------- | --- | ----------------------------- |
@@ -596,7 +599,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ATE, CTES, GCAL, SARL, SOPCS, GSS). ACMS and CSS use compact tool-local palettes with the same Ctrl/Cmd + K and dialog contract; the lint fails if an app shell lacks a palette. The palette is a labelled `role="dialog"` with the §10.6 focus contract (focus enters, is trapped, background is `inert`, and focus is restored to the invoker on close). Its search input follows the §8.4 combobox contract: `aria-expanded` + `aria-controls` on a `role="listbox"` of `role="option"` rows, with `aria-activedescendant` tracking the active result while focus stays in the input. An empty query or empty result set shows an explicit empty state (§15), and result counts are announced in a polite live region.
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ATE, CTES, GCAL, SARL, SOPCS, GSS). ACMS and CSS use compact palettes built on the shared `/ui/css/command-palette.css` component with the same Ctrl/Cmd + K and dialog contract; the lint fails if an app shell lacks a palette. The palette is a labelled `role="dialog"` with the §10.6 focus contract (focus enters, is trapped, background is `inert`, and focus is restored to the invoker on close). Its search input follows the §8.4 combobox contract: `aria-expanded` + `aria-controls` on a `role="listbox"` of `role="option"` rows, with `aria-activedescendant` tracking the active result while focus stays in the input. An empty query or empty result set shows an explicit empty state (§15), and result counts are announced in a polite live region.
 
 ### 7.7 Scratchpad / Quick Capture
 
@@ -650,7 +653,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   reserving a chart's height.
 - **Editorial table.** One table component: rows sized from the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — applied as `min-height` with content-driven padding, never a fixed `height` (§10.12), hairline row rules,
   2px `--ink-2` head rule, numeric columns right-aligned and tabular, dates
-  and IDs in mono, hover `--gold-tint` with a `--transition-fast` row
+  and IDs in mono, hover `--color-state-hover` with a `--transition-fast` row
   background transition. Columns degrade by priority (tags → date →
   description) and the table scrolls inside its card before it ever clips.
   Sortable headers carry `aria-sort` on the `<th>` and a real `<button>`
@@ -670,7 +673,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   counters, live status, build meta or page-name sentences in a footer.
   Every standalone plate uses this one pattern; centered and floating
   footers are retired.
-- **Chart grammar.** Bars 10–12px, one accent hue plus `--ink-3`, direct
+- **Chart grammar.** Bars 10–12px, direct
   labels in a fixed gutter, no category rainbow; status hues are reserved for
   status. Static chart cards never gain a hover shadow; empty charts collapse
   rather than holding empty space. Category series draw from four slots — `--ink-3`, `--gold`,
@@ -708,18 +711,18 @@ surfaces never lift; instrument surfaces may (§9).
 | Part | Class | Spec |
 | --- | --- | --- |
 | mount | `.minimap[data-minimap]` | empty `aside` with `aria-label`; the runtime builds the rest |
-| rail | `.minimap-strip` | 52px column, `--paper`, hairline `--rule` left, tiles from the header down |
-| tile | `.minimap-tile` | 36×36 button on fine pointers (lifts to `--target-min` 44px on coarse pointers), `--icon-lg` registry glyph in `--ink-3`; hover `--oxford` on `--oxford-tint`; expanded `--oxford-deep` + `2px --gold` inset left rule |
+| rail | `.minimap-strip` | 52px column, `--paper`, hairline `--color-border` left, tiles from the header down |
+| tile | `.minimap-tile` | 32×32 (`--control-h-md`) button on fine pointers (lifts to `--target-min` 44px on coarse pointers), `--icon-lg` registry glyph in `--ink-3`; hover `--oxford` on `--oxford-tint`; expanded `--oxford-deep` + `2px --gold` inset left rule |
 | tooltip | `.minimap-tooltip[aria-hidden]` | visual hint in mono `--text-2xs`, paper + hairline; shown on hover/focus, Esc dismisses, hoverable; never on the drawer's tab row; not the accessible name |
 | badge | `.minimap-badge` | `--color-danger`, `--text-2xs`, tabular, pill, `99+` cap |
 | panel | `.minimap-panel` | `role="dialog"` (`aria-modal` follows breakpoint), `--aside-panel` wide, `--paper`, hairline left, `--shadow-lg`, offset by `--header-height` |
-| head | `.minimap-panel-head` | mini app name as an `h2` in mono `--text-2xs` `--tracking-widest` `--gold-ink`, optional header status pill, close control right (target-min) |
+| head | `.minimap-panel-head` | mini app name as an `h2` in mono `--text-xs` `--tracking-widest` `--gold-ink`, optional header status pill, close control right (target-min) |
 | status | `.minimap-panel-status` | header pill beside the close control: app status (counts/active state) or transient `Loading` / `Updating…` / `Error`; no in-body loading labels or section counts |
 | live | `.mm-live` | visually hidden `role="status" aria-live="polite"` region outside the repainted body |
 | body | `.minimap-panel-body` | one per mini app, `--space-3` / `--space-4` padding, first child top margin 0, scrolls, `overscroll-behavior: contain`; `aria-busy` while loading/acting |
 | foot | `.minimap-panel-foot` | persistent footer bar for external destinations (`Open WOS →`, `Open ACMS →`, `Open the brief →`, `Open AOOS →`), right-aligned, metadata-driven from the app registry; hidden for apps without one |
 | skeleton | `.mm-skeleton` | first paint: shimmer rows only (motion-guarded); no in-body loading label |
-| row | `.mm-row` | Title role (`--font-display`, `--text-base`, weight 400, `--leading-snug`, `--ink-1`) + Meta role (mono `--text-2xs`, weight 400, uppercase, `--tracking-wider`, muted, tabular), hairline separated; links underline their title on hover; no bold/muted row variants |
+| row | `.mm-row` | Row title (`--font-display`, `--text-base`, weight 400, `--leading-snug`, `--ink-1`) + Meta role (mono `--text-2xs`, weight 400, uppercase, `--tracking-wider`, muted, tabular), hairline separated; links underline their title on hover; no bold/muted row variants |
 | body copy | `.mm-reading`, `.mm-empty`, `.mm-error`, `.mm-ws-log-msg`, `.mm-ws-opt-type`, `.mm-capture-state` | Inter `--text-sm`, weight 400, `--leading-normal`; empty/option-empty italic, errors warning ink |
 | empty | `.mm-empty` | Inter italic `--text-sm` `--color-text-muted` — a panel is never silently blank |
 | error | `.mm-error` + `.mm-linkbtn` | Inter `--text-sm` warning ink with an inline Retry action; stale content stays visible while updating |
@@ -728,8 +731,8 @@ surfaces never lift; instrument surfaces may (§9).
 | button | `.mm-btn` | Inter `--text-sm`, weight 500, sentence case (no mono/uppercase), `--radius-md`, `--control-h-md` min-height; quiet variant oxford on tint |
 | link action | `.mm-foot-link`, `.mm-linkbtn` | Inter `--text-sm`, weight 500, sentence case, oxford, underline on hover |
 | form control | `.mm-capture` fields, `.mm-ws-combo-input` | Inter `--text-md` (16px), `--leading-normal`, `--color-border-control` hairline, `--radius-md`, muted placeholder (no italic), Oxford focus + `--ring-focus` |
-| work-session title | `.mm-ws-title` | Title role: Spectral `--text-base`, weight 400, `--leading-snug`, `--ink-1`; chips/times/IDs use the Meta role |
-| fab | `.minimap-fab` | ≤1100px only; 44px pill, `--paper`, `--shadow-md`; `aria-expanded` mirrors the panel |
+| work-session title | `.mm-ws-title` | Row title: Spectral `--text-base`, weight 400, `--leading-snug`, `--ink-1`; chips/times/IDs use the Meta role |
+| fab | `.minimap-fab` | below 1100px only; 44px pill, `--paper`, `--shadow-md`; `aria-expanded` mirrors the panel |
 | scrim | `.minimap-scrim` | drawer only, `var(--scrim-drawer)`, click to close; background is inert and page scroll is locked while open |
 
 The rail is chrome, not content: it takes no surface tint, and the only gold it
@@ -741,9 +744,12 @@ All mini apps use the semantic token names (`--font-display`, `--font-body`,
 load `standalone.css`. Typography stays in the Autoregia register: display
 serif for titles, Inter for UI labels, controls, buttons and body copy, DM
 Mono only for identifiers, timestamps, counts and keyboard/meta micro-text.
-Every mini app uses only those five roles — chrome, title, body, label, meta —
-with no per-app font families, sizes or weights; raw font sizes and literal
-font stacks are not used.
+Every mini app uses only the minimap component roles — chrome, row title,
+body, label, meta — mapped to the §4.2 primitives (display serif for row
+titles, Inter for UI labels, controls and dense body copy, DM Mono for
+identifiers, timestamps, counts and keyboard/meta micro-text), with no
+per-app font families, sizes or weights; raw font sizes and literal font
+stacks are not used.
 
 ---
 
@@ -895,7 +901,7 @@ PR time.
 | 3.3.2 Labels or instructions | §10.5 / §7.4 — a placeholder is never the label; hints are programmatic | review |
 | 3.3.3 Error suggestion | §10.8 / §8.4 — errors say what to do next | review |
 | 3.3.4 Error prevention (legal, financial, data) | §10.6 / §8.4 — destructive or irreversible data actions confirm in-app, name consequence, offer undo where domain allows, and never lose user input | review |
-| 3.3.7 Redundant entry | §8.4 — forms reuse previously supplied information instead of asking again; multi-step flows carry values forward | review |
+| 3.3.7 Redundant entry | §10.16 — forms reuse previously supplied information instead of asking again; multi-step flows carry values forward | review |
 | 3.3.8 Accessible authentication | §10.17 — no cognitive test; OAuth/password managers are the pattern | review |
 | 4.1.2 Name, role, value | §10.5 / §8.4 — APG contracts (§7, §10.6) | review |
 | 4.1.3 Status messages | §10.14 — `role="status"` / `aria-live`, no focus steal | review |
@@ -1009,11 +1015,12 @@ remain usable. Shell and modal heights use `dvh` with a `vh` fallback where
 browser chrome would otherwise clip the bottom of the surface.
 
 Text inputs, selects and textareas render at `--text-md` (16px) — including
-under `@media (pointer: coarse)` — so iOS Safari does not zoom the page
-on focus. On coarse pointers inputs and the shared search control (§7.4)
-meet `--target-min` (44px) and 16px text; on fine pointers the search
-control keeps its compact 34px/`--text-sm` geometry. Other inputs meet
-`--control-h-md` where they are not inline text.
+under `@media (pointer: coarse)` — so iOS Safari does not zoom the page on
+focus; the shared search control (§7.4) is the one fine-pointer exception,
+keeping its compact 34px/`--text-sm` geometry until `@media (pointer: coarse)`
+lifts it to `--target-min` (44px) and 16px text. On coarse pointers inputs
+meet `--target-min` (44px) and 16px text. Other inputs meet `--control-h-md`
+where they are not inline text.
 Dragging is never the only way to resize, rotate or reorder: provide
 single-pointer controls or keyboard nudge in addition to any drag gesture.
 
@@ -1028,6 +1035,9 @@ Every asynchronous surface renders **loading**, **empty** (§7.8), and
 **error** states — never a silent blank. Optimistic updates are reverted
 visibly on failure. Errors are persistent until the user dismisses them:
 `AUTOREGIA.toast(..., {persistent: true})` or an in-form `.error-summary`.
+Auto-updating instruments expose a pause/stop control (WCAG 2.2.2); transient
+toasts are status messages, persistent for errors, and no action is
+time-limited.
 
 Form validation follows §8.4: on submit, when errors exist, an
 `.error-summary` (`role="alert"`) receives focus and lists links to each
@@ -1214,15 +1224,13 @@ The design system has a **shared layer** and a **per-tool layer**.
 ```
 
 Every surface links the shared layer instead of defining its own tokens or
-font faces. **Canonical load order:** tokens → fonts → base → layout →
-components → views → `[command-palette.css]` → the tool's own stylesheets →
-responsive → shell → `[aside.css]` → `[search.css last]` when the surface
-carries a search control. **App shells** link tokens, fonts, base, layout,
-components, views, `[command-palette.css]`, their own css, responsive, shell
-and aside, plus `search.css` last when present. **Document plates** link
-tokens, fonts, standalone, `[aside.css]`, their page rules in one inline
-`<style>` block, and `responsive.css` after that block (they do not link
-`base.css`, so the bypass-block rule is also carried in `standalone.css`).
+font faces. **App-shell canonical load order:** tokens → fonts → base →
+layout → components → views → `[command-palette.css]` → the tool's own
+stylesheets → responsive → shell → `[aside.css]` → `[search.css last]` when
+the surface carries a search control. **Document-plate canonical load
+order:** tokens → fonts → standalone → `[aside.css]` → the page rules in one
+inline `<style>` block → `responsive.css` last (they do not link `base.css`,
+so the bypass-block rule is also carried in `standalone.css`).
 There are **no per-module copies** of the token set; changing a token is a
 one-file edit. No tool owns a second copy of the shell: `layout.css`,
 `components.css` and `views.css` live only in the shared layer; the lint
@@ -1317,6 +1325,13 @@ sub-system whose surfaces only read (a reader, an index, a library) — has a
 smaller contract of its own: a context nav (the parent lockup + the module's
 own index) and a footer on the shared `.plate-footer` pattern (§7.11). The
 serif `Autoregia` lockup is **not** required in its nav. AGS is the reference.
+
+**Archetypes.** Four surface archetypes share the contract: an **app shell**
+(sticky header + warm sidebar + scrolling main; links the shared layer and
+keeps only deltas and views), a **standalone document page** (self-contained
+inline page rules on the shared tokens/fonts/standalone layer), a **read-only
+module** (contextual nav + shared plate footer; AGS is the reference), and an
+**embedded trainer** (standalone page plus a vendored engine).
 
 - **Landmarks:** the navbar is a `<nav>` element; the footer is a `<footer>`
   element.

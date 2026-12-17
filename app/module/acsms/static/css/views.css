@@ -45,7 +45,7 @@
   color: var(--color-text); vertical-align: top;
   transition: background var(--transition-fast);
 }
-.data-table tr:hover td { background: var(--gold-tint); }
+.data-table tr:hover td { background: var(--color-state-hover); }
 .data-table .text-mono { font-size: var(--text-xs); color: var(--color-text-secondary); }
 .data-table-scroll { max-height: 480px; overflow-y: auto; border: var(--hairline) solid var(--color-border-light);
   border-radius: var(--radius-md); }

@@ -355,6 +355,12 @@
       "em",
       "rem"
     ],
+    "raw_font_size_note": "Units scanned for raw font-size literals; P-04 exceptions are clamp() bounds, prose-relative em, and print pt.",
+    "raw_font_size_exceptions": [
+      "clamp()",
+      "prose-relative em",
+      "print pt"
+    ],
     "gold_as_text": true,
     "prefers_color_scheme": true
   },

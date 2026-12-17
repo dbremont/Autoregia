@@ -52,7 +52,7 @@
   transition: background var(--transition-fast);
 }
 .data-table tr:hover td,
-.data-table tr:focus-within td { background: var(--gold-tint); }
+.data-table tr:focus-within td { background: var(--color-state-hover); }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 .data-table th.num, .data-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data-table th button {

@@ -48,8 +48,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -142,7 +142,7 @@
   min-width: 0;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: var(--tracking-widest);
   text-transform: uppercase;
@@ -303,7 +303,8 @@
 
 /* ── Mini-app type roles (ui.spec §7.13) ─────────────────
    Every mini app resolves text through these roles only:
-   • Chrome : DM Mono  --text-2xs  uppercase  (panel title/status/tooltip/badge)
+   • Chrome : DM Mono  --text-xs   uppercase  (panel title)
+              DM Mono  --text-2xs  uppercase  (status/tooltip/badge)
    • Title  : Spectral --text-base 400         --ink-1
    • Body   : Inter    --text-sm   400         --leading-normal
    • Label  : Inter    --text-xs   600 uppercase --tracking-widest --gold-ink
@@ -635,7 +636,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
-  min-height: var(--control-h-md, 36px);
+  min-height: var(--control-h-md, 32px);
   padding: var(--space-1) var(--space-2);
   border: var(--hairline) solid var(--color-border-control);
   border-radius: var(--radius-md);
@@ -877,7 +878,7 @@
 .minimap-fab:hover { border-color: var(--oxford); box-shadow: 0 0 0 4px var(--paper), var(--shadow-lg); }
 .minimap-scrim { display: none; }
 
-@media (max-width: 1100px) {
+@media (width < 1100px) {
   body.has-minimap { padding-right: 0; }
   body.minimap-modal { overflow: hidden; }
 

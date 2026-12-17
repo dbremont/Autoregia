@@ -1715,7 +1715,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .doc-table td { padding: var(--space-2) var(--space-3); vertical-align: top;
   color: var(--color-text-secondary); line-height: var(--leading-snug);
   border-bottom: var(--hairline) solid var(--color-border-light); }
-.doc-table tbody tr:hover { background: var(--gold-tint); }
+.doc-table tbody tr:hover { background: var(--color-state-hover); }
 .doc-table .doc-table-job { font-weight: 600; color: var(--ink-1); white-space: nowrap; }
 .doc-table th:nth-child(1) { width: 10rem; }
 .doc-table th:nth-child(2) { width: 38%; }

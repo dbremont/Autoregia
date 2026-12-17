@@ -305,8 +305,8 @@ everything else runs out-of-band:
   `ui_audit.py --lint --docs`; `design.md` is a front page that restates no
   rule. Editing `/ui/` files requires `version_assets.py` (and
   `export_tokens.py` for `tokens.css`). Never re-declare tokens/fonts per surface — link
-  `/ui/css/{tokens,fonts,base,standalone}.css` (with `?v=YYYYMMDD`
-  cache-busters; bump `v` when editing the layer). Shared JS behaviors too:
+  `/ui/css/{tokens,fonts,base,standalone}.css` (with `?v=<content-hash>`
+  cache-busters from `version_assets.py`; re-run it when editing the layer). Shared JS behaviors too:
   `confirmDialog`/`toast` in `/ui/js/ui.js`, the icon registry in
   `/ui/js/icons.js` (tools keep thin aliases). `ui` must never be
   added to `prefix_assets.py` SEGMENTS — `/ui/` is global, not per-tool.

@@ -115,14 +115,14 @@
   --text-2xs:  0.625rem;   /* 10px  — kbd, folio micro */
   --text-xs:   0.6875rem;  /* 11px  — labels, eyebrow */
   --text-2sm:  0.75rem;    /* 12px  — dense labels, table meta */
-  --text-sm:   0.8125rem;  /* 13px  — body small */
-  --text-base: 0.875rem;   /* 14px  — body */
+  --text-sm:   0.8125rem;  /* 13px  — compact controls, search, dense panel body */
+  --text-base: 0.875rem;   /* 14px  — body small (body-sm) */
   --text-md:   1rem;       /* 16px  — body lead */
   --text-lg:   1.25rem;    /* 20px  — h3 */
   --text-xl:   1.5rem;     /* 24px  — h2 */
-  --text-2xl:  1.953rem;   /* ~31px — h1 */
-  --text-3xl:  2.441rem;   /* ~39px — display */
-  --text-4xl:  3.052rem;   /* ~49px — hero */
+  --text-2xl:  1.953rem;   /* ~31px — h1, title role */
+  --text-3xl:  2.441rem;   /* ~39px — headline role, stat values */
+  --text-4xl:  3.052rem;   /* ~49px — display role, hero */
 
   --leading-display: 1.10;
   --leading-tight:   1.20;

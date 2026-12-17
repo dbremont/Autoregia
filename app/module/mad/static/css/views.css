@@ -75,7 +75,7 @@ text-align: inherit;
   height: 44px; border-bottom: var(--hairline) solid var(--color-border-light);
   cursor: pointer; transition: background var(--transition-fast);
 }
-.rec-table tbody tr:hover { background: var(--gold-tint); }
+.rec-table tbody tr:hover { background: var(--color-state-hover); }
 .rec-table td {
   padding: var(--space-1) var(--space-3); overflow: hidden;
   vertical-align: middle; color: var(--ink-1);

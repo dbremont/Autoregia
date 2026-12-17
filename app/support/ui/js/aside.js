@@ -36,7 +36,7 @@
     ? window.AUTOREGIA.icon
     : function () { return ''; };
   var mobileQuery = window.matchMedia
-    ? window.matchMedia('(max-width: 1100px)')
+    ? window.matchMedia('(width < 1100px)')
     : null;
 
   var APPS = [
