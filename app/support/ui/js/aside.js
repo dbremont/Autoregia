@@ -41,10 +41,12 @@
 
   var APPS = [
     { id: 'situation', label: 'Situation', icon: 'compass', render: renderSituation },
-    { id: 'world-observation', label: 'World Observation', icon: 'eye', render: renderWorldObservation, badge: true },
+    { id: 'world-observation', label: 'World Observation', icon: 'eye', render: renderWorldObservation, badge: true,
+      footer: { href: '/wos/#observation', label: 'Open WOS' } },
     { id: 'actions', label: 'Actions', icon: 'target', render: renderActions },
     { id: 'work-session', label: 'Work Session', icon: 'timer', render: renderWorkSession },
-    { id: 'status', label: 'Cluster Status', icon: 'activity', render: renderStatus, badge: true },
+    { id: 'status', label: 'Cluster Status', icon: 'activity', render: renderStatus, badge: true,
+      footer: { href: '/ate/tool/acms/', label: 'Open ACMS' } },
     { id: 'capture', label: 'Capture', icon: 'pencil-line', render: renderCapture }
   ];
 
@@ -132,11 +134,10 @@
         esc(key) + '">Retry</button>';
   }
 
-  function skeletonMarkup(label) {
+  function skeletonMarkup() {
     var rows = '';
     for (var i = 0; i < 3; i += 1) rows += '<span class="mm-skeleton-row" aria-hidden="true"></span>';
-    return '<div class="mm-skeleton" aria-hidden="true">' + rows + '</div>' +
-      '<p class="mm-loading">' + esc(label) + '</p>';
+    return '<div class="mm-skeleton" aria-hidden="true">' + rows + '</div>';
   }
 
   function foot(href, label) {
@@ -269,6 +270,12 @@
   }
 
   function paintSituation(body, st) {
+    if (current === 'situation') {
+      if (!st.data && st.error) setPanelStatus('error', 'Error');
+      else if (!st.data) setPanelStatus('loading', 'Loading');
+      else if (st.loading) setPanelStatus('loading', 'Updating…');
+      else setPanelStatus(null);
+    }
     var focus = focusKeyOf(body);
     var html = '';
     if (st.data && st.data.reading) {
@@ -289,14 +296,13 @@
         meta.push(src.reporting + '/' + src.of + ' reporting');
       }
       if (meta.length) html += '<p class="mm-foot">' + esc(meta.join(' · ')) + '</p>';
-      if (st.loading) html += '<p class="mm-updating">Updating…</p>';
       if (st.error) html += errorMarkup('Could not update the situation.', 'situation-retry');
     } else if (st.data) {
       html = emptyMarkup('No situation reading.') + foot('/api/situation', 'Open the brief');
     } else if (st.error) {
       html = errorMarkup('Situation is not reporting.', 'situation-retry');
     } else {
-      html = skeletonMarkup('Reading the situation…');
+      html = skeletonMarkup();
     }
     paint(body, html, st, focus, '[data-retry]');
   }
@@ -334,6 +340,7 @@
     if (current === 'world-observation') {
       if (!feed && st.error) setPanelStatus('error', 'Error');
       else if (!feed) setPanelStatus('loading', 'Loading');
+      else if (st.loading) setPanelStatus('loading', 'Updating…');
       else if ((Number(feed.unread) || 0) > 0) setPanelStatus('running', (Number(feed.unread) || 0) + ' unread');
       else setPanelStatus('completed', 'All seen');
     }
@@ -364,7 +371,7 @@
           html += emptyMarkup('No observations yet.');
         }
       } else {
-        html += '<div class="mm-list mm-world-list">' + items.map(function (o) {
+        html += '<div class="mm-list">' + items.map(function (o) {
           var open = o.open_url || o.url || '';
           var href = open || '/wos/#observation';
           var target = open ? ' target="_blank" rel="noopener"' : '';
@@ -402,12 +409,11 @@
           '</button>' +
           '</div>';
       }
-      if (st.loading) html += '<p class="mm-updating">Updating…</p>';
       if (st.error) html += errorMarkup('Could not update the inbox.', 'world-retry');
     } else if (st.error) {
       html = errorMarkup('WOS is not reporting.', 'world-retry');
     } else {
-      html = skeletonMarkup('Reading the stream…');
+      html = skeletonMarkup();
     }
     paint(body, html, st, focus, itemsFallback(st));
   }
@@ -884,8 +890,12 @@
     if (typeof st.actionQuery !== 'string') st.actionQuery = '';
 
     var statusLabels = { loading: 'Loading', error: 'Error', new: 'New', running: 'Active', paused: 'Paused' };
-    if (current === 'work-session') setPanelStatus(state, statusLabels[state] || state);
-    else if (data || state !== 'loading') setPanelStatus(null);
+    if (current === 'work-session') {
+      if (!data && st.error) setPanelStatus('error', 'Error');
+      else if (!data) setPanelStatus('loading', 'Loading');
+      else if (st.loading) setPanelStatus('loading', 'Updating…');
+      else setPanelStatus(state, statusLabels[state] || state);
+    }
 
     var html = '';
     var busy = !!st.actionBusy;
@@ -893,7 +903,7 @@
     var dis = busy ? ' aria-disabled="true"' : '';
 
     if (state === 'loading') {
-      html = skeletonMarkup('Reading work session…');
+      html = skeletonMarkup();
     } else if (state === 'error') {
       html = errorMarkup('AOOS is not reporting.', 'ws-retry');
     } else {
@@ -959,7 +969,6 @@
         '</div>' +
       '</div>';
       if (st.error) html += errorMarkup(st.errorText || 'Could not update the session.', 'ws-retry');
-      if (st.loading) html += '<p class="mm-updating">Updating…</p>';
     }
     paint(body, html, st, focus, '#wsTitle, [data-ws-primary], [data-ws-new], [data-retry]');
     if (state !== 'loading' && state !== 'error') {
@@ -1213,15 +1222,18 @@
   }
 
   function paintStatus(body, st, focusOverride) {
+    if (current === 'status') {
+      if (!st.data && st.error) setPanelStatus('error', 'Error');
+      else if (!st.data) setPanelStatus('loading', 'Loading');
+      else if (st.loading) setPanelStatus('loading', 'Updating…');
+      else if (st.data.length > 0) setPanelStatus('error', st.data.length + ' open');
+      else setPanelStatus('completed', 'All clear');
+    }
     var focus = focusOverride || focusKeyOf(body);
     var list = st.data;
     var html = '';
     if (list) {
       var shown = list.slice(0, 8);
-      html += '<p class="mm-section-label">' +
-        esc(list.length + ' unacknowledged' +
-          (list.length > shown.length ? ' · ' + shown.length + ' shown' : '')) +
-        '</p>';
       if (!list.length) {
         html += emptyMarkup('All clear — no unacknowledged incidents.');
         if (st.at) html += '<p class="mm-foot">Checked ' + esc(clock(new Date(st.at).toISOString())) + '</p>';
@@ -1253,13 +1265,11 @@
             '</button>' +
           '</div>';
       }
-      html += foot('/ate/tool/acms/', 'Open ACMS');
-      if (st.loading) html += '<p class="mm-updating">Updating…</p>';
       if (st.error) html += errorMarkup('Could not update cluster status.', 'status-retry');
     } else if (st.error) {
       html = errorMarkup('ACMS is not reporting.', 'status-retry');
     } else {
-      html = skeletonMarkup('Reading cluster status…');
+      html = skeletonMarkup();
     }
     paint(body, html, st, focus, statusFallback(st));
   }
@@ -1335,6 +1345,12 @@
   }
 
   function paintActions(body, st) {
+    if (current === 'actions') {
+      if (!st.data && st.error) setPanelStatus('error', 'Error');
+      else if (!st.data) setPanelStatus('loading', 'Loading');
+      else if (st.loading) setPanelStatus('loading', 'Updating…');
+      else setPanelStatus(null);
+    }
     var focus = focusKeyOf(body);
     var html = '';
     if (st.data) {
@@ -1354,12 +1370,11 @@
         }).join('') + '</div>';
       }
       html += foot('/aoos/', 'Open AOOS');
-      if (st.loading) html += '<p class="mm-updating">Updating…</p>';
       if (st.error) html += errorMarkup('Could not update actions.', 'actions-retry');
     } else if (st.error) {
       html = errorMarkup('AOOS is not reporting.', 'actions-retry');
     } else {
-      html = skeletonMarkup('Reading actions…');
+      html = skeletonMarkup();
     }
     paint(body, html, st, focus, '[data-retry]');
   }
@@ -1466,9 +1481,7 @@
       '</div>' +
     '</div>' +
     '<p class="mm-live" role="status" aria-live="polite"></p>' +
-    '<div class="minimap-panel-foot" id="minimapPanelFoot" hidden>' +
-      '<a class="mm-foot-link" href="/wos/#observation">Open WOS <span aria-hidden="true">→</span></a>' +
-    '</div>';
+    '<div class="minimap-panel-foot" id="minimapPanelFoot" hidden></div>';
 
   var strip = document.createElement('div');
   strip.className = 'minimap-strip';
@@ -1813,7 +1826,14 @@
     current = id;
     lastApp = id;
     if (id !== 'work-session') { stopWorkTick(); setPanelStatus(null); }
-    panelFootEl.hidden = id !== 'world-observation';
+    if (app.footer) {
+      panelFootEl.innerHTML = '<a class="mm-foot-link" href="' + esc(app.footer.href) + '">' +
+        esc(app.footer.label) + ' <span aria-hidden="true">→</span></a>';
+      panelFootEl.hidden = false;
+    } else {
+      panelFootEl.innerHTML = '';
+      panelFootEl.hidden = true;
+    }
     titleEl.textContent = app.label;
     panel.hidden = false;
     scrim.hidden = false;
@@ -1843,6 +1863,7 @@
     stopWorkTick();
     setPanelStatus(null);
     panelFootEl.hidden = true;
+    panelFootEl.innerHTML = '';
     var tile = current ? tiles[current] : null;
     var target = lastTrigger || tile || fab;
     current = null;

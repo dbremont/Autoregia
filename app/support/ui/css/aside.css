@@ -268,15 +268,6 @@
   background: linear-gradient(90deg, var(--rule) 0%, var(--gold-tint) 50%, var(--rule) 100%);
   background-size: 200% 100%;
 }
-.mm-loading,
-.mm-updating {
-  margin: var(--space-2) 0 0;
-  font-family: var(--mono);
-  font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wider);
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
 .mm-error {
   margin: var(--space-3) 0 0;
   font-family: var(--sans);
@@ -423,8 +414,6 @@
   text-decoration: none;
 }
 .mm-foot-link:hover { color: var(--oxford-deep); text-decoration: underline; text-underline-offset: 3px; }
-.mm-world-list .mm-row.is-unread .mm-row-title { color: var(--ink-0); font-weight: 600; }
-.mm-world-list .mm-row:not(.is-unread) .mm-row-title { color: var(--color-text-muted); }
 
 /* capture */
 .mm-capture { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -500,15 +489,6 @@
   transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 .mm-btn:hover { background: var(--oxford-deep); border-color: var(--oxford-deep); }
-.mm-section-label {
-  margin: var(--space-5) 0 var(--space-3);
-  font-family: var(--mono);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--gold-ink);
-}
 
 /* work session (reference structure, shared light tokens) */
 .mm-ws { display: flex; flex-direction: column; gap: var(--space-3); }
