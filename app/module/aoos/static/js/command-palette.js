@@ -59,7 +59,6 @@ AO.CommandPalette._commands = function () {
     { label: 'Go to about', icon: 'info', run: () => AO.navigate('about') },
     { label: 'New action', icon: 'plus', run: () => AO.Action.openEditor() },
     { label: 'Open help (F1)', icon: 'help-circle', run: () => AO.Help.open() },
-    { label: 'Open full documentation', icon: 'book-open', run: () => window.open('/aoos/docs', '_blank') },
   ];
 };
 

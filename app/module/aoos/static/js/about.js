@@ -68,7 +68,6 @@ AO.About = {
         <section class="doc-section" id="about-reading" tabindex="-1" aria-labelledby="about-reading-h">
           <h2 id="about-reading-h">Further reading</h2>
           <div class="doc-rows">
-            <div class="doc-row"><span class="doc-row-k">User manual</span><span class="doc-row-v"><a href="/aoos/docs">AOOS documentation</a> — views, shortcuts, API and data model.</span></div>
             <div class="doc-row"><span class="doc-row-k">Specification</span><span class="doc-row-v"><code class="text-mono text-xs">spec/aoos/spec.md</code> · <code class="text-mono text-xs">spec/aoos/schema.json</code></span></div>
             <div class="doc-row"><span class="doc-row-k">Autoregia</span><span class="doc-row-v"><a href="/about.html">About Autoregia</a> · <a href="/docs.html">Autoregia documentation</a></span></div>
           </div>
