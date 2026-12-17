@@ -331,20 +331,17 @@
   function paintWorld(body, st, focusOverride) {
     var focus = focusOverride || focusKeyOf(body);
     var feed = st.data;
+    if (current === 'world-observation') {
+      if (!feed && st.error) setPanelStatus('error', 'Error');
+      else if (!feed) setPanelStatus('loading', 'Loading');
+      else if ((Number(feed.unread) || 0) > 0) setPanelStatus('running', (Number(feed.unread) || 0) + ' unread');
+      else setPanelStatus('completed', 'All seen');
+    }
     var html = '';
     if (feed) {
       var unread = Number(feed.unread) || 0;
       var total = Number(feed.total) || 0;
       var items = Array.isArray(feed.items) ? feed.items : [];
-      var label;
-      if (unread) {
-        if (!items.length) label = unread + ' unread remain';
-        else if (items.length < unread) label = items.length + ' of ' + unread + ' unread shown';
-        else label = unread + ' unread';
-      } else {
-        label = 'No unread arrivals';
-      }
-      html += '<p class="mm-section-label">' + esc(label) + '</p>';
 
       var shownBusy = st.actionBusy && st.actionScope === 'shown';
       var allBusy = st.actionBusy && st.actionScope === 'all';
@@ -358,7 +355,7 @@
               '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
                 (st.actionBusy ? ' aria-disabled="true"' : '') +
                 ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
-                (allBusy ? 'Marking…' : 'All Seen') +
+                (allBusy ? 'Marking…' : 'Mark all seen') +
               '</button>' +
             '</div>';
         } else if (total) {
@@ -367,7 +364,7 @@
           html += emptyMarkup('No observations yet.');
         }
       } else {
-        html += '<div class="mm-list">' + items.map(function (o) {
+        html += '<div class="mm-list mm-world-list">' + items.map(function (o) {
           var open = o.open_url || o.url || '';
           var href = open || '/wos/#observation';
           var target = open ? ' target="_blank" rel="noopener"' : '';
@@ -396,16 +393,15 @@
           '<button class="mm-btn" type="button" data-mark-shown data-focus-key="notify-bulk"' +
             (st.actionBusy ? ' aria-disabled="true"' : '') +
             ' aria-label="Mark ' + items.length + ' visible observation' + (items.length === 1 ? '' : 's') + ' as seen">' +
-            (shownBusy ? 'Marking…' : 'Visible Seen') +
+            (shownBusy ? 'Marking…' : 'Mark shown seen') +
           '</button>' +
           '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
             (st.actionBusy ? ' aria-disabled="true"' : '') +
             ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
-            (allBusy ? 'Marking…' : 'All Seen') +
+            (allBusy ? 'Marking…' : 'Mark all seen') +
           '</button>' +
           '</div>';
       }
-      html += foot('/wos/#observation', 'Open WOS');
       if (st.loading) html += '<p class="mm-updating">Updating…</p>';
       if (st.error) html += errorMarkup('Could not update the inbox.', 'world-retry');
     } else if (st.error) {
@@ -1469,7 +1465,10 @@
         '<button class="minimap-close" type="button" aria-label="Close mini apps">×</button>' +
       '</div>' +
     '</div>' +
-    '<p class="mm-live" role="status" aria-live="polite"></p>';
+    '<p class="mm-live" role="status" aria-live="polite"></p>' +
+    '<div class="minimap-panel-foot" id="minimapPanelFoot" hidden>' +
+      '<a class="mm-foot-link" href="/wos/#observation">Open WOS <span aria-hidden="true">→</span></a>' +
+    '</div>';
 
   var strip = document.createElement('div');
   strip.className = 'minimap-strip';
@@ -1541,6 +1540,7 @@
 
   var titleEl = panel.querySelector('.minimap-panel-title');
   var panelStatusEl = panel.querySelector('#minimapPanelStatus');
+  var panelFootEl = panel.querySelector('#minimapPanelFoot');
   var closeBtn = panel.querySelector('.minimap-close');
   liveEl = panel.querySelector('.mm-live');
   closeBtn.addEventListener('click', close);
@@ -1552,7 +1552,7 @@
       el.className = 'minimap-panel-body';
       el.dataset.app = app.id;
       el.hidden = true;
-      panel.appendChild(el);
+      panel.insertBefore(el, panelFootEl);
       bodies[app.id] = el;
       el.addEventListener('click', function (e) {
         if (app.id === 'world-observation') onWorldClick(e, el);
@@ -1813,6 +1813,7 @@
     current = id;
     lastApp = id;
     if (id !== 'work-session') { stopWorkTick(); setPanelStatus(null); }
+    panelFootEl.hidden = id !== 'world-observation';
     titleEl.textContent = app.label;
     panel.hidden = false;
     scrim.hidden = false;
@@ -1841,6 +1842,7 @@
   function close() {
     stopWorkTick();
     setPanelStatus(null);
+    panelFootEl.hidden = true;
     var tile = current ? tiles[current] : null;
     var target = lastTrigger || tile || fab;
     current = null;
