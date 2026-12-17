@@ -301,13 +301,21 @@
   cursor: progress;
 }
 
+/* ── Mini-app type roles (ui.spec §7.13) ─────────────────
+   Every mini app resolves text through these roles only:
+   • Chrome : DM Mono  --text-2xs  uppercase  (panel title/status/tooltip/badge)
+   • Title  : Spectral --text-base 400         --ink-1
+   • Body   : Inter    --text-sm   400         --leading-normal
+   • Label  : Inter    --text-xs   600 uppercase --tracking-widest --gold-ink
+   • Meta   : DM Mono  --text-2xs  400 uppercase --tracking-wider  muted tabular
+   Controls (inputs) are Inter --text-md; buttons/links are Inter --text-sm 500. */
+
 /* ── panel content ─────────────────────────────────────── */
 .mm-reading {
   margin: 0 0 var(--space-4);
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-style: italic;
-  line-height: var(--leading-snug);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   color: var(--ink-2);
 }
 .mm-list { display: flex; flex-direction: column; }
@@ -341,6 +349,7 @@
 .mm-row-title {
   font-family: var(--font-display);
   font-size: var(--text-base);
+  font-weight: 400;
   line-height: var(--leading-snug);
   color: var(--ink-1);
 }
@@ -364,8 +373,11 @@
   margin-top: var(--space-0-5);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
+  font-weight: 400;
+  line-height: var(--leading-caption);
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 .mm-row-meta .is-alert { color: var(--color-danger); }
@@ -398,8 +410,11 @@
   margin: var(--space-4) 0 0;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
+  font-weight: 400;
+  line-height: var(--leading-caption);
   letter-spacing: var(--tracking-wider);
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 .mm-foot-link {
@@ -461,9 +476,9 @@
 }
 .mm-capture-state {
   font-family: var(--font-body);
-  font-size: var(--text-2sm);
-  font-weight: 500;
-  line-height: var(--leading-caption);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  line-height: var(--leading-normal);
   letter-spacing: var(--tracking-normal);
   text-transform: none;
   color: var(--color-success);
@@ -508,10 +523,10 @@
   background: transparent;
   box-shadow: none;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 500;
-  line-height: var(--leading-tight);
-  color: var(--ink-0);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: var(--leading-snug);
+  color: var(--ink-1);
   transition: border-color var(--transition-fast);
 }
 .mm-ws input.mm-ws-title::placeholder { color: var(--color-text-muted); }
@@ -534,13 +549,15 @@
   gap: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
+  font-weight: 400;
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 .mm-ws-elapsed {
   color: var(--oxford);
-  font-weight: 600;
-  letter-spacing: var(--tracking-wide);
 }
 .mm-ws-rail {
   position: relative;
@@ -577,7 +594,11 @@
   justify-content: space-between;
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
+  font-weight: 400;
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 
@@ -600,7 +621,11 @@
 .mm-ws-sec-count {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  letter-spacing: var(--tracking-wide);
+  font-weight: 400;
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
 }
 
@@ -636,8 +661,12 @@
   color: var(--gold-ink);
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  font-weight: 500;
-  line-height: 1;
+  font-weight: 400;
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-ink);
   user-select: none;
 }
 .mm-ws-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -715,29 +744,33 @@
 .mm-ws-opt-id {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
-  font-weight: 500;
-  line-height: var(--leading-snug);
-  color: var(--ink-0);
+  font-weight: 400;
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
 }
 .mm-ws-opt-type {
   font-family: var(--font-body);
-  font-size: var(--text-2sm);
-  line-height: var(--leading-snug);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
 }
 .mm-ws-opt-add {
   flex: none;
   color: var(--gold-ink);
   font-family: var(--font-body);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   line-height: 1;
 }
 .mm-ws-option-empty {
   justify-content: center;
   padding: var(--space-2);
   font-family: var(--font-body);
-  font-size: var(--text-2sm);
+  font-size: var(--text-sm);
   font-style: italic;
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
   cursor: default;
 }
@@ -765,6 +798,10 @@
 .mm-ws-log-time {
   font-family: var(--font-mono);
   font-size: var(--text-2xs);
+  font-weight: 400;
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -804,8 +841,8 @@
 }
 .mm-ws-log-msg {
   font-family: var(--font-body);
-  font-size: var(--text-2sm);
-  line-height: var(--leading-snug);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   color: var(--color-text-muted);
 }
 .mm-ws-log-row:last-child .mm-ws-log-msg { color: var(--ink-1); }

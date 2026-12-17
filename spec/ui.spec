@@ -671,14 +671,16 @@ instrument surfaces may (§9).
 | body | `.minimap-panel-body` | one per mini app, `--space-3` / `--space-4` padding, first child top margin 0, scrolls, `overscroll-behavior: contain`; `aria-busy` while loading/acting |
 | foot | `.minimap-panel-foot` | persistent footer bar for external destinations (`Open WOS →`, `Open ACMS →`, `Open the brief →`, `Open AOOS →`), right-aligned, metadata-driven from the app registry; hidden for apps without one |
 | skeleton | `.mm-skeleton` | first paint: shimmer rows only (motion-guarded); no in-body loading label |
-| row | `.mm-row` | serif title (`--font-display`, `--text-base`, weight 400, `--leading-snug`, `--ink-1`) + mono `--text-2xs` uppercase `--color-text-muted` meta, hairline separated; links underline their title on hover; no bold/muted row variants |
+| row | `.mm-row` | Title role (`--font-display`, `--text-base`, weight 400, `--leading-snug`, `--ink-1`) + Meta role (mono `--text-2xs`, weight 400, uppercase, `--tracking-wider`, muted, tabular), hairline separated; links underline their title on hover; no bold/muted row variants |
+| body copy | `.mm-reading`, `.mm-empty`, `.mm-error`, `.mm-ws-log-msg`, `.mm-ws-opt-type`, `.mm-capture-state` | Inter `--text-sm`, weight 400, `--leading-normal`; empty/option-empty italic, errors warning ink |
 | empty | `.mm-empty` | Inter italic `--text-sm` `--color-text-muted` — a panel is never silently blank |
 | error | `.mm-error` + `.mm-linkbtn` | Inter `--text-sm` warning ink with an inline Retry action; stale content stays visible while updating |
 | section label | `.mm-ws-sec-label`, form labels | editorial eyebrow: Inter `--text-xs`, weight 600, uppercase, `--tracking-widest`, `--gold-ink` |
+| meta | `.mm-row-meta`, `.mm-foot`, `.mm-ws-mini-top`, `.mm-ws-rail-ticks`, `.mm-ws-sec-count`, `.mm-ws-chip`, `.mm-ws-opt-id`, `.mm-ws-log-time` | DM Mono `--text-2xs`, weight 400, uppercase, `--tracking-wider`, muted, tabular |
 | button | `.mm-btn` | Inter `--text-sm`, weight 500, sentence case (no mono/uppercase), `--radius-md`, `--control-h-md` min-height; quiet variant oxford on tint |
 | link action | `.mm-foot-link`, `.mm-linkbtn` | Inter `--text-sm`, weight 500, sentence case, oxford, underline on hover |
 | form control | `.mm-capture` fields, `.mm-ws-combo-input` | Inter `--text-md` (16px), `--leading-normal`, `--color-border-control` hairline, `--radius-md`, muted placeholder (no italic), Oxford focus + `--ring-focus` |
-| work-session title | `.mm-ws-title` | Spectral `--text-lg`, weight 500, `--leading-tight`, `--ink-0`; chips/times/IDs remain mono `--text-2xs` tabular |
+| work-session title | `.mm-ws-title` | Title role: Spectral `--text-base`, weight 400, `--leading-snug`, `--ink-1`; chips/times/IDs use the Meta role |
 | fab | `.minimap-fab` | ≤1100px only; 44px pill, `--paper`, `--shadow-md`; `aria-expanded` mirrors the panel |
 | scrim | `.minimap-scrim` | drawer only, `var(--scrim-drawer)`, click to close; background is inert and page scroll is locked while open |
 
@@ -689,9 +691,11 @@ All mini apps use the semantic token names (`--font-display`, `--font-body`,
 `--font-mono`) directly — never the document-plate aliases (`--serif`,
 `--sans`, `--mono`, `--rule`, `--muted`, `--surface`), because app shells do not
 load `standalone.css`. Typography stays in the Autoregia register: display
-serif for titles/reading prose, Inter for UI labels, controls, buttons and
-body copy, DM Mono only for identifiers, timestamps, counts and keyboard/meta
-micro-text; raw font sizes and literal font stacks are not used.
+serif for titles, Inter for UI labels, controls, buttons and body copy, DM
+Mono only for identifiers, timestamps, counts and keyboard/meta micro-text.
+Every mini app uses only those five roles — chrome, title, body, label, meta —
+with no per-app font families, sizes or weights; raw font sizes and literal
+font stacks are not used.
 
 ---
 
