@@ -74,11 +74,14 @@ The four archetypes are defined in `spec/ui.spec` §12:
 | Surface | Archetype |
 | --- | --- |
 | `mad`, `pkts`, `pwts`, `wos`, `gis`, `aoos`, `loop` | app shell |
-| `ate`, `ctes`, `gcal`, `sarl`, `sopcs`, `acms`, `css`, `gss` | app shell |
+| `ctes`, `gcal`, `sarl`, `sopcs`, `acms`, `css`, `gss` | app shell |
+| `acsms` | app shell |
 | `ags` — policy index + chapter reader | read-only module |
 | `pks/learn/lebrija` | embedded trainer |
-| `pks`, `gwob`, `acsms` | standalone |
+| `pks`, `gwob` | standalone |
+| `ate` — toolbox hub/index plate | standalone |
 | `index.html`, `about.html`, `docs.html` | standalone |
+| `projects/<id>/` — external project document plates (`spec/external-projects.md`) | standalone |
 
 ---
 
@@ -104,8 +107,8 @@ no local token or component fork, and passes the four enforcement tiers of
    PR time.
 
 CI runs the three machine tiers — lint, docs reconciliation, and browser —
-on every push (`.github/workflows/ui.yml`); the review tier is applied at PR
-time. A change to a rule ships the specification and its implementation in
+on every push to `main` and every pull request (`.github/workflows/ui.yml`);
+the review tier is applied at PR time. A change to a rule ships the specification and its implementation in
 one diff.
 
 ---

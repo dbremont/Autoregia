@@ -73,7 +73,7 @@
   --color-success-light:  #ECF3EE;
   --color-warning:        #B4742A;
   --color-warning-light:  #FBF1E3;
-  /* Warning as TEXT on its tint needs 4.5:1 (the base warning is 3.4:1). */
+  /* Warning as TEXT on its tint needs 4.5:1 (the base warning is 3.67:1 on paper). */
   --color-warning-ink:    #8F5A1E;
   --color-danger:         #A33434;
   --color-danger-light:   #FAECEC;
@@ -118,10 +118,10 @@
   --text-sm:   0.8125rem;  /* 13px  — compact controls, search, dense panel body */
   --text-base: 0.875rem;   /* 14px  — body small (body-sm) */
   --text-md:   1rem;       /* 16px  — body lead */
-  --text-lg:   1.25rem;    /* 20px  — h3 */
-  --text-xl:   1.5rem;     /* 24px  — h2 */
-  --text-2xl:  1.953rem;   /* ~31px — h1, title role */
-  --text-3xl:  2.441rem;   /* ~39px — headline role, stat values */
+  --text-lg:   1.25rem;    /* 20px  — h4 */
+  --text-xl:   1.5rem;     /* 24px  — h3 */
+  --text-2xl:  1.953rem;   /* ~31px — h2, title role */
+  --text-3xl:  2.441rem;   /* ~39px — h1, headline role, stat values */
   --text-4xl:  3.052rem;   /* ~49px — display role, hero */
 
   --leading-display: 1.10;

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design system — Autoregia</title>
-<link rel="stylesheet" href="/ui/css/tokens.css?v=39baf814">
+<link rel="stylesheet" href="/ui/css/tokens.css?v=02256b8e">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-<link rel="stylesheet" href="/ui/css/base.css?v=d65a9277">
+<link rel="stylesheet" href="/ui/css/base.css?v=4bae8a1b">
 <link rel="stylesheet" href="/ui/css/layout.css?v=825cf700">
 <link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
 <link rel="stylesheet" href="/ui/css/views.css?v=0fd9f798">
 <link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
 <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
 <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
-<link rel="stylesheet" href="/ui/css/aside.css?v=e9ad36f5">
+<link rel="stylesheet" href="/ui/css/aside.css?v=93654d3e">
 <style>
   .sg-top {
     position: sticky; top: 0; z-index: var(--z-sticky);
@@ -85,7 +85,7 @@
     .sg-wrap .data-table .badge { white-space: normal; letter-spacing: 0; padding-inline: var(--space-1); }
   }
 </style>
-<link rel="stylesheet" href="/ui/css/search.css?v=40df3200">
+<link rel="stylesheet" href="/ui/css/search.css?v=3144b2df">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -114,7 +114,7 @@
     <p class="sg-note">The living reference for tokens, type roles, components and states.
       Normative rules live in <a href="/docs.html">the spec</a>; this page renders them with the
       shared layer every surface links. Every component here uses the same tokens and behaviours as the product.</p>
-    <p class="sg-mono">/ui/css/tokens.css?v=39baf814 · base.css · layout.css · components.css · views.css · command-palette.css · responsive.css · shell.css · aside.css · search.css</p>
+    <p class="sg-mono">/ui/css/tokens.css?v=02256b8e · base.css · layout.css · components.css · views.css · command-palette.css · responsive.css · shell.css · aside.css · search.css</p>
   </header>
 
   <section class="sg-sec" id="colour">
@@ -157,6 +157,7 @@
     <p class="type-headline">Headline — Spectral 39</p>
     <p class="type-title">Title — Spectral 31</p>
     <p class="type-subtitle">Subtitle — Spectral 24</p>
+    <p class="type-prose">Prose — Spectral 16. The quick brown fox jumps over the lazy dog.</p>
     <p class="type-body">Body — Inter 16. The quick brown fox jumps over the lazy dog.</p>
     <p class="type-body-sm">Body small — Inter 14. The quick brown fox jumps over the lazy dog.</p>
     <p class="type-caption">Caption — Inter 12. The quick brown fox jumps over the lazy dog.</p>
@@ -276,7 +277,7 @@
       <h3 class="type-subtitle">Standard search control</h3>
       <p class="sg-note">Every surface uses the same search field: 34px, <code>--radius-md</code>,
         surface background, hairline boundary, 16px icon, compact 13px text, clear button and shortcut hint.
-        The shared <code>/ui/css/search.css?v=40df3200</code> owns the geometry; pages only set layout width.</p>
+        The shared <code>/ui/css/search.css?v=3144b2df</code> owns the geometry; pages only set layout width.</p>
       <div class="sg-row">
         <div class="search-field" style="max-width: 360px">
           <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></span>
@@ -466,7 +467,14 @@
               <input id="sg-scratch-title" type="text" placeholder="A short title">
             </div>
             <div class="scratch-field">
-              <label for="sg-scratch-body">Thought</label>
+              <label for="sg-scratch-tags">Tags</label>
+              <div class="tag-input-container scratch-tags">
+                <span class="tag-chip">idea <button class="remove-tag" type="button" aria-label="Remove tag idea">×</button></span>
+                <input id="sg-scratch-tags" type="text" aria-label="Add a tag" placeholder="Add @tag…">
+              </div>
+            </div>
+            <div class="scratch-field">
+              <label for="sg-scratch-body">Details</label>
               <textarea id="sg-scratch-body" placeholder="Write without friction…"></textarea>
             </div>
             <div class="scratchpad-actions">
@@ -515,7 +523,7 @@
   </section>
 
   <div class="sg-rule"></div>
-  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: <code>/ui/css/tokens.css?v=39baf814</code> · components: <code>/ui/css/components.css?v=f8e772fb</code></p>
+  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: <code>/ui/css/tokens.css?v=02256b8e</code> · components: <code>/ui/css/components.css?v=f8e772fb</code></p>
 </main>
 
 <footer class="sg-footer">

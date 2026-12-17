@@ -262,6 +262,72 @@
         "bg": "--color-surface-2",
         "min": 3.0,
         "label": "control boundary on inset surface"
+      },
+      {
+        "fg": "--ink-0",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "headline on surface"
+      },
+      {
+        "fg": "--ink-0",
+        "bg": "--color-surface-2",
+        "min": 4.5,
+        "label": "headline on inset surface"
+      },
+      {
+        "fg": "--ink-0",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "headline on oxford tint"
+      },
+      {
+        "fg": "--ink-0",
+        "bg": "--gold-tint",
+        "min": 4.5,
+        "label": "headline on gold tint"
+      },
+      {
+        "fg": "--oxford-deep",
+        "bg": "--oxford-tint",
+        "min": 4.5,
+        "label": "accent hover on oxford tint"
+      },
+      {
+        "fg": "--oxford-deep",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "accent hover on oxford tint surface"
+      },
+      {
+        "fg": "--paper-on-accent",
+        "bg": "--oxford-deep",
+        "min": 4.5,
+        "label": "text on accent hover fill"
+      },
+      {
+        "fg": "--paper-on-accent",
+        "bg": "--color-danger",
+        "min": 4.5,
+        "label": "text on danger fill"
+      },
+      {
+        "fg": "--paper-on-accent",
+        "bg": "--color-success",
+        "min": 4.5,
+        "label": "text on success fill"
+      },
+      {
+        "fg": "--paper-on-accent",
+        "bg": "--ink-0",
+        "min": 4.5,
+        "label": "text on ink fill (toast, tooltip)"
+      },
+      {
+        "fg": "--paper-on-accent",
+        "bg": "--ink-1",
+        "min": 4.5,
+        "label": "text on ink secondary fill"
       }
     ]
   },
@@ -306,11 +372,13 @@
       32,
       40
     ],
+    "search_control_height": 34,
     "coarse_control_heights": [
       44,
       44,
       48
-    ]
+    ],
+    "coarse_search_control_height": 44
   },
   "platform": {
     "color_scheme": "light",
@@ -349,13 +417,15 @@
       "em",
       "rem"
     ],
-    "raw_font_size_note": "Units scanned for raw font-size literals; P-04 exceptions are clamp() bounds, prose-relative em, and print pt.",
+    "raw_font_size_note": "Units scanned for raw font-size literals; P-04 exceptions are clamp() bounds, prose-relative em, print pt, and third-party vendored css.",
     "raw_font_size_exceptions": [
       "clamp()",
       "prose-relative em",
-      "print pt"
+      "print pt",
+      "third-party vendored css"
     ],
     "gold_as_text": true,
+    "gold_as_text_note": "The raw --gold token is never text; --gold-ink is the sanctioned gold text token (P-02).",
     "prefers_color_scheme": true
   },
   "roles": {
@@ -363,6 +433,7 @@
     "headline": "--text-3xl",
     "title": "--text-2xl",
     "subtitle": "--text-xl",
+    "prose": "--text-md",
     "body": "--text-md",
     "body-sm": "--text-base",
     "caption": "--text-2sm",

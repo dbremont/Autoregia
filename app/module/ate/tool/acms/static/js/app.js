@@ -47,7 +47,7 @@ window.ACMSApp = (() => {
     self: null, cluster: null, metrics: null, resources: null,
     targets: [], node: null, incidents: [], audit: [],
     targetDetail: null, range: '1h', seriesCache: {},
-    incidentFilter: 'open', paletteIndex: 0, paletteCommands: [], paletteOpen: false,
+    incidentFilter: 'open', paletteIndex: 0, paletteCommands: [], paletteOpen: false, paletteInvoker: null,
     nodeFilter: '',
   };
 
@@ -985,29 +985,42 @@ window.ACMSApp = (() => {
   }
   function renderPalette(query) {
     const list = document.getElementById('acmsPaletteList');
+    const input = document.getElementById('acmsPaletteInput');
     if (!list) return;
     const needle = query.toLowerCase().trim();
     const rows = state.paletteCommands.filter(c => !needle || c.label.toLowerCase().includes(needle));
     state.paletteIndex = Math.min(state.paletteIndex, Math.max(0, rows.length - 1));
-    list.innerHTML = rows.length ? rows.map((c, i) => `<button type="button" class="acms-palette-item${i === state.paletteIndex ? ' active' : ''}" data-cmd="${state.paletteCommands.indexOf(c)}">
-      <span class="acms-palette-icon">${icon(c.iconName, 15, '')}</span><span>${esc(c.label)}</span></button>`).join('')
-      : '<div class="acms-empty">No command.</div>';
+    list.innerHTML = rows.length ? rows.map((c, i) => `<div class="cmd-result-item${i === state.paletteIndex ? ' active' : ''}" role="option" id="acms-cmd-${i}" aria-selected="${i === state.paletteIndex ? 'true' : 'false'}" data-cmd="${state.paletteCommands.indexOf(c)}">
+      <span class="cmd-result-icon">${icon(c.iconName, 16, '')}</span><div class="cmd-result-text"><div class="cmd-result-title">${esc(c.label)}</div></div></div>`).join('')
+      : '<div class="cmd-group-label" role="presentation">No matching commands.</div>';
+    if (input) {
+      if (rows.length) input.setAttribute('aria-activedescendant', 'acms-cmd-' + state.paletteIndex);
+      else input.removeAttribute('aria-activedescendant');
+    }
   }
   function openPalette() {
     buildCommands();
+    state.paletteInvoker = document.activeElement;
     state.paletteOpen = true;
     const overlay = document.getElementById('acmsPalette');
-    overlay.hidden = false;
+    overlay.classList.remove('hidden');
     const input = document.getElementById('acmsPaletteInput');
     input.value = '';
+    input.setAttribute('aria-expanded', 'true');
     state.paletteIndex = 0;
     renderPalette('');
     input.focus();
   }
   function closePalette() {
+    if (!state.paletteOpen) return;
     state.paletteOpen = false;
     const overlay = document.getElementById('acmsPalette');
-    if (overlay) overlay.hidden = true;
+    const input = document.getElementById('acmsPaletteInput');
+    if (overlay) overlay.classList.add('hidden');
+    if (input) { input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+    const invoker = state.paletteInvoker;
+    state.paletteInvoker = null;
+    if (invoker && document.contains(invoker)) invoker.focus();
   }
   function runPalette(command) {
     if (!command) return;

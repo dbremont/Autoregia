@@ -951,7 +951,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .minimap-panel { animation: mm-in var(--transition-normal) both; }
+  .minimap-panel { animation: mm-in 200ms var(--ease-out-expo) both; }
   .mm-skeleton-row { animation: mm-shimmer 1.6s linear infinite; }
   @keyframes mm-in {
     from { transform: translateX(10px); opacity: 0.6; }

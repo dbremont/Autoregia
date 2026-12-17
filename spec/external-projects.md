@@ -1,7 +1,10 @@
 # External projects
 
 External projects are independently owned repositories that Autoregia serves
-read-only inside its own shell. The first converting project is
+read-only inside its own shell. They use the standalone document-page archetype
+(`design.md` §2, `spec/ui.spec` §12) with one variant: page rules live in the
+project's linked stylesheets instead of an inline `<style>` block (`ui.spec`
+§11.2). The first converting project is
 [`market-research`](../projects/market-research/), mounted at
 `/ate/tool/market-research/`.
 
@@ -37,17 +40,21 @@ read-only inside its own shell. The first converting project is
    `prefers-color-scheme`. The site is light-only and uses canonical
    `--text-*`, `--space-*`, radius, shadow, motion, z-index and colour tokens.
 3. **Shared chrome.** Every page starts with the skip link, carries the
-   Autoregia `topnav` lockup plus a module context link and a project
-   `placenav` with `aria-current="page"`, gives `<main id="main"
-   tabindex="-1">` a real target (the skip link uses `href="#main"`), and ends
-   with the shared `.plate-footer` after `</main>`.
+   Autoregia `topnav` lockup plus a module context link, and exposes the
+   project's navigation — a `placenav` with `aria-current="page"`, or an
+   equivalent documented project navigation that marks the current page with
+   `aria-current="page"` where applicable. The page gives its `<main>` a real
+   skip target (`<main id="main" tabindex="-1">`, or another documented unique
+   id such as `mainContent`, with the skip link's `href` matching it), and
+   ends with the shared `.plate-footer` after `</main>`.
 4. **Component ownership.** The project keeps only its notebooks, layout and
    domain controls. Do not re-declare shared buttons, cards, focus rules,
    footer, navbar or minimap. A project-specific extension is documented in
    its `design.spec`, which defers to `spec/ui.spec` and
    `spec/ui.policy.json`.
-5. **Type and colour.** No raw `font-size` values outside a fluid `clamp()`;
-   use tokens or prose-relative em. Breakpoints come from the closed list
+5. **Type and colour.** No raw `font-size` values outside the sanctioned P-04
+   exceptions (fluid `clamp()` bounds, prose-relative em, print pt, third-party
+   vendored css); use tokens or prose-relative em. Breakpoints come from the closed list
    (360, 480, 640, 760, 900, 980, 1100, 1240). Gold is text only as
    `--gold-ink`. Charts use the shared font families: axis labels at least
    11px in `--ink-4`, and all other chart text at least 10px.

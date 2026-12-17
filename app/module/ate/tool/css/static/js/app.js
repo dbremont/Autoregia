@@ -37,7 +37,7 @@ window.CSSApp = (() => {
   }
 
   let timer = null, schedulesCache = [], paletteOpen = false, runFilter = '';
-  let paletteCommands = [], paletteIndex = 0;
+  let paletteCommands = [], paletteIndex = 0, paletteInvoker = null;
 
   async function api(path, opts) {
     const r = await fetch(path, opts);
@@ -434,29 +434,42 @@ window.CSSApp = (() => {
   }
   function renderPalette(q) {
     const list = document.getElementById('cssPaletteList');
+    const input = document.getElementById('cssPaletteInput');
     if (!list) return;
     const needle = q.toLowerCase().trim();
     const rows = paletteCommands.filter(c => !needle || c.label.toLowerCase().includes(needle));
     paletteIndex = Math.min(paletteIndex, Math.max(0, rows.length - 1));
-    list.innerHTML = rows.length ? rows.map((c, i) => `<button type="button" class="css-palette-item${i === paletteIndex ? ' active' : ''}" data-cmd="${paletteCommands.indexOf(c)}">
-      <span class="css-palette-icon">${icon(c.iconName, 16)}</span><span>${esc(c.label)}</span></button>`).join('')
-      : '<div class="css-empty">No command.</div>';
+    list.innerHTML = rows.length ? rows.map((c, i) => `<div class="cmd-result-item${i === paletteIndex ? ' active' : ''}" role="option" id="css-cmd-${i}" aria-selected="${i === paletteIndex ? 'true' : 'false'}" data-cmd="${paletteCommands.indexOf(c)}">
+      <span class="cmd-result-icon">${icon(c.iconName, 16)}</span><div class="cmd-result-text"><div class="cmd-result-title">${esc(c.label)}</div></div></div>`).join('')
+      : '<div class="cmd-group-label" role="presentation">No matching commands.</div>';
+    if (input) {
+      if (rows.length) input.setAttribute('aria-activedescendant', 'css-cmd-' + paletteIndex);
+      else input.removeAttribute('aria-activedescendant');
+    }
   }
   function openPalette() {
     buildCommands();
+    paletteInvoker = document.activeElement;
     paletteOpen = true;
     const overlay = document.getElementById('cssPalette');
-    overlay.hidden = false;
+    overlay.classList.remove('hidden');
     const input = document.getElementById('cssPaletteInput');
     input.value = '';
+    input.setAttribute('aria-expanded', 'true');
     paletteIndex = 0;
     renderPalette('');
     input.focus();
   }
   function closePalette() {
+    if (!paletteOpen) return;
     paletteOpen = false;
     const overlay = document.getElementById('cssPalette');
-    if (overlay) overlay.hidden = true;
+    const input = document.getElementById('cssPaletteInput');
+    if (overlay) overlay.classList.add('hidden');
+    if (input) { input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+    const invoker = paletteInvoker;
+    paletteInvoker = null;
+    if (invoker && document.contains(invoker)) invoker.focus();
   }
   function runPalette(cmd) {
     if (!cmd) return;

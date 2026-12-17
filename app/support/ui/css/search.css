@@ -35,6 +35,8 @@
 :is(.search-field, .ags-search):focus-within {
   border-color: var(--oxford);
   box-shadow: var(--ring-focus);
+  outline: 2px solid var(--oxford);
+  outline-offset: 2px;
 }
 :is(.search-field, .ags-search):focus-within > .search-icon { color: var(--oxford); }
 
@@ -123,7 +125,8 @@ input.search-input:hover { border-color: var(--color-border-strong); }
 input.search-input:focus {
   border-color: var(--oxford);
   box-shadow: var(--ring-focus);
-  outline: none;
+  outline: 2px solid var(--oxford);
+  outline-offset: 2px;
 }
 
 /* Clear/reset affordances share one target inside either control. */

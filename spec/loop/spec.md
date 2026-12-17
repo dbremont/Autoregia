@@ -132,7 +132,7 @@ the window selector is instant.
 ## Conformance
 
 Implements the [`Autoregia UI Specification`](../ui.spec): warm-parchment Oxford
-aesthetic, `variables.css` token vocabulary, Spectral/Inter/DM Mono type
+aesthetic, the shared `tokens.css` token vocabulary, Spectral/Inter/DM Mono type
 system, app-shell layout, the §7 component catalog, the §8 interaction model, and
 self-hosted offline-first fonts/icons. ECharts is themed **within** the design
 system (palette and typography reference the tokens, not an alien theme).

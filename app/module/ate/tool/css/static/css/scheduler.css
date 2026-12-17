@@ -149,24 +149,3 @@
   border:var(--hairline) solid var(--color-border-control); border-radius:var(--radius-sm);
   padding:var(--space-1) var(--space-2); }
 .css-icon { display:inline-flex; vertical-align:-2px; }
-
-/* ── command palette ─────────────────────────────────────────────────── */
-.css-palette { position:fixed; inset:0; z-index:80; display:grid; place-items:start center;
-  padding-top:12vh; background:rgba(44,42,38,.28); }
-.css-palette[hidden] { display:none; }
-.css-palette-box { width:min(620px,calc(100vw - 32px)); background:var(--color-surface);
-  border:var(--hairline) solid var(--color-border); border-radius:var(--radius-lg);
-  box-shadow:var(--shadow-lg); overflow:hidden; }
-.css-palette-box input { width:100%; border:0; border-bottom:var(--hairline) solid var(--color-border-control);
-  padding:var(--space-3) var(--space-4); font:inherit; font-size:var(--text-md);
-  background:var(--color-surface); color:var(--ink-0); outline:none; }
-.css-palette-list { max-height:48vh; overflow-y:auto; padding:var(--space-1) 0; }
-.css-palette-item { width:100%; display:flex; align-items:center; gap:var(--space-2);
-  padding:var(--space-2) var(--space-4); border:0; background:transparent; color:var(--ink-2);
-  font:inherit; font-size:var(--text-sm); text-align:left; cursor:pointer; }
-.css-palette-item:hover, .css-palette-item.active { background:var(--oxford-tint); color:var(--oxford); }
-.css-palette-icon { width:18px; display:inline-flex; color:var(--color-text-muted); }
-.css-palette-item.active .css-palette-icon { color:var(--oxford); }
-.css-palette-foot { display:flex; justify-content:space-between; gap:var(--space-3);
-  padding:var(--space-2) var(--space-4); border-top:var(--hairline) solid var(--color-border-light);
-  font-family:var(--font-mono); font-size:var(--text-2xs); color:var(--color-text-muted); }

@@ -4,18 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Autoregia — Computation Scheduling System</title>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=39baf814">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=02256b8e">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
-  <link rel="stylesheet" href="/ui/css/base.css?v=d65a9277">
+  <link rel="stylesheet" href="/ui/css/base.css?v=4bae8a1b">
   <link rel="stylesheet" href="/ui/css/layout.css?v=825cf700">
   <link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
   <link rel="stylesheet" href="/ui/css/views.css?v=0fd9f798">
+  <link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
   <link rel="stylesheet" href="css/scheduler.css?v=20261215c">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=e9ad36f5">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=93654d3e">
 </head>
 <body>
     <a class="skip-link" href="#cssContent">Skip to content</a>
@@ -42,11 +43,14 @@
     <main class="css-main" id="cssContent" tabindex="-1"></main>
   </div>
 
-  <div class="css-palette" id="cssPalette" hidden>
-    <div class="css-palette-box" role="dialog" aria-modal="true" aria-label="Command palette">
-      <input id="cssPaletteInput" type="text" autocomplete="off" spellcheck="false" placeholder="Jump to a surface, run a schedule, pause it…" aria-label="Command search">
-      <div class="css-palette-list" id="cssPaletteList"></div>
-      <div class="css-palette-foot"><span>Ctrl K</span></div>
+  <div class="cmd-palette-overlay hidden" id="cssPalette">
+    <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cmd-palette-search">
+        <span aria-hidden="true" data-icon="search" data-size="16"></span>
+        <input id="cssPaletteInput" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cssPaletteList" autocomplete="off" spellcheck="false" placeholder="Jump to a surface, run a schedule, pause it…" aria-label="Command search">
+        <span class="kbd-hint">ESC</span>
+      </div>
+      <div class="cmd-results" id="cssPaletteList" role="listbox" aria-label="Command results"></div>
     </div>
   </div>
 

@@ -353,7 +353,7 @@ def lint():
         for m in re.finditer(r'<[a-z0-9-]+-icon\b[^>]*\bsize="(\d+)"', text):
             if int(m.group(1)) not in icon_sizes:
                 off_icons.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
-        for m in re.finditer(r"\bicon\([^()\n]*?,\s*(\d+)\)", text):
+        for m in re.finditer(r"\bicon\([^()\n]*?,\s*(\d+)\s*[,)]", text):
             if int(m.group(1)) not in icon_sizes:
                 off_icons.append(f"{p.relative_to(ROOT)}:icon({m.group(1)})")
     print("\n── icon sizes (ui.spec §6: " + "/".join(str(x) for x in sorted(icon_sizes)) + ") ──")
@@ -581,9 +581,16 @@ def lint():
     # shared chrome, retired aliases, lazy third-party loads
     per_tool_palettes = [str(x.relative_to(ROOT)) for x in ROOT.glob("app/module/**/command-palette.css")
                          if "vendor" not in x.parts]
+    for p in css_files:
+        if "app/support/ui/" in str(p.relative_to(ROOT)) or _skipped(p, {"command-palette.css"}):
+            continue
+        if re.search(r"\.(?!cmd-)[a-z0-9-]*palette[a-z0-9-]*\s*[,{]", p.read_text(encoding="utf-8", errors="ignore")):
+            per_tool_palettes.append(str(p.relative_to(ROOT)))
     if per_tool_palettes:
-        problems.append(f"per-tool command-palette.css present: {len(per_tool_palettes)}")
+        problems.append(f"per-tool command-palette styles present: {len(per_tool_palettes)}")
         print(f"  FAIL per-tool command-palette copies: {len(per_tool_palettes)}")
+        for item in per_tool_palettes[:3]:
+            print("       ", item)
     else:
         print("  ok   command palette styles live only in /ui/")
 
@@ -722,8 +729,9 @@ def lint_docs():
     # 3b. policy type roles must be the same steps base.css implements.
     expected_roles = {
         "display": "--text-4xl", "headline": "--text-3xl", "title": "--text-2xl",
-        "subtitle": "--text-xl", "body": "--text-md", "body-sm": "--text-base",
-        "caption": "--text-2sm", "label": "--text-xs", "micro": "--text-2xs",
+        "subtitle": "--text-xl", "prose": "--text-md", "body": "--text-md",
+        "body-sm": "--text-base", "caption": "--text-2sm", "label": "--text-xs",
+        "micro": "--text-2xs",
     }
     if policy.get("roles") != expected_roles:
         problems.append("policy type roles out of sync with base.css")

@@ -6,21 +6,20 @@
    ════════════════════════════════════════════════════════════ */
 
 :root {
-  /* short ink aliases */
-  --ink:      var(--ink-1);
-  --ink-soft: var(--ink-3);
-  --muted:    var(--ink-4);
-  --rule:     var(--ink-8);
-  --rule-soft: var(--ink-9);
+  /* short ink aliases — plate vocabulary routed through the semantic tier */
+  --ink:      var(--color-text);
+  --ink-soft: var(--color-text-secondary);
+  --muted:    var(--color-text-muted);
+  --rule:     var(--color-border);
+  --rule-soft: var(--color-border-light);
 
   /* surfaces */
   --surface:   var(--color-surface);
   --surface-2: var(--color-surface-2);
-  --parchment: var(--paper);
 
   /* accent aliases */
-  --accent:     var(--oxford);
-  --accent-deep: var(--oxford-deep);
+  --accent:     var(--color-accent);
+  --accent-deep: var(--color-accent-hover);
 
   /* semantic aliases (document-plate vocabulary) */
   --built: var(--color-success);

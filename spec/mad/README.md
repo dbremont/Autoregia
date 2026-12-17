@@ -429,12 +429,12 @@ Each record implements the full spec schema (11 metadata categories):
 
 The interface follows the spec UI/UX principles: visually calm, consistent, minimal, with aesthetics emerging from clarity, hierarchy, and purposeful design — refined to a classic, editorial register (academic journal × private study × fine print craft).
 
-- **Typography (self-hosted, offline-first):** Spectral (serif display/body, with true italic) + Inter (sans UI, tabular figures) + DM Mono (IDs/keys)
-- **Palette:** Warm parchment background, deepened Oxford red (`#7A1A2A`), signature gold hairline rule, a 10-step warm-neutral ink ramp
+- **Typography (self-hosted, offline-first):** Spectral (serif display/prose, with true italic) + Inter (sans UI/body, tabular figures) + DM Mono (IDs/keys)
+- **Palette:** Warm parchment background, deepened Oxford red (`#7A1A2A`), signature gold hairline rule, an 11-step warm-neutral ink ramp (`--ink-0` → `--ink-10`)
 - **Iconography:** Self-hosted Lucide monoline set (1.6px stroke, 24px grid) via a `<mad-icon>` custom element / `MAD.icon()` helper — no Unicode glyphs
-- **Detailing:** Hairline (0.5px) borders, multi-layer ambient shadows, architectural (sharper) radii, keycap-styled keyboard hints, editorial small-caps eyebrows
+- **Detailing:** Hairline (`1px`) borders, multi-layer ambient shadows, architectural (sharper) radii, keycap-styled keyboard hints, editorial uppercase eyebrows
 - **Whitespace as structure** — 4/8 baseline grid, reading-measure prose columns, generous gutters
-- **Semantic color usage** — One accent (gold) plus the ink ramp; colour marks rank and state class, never workflow
+- **Semantic color usage** — Oxford is the single brand accent; gold is an editorial rule/divider accent; colour marks rank and state class, never workflow
 - **Progressive disclosure** — Essential metadata first; advanced sections collapsible
 - **Command palette everywhere** — Universal Ctrl+K interface for all actions
 - **Motion with purpose** — Expo-out easing vocabulary, staggered reveals, guarded by `prefers-reduced-motion`

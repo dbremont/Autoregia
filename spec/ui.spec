@@ -236,16 +236,18 @@ Four tiers, one direction of reference:
 
 | Tier | Example | May reference |
 | --- | --- | --- |
-| primitive | `--ink-4`, `--gold`, `--space-4`, `--text-lg` | nothing |
+| primitive | `--ink-4`, `--gold`, `--space-4`, `--text-lg`, `--control-h-md`, `--icon-md`, `--row-h-default` | nothing |
 | semantic | `--color-text-muted`, `--color-border`, `--color-surface` | primitives |
-| alias (plates) | `--muted`, `--rule`, `--surface`, `--serif` | semantic |
-| component | `--card-pad`, `--control-h`, `--icon-md` | semantic |
+| alias (plates) | `--muted`, `--rule`, `--surface`, `--serif` | semantic (family aliases may use the primitive `--font-*` families — there is no semantic family tier) |
+| component | `--card-pad` (declared beside its component) | semantic |
 
 Rules: a component token never references another component token; a surface
 never hard-codes a primitive where a semantic token exists; aliases live only
 in `standalone.css`; a component token is declared beside the component that
-owns it. Component tokens are introduced when a value recurs across
-components and no semantic token expresses it — not speculatively. A
+owns it. The shared control, icon, row and type scales are base primitives in
+`tokens.css`, not component tokens. Component tokens are introduced when a
+value recurs across components and no semantic token expresses it — not
+speculatively. A
 machine-readable export in the W3C Design Tokens format (`$value` / `$type`)
 is generated from `tokens.css` and checked by lint; the css file remains the
 source of truth.
@@ -260,8 +262,8 @@ source of truth.
 
 | Token             | Stack                                                            | Role                                  |
 | ----------------- | ---------------------------------------------------------------- | ------------------------------------- |
-| `--font-display`  | `'Spectral', serif` | Headlines, titles, prose body, editorial IDs |
-| `--font-body`     | `'Inter', sans-serif` | UI chrome, labels, controls, metadata |
+| `--font-display`  | `'Spectral', serif` | Headlines, titles, long-form editorial prose, editorial IDs |
+| `--font-body`     | `'Inter', sans-serif` | UI chrome, UI body copy, labels, controls, metadata |
 | `--font-mono`     | `'DM Mono', monospace` | Identifiers, timestamps, keyboard hints, numeric data |
 
 Only these three families are committed to `/ui/fonts/`. Platform fallbacks
@@ -284,6 +286,7 @@ recombining the primitives:
 | headline | `.type-headline` | `--text-3xl` | 1.20 | -0.02em | 500 | display |
 | title | `.type-title` | `--text-2xl` | 1.20 | -0.02em | 500 | display |
 | subtitle | `.type-subtitle` | `--text-xl` | 1.35 | -0.01em | 500 | display |
+| prose | `.type-prose` | `--text-md` | 1.60 | 0 | 400 | display |
 | body | `.type-body` | `--text-md` | 1.60 | 0 | 400 | body |
 | body-sm | `.type-body-sm` | `--text-base` | 1.50 | 0 | 400 | body |
 | caption | `.type-caption` | `--text-2sm` | 1.40 | 0 | 500 | body |
@@ -294,8 +297,8 @@ Surfaces select a role by hierarchy, not by HTML tag: page title = headline
 (or title in dense views), section = subtitle, card = title. Base styles map
 raw `h1`/`h2`/`h3` elements to the default steps shown in the size table;
 that mapping is not a second role system. `--text-sm` is the compact
-control/search and dense-panel body step — prose body copy uses `.type-body`
-or `.type-body-sm`.
+control/search and dense-panel body step — long-form editorial prose uses
+`.type-prose`; UI body copy uses `.type-body` or `.type-body-sm`.
 
 | Token          | Size        | ≈px | Role                          |
 | -------------- | ----------- | --- | ----------------------------- |
@@ -305,18 +308,18 @@ or `.type-body-sm`.
 | `--text-sm`    | `0.8125rem` | 13  | Compact controls, search (fine pointers) |
 | `--text-base`  | `0.875rem`  | 14  | Body (root control size)      |
 | `--text-md`    | `1rem`      | 16  | Body lead                     |
-| `--text-lg`    | `1.25rem`   | 20  | h3                            |
-| `--text-xl`    | `1.5rem`    | 24  | h2                            |
-| `--text-2xl`   | `1.953rem`  | 31  | h1                            |
-| `--text-3xl`   | `2.441rem`  | 39  | Display / stat values         |
-| `--text-4xl`   | `3.052rem`  | 49  | Hero                          |
+| `--text-lg`    | `1.25rem`   | 20  | h4                            |
+| `--text-xl`    | `1.5rem`    | 24  | h3                            |
+| `--text-2xl`   | `1.953rem`  | 31  | h2                            |
+| `--text-3xl`   | `2.441rem`  | 39  | h1 / headline · stat values   |
+| `--text-4xl`   | `3.052rem`  | 49  | Display / hero                |
 
 **Normative rule (policy P-04):** every `font-size` uses a `--text-*` token.
 The only sanctioned exceptions are fluid display type via `clamp()` (with
 token steps as its bounds), relative `em` inside rendered prose (inline code,
-markdown bodies — it scales with its parent), and third-party vendored css.
-Raw `px`/`rem` font-sizes in first-party css are a conformance error, enforced
-by `ui_audit.py --lint`.
+markdown bodies — it scales with its parent), print styles using physical
+`pt` (P-04), and third-party vendored css. Other raw `px`/`em`/`rem` font-sizes
+in first-party css are a conformance error, enforced by `ui_audit.py --lint`.
 
 **Type floor (policy P-05).** 12px (`--text-2sm`) is the minimum for
 secondary/UI text; 11px (`--text-xs`) is reserved for labels and eyebrows;
@@ -333,7 +336,7 @@ may use physical `pt` sizes for the paper measure; screen surfaces never do.
 ### 4.4 Typographic Conventions
 
 - Headings use `--font-display`, weight 500, `--leading-tight`, `--tracking-tight`, color `--ink-0`; display is weight 400 at `--leading-display`.
-- Body uses `--font-body` at `--text-md`, `--leading-relaxed`.
+- UI body copy uses `--font-body` at `--text-md`, `--leading-relaxed`; long-form editorial prose uses the `.type-prose` role (`--font-display` at `--text-md`, `--leading-relaxed`).
 - **Tabular figures everywhere data appears** — `font-variant-numeric: tabular-nums` on tables, chart values/labels, KPI and stat values, `code`, `.detail-id`, `.folio`, `.data-num`, `.text-mono`, and all timestamp/ID displays.
 - **Editorial eyebrow** — `.eyebrow`: uppercase (never synthesized small-caps — none of the three families ships an `smcp` feature), `--text-xs`, weight 600, `--tracking-widest`, `--gold-ink`. Used as a section label above titles. Stat/KPI labels use weight 600 with `--tracking-wider`; `.type-label` is the 500-weight role.
 - OpenType features enabled globally: `kern`, `liga`, `calt`, `common-ligatures`.
@@ -406,7 +409,7 @@ The canonical **application shell** is a two-column CSS grid: a sticky header sp
 **Brand lockup.** `.brand-wordmark` carries the instrument name in one line.
 When that name would overflow the left column (`--sidebar-width` minus the
 header's `--space-6` padding and the monogram), the classifying word moves to
-a second line as `.brand-kind` (`--text-2xs` / 10px mono, uppercase, `--ink-4`), so the lockup stays inside the
+a second line as `.brand-kind` (`--text-2xs` / 10px mono, uppercase, `--ink-3`), so the lockup stays inside the
 aside's edge instead of running across the sidebar rule. The markup opts in:
 a wordmark containing `.brand-kind` stacks (`.brand-name` on top, `.brand-kind`
 beneath); a wordmark without one renders unchanged.
@@ -417,10 +420,13 @@ A tool's own css carries only its deltas and views — never a second copy of
 the header, sidebar, colophon, card, table or empty-state rules. The shared layer owns those rules; tool css is intentionally tool-specific
 (PKTS tab bar, GIS search glyph, AOOS header/help, per-tool views).
 `/ui/css/shell.css` is loaded after `responsive.css` and before optional
-`aside.css`; `search.css` loads last when the surface carries a search
-control (§11.2) and carries the shared
-refinements that must win over any delta: the KPI ledger, the quiet nav
-state, empty-state voice and chart containment.
+`aside.css`; it carries the shared refinements that must win over any delta:
+the KPI ledger, the quiet nav state, empty-state voice and chart containment.
+`search.css` loads last when the surface carries a search control (§11.2).
+The two compact instrument shells (ACMS, CSS) keep a scoped sidebar/dashboard
+layout in an additive tool sheet alongside the shared layout, components,
+views and responsive layer; they share the same token, focus, keyboard and
+command-palette contracts and do not fork tokens or components.
 
 **Responsive contract.** Below `980px` the shell becomes a single column:
 header, a horizontal scrollable nav strip (the sidebar's links, group labels
@@ -463,9 +469,8 @@ query (a `+1px` companion for `min-width` is allowed):
 `spec/ui.policy.json`. `1240` hides the details rail, `1100` collapses the
 minimap rail, `980` collapses the app shell, `900` collapses content grids,
 `760` wraps the header, `640` is the single-column phone layout, `480`/`360`
-are small-phone steps. The shared layer is on the list; module and plate css still carry
-off-list values in any first-party stylesheet, page or JS `matchMedia` — the
-lint fails on any value outside the list.
+are small-phone steps. The shared layer is on the list; any off-list width
+in a first-party stylesheet, page or JS `matchMedia` fails the lint.
 
 Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px and 640px). Manuscript/detail columns — and detail views inside an app shell — center within `--rail-narrow` (680px); a reading/document plate takes `--rail` at the page edge and constrains its prose to `--measure`. Content padding scales down at 980px; below 980px the sidebar becomes a horizontal scrollable nav strip (the shell becomes a single column), and below 640px content grids collapse to a single column.
 
@@ -600,11 +605,11 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ATE, CTES, GCAL, SARL, SOPCS, GSS). ACMS and CSS use compact palettes built on the shared `/ui/css/command-palette.css` component with the same Ctrl/Cmd + K and dialog contract; the lint fails if an app shell lacks a palette. The palette is a labelled `role="dialog"` with the §10.6 focus contract (focus enters, is trapped, background is `inert`, and focus is restored to the invoker on close). Its search input follows the §8.4 combobox contract: `aria-expanded` + `aria-controls` on a `role="listbox"` of `role="option"` rows, with `aria-activedescendant` tracking the active result while focus stays in the input. An empty query or empty result set shows an explicit empty state (§15), and result counts are announced in a polite live region.
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ACSMS, CTES, GCAL, SARL, SOPCS, ACMS, CSS, GSS); ACMS and CSS use compact palettes built on the shared `/ui/css/command-palette.css` component with the same Ctrl/Cmd + K and dialog contract. The lint fails if an app shell lacks a palette. The palette is a labelled `role="dialog"` with the §10.6 focus contract (focus enters, is trapped, background is `inert`, and focus is restored to the invoker on close). Its search input follows the §8.4 combobox contract: `aria-expanded` + `aria-controls` on a `role="listbox"` of `role="option"` rows, with `aria-activedescendant` tracking the active result while focus stays in the input. An empty query or empty result set shows an explicit empty state (§15), and result counts are announced in a polite live region.
 
 ### 7.7 Scratchpad / Quick Capture
 
-`.scratchpad-overlay` (`z-modal`) → `.scratchpad` (640px, top-anchored, `max-height: 85dvh`, `overscroll-behavior: contain`), borderless Spectral textarea for friction-free capture; controls draw `--color-border-control` and 16px text. Opened by `Ctrl/Cmd + Shift + N`. The overlay is a labelled `role="dialog"` implementing the §10.6 focus contract; `Esc` closes it without clearing the draft.
+`.scratchpad-overlay` (`z-modal`) → `.scratchpad` (640px, top-anchored, `max-height: 85dvh`, `overscroll-behavior: contain`), a compact labelled capture form built from `.scratch-field` groups — every field carries a visible `<label>` (a placeholder is never the label); controls draw `--color-border-control` and 16px text, and the Details textarea uses the Spectral measure. The MAD reference carries Title, optional Tags (`@tag` combobox) and Details; simpler quick-note surfaces use one labelled textarea. Opened by `Ctrl/Cmd + Shift + N`. The overlay is a labelled `role="dialog"` implementing the §10.6 focus contract; `Esc` closes it without clearing the draft.
 
 ### 7.8 Stat Cards & Empty States
 
@@ -638,7 +643,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   tracking, tabular; label at `--text-xs` in `--font-body`, weight 600,
   `--tracking-wider` uppercase, `--color-text-muted`; delta/meta in mono. Hairline
   separators only; no per-metric border or shadow. The WOS overview strip
-  (`.ov-stats` without `.is-ledger`/`.is-compact`), AOOS `.stat-card` grid,
+  (`.ov-stats` without `.is-ledger`/`.is-compact`), the AOOS overview stats row,
   and the ACMS/CSS stats rows use this same ledger; `.ov-kic`,
   `.ix-stat-icon` and `.ov-stat-ic` icon tiles are retired as ornament. Cards
   are reserved for interactive units and compact in-panel stat tiles; page-level
@@ -653,8 +658,8 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   content height — a blank dashboard never reserves five empty rectangles —
   and empty charts show italic copy over a dashed baseline instead of
   reserving a chart's height.
-- **Editorial table.** One table component: rows sized from the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — applied as `min-height` with content-driven padding, never a fixed `height` (§10.12), hairline row rules,
-  2px `--ink-2` head rule, numeric columns right-aligned and tabular, dates
+- **Editorial table.** One table component: rows size from content plus `--space-*` padding, never a fixed `height` (§10.12); row-based list instruments take the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — as `min-height`. Hairline row rules,
+  2px `--color-border-strong` head rule, numeric columns right-aligned and tabular, dates
   and IDs in mono, hover `--color-state-hover` with a `--transition-fast` row
   background transition. Columns degrade by priority (tags → date →
   description) and the table scrolls inside its card before it ever clips.
@@ -812,7 +817,7 @@ non-conformant, however it looks.
 
 ## 9. Motion
 
-- **Entrance:** `fadeIn`, `slideUp`, `fadeInUp`, `modalIn`, `paletteIn` — all `--ease-out-expo`, 120–360ms.
+- **Entrance:** `fadeIn` (scrim/overlay reveal) uses `--ease-out-soft`; `slideUp`, `fadeInUp`, `modalIn`, `paletteIn` (content and panel entrances) use `--ease-out-expo` — 120–360ms.
 - **Staggered reveals:** `.animate-in` + `.delay-1` … `.delay-5` (50ms steps) for list/dashboard entrance.
 - **Micro-interactions:** button hover lift (`translateY(-1px)`), card shadow growth, link-arrow nudge on hover, chevron rotate on disclosure — all `--transition-fast`.
 - **Guard:** all non-essential animation is disabled under `@media (prefers-reduced-motion: reduce)` (`.animate-in`, `.modal` → `animation: none`).
@@ -821,8 +826,9 @@ non-conformant, however it looks.
 or changing state — and never runs for decoration. (2) Reading surfaces stay
 still: no entrance animation on prose or on an index of documents; instrument
 surfaces may stagger list entry (`.animate-in`, 50ms steps). (3) One easing
-per intent: `--ease-out-expo` for entrances, `--ease-out-soft` for state
-changes, `--ease-spring` only for a control being thrown. (4) Nothing travels
+per intent: `--ease-out-expo` for content and panel entrances,
+`--ease-out-soft` for state changes and scrim/reveal fades,
+`--ease-spring` only for a control being thrown. (4) Nothing travels
 more than ~24px and nothing lasts longer than `--transition-slow`.
 
 **Guard placement.** The universal reduced-motion guard lives once in
@@ -844,7 +850,7 @@ must not animate.
 
 "WCAG 2.2 AA" is a checklist, not a slogan. Every A/AA criterion that applies
 to this system is listed with the rule that satisfies it and how it is
-checked. `lint` = `make audit-ui --lint` (or `ui_audit.py --lint`), which
+checked. `lint` = `ui_audit.py --lint`, which
 reads `spec/ui.policy.json`; `docs` = `ui_audit.py --docs` (design.md ↔
 ui.spec ↔ tokens.css ↔ policy.json reconciliation); `audit` = the browser
 pass (overflow, console errors, widths 320–1440); `review` = human review at
@@ -876,7 +882,7 @@ PR time.
 | 2.1.2 No keyboard trap | §10.2 / §10.6 — Tab and Esc always reach or leave; modal focus restored | review |
 | 2.1.4 Character shortcuts | §10.2 — inert in editable targets; never with Ctrl/Cmd/Alt/Shift | review |
 | 2.2.1 Timing adjustable | §10.8 / §10.14 — auto-updating instruments expose pause; transient toasts are status messages, persistent for errors; no action is time-limited | review |
-| 2.2.2 Pause, stop, hide | §10.8 — auto-updating instruments expose a pause control; motion respects `prefers-reduced-motion` | lint + review |
+| 2.2.2 Pause, stop, hide | §10.8 — auto-updating instruments expose a pause control; motion respects `prefers-reduced-motion` | review |
 | 2.3.1 Three flashes or below threshold | N/A — no flashing content | review |
 | 2.4.1 Bypass blocks | §10.10 — skip link on every page | lint + review |
 | 2.4.2 Page titled | §10.5 — meaningful `<title>` | review |
@@ -916,16 +922,20 @@ a new interaction type.
 ### 10.1 Contrast (WCAG 1.4.3, 1.4.11)
 
 The normative pair matrix is **data**: `spec/ui.policy.json` `contrast.pairs`
-(43 sanctioned pairs — 40 text at ≥ 4.5:1, 3 non-text at ≥ 3:1, tinted
+(54 sanctioned pairs — 51 text at ≥ 4.5:1, 3 non-text at ≥ 3:1, tinted
 surfaces included). `ui_audit.py --lint` checks every pair against
 `tokens.css`; a pair used in a component that is not in the matrix is a
 conformance bug to file, never an exception to invent.
 
 - Body text ≥ **4.5:1** against its background; text ≥ 24px (or ≥ 18.66px
   bold) ≥ **3:1**; UI component boundaries and meaningful graphics ≥ **3:1**.
-- Text pairs are `--ink-1` (13.69:1 on paper), `--ink-3` (6.88), `--ink-4`
-  (5.46) on paper or white, and the same steps on `--color-surface-2`,
-  `--oxford-tint` and `--gold-tint`.
+- On `--paper` / `--color-surface` the text steps are `--ink-1` (13.69 /
+  14.32:1), `--ink-3` (6.88 / 7.20), and `--ink-4` (5.46 / 5.71); the same
+  steps are checked on `--color-surface-2`, `--oxford-tint` and `--gold-tint`.
+  `--ink-0` is checked on every text surface, and `--oxford-deep` on
+  `--oxford-tint` / `--oxford-bg`; `--paper-on-accent` is checked on both
+  `--oxford` and its `--oxford-deep` hover fill, and on the danger, success
+  and ink fills (below).
 - **Control boundaries** use `--color-border-control` (`--ink-5`: 3.42 on
   paper, 3.58 on surface, 3.17 on inset). `--color-border` (ink-8, 1.28:1 on
   paper) is a divider only and never the boundary of an interactive control.
@@ -937,9 +947,11 @@ conformance bug to file, never an exception to invent.
 - Warning text on `--color-warning-light` uses `--color-warning-ink`
   (`#8F5A1E`, 5.15:1); the base warning (`#B4742A`, 3.67:1 on paper) is a
   surface/icon color only.
-- Text on accent fills uses `--paper-on-accent` (9.35:1 on `--oxford`); never
+- Text on accent fills uses `--paper-on-accent` — 9.35:1 on `--oxford`, and
+  passing on `--oxford-deep`, `--color-danger`, `--color-success` and
+  `--ink-0`/`--ink-1` (the sanctioned fill pairs in `policy.json`); never
   inline an ad-hoc hex.
-- `make audit-ui --lint` re-checks the full matrix on every run.
+- `ui_audit.py --lint` re-checks the full matrix on every run.
 
 ### 10.2 Keyboard (WCAG 2.1.1, 2.1.4)
 
@@ -1079,8 +1091,10 @@ value never triggers a navigation or context change without warning.
 ### 10.10 Bypass blocks (WCAG 2.4.1)
 
 Every page's first focusable element is a skip link to its main region
-(`<a class="skip-link" href="#main">`), visually hidden until focused. The
-target carries `tabindex="-1"` so focus actually lands there.
+(e.g. `<a class="skip-link" href="#main">`), visually hidden until focused.
+The target `<main>` carries a matching id and `tabindex="-1"` so focus
+actually lands there; the literal id may differ (e.g. `#mainContent`) as long
+as the skip link and target match.
 
 Implemented: the shell and plate layers style `.skip-link`, every page in
 `app/` carries it as the first body element, and the lint fails a page without
@@ -1238,10 +1252,12 @@ font faces. **App-shell canonical load order:** tokens → fonts → base →
 layout → components → views → `[command-palette.css]` → the tool's own
 stylesheets → responsive → shell → `[aside.css]` → `[search.css last]` when
 the surface carries a search control. **Document-plate canonical load
-order:** tokens → fonts → standalone → `[aside.css]` → the page rules in one
-inline `<style>` block → `responsive.css` → `[search.css last]` when the
-surface carries a search control (they do not link `base.css`, so the
-bypass-block rule is also carried in `standalone.css`).
+order:** tokens → fonts → `[base.css]` → standalone → `[aside.css]` → the page
+rules → `responsive.css` → `[search.css last]` when the surface carries a
+search control. A minimal plate may omit `base.css`; `standalone.css` also
+carries the bypass-block rule so it still applies. A document plate keeps its page rules in one inline
+`<style>` block; an external project (spec/external-projects.md) instead
+links its own project stylesheets in that slot.
 There are **no per-module copies** of the token set; changing a token is a
 one-file edit. No tool owns a second copy of the shared shell:
 `/ui/css/layout.css`, `/ui/css/components.css` and `/ui/css/views.css` exist
@@ -1267,7 +1283,9 @@ own `layout.css` keeps only shell deltas (grid rows, header shape) on top of
 the shared layout — never a fork of it.
 
 Standalone document plates keep one self-contained `<style>` block for page
-rules only — tokens and fonts come from the shared layer.
+rules only — tokens and fonts come from the shared layer. External-project
+document plates link their project stylesheets in the same slot
+(spec/external-projects.md).
 
 ### 11.3 Naming
 
@@ -1343,12 +1361,16 @@ serif `Autoregia` lockup is **not** required in its nav. AGS is the reference.
 **Archetypes.** Four surface archetypes share the contract: an **app shell**
 (sticky header + warm sidebar + scrolling main; links the shared layer and
 keeps only deltas and views), a **standalone document page** (self-contained
-inline page rules on the shared tokens/fonts/standalone layer), a **read-only
-module** (contextual nav + shared plate footer; AGS is the reference), and an
+inline page rules — or linked project stylesheets for an external project —
+on the shared tokens/fonts/standalone layer), a **read-only module** (contextual nav + shared plate footer; AGS is the reference), and an
 **embedded trainer** (standalone page plus a vendored engine).
 
-- **Landmarks:** the navbar is a `<nav>` element; the footer is a `<footer>`
-  element.
+- **Landmarks:** root plates, standalone document pages and read-only modules
+  use `<nav>` for the navbar and `<footer>` for the footer. App-shell surfaces
+  use `<header class="app-header">`, a sidebar containing a `<nav>`, and a
+  footer context — `<footer class="app-footer">` where the shell carries one,
+  otherwise the sidebar colophon/foot (`.sidebar-colophon`, `.side-foot`)
+  closing the sidebar.
 - **Navbar styling:** follows the root landing's `topnav` — sticky bar on
   paper with a hairline bottom border; serif `Autoregia` lockup linking to
   `/` (optionally carrying the Autoregia mark); any right-hand links are
@@ -1359,14 +1381,17 @@ module** (contextual nav + shared plate footer; AGS is the reference), and an
   remain reachable somewhere in the page chrome (§10.16).
 - **Standalone pages** (§12): self-contained inline `<nav>` +
   `<footer>` in the page's own HTML/CSS (page rules only — tokens and fonts
-  come from `/ui/css/`). A bare back-link breadcrumb alone does not satisfy
-  the navbar requirement.
-- **App-shell surfaces** (§5.2): the sticky header and warm sidebar — closed
-  by the `.sidebar-colophon` (§7.10) — satisfy both requirements; no
-  additional chrome is required. Each app shell places About/Docs in one
-  consistent location (sidebar footer, header or command palette) — one
-  place per shell, never both nav and footer, never neither (§10.16).
-- A page without both elements is non-conformant, regardless of archetype.
+  come from `/ui/css/`; external projects follow `spec/external-projects.md`).
+  A bare back-link breadcrumb alone does not satisfy the navbar requirement.
+- **App-shell surfaces** (§5.2): the sticky header and warm sidebar (with its
+  `<nav>`) — closed by the `.sidebar-colophon` / sidebar foot (§7.10) — satisfy
+  both requirements; no additional chrome is required, and a shell that
+  carries a page footer uses `<footer class="app-footer">`. Each app shell
+  places About/Docs in one consistent location (sidebar footer, header or
+  command palette) — one place per shell, never both nav and footer, never
+  neither (§10.16).
+- A page without navbar and footer context is non-conformant, regardless of
+  archetype.
 - **Link integrity:** every chrome link points at a route the unified server
   actually serves; chrome is never a source of dead links.
 - **Lockup:** the brand lockup links to `/` (or `/index.html`) — never a
@@ -1399,28 +1424,29 @@ one human review:
 
 | Tier | What | How |
 | --- | --- | --- |
-| machine | contrast pair matrix, raw font-size units, gold-as-text, control boundaries across shared and module CSS, light-only `color-scheme`, reduced-transparency and reduced-motion guards, focus-outline stripping, coarse target rules, shared component states, icon-size and breakpoint ratchets, shell duplication | `make audit-ui --lint` |
+| machine | contrast pair matrix, raw font-size units, gold-as-text, control boundaries across shared and module CSS, light-only `color-scheme`, reduced-transparency and reduced-motion guards, focus-outline stripping, coarse target rules, shared component states, icon-size and breakpoint ratchets, shell duplication | `ui_audit.py --lint` |
 | docs | policy tokens resolve in `tokens.css`; `design.md` restates no token table; breakpoint/icon lists match `policy.json`; `/ui/` hashes and token export are current | `ui_audit.py --docs` |
-| browser | overflow, console errors, failed fetches at 320–1440, axe-core | `ui_audit.py --check [--views]` |
+| browser | overflow, console errors, failed fetches at 320–1440, axe-core | `ui_audit.py --check --axe [--views]` |
 | review | everything marked `review` in §10.0 — semantics, keyboard, states, print | human, at PR time |
 
 `make audit-ui` runs lint + docs + browser. CI runs the same three machine
-tiers on every push (`.github/workflows/ui.yml`), plus axe-core. The tiers
+tiers on every push to `main` and every pull request
+(`.github/workflows/ui.yml`), plus axe-core. The tiers
 are enforced, not aspirational: a lint failure blocks the merge.
 
 ---
 
 ## 14. Policy Register
 
-Policies are the enforced rules (policy IDs are cited across this spec and
-`design.md`); the constants they check live in `spec/ui.policy.json`.
+Policies are the enforced rules (policy IDs are cited across this spec); the
+constants they check live in `spec/ui.policy.json`.
 
 | ID | Policy | Enforced by |
 | --- | --- | --- |
 | P-01 | Text pairs ≥ 4.5:1, non-text ≥ 3:1, tinted surfaces included | machine (`policy.json.contrast.pairs`) |
 | P-02 | Only sanctioned text-on-surface pairs; gold text is `--gold-ink` | machine |
 | P-03 | Interactive controls in shared and module CSS use `--color-border-control`; `--color-border` is a divider | machine + review |
-| P-04 | Every `font-size` is a `--text-*` token, `clamp()`, or prose-relative `em` | machine |
+| P-04 | Every `font-size` is a `--text-*` token, or a sanctioned exception: `clamp()`, prose-relative `em`, print `pt`, or third-party vendored css | machine |
 | P-05 | Type floor: 12px UI text, 11px labels, 10px mono metadata; JS/chart `fontSize` ≥ 10px | machine + review |
 | P-06 | Shared-layer spacing uses `--space-*` only (linted); optical nudges use `--space-px` / `--space-0-5`; tool/plate spacing follows the scale by review | machine + review |
 | P-07 | Icons use the 4px set 12/16/20/24/32; zero off-grid in markup, JS `icon()` calls and CSS | machine |
@@ -1437,7 +1463,7 @@ Policies are the enforced rules (policy IDs are cited across this spec and
 | P-18 | Change = spec + implementation in one diff; deprecated alias kept one cycle | review |
 | P-19 | Every `/ui/` CSS/JS reference carries its content hash; matching versions are immutable, everything else no-cache | machine |
 | P-20 | Canvas charts enable ECharts `aria` via `/ui/js/charts.js`; axis labels are `--ink-4` and ≥ 11px | machine + review |
-| P-21 | Row density is tokenised (`--row-h-default` / `--row-h-instrument` / `--row-h-compact`), never a fixed row height | review |
+| P-21 | Row density is tokenised for row-based lists (`--row-h-default` / `--row-h-instrument` / `--row-h-compact`), never a fixed row height | review |
 | P-22 | Command palette styles exist only at `/ui/css/command-palette.css`; no per-tool copy | machine |
 | P-23 | Third-party libraries load only where used: no eager KaTeX in AGS chapters, no eager ECharts in the WOS shell | machine |
 | P-24 | Active navigation carries `aria-current`; HTML active anchors are linted, runtime state is covered by axe | machine + review |
