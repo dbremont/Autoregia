@@ -5,8 +5,9 @@
    time: sidebar list, title, markdown + LaTeX editor with Write / Split /
    Preview, metrics, per-document share links, and Markdown export.
 
-   Server: ../../server.py — /api/pads (list, create, get, put, delete) and
-   /api/pads/<id>/share[s]. Rendering: AUTOREGIA.Markdown + KaTeX.
+   Server: ../../server.py — /api/gss/notes (list, create, get, put, delete),
+   /api/gss/notes/<id>/events|ops (live Yjs CRDT sync), and share links.
+   Rendering: AUTOREGIA.Markdown + KaTeX.
    ════════════════════════════════════════════════════════════ */
 window.GSS = window.GSS || {};
 
@@ -17,14 +18,21 @@ GSS.state = {
   dirty: false,
   saving: false,
   timer: null,
+  titleTimer: null,
   titleTouched: false,
   shareOpen: false,
   dragId: null,
   suppressClickUntil: 0,
+  sync: null,
+  syncReady: false,
+  syncHydrated: false,
+  openToken: 0,
+  composing: false,
+  refreshTimer: null,
 };
 
 GSS.el = function (id) { return document.getElementById(id); };
-GSS.api = function (path, opts) { return AUTOREGIA.api('api/' + path, opts); };
+GSS.api = function (path, opts) { return AUTOREGIA.api('api/gss/' + path, opts); };
 
 /* ── Boot ────────────────────────────────────────────────────────────── */
 GSS.init = async function () {
@@ -36,10 +44,19 @@ GSS.init = async function () {
   GSS.railInit();
 
   GSS.el('editor').addEventListener('input', GSS.onBodyInput);
-  GSS.el('docTitle').addEventListener('input', function () {
-    GSS.state.titleTouched = true;
-    GSS.markDirty();
+  GSS.el('editor').addEventListener('compositionstart', function () {
+    GSS.state.composing = true;
   });
+  GSS.el('editor').addEventListener('compositionend', function () {
+    GSS.state.composing = false;
+    GSS.onBodyInput();
+    if (GSS.state.sync && GSS.state.syncReady) {
+      const text = GSS.state.sync.getText();
+      if (text !== GSS.el('editor').value) GSS.applyTextToEditor(text);
+    }
+  });
+  GSS.el('docTitle').addEventListener('input', GSS.onTitleInput);
+  window.addEventListener('pagehide', GSS.flushBeacon);
 
   document.querySelectorAll('[data-wrap]').forEach(function (b) {
     b.onclick = function () { GSS.wrapSelection(b.dataset.wrap); };
@@ -73,7 +90,7 @@ GSS.init = async function () {
 /* ── Documents ───────────────────────────────────────────────────────── */
 GSS.loadPads = async function () {
   try {
-    const data = await GSS.api('pads');
+    const data = await GSS.api('notes');
     GSS.state.pads = data.pads || [];
   } catch (e) {
     GSS.state.pads = [];
@@ -82,29 +99,206 @@ GSS.loadPads = async function () {
   GSS.renderDocList();
 };
 
-GSS.openPad = async function (id) {
-  if (!id) return;
-  try {
-    const doc = await GSS.api('pads/' + encodeURIComponent(id));
-    GSS.state.doc = doc;
-    GSS.state.titleTouched = false;
-    GSS.el('editor').value = doc.body || '';
-    GSS.el('docTitle').value = doc.title || '';
-    GSS.vimReset();
-    GSS.state.dirty = false;
-    GSS.setSaveState('saved');
-    GSS.renderAll();
-    GSS.renderDocList();
-    GSS.renderShare();
-  } catch (e) {
-    AUTOREGIA.toast('Could not open that scratchpad');
+/* ── Live session (SSE + Yjs CRDT) ───────────────────────────────────── */
+GSS.refreshPadsSoon = function () {
+  clearTimeout(GSS.state.refreshTimer);
+  GSS.state.refreshTimer = setTimeout(GSS.refreshPads, 450);
+};
+
+GSS.refreshPads = async function () {
+  if (GSS.state.dragId) return;
+  await GSS.loadPads();
+  const doc = GSS.state.doc;
+  if (doc && !GSS.state.pads.some(function (p) { return p.id === doc.id; })) {
+    const next = GSS.state.pads[0];
+    if (next) {
+      history.replaceState(null, '', '#' + next.id);
+      await GSS.openPad(next.id);
+    }
   }
 };
 
-GSS.newPad = async function () {
-  if (GSS.state.dirty) await GSS.save();
+GSS.closeSync = function () {
+  const sync = GSS.state.sync;
+  GSS.state.sync = null;
+  GSS.state.syncReady = false;
+  GSS.state.syncHydrated = false;
+  GSS.el('editor').readOnly = true;
+  if (sync) sync.destroy();
+};
+
+GSS.flushSync = async function () {
+  const sync = GSS.state.sync;
+  if (sync) {
+    try { await sync.flush(); } catch (_) { /* noop */ }
+  }
+  await GSS.saveTitleNow();
+};
+
+GSS.flushBeacon = function () {
+  const sync = GSS.state.sync;
+  if (sync) sync.flushBeacon();
+  const doc = GSS.state.doc;
+  if (doc && GSS.state.titleTouched) {
+    try {
+      fetch('api/gss/notes/' + encodeURIComponent(doc.id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: GSS.el('docTitle').value.trim() }),
+        keepalive: true,
+      });
+    } catch (_) { /* noop */ }
+  }
+};
+
+GSS.onSync = function (data, token) {
+  if (token !== GSS.state.openToken) return;
+  const sync = GSS.state.sync;
+  if (!sync) return;
+  GSS.state.syncReady = true;
+  const ta = GSS.el('editor');
+  if (!GSS.state.syncHydrated) {
+    GSS.state.syncHydrated = true;
+    ta.value = sync.getText();
+    ta.readOnly = false;
+    GSS.el('docTitle').value = data.title || GSS.el('docTitle').value || 'Untitled';
+    GSS.state.doc.title = data.title || GSS.state.doc.title;
+    GSS.state.doc.updated_at = data.updated_at || GSS.state.doc.updated_at;
+    if (Array.isArray(data.shares)) GSS.state.doc.shares = data.shares;
+    GSS.state.dirty = false;
+    GSS.setSaveState('saved');
+    GSS.renderAll();
+    GSS.renderShare();
+    GSS.renderDocList();
+    return;
+  }
+  // Reconnect: Yjs merged pending local edits with the server snapshot.
+  GSS.applyTextToEditor(sync.getText());
+  if (data.title) {
+    GSS.state.doc.title = data.title;
+    if (document.activeElement !== GSS.el('docTitle') && !GSS.state.titleTouched) {
+      GSS.el('docTitle').value = data.title;
+    }
+  }
+  if (data.updated_at) GSS.state.doc.updated_at = data.updated_at;
+  GSS.onLiveStatus(sync.pending.length ? 'saving' : 'saved');
+  GSS.renderDetails();
+};
+
+GSS.onLiveMeta = function (data) {
+  const doc = GSS.state.doc;
+  if (!doc || !data) return;
+  if (data.pad_id && data.pad_id !== doc.id) return;
+  if (data.title != null) {
+    doc.title = data.title;
+    const input = GSS.el('docTitle');
+    if (document.activeElement !== input && !GSS.state.titleTouched) {
+      input.value = data.title;
+    }
+    GSS.el('crumbTitle').textContent = String(data.title || 'Untitled').toUpperCase();
+  }
+  if (data.updated_at) doc.updated_at = data.updated_at;
+  if (Array.isArray(data.shares)) doc.shares = data.shares;
+  const entry = GSS.state.pads.find(function (p) { return p.id === doc.id; });
+  if (entry) {
+    entry.title = doc.title;
+    entry.updated_at = doc.updated_at;
+    if (data.words != null) entry.words = data.words;
+  }
+  GSS.renderDetails();
+  if (Array.isArray(data.shares) && GSS.state.shareOpen) GSS.renderShare();
+};
+
+GSS.onLiveStatus = function (kind) {
+  if (kind === 'reconnecting') {
+    GSS.state.dirty = true;
+    GSS.setSaveState('dirty');
+    const label = GSS.el('saveStateText');
+    if (label) label.textContent = 'Reconnecting…';
+    return;
+  }
+  GSS.state.dirty = kind !== 'saved';
+  GSS.setSaveState(kind === 'saving' ? 'saving' : kind === 'error' ? 'error' : 'saved');
+};
+
+GSS.onPadRemoved = function (id, token) {
+  if (token !== GSS.state.openToken || !GSS.state.doc || GSS.state.doc.id !== id) return;
+  AUTOREGIA.toast('This scratchpad was deleted or is no longer available');
+  GSS.closeSync();
+  GSS.refreshPadsSoon();
+};
+
+GSS.openPad = async function (id) {
+  if (!id) return;
+  const token = ++GSS.state.openToken;
+  const prev = GSS.state.sync;
+  if (prev) {
+    try { await prev.flush(); } catch (_) { /* noop */ }
+    if (token !== GSS.state.openToken) return;
+  }
+  let doc;
   try {
-    const doc = await GSS.api('pads', { method: 'POST', body: {} });
+    doc = await GSS.api('notes/' + encodeURIComponent(id));
+  } catch (e) {
+    AUTOREGIA.toast('Could not open that scratchpad');
+    return;
+  }
+  if (token !== GSS.state.openToken) return;
+  GSS.closeSync();
+  GSS.state.doc = doc;
+  GSS.state.titleTouched = false;
+  GSS.state.dirty = false;
+  GSS.state.syncHydrated = false;
+  GSS.el('docTitle').value = doc.title || '';
+  GSS.el('editor').value = doc.body || '';
+  GSS.el('editor').readOnly = true;
+  GSS.vimReset();
+  GSS.setSaveState('saving');
+  GSS.renderAll();
+  GSS.renderDocList();
+  GSS.renderShare();
+
+  const sync = GSSL.create({
+    eventsUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/events',
+    opsUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/ops',
+    getTitle: function () { return GSS.el('docTitle').value.trim(); },
+    onSync: function (data) { GSS.onSync(data, token); },
+    onTextChange: function (text) { GSS.applyTextToEditor(text); },
+    onMeta: function (data) { GSS.onLiveMeta(data); },
+    onDeleted: function () { GSS.onPadRemoved(id, token); },
+    onStatus: function (kind) { GSS.onLiveStatus(kind); },
+    onPads: function () { GSS.refreshPadsSoon(); },
+  });
+  GSS.state.sync = sync;
+  sync.connect();
+};
+
+GSS.applyTextToEditor = function (newVal) {
+  const ta = GSS.el('editor');
+  if (!ta || newVal == null) return;
+  const oldVal = ta.value;
+  if (oldVal !== newVal) {
+    if (GSS.state.composing) return; // reconciled on compositionend
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const s2 = GSSL.mapIndex(oldVal, newVal, start);
+    const e2 = GSSL.mapIndex(oldVal, newVal, end);
+    ta.value = newVal;
+    try {
+      const len = newVal.length;
+      ta.selectionStart = Math.max(0, Math.min(s2, len));
+      ta.selectionEnd = Math.max(0, Math.min(e2, len));
+    } catch (_) { /* noop */ }
+  }
+  GSS.renderMetrics();
+  GSS.renderPreview();
+  GSS.renderDetails();
+};
+
+GSS.newPad = async function () {
+  await GSS.flushSync();
+  try {
+    const doc = await GSS.api('notes', { method: 'POST', body: {} });
     await GSS.loadPads();
     GSS.state.doc = null;
     location.hash = doc.id;
@@ -126,7 +320,8 @@ GSS.deletePad = async function () {
   });
   if (!ok) return;
   try {
-    await GSS.api('pads/' + encodeURIComponent(doc.id), { method: 'DELETE' });
+    await GSS.api('notes/' + encodeURIComponent(doc.id), { method: 'DELETE' });
+    GSS.closeSync();
     GSS.state.doc = null;
     await GSS.loadPads();
     const next = GSS.state.pads[0] && GSS.state.pads[0].id;
@@ -144,7 +339,10 @@ GSS.onHashChange = async function () {
   const id = (location.hash || '').replace(/^#/, '');
   if (!id) return;
   if (GSS.state.doc && id === GSS.state.doc.id) return;
-  if (GSS.state.dirty) await GSS.save();
+  const sync = GSS.state.sync;
+  if (sync) {
+    try { await sync.flush(); } catch (_) { /* noop */ }
+  }
   await GSS.openPad(id);
 };
 
@@ -234,7 +432,7 @@ GSS.persistOrder = async function () {
     return;
   }
   try {
-    const data = await GSS.api('pads/order', { method: 'PUT', body: { ids: ids } });
+    const data = await GSS.api('notes/order', { method: 'PUT', body: { ids: ids } });
     GSS.state.pads = data.pads || GSS.state.pads;
   } catch (e) {
     AUTOREGIA.toast('Could not save the new order');
@@ -244,47 +442,58 @@ GSS.persistOrder = async function () {
 
 /* ── Editing ─────────────────────────────────────────────────────────── */
 GSS.onBodyInput = function () {
-  GSS.markDirty();
+  if (GSS.state.composing) return;
+  const ta = GSS.el('editor');
+  const value = ta.value;
+  if (GSS.state.sync && GSS.state.syncReady) {
+    GSS.state.sync.applyLocalText(value);
+  }
+  if (!GSS.state.titleTouched) {
+    const derived = GSS.deriveTitle(value);
+    const input = GSS.el('docTitle');
+    if (input.value !== derived) input.value = derived;
+  }
+  GSS.state.dirty = true;
   GSS.renderMetrics();
   GSS.renderPreview();
+  const doc = GSS.state.doc;
+  if (doc) {
+    const entry = GSS.state.pads.find(function (p) { return p.id === doc.id; });
+    if (entry) entry.words = (value.trim().match(/\S+/g) || []).length;
+  }
 };
 
-GSS.markDirty = function () {
+GSS.onTitleInput = function () {
+  GSS.state.titleTouched = true;
   GSS.state.dirty = true;
-  GSS.setSaveState('dirty');
-  clearTimeout(GSS.state.timer);
-  GSS.state.timer = setTimeout(GSS.save, 900);
+  clearTimeout(GSS.state.titleTimer);
+  GSS.state.titleTimer = setTimeout(GSS.saveTitleNow, 500);
+};
+
+GSS.saveTitleNow = async function () {
+  clearTimeout(GSS.state.titleTimer);
+  const doc = GSS.state.doc;
+  if (!doc || !GSS.state.titleTouched) return;
+  const title = (GSS.el('docTitle').value || '').trim() || 'Untitled';
+  if (doc.title === title) return;
+  try {
+    const saved = await GSS.api('notes/' + encodeURIComponent(doc.id), {
+      method: 'PUT', body: { title: title },
+    });
+    if (GSS.state.doc && GSS.state.doc.id === doc.id) {
+      GSS.state.doc.title = saved.title;
+      GSS.state.doc.updated_at = saved.updated_at;
+    }
+    GSS.updateSummary(saved);
+  } catch (e) {
+    AUTOREGIA.toast('Could not save the title');
+  }
 };
 
 GSS.save = async function () {
-  clearTimeout(GSS.state.timer);
-  const doc = GSS.state.doc;
-  if (!doc) return;
-  const body = GSS.el('editor').value;
-  const payload = { body: body };
-  if (GSS.state.titleTouched) {
-    payload.title = GSS.el('docTitle').value.trim();
-  } else {
-    payload.title = GSS.deriveTitle(body);
-  }
-  GSS.state.saving = true;
-  GSS.setSaveState('saving');
-  try {
-    const saved = await GSS.api('pads/' + encodeURIComponent(doc.id), {
-      method: 'PUT', body: payload,
-    });
-    GSS.state.doc = saved;
-    if (!GSS.state.titleTouched) GSS.el('docTitle').value = saved.title;
-    GSS.state.dirty = false;
-    GSS.updateSummary(saved);
-    GSS.setSaveState('saved');
-    GSS.renderDetails();
-  } catch (e) {
-    GSS.setSaveState('error');
-    AUTOREGIA.toast('Save failed — server unreachable');
-  } finally {
-    GSS.state.saving = false;
-  }
+  const sync = GSS.state.sync;
+  if (sync) await sync.flush();
+  await GSS.saveTitleNow();
 };
 
 GSS.updateSummary = function (doc) {
@@ -376,8 +585,6 @@ GSS.vim = {
   count: '',
   pending: '',
   yank: '',
-  undo: [],
-  redo: [],
   desiredCol: null,
   anchor: 0,
   cursor: 0,
@@ -445,8 +652,6 @@ GSS.vimReset = function () {
   GSS.vim.pending = '';
   GSS.vim.count = '';
   GSS.vim.desiredCol = null;
-  GSS.vim.undo = [];
-  GSS.vim.redo = [];
   GSS.vimSetMode(GSS.vim.enabled ? 'normal' : 'insert');
 };
 
@@ -675,13 +880,6 @@ GSS.vimSwapEnds = function () {
 };
 
 /* ── Mutations (normal mode) ─────────────────────────────────────────── */
-GSS.vimPushUndo = function () {
-  const ta = GSS.el('editor');
-  GSS.vim.undo.push({ value: ta.value, pos: ta.selectionStart });
-  if (GSS.vim.undo.length > 100) GSS.vim.undo.shift();
-  GSS.vim.redo = [];
-};
-
 GSS.vimAfter = function (caret) {
   const ta = GSS.el('editor');
   if (caret != null) ta.selectionStart = ta.selectionEnd = Math.max(0, Math.min(caret, ta.value.length));
@@ -692,7 +890,6 @@ GSS.vimAfter = function (caret) {
 
 GSS.vimReplace = function (start, end, text, caret) {
   const ta = GSS.el('editor');
-  GSS.vimPushUndo();
   ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
   GSS.vimAfter(caret == null ? start + text.length : caret);
 };
@@ -829,25 +1026,17 @@ GSS.vimOpenLine = function (below) {
 };
 
 GSS.vimUndo = function () {
-  if (!GSS.vim.undo.length) return;
-  const ta = GSS.el('editor');
-  GSS.vim.redo.push({ value: ta.value, pos: ta.selectionStart });
-  const snap = GSS.vim.undo.pop();
-  ta.value = snap.value;
-  ta.selectionStart = ta.selectionEnd = Math.min(snap.pos, snap.value.length);
-  GSS.onBodyInput();
+  const sync = GSS.state.sync;
+  if (!sync || !GSS.state.syncReady) return;
+  sync.undo();
   GSS.vimSetMode('normal');
   GSS.vimRenderStatus();
 };
 
 GSS.vimRedo = function () {
-  if (!GSS.vim.redo.length) return;
-  const ta = GSS.el('editor');
-  GSS.vim.undo.push({ value: ta.value, pos: ta.selectionStart });
-  const snap = GSS.vim.redo.pop();
-  ta.value = snap.value;
-  ta.selectionStart = ta.selectionEnd = Math.min(snap.pos, snap.value.length);
-  GSS.onBodyInput();
+  const sync = GSS.state.sync;
+  if (!sync || !GSS.state.syncReady) return;
+  sync.redo();
   GSS.vimSetMode('normal');
   GSS.vimRenderStatus();
 };
@@ -1067,7 +1256,7 @@ GSS.shareUrl = function (grant) {
 GSS.createShare = async function (permission) {
   if (!GSS.state.doc) return;
   try {
-    const grant = await GSS.api('pads/' + encodeURIComponent(GSS.state.doc.id) + '/share', {
+    const grant = await GSS.api('notes/' + encodeURIComponent(GSS.state.doc.id) + '/share', {
       method: 'POST', body: { permission: permission },
     });
     GSS.state.doc.shares = GSS.state.doc.shares || [];
@@ -1089,7 +1278,7 @@ GSS.revokeShare = async function (token) {
   });
   if (!ok) return;
   try {
-    await GSS.api('pads/' + encodeURIComponent(GSS.state.doc.id) + '/share/' + encodeURIComponent(token), {
+    await GSS.api('notes/' + encodeURIComponent(GSS.state.doc.id) + '/share/' + encodeURIComponent(token), {
       method: 'DELETE',
     });
     GSS.state.doc.shares = (GSS.state.doc.shares || []).filter(function (s) { return s.token !== token; });

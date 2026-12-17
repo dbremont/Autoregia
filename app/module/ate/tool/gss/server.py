@@ -7,16 +7,29 @@ per page by link (view or edit). It is deliberately *not* a knowledge base:
 anything that must be tracked, scheduled, or kept as a record belongs
 elsewhere (MAD holds records, PKS holds knowledge, AOOS holds action).
 
-    /ate/tool/gss/                  app
-    /ate/tool/gss/api/pads          GET list | POST create
-    /ate/tool/gss/api/pads/<id>     GET | PUT | DELETE
-    /ate/tool/gss/api/pads/<id>/share[s]
-    /ate/tool/gss/api/shared/<token>   public read/edit by share token
-    /ate/tool/gss/share/<token>     public share page
+    /ate/tool/gss/                          app
+    /ate/tool/gss/api/gss/notes             GET list | POST create
+    /ate/tool/gss/api/gss/notes/order       PUT reorder
+    /ate/tool/gss/api/gss/notes/<id>        GET | PUT | DELETE
+    /ate/tool/gss/api/gss/notes/<id>/events SSE live session (sync + updates)
+    /ate/tool/gss/api/gss/notes/<id>/ops    POST a Yjs CRDT update
+    /ate/tool/gss/api/gss/notes/<id>/share[s]
+    /ate/tool/gss/api/gss/shared/<token>    public read/edit by share token
+    /ate/tool/gss/api/gss/shared/<token>/events|ops  live share session
+    /ate/tool/gss/api/gss/events            global SSE (pad list changes)
+    /ate/tool/gss/share/<token>             public share page
+
+The old ``/api/pads…``, ``/api/shared/…`` and ``/api/scratch…`` routes remain
+as aliases for existing clients and links.
 
 Store DB: ``gss``, documents ``PAD-*``, seeded from data/pads.json.
 The legacy singleton ``GSS-SCRATCHPAD`` is migrated to ``PAD-SCRATCHPAD``
 on first touch, so existing bodies and share tokens survive.
+
+Live edits are Conflict-free Replicated Data Type (CRDT) updates: the body is
+a Yjs ``Y.Text``; clients exchange updates over SSE + HTTP and the server
+keeps the authoritative document with ``pycrdt``, persists an append-only op
+log with periodic snapshots, and materializes ``body`` for REST consumers.
 
 Run (standalone):  python3 gss/server.py
 Mounted (unified): /ate/tool/gss/  (via ../../server.py TOOLS)
@@ -24,16 +37,30 @@ Mounted (unified): /ate/tool/gss/  (via ../../server.py TOOLS)
 import os
 import secrets
 import sys
+import threading
 import uuid
+from collections import OrderedDict
 from datetime import datetime, timezone
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(  # app/ — for support.storage
     os.path.dirname(os.path.dirname(os.path.dirname(_HERE)))))
+sys.path.insert(0, _HERE)  # for sync
 
 from support.storage import Store  # noqa: E402
+from sync import (  # noqa: E402
+    COMPACT_EVERY,
+    OP_PREFIX,
+    ROOM_LIMIT,
+    Room,
+    b64d,
+    b64e,
+    broker,
+    make_publisher,
+    sse_generator,
+)
 
 app = Flask(__name__, static_folder=os.path.join(_HERE, "static"))
 
@@ -44,6 +71,12 @@ LEGACY_ID = "GSS-SCRATCHPAD"
 SHARE_PERMISSIONS = ("view", "edit")
 
 store = Store("gss", seed_paths=[SEED_PATH])
+
+# One process serves every pad: serialise pad-document read/modify/write and
+# CRDT room access with a single lock (small scratchpad corpus, single user).
+_LOCK = threading.RLock()
+_ROOMS = OrderedDict()  # pad_id -> Room
+_MISSING = object()
 
 
 def now_iso():
@@ -145,154 +178,467 @@ def _find_by_token(token):
     return None, None
 
 
+# ── CRDT rooms, persistence, live events ──────────────────────────────────
+def _ops_for(pad_id):
+    start = f"{OP_PREFIX}{pad_id}-"
+    return sorted(store.docs_range(start, start + "~"),
+                  key=lambda d: int(d.get("seq") or 0))
+
+
+def _delete_ops_upto(pad_id, seq):
+    for op in _ops_for(pad_id):
+        if int(op.get("seq") or 0) <= seq:
+            store.delete(op["id"])
+
+
+def _room_locked(pad_id, pad=None):
+    """Return the in-memory CRDT room for a pad (caller holds ``_LOCK``).
+
+    Missing rooms are rebuilt from the pad's snapshot plus any op docs newer
+    than the snapshot. A pre-CRDT document is initialized from its stored
+    ``body`` and snapshotted immediately (lazy migration).
+    """
+    room = _ROOMS.get(pad_id)
+    if room is not None:
+        _ROOMS.move_to_end(pad_id)
+        return room
+    if pad is None:
+        pad = _get_pad(pad_id)
+    if not pad:
+        return None
+    state = None
+    if pad.get("crdt_state"):
+        try:
+            state = b64d(pad["crdt_state"])
+        except Exception:
+            state = None
+    room = Room(state=state, body=pad.get("body") or "")
+    if state is not None:
+        snap_seq = int(pad.get("crdt_snap_seq") or 0)
+        latest = int(pad.get("crdt_seq") or 0)
+        for op in _ops_for(pad_id):
+            op_seq = int(op.get("seq") or 0)
+            if op_seq <= snap_seq:
+                continue
+            try:
+                room.apply_update(b64d(op.get("update")))
+            except Exception:
+                continue
+            latest = max(latest, op_seq)
+        room.seq = latest
+    else:
+        # Pre-CRDT document (or a fresh pad): persist the baseline snapshot and
+        # drop any orphaned ops that cannot belong to this document.
+        _delete_ops_upto(pad_id, 10 ** 9)
+        pad["crdt_state"] = b64e(room.full_state())
+        pad["crdt_snap_seq"] = 0
+        pad["crdt_seq"] = 0
+        store.put(pad)
+        room.seq = 0
+    _ROOMS[pad_id] = room
+    while len(_ROOMS) > ROOM_LIMIT:
+        _ROOMS.popitem(last=False)
+    return room
+
+
+def _update_payload(pad, room, seq, update):
+    body = room.value
+    return {
+        "pad_id": pad["id"],
+        "seq": seq,
+        "update": b64e(update),
+        "title": pad.get("title") or "Untitled",
+        "updated_at": pad.get("updated_at"),
+        "words": len(body.split()),
+    }
+
+
+def _apply_update_locked(pad, room, update, title=_MISSING):
+    """Apply a Yjs update to room+pad, persist op log/snapshot; return event."""
+    room.apply_update(update)          # raises on malformed input
+    room.seq += 1
+    seq = room.seq
+    body = room.value
+    now = now_iso()
+    if title is not _MISSING:
+        pad["title"] = _clean_title(title)
+    elif (pad.get("title") or "") in ("", "Untitled"):
+        pad["title"] = _title_from_body(body)
+    pad["body"] = body
+    pad["updated_at"] = now
+    pad["crdt_seq"] = seq
+    store.put({
+        "id": f"{OP_PREFIX}{pad['id']}-{seq:08d}",
+        "pad_id": pad["id"],
+        "seq": seq,
+        "update": b64e(update),
+        "created_at": now,
+    })
+    snap_seq = int(pad.get("crdt_snap_seq") or 0)
+    compact = seq - snap_seq >= COMPACT_EVERY
+    if compact:
+        pad["crdt_state"] = b64e(room.full_state())
+        pad["crdt_snap_seq"] = seq
+    store.put(pad)
+    if compact:
+        _delete_ops_upto(pad["id"], seq)
+    return _update_payload(pad, room, seq, update)
+
+
+def _publish_update(pad, event):
+    broker.publish(make_publisher(pad["id"]), "update", event)
+    for grant in pad.get("shares") or []:
+        broker.publish(f"share:{grant.get('token')}", "update", event)
+    broker.broadcast("pads", {"reason": "updated", "pad_id": pad["id"]})
+
+
+def _publish_meta(pad):
+    data = {
+        "pad_id": pad["id"],
+        "title": pad.get("title") or "Untitled",
+        "updated_at": pad.get("updated_at"),
+        "shares": pad.get("shares") or [],
+    }
+    broker.publish(make_publisher(pad["id"]), "meta", data)
+    share_meta = {k: data[k] for k in ("pad_id", "title", "updated_at")}
+    for grant in pad.get("shares") or []:
+        broker.publish(f"share:{grant.get('token')}", "meta", share_meta)
+    broker.broadcast("pads", {"reason": "meta", "pad_id": pad["id"]})
+
+
+def _publish_global(reason, pad_id=None):
+    broker.broadcast("pads", {"reason": reason, "pad_id": pad_id})
+
+
+def _sse_response(channel, snapshot_fn):
+    """Subscribe first, then build the snapshot, so no update is missed."""
+    q = broker.subscribe(channel)
+    try:
+        initial = snapshot_fn()
+    except Exception:
+        broker.unsubscribe(channel, q)
+        raise
+    return Response(
+        sse_generator(channel, q, initial),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
+
+
+def _pad_snapshot_events(pad_id):
+    with _LOCK:
+        pad = _get_pad(pad_id)
+        if not pad:
+            return [("deleted", {"pad_id": pad_id})]
+        room = _room_locked(pad_id, pad)
+        body = room.value
+        return [("sync", {
+            "pad_id": pad["id"],
+            "seq": room.seq,
+            "state": b64e(room.full_state()),
+            "title": pad.get("title") or "Untitled",
+            "updated_at": pad.get("updated_at"),
+            "words": len(body.split()),
+            "shares": pad.get("shares") or [],
+        })]
+
+
+def _share_snapshot_events(token):
+    with _LOCK:
+        pad, grant = _find_by_token(token)
+        if not grant:
+            return [("revoked", {})]
+        room = _room_locked(pad["id"], pad)
+        body = room.value
+        return [("sync", {
+            "seq": room.seq,
+            "state": b64e(room.full_state()),
+            "title": pad.get("title") or "Untitled",
+            "updated_at": pad.get("updated_at"),
+            "permission": grant.get("permission"),
+            "words": len(body.split()),
+        })]
+
+
+def _global_snapshot_events():
+    with _LOCK:
+        return [("sync", {"pads": [_summary(d) for d in _pads()]})]
+
+
+def _decode_update(data):
+    raw = data.get("update")
+    if not isinstance(raw, str) or not raw:
+        raise ValueError("update must be a base64 Yjs update")
+    return b64d(raw)
+
+
 _bootstrap()
 
 
-# ── Document API ───────────────────────────────────────────────────────────
+# ── Document API (canonical /api/gss/notes + legacy /api/pads aliases) ─────
+@app.route("/api/gss/notes", methods=["GET"])
 @app.route("/api/pads", methods=["GET"])
 def list_pads():
-    return jsonify({"pads": [_summary(d) for d in _pads()]})
+    with _LOCK:
+        return jsonify({"pads": [_summary(d) for d in _pads()]})
 
 
+@app.route("/api/gss/notes", methods=["POST"])
 @app.route("/api/pads", methods=["POST"])
 def create_pad():
     data = request.get_json(silent=True) or {}
-    pads = _pads()
-    top = min((p.get("order", 0) for p in pads), default=1) - 1
-    doc = _new_doc(title=data.get("title") or "Untitled",
-                   body=data.get("body") or "", order=top)
-    store.put(doc)
+    with _LOCK:
+        pads = _pads()
+        top = min((p.get("order", 0) for p in pads), default=1) - 1
+        doc = _new_doc(title=data.get("title") or "Untitled",
+                       body=data.get("body") or "", order=top)
+        store.put(doc)
+        _publish_global("created", doc["id"])
     return jsonify(doc), 201
 
 
+@app.route("/api/gss/notes/order", methods=["PUT"])
 @app.route("/api/pads/order", methods=["PUT"])
 def reorder_pads():
     """Persist the drag-and-drop order: {ids: [...]} in visual order."""
     data = request.get_json(silent=True) or {}
     ids = data.get("ids")
-    pads = {d["id"]: d for d in _raw_pads()}
-    if (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)
-            or set(ids) != set(pads.keys()) or len(ids) != len(pads)):
-        return jsonify({"error": "ids must list every scratchpad exactly once"}), 400
-    for i, pad_id in enumerate(ids):
-        doc = pads[pad_id]
-        doc["order"] = i
-        store.put(doc)
-    return jsonify({"pads": [_summary(d) for d in _pads()]})
+    with _LOCK:
+        pads = {d["id"]: d for d in _raw_pads()}
+        if (not isinstance(ids, list) or not all(isinstance(i, str) for i in ids)
+                or set(ids) != set(pads.keys()) or len(ids) != len(pads)):
+            return jsonify({"error": "ids must list every scratchpad exactly once"}), 400
+        for i, pad_id in enumerate(ids):
+            doc = pads[pad_id]
+            doc["order"] = i
+            store.put(doc)
+        _publish_global("reordered")
+        return jsonify({"pads": [_summary(d) for d in _pads()]})
 
 
+@app.route("/api/gss/notes/<pad_id>", methods=["GET"])
 @app.route("/api/pads/<pad_id>", methods=["GET"])
 def get_pad(pad_id):
-    doc = _get_pad(pad_id)
-    if not doc:
-        return jsonify({"error": "no such scratchpad"}), 404
-    return jsonify(doc)
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        return jsonify(doc)
 
 
+@app.route("/api/gss/notes/<pad_id>", methods=["PUT"])
 @app.route("/api/pads/<pad_id>", methods=["PUT"])
 def update_pad(pad_id):
-    doc = _get_pad(pad_id)
-    if not doc:
-        return jsonify({"error": "no such scratchpad"}), 404
     data = request.get_json(silent=True) or {}
-    if "body" in data:
-        doc["body"] = data["body"] or ""
-    if "title" in data:
-        doc["title"] = _clean_title(data["title"])
-    elif doc.get("title") in ("", "Untitled"):
-        doc["title"] = _title_from_body(doc.get("body"))
-    doc["updated_at"] = now_iso()
-    store.put(doc)
-    return jsonify(doc)
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        room = _room_locked(pad_id, doc)
+        title = data["title"] if "title" in data else _MISSING
+        update = b""
+        if "body" in data:
+            update = room.replace_text(data.get("body") or "")
+        if update:
+            event = _apply_update_locked(doc, room, update, title=title)
+            _publish_update(doc, event)
+            return jsonify(doc)
+        if title is not _MISSING:
+            doc["title"] = _clean_title(title)
+        elif "body" in data and (doc.get("title") or "") in ("", "Untitled"):
+            doc["title"] = _title_from_body(room.value)
+        doc["updated_at"] = now_iso()
+        store.put(doc)
+        _publish_meta(doc)
+        return jsonify(doc)
 
 
+@app.route("/api/gss/notes/<pad_id>", methods=["DELETE"])
 @app.route("/api/pads/<pad_id>", methods=["DELETE"])
 def delete_pad(pad_id):
-    doc = _get_pad(pad_id)
-    if not doc:
-        return jsonify({"error": "no such scratchpad"}), 404
-    store.delete(pad_id)
-    remaining = _pads()
-    if not remaining:
-        _default_pad()
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        shares = doc.get("shares") or []
+        store.delete(pad_id)
+        _delete_ops_upto(pad_id, 10 ** 9)
+        _ROOMS.pop(pad_id, None)
+        remaining = _pads()
+        if not remaining:
+            _default_pad()
+        broker.publish(make_publisher(pad_id), "deleted", {"pad_id": pad_id})
+        for grant in shares:
+            broker.publish(f"share:{grant.get('token')}", "revoked", {})
+        _publish_global("deleted", pad_id)
     return jsonify({"deleted": pad_id})
+
+
+# ── Live session API ───────────────────────────────────────────────────────
+@app.route("/api/gss/events")
+def global_events():
+    return _sse_response("global", _global_snapshot_events)
+
+
+@app.route("/api/gss/notes/<pad_id>/events")
+def notes_events(pad_id):
+    with _LOCK:
+        if not _get_pad(pad_id):
+            return jsonify({"error": "no such scratchpad"}), 404
+    return _sse_response(make_publisher(pad_id), lambda: _pad_snapshot_events(pad_id))
+
+
+@app.route("/api/gss/notes/<pad_id>/ops", methods=["POST"])
+def notes_ops(pad_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        update = _decode_update(data)
+    except Exception:
+        return jsonify({"error": "update must be a base64 Yjs update"}), 400
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        room = _room_locked(pad_id, doc)
+        title = data["title"] if "title" in data else _MISSING
+        try:
+            event = _apply_update_locked(doc, room, update, title=title)
+        except Exception:
+            return jsonify({"error": "invalid Yjs update"}), 400
+        _publish_update(doc, event)
+        return jsonify({"seq": event["seq"], "title": event["title"],
+                        "updated_at": event["updated_at"], "words": event["words"]})
 
 
 # ── Share links (view / edit), scoped to one document ──────────────────────
 # Tokens are unguessable URL-safe secrets; the public surface is
-# /api/shared/<token>, served to humans at GET /share/<token>.
+# /api/gss/shared/<token>, served to humans at GET /share/<token>.
 def _share_url(token):
     """Absolute share URL under the tool's mount (request.url_root carries
     SCRIPT_NAME, so the tail is relative to the tool root)."""
     return request.url_root.rstrip("/") + "/share/" + token
 
 
+@app.route("/api/gss/notes/<pad_id>/share", methods=["POST"])
 @app.route("/api/pads/<pad_id>/share", methods=["POST"])
 def create_share(pad_id):
-    doc = _get_pad(pad_id)
-    if not doc:
-        return jsonify({"error": "no such scratchpad"}), 404
     data = request.get_json(silent=True) or {}
     permission = data.get("permission", "view")
     if permission not in SHARE_PERMISSIONS:
         return jsonify({"error": "permission must be 'view' or 'edit'"}), 400
-    token = secrets.token_urlsafe(12)
-    grant = {"token": token, "permission": permission, "created_at": now_iso()}
-    doc.setdefault("shares", []).append(grant)
-    store.put(doc)
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        token = secrets.token_urlsafe(12)
+        grant = {"token": token, "permission": permission, "created_at": now_iso()}
+        doc.setdefault("shares", []).append(grant)
+        store.put(doc)
+        _publish_meta(doc)
     return jsonify({"token": token, "permission": permission,
                     "created_at": grant["created_at"],
                     "url": _share_url(token)}), 201
 
 
+@app.route("/api/gss/notes/<pad_id>/shares", methods=["GET"])
 @app.route("/api/pads/<pad_id>/shares", methods=["GET"])
 def list_shares(pad_id):
-    doc = _get_pad(pad_id)
-    if not doc:
-        return jsonify({"error": "no such scratchpad"}), 404
-    return jsonify(doc.get("shares") or [])
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        return jsonify(doc.get("shares") or [])
 
 
+@app.route("/api/gss/notes/<pad_id>/share/<token>", methods=["DELETE"])
 @app.route("/api/pads/<pad_id>/share/<token>", methods=["DELETE"])
 def revoke_share(pad_id, token):
-    doc = _get_pad(pad_id)
-    if not doc:
-        return jsonify({"error": "no such scratchpad"}), 404
-    before = len(doc.get("shares") or [])
-    doc["shares"] = [s for s in (doc.get("shares") or [])
-                     if s.get("token") != token]
-    if len(doc["shares"]) != before:
-        store.put(doc)
-        return jsonify({"revoked": token})
-    return jsonify({"revoked": None}), 404
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        before = len(doc.get("shares") or [])
+        doc["shares"] = [s for s in (doc.get("shares") or [])
+                         if s.get("token") != token]
+        if len(doc["shares"]) != before:
+            store.put(doc)
+            _publish_meta(doc)
+            broker.publish(f"share:{token}", "revoked", {})
+            return jsonify({"revoked": token})
+        return jsonify({"revoked": None}), 404
 
 
 # ── Public share surface ───────────────────────────────────────────────────
+@app.route("/api/gss/shared/<token>", methods=["GET"])
 @app.route("/api/shared/<token>", methods=["GET"])
 def shared_read(token):
-    doc, grant = _find_by_token(token)
-    if not grant:
-        return jsonify({"error": "invalid or revoked share token"}), 404
-    return jsonify({"id": doc["id"], "title": doc.get("title") or "Untitled",
-                    "body": doc.get("body", ""),
-                    "permission": grant.get("permission"),
-                    "updated_at": doc.get("updated_at")})
+    with _LOCK:
+        doc, grant = _find_by_token(token)
+        if not grant:
+            return jsonify({"error": "invalid or revoked share token"}), 404
+        return jsonify({"id": doc["id"], "title": doc.get("title") or "Untitled",
+                        "body": doc.get("body", ""),
+                        "permission": grant.get("permission"),
+                        "updated_at": doc.get("updated_at")})
 
 
+@app.route("/api/gss/shared/<token>", methods=["PUT"])
 @app.route("/api/shared/<token>", methods=["PUT"])
 def shared_write(token):
-    doc, grant = _find_by_token(token)
-    if not grant:
-        return jsonify({"error": "invalid or revoked share token"}), 404
-    if grant.get("permission") != "edit":
-        return jsonify({"error": "this share link is view-only"}), 403
     data = request.get_json(silent=True) or {}
-    if "body" in data:
-        doc["body"] = data["body"] or ""
-    doc["updated_at"] = now_iso()
-    store.put(doc)
-    return jsonify({"body": doc.get("body", ""), "permission": "edit",
-                    "updated_at": doc.get("updated_at")})
+    with _LOCK:
+        doc, grant = _find_by_token(token)
+        if not grant:
+            return jsonify({"error": "invalid or revoked share token"}), 404
+        if grant.get("permission") != "edit":
+            return jsonify({"error": "this share link is view-only"}), 403
+        room = _room_locked(doc["id"], doc)
+        update = room.replace_text(data.get("body") or "") if "body" in data else b""
+        if update:
+            event = _apply_update_locked(doc, room, update, title=_MISSING)
+            _publish_update(doc, event)
+        else:
+            doc["updated_at"] = now_iso()
+            store.put(doc)
+            _publish_meta(doc)
+        return jsonify({"body": doc.get("body", ""), "permission": "edit",
+                        "updated_at": doc.get("updated_at")})
+
+
+@app.route("/api/gss/shared/<token>/events")
+def shared_events(token):
+    with _LOCK:
+        _doc, grant = _find_by_token(token)
+        if not grant:
+            return jsonify({"error": "invalid or revoked share token"}), 404
+    return _sse_response(f"share:{token}", lambda: _share_snapshot_events(token))
+
+
+@app.route("/api/gss/shared/<token>/ops", methods=["POST"])
+def shared_ops(token):
+    data = request.get_json(silent=True) or {}
+    try:
+        update = _decode_update(data)
+    except Exception:
+        return jsonify({"error": "update must be a base64 Yjs update"}), 400
+    with _LOCK:
+        doc, grant = _find_by_token(token)
+        if not grant:
+            return jsonify({"error": "invalid or revoked share token"}), 404
+        if grant.get("permission") != "edit":
+            return jsonify({"error": "this share link is view-only"}), 403
+        room = _room_locked(doc["id"], doc)
+        try:
+            event = _apply_update_locked(doc, room, update, title=_MISSING)
+        except Exception:
+            return jsonify({"error": "invalid Yjs update"}), 400
+        _publish_update(doc, event)
+        return jsonify({"seq": event["seq"], "title": event["title"],
+                        "updated_at": event["updated_at"], "words": event["words"]})
 
 
 @app.route("/share/<token>")
@@ -303,18 +649,25 @@ def share_page(token):
 # ── Legacy singleton aliases (old client caches and share links) ───────────
 @app.route("/api/scratch", methods=["GET"])
 def legacy_get():
-    return jsonify(_default_pad())
+    with _LOCK:
+        return jsonify(_default_pad())
 
 
 @app.route("/api/scratch", methods=["PUT"])
 def legacy_put():
-    doc = _default_pad()
     data = request.get_json(silent=True) or {}
-    if "body" in data:
-        doc["body"] = data["body"] or ""
-    doc["updated_at"] = now_iso()
-    store.put(doc)
-    return jsonify(doc)
+    with _LOCK:
+        doc = _default_pad()
+        room = _room_locked(doc["id"], doc)
+        update = room.replace_text(data.get("body") or "") if "body" in data else b""
+        if update:
+            event = _apply_update_locked(doc, room, update, title=_MISSING)
+            _publish_update(doc, event)
+        else:
+            doc["updated_at"] = now_iso()
+            store.put(doc)
+            _publish_meta(doc)
+        return jsonify(doc)
 
 
 @app.route("/api/scratch/shared/<token>", methods=["GET"])

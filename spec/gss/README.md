@@ -31,7 +31,9 @@ the scratch surfaces and the operations system owns operations.
 
 A document list (drag to reorder), a title, and a Markdown + LaTeX editor
 with **Write / Split / Preview**, document metrics, and per-document share
-links (view / edit). CouchDB-backed (`gss` DB), seeded from `data/pads.json`.
+links (view / edit). Editing is live: the body is a Yjs CRDT replicated across
+open tabs and share pages over SSE + HTTP. CouchDB-backed (`gss` DB), seeded
+from `data/pads.json`.
 
 ## Model
 
@@ -47,10 +49,23 @@ listed by last update, opened one at a time, and addressed by URL hash
 | **Order** | Manual position in the sidebar, set by drag-and-drop (0 = top). Autosaves never reorder. | `0`, `1`, `2` |
 | **Shares** | Active share grants for *this page* — permissioned links (`view` read-only, `edit`). | `[{"token", "permission", "created_at"}]` |
 | **Created / Updated At** | Provenance timestamps; `updated_at` orders the list. | ISO 8601. |
+| **CRDT state** | Server-side Yjs snapshot (`crdt_state`), snapshot sequence (`crdt_snap_seq`), and latest sequence (`crdt_seq`). `body` is materialized from the room for REST readers. | base64 Yjs update |
 
 > Titles are a convenience, not a filing system. There are no folders, tags,
 > or hierarchy: at most a handful of pages, ordered by recency and deleted when
 > they no longer earn a place.
+
+**Live body model.** The body is a single `Y.Text` in a `pycrdt` room on the
+server (the authoritative replica). Clients hold the same Yjs document, send
+base64 Yjs updates over HTTP `POST .../ops`, and receive them on the session's
+SSE stream. Concurrent edits merge without overwriting each other; the server
+serializes pad writes, appends each update as an op document
+(`GSSOP-<pad-id>-<seq:08d>`), and snapshots the room back onto the pad
+document every 200 ops. Metadata (`title`, `order`, `shares`, `updated_at`)
+stays server-authoritative and is broadcast alongside updates. A pre-CRDT pad
+is snapshotted lazily from its stored `body` on first touch; existing share
+tokens and timestamps survive. `PUT .../notes/<id>` with a plain `{body}` is
+still supported and is diffed into a Yjs update.
 
 **Migration.** A pre-list deployment stored one document `GSS-SCRATCHPAD`; on
 first boot GSS moves it to `PAD-SCRATCHPAD` (body, shares, and timestamps
@@ -71,18 +86,23 @@ intact) and deletes the old id.
   per browser): normal/insert/visual (`v`, `V`), `hjkl w b e 0 ^ $ gg G`,
   `i I a A o O`, `x X dd dw D yy p P`, visual `d x y c o`, `u` / `Ctrl+r`,
   and counts.
-- **Autosave** — debounced server save; the header shows `Saved` /
-  `Unsaved changes` / `Saving…`, and the footer carries character and line
-  counts.
+- **Live collaboration** — every open workspace tab and share page for a pad
+  stays in sync. Local edits are diffed into Yjs updates, batched for a moment,
+  and sent while the header shows `Saved` / `Unsaved changes` / `Saving…`;
+  remote updates merge into the editor and sidebar title without reloading.
+  Vim undo/redo uses `Y.UndoManager` so it only reverses local edits.
 - **Metrics** — words, characters, lines, and reading time (220 wpm), created
   and updated stamps.
 - **Share by link** — permissioned URLs scoped to one page: a **view** link
-  renders read-only, an **edit** link may update the body. Links are
-  token-scoped (unguessable), listable, and revocable, and serve a standalone
-  public page at `/share/<token>`.
+  renders read-only and follows live updates, an **edit** link may update the
+  body and collaborates live. Links are token-scoped (unguessable), listable,
+  and revocable; revocation closes the open stream immediately. Share pages
+  live at `/ate/tool/gss/share/<token>`.
 - **Focus mode** — collapses the sidebar and metrics rail.
-- **Persist** — every page is server-backed; the legacy `/api/scratch`
-  singleton endpoints remain as aliases for old clients and links.
+- **Persist** — every page is server-backed in CouchDB. The canonical API
+  lives under `/api/gss/` (i.e. `/ate/tool/gss/api/gss/...`); the legacy
+  `/api/pads`, `/api/shared` and `/api/scratch` paths remain as aliases for
+  old clients and links.
 
 > GSS is deliberately *not* a record store. Anything that must be tracked,
 > scheduled, or audited is lifted by hand into the system that owns it — a MAD
@@ -90,35 +110,46 @@ intact) and deletes the old id.
 
 ## API
 
+Canonical paths below are shown relative to the mount
+(`/ate/tool/gss`), so `/api/gss/notes` is served at
+`/ate/tool/gss/api/gss/notes`. The pre-namespace paths (`/api/pads…`,
+`/api/shared/…`, `/api/scratch…`, `/share/<token>`) remain aliases.
+
 | Endpoint | Description |
 | --- | --- |
-| `GET /api/pads` | List documents (id, title, timestamps, word count, share count). |
-| `POST /api/pads` | Create a blank document (`{title?, body?}`). |
-| `GET /api/pads/<id>` | Retrieve one document. |
-| `PUT /api/pads/<id>` | Update `{body?, title?}`; derived title when omitted. |
-| `DELETE /api/pads/<id>` | Delete a document (recreates a default if it was the last). |
-| `PUT /api/pads/order` | Persist the sidebar order (`{ids: [...]}`, every pad once). |
-| `POST /api/pads/<id>/share` | Create a share link (`{permission: view\|edit}`). |
-| `GET /api/pads/<id>/shares` | List that document's active grants. |
-| `DELETE /api/pads/<id>/share/<token>` | Revoke a share link. |
-| `GET /api/shared/<token>` | Public read via share token (title, body, permission). |
-| `PUT /api/shared/<token>` | Public edit via share token (edit grants only; `403` for view). |
+| `GET /api/gss/notes` | List documents (id, title, timestamps, word count, share count). |
+| `POST /api/gss/notes` | Create a blank document (`{title?, body?}`). |
+| `GET /api/gss/notes/<id>` | Retrieve one document (materialized `body`, CRDT seq fields). |
+| `PUT /api/gss/notes/<id>` | Update `{body?, title?}`; body changes are diffed into the CRDT. |
+| `DELETE /api/gss/notes/<id>` | Delete a document (recreates a default if it was the last). |
+| `PUT /api/gss/notes/order` | Persist the sidebar order (`{ids: [...]}`, every pad once). |
+| `GET /api/gss/notes/<id>/events` | SSE session: `sync` snapshot, `update`, metadata/pad-list events. |
+| `POST /api/gss/notes/<id>/ops` | Submit a Yjs update (`{update: base64}`); merges and broadcasts it. |
+| `POST /api/gss/notes/<id>/share` | Create a share link (`{permission: view\|edit}`). |
+| `GET /api/gss/notes/<id>/shares` | List that document's active grants. |
+| `DELETE /api/gss/notes/<id>/share/<token>` | Revoke a share link (broadcasts `revoked`). |
+| `GET /api/gss/shared/<token>` | Public read via share token (title, body, permission). |
+| `PUT /api/gss/shared/<token>` | Public edit via share token (edit grants only; `403` for view). |
+| `GET /api/gss/shared/<token>/events` | Token-scoped SSE session for the share page. |
+| `POST /api/gss/shared/<token>/ops` | Token-scoped Yjs update (edit grants only). |
+| `GET /api/gss/events` | Global SSE stream (pad-list snapshot and events). |
 | `GET /share/<token>` | Public share page (standalone HTML). |
-| `GET/PUT /api/scratch` | Legacy alias for the default document. |
-| `GET/PUT /api/scratch/shared/<token>` | Legacy alias for the public token surface. |
 
 ## Implementation
 
     app/module/ate/tool/gss/
-    ├── server.py          # Flask app: document list, shares, migration
+    ├── server.py          # Flask app: notes, CRDT rooms, SSE/ops, shares
+    ├── sync.py            # pycrdt Room, SSE Broker, update encoding
     ├── data/pads.json     # seed documents
     ├── static/index.html  # workspace: list, title, editor, rail
     ├── static/docs.html   # the in-tool guide (reordering, shortcuts, shares)
-    ├── static/share.html  # public share page
+    ├── static/share.html  # public share page (live view/edit)
     ├── static/css/gss.css # workspace layout + editor + share page
     ├── static/js/gss.js   # list, drag-reorder, editor, metrics, shares
+    ├── static/js/live.js  # browser Yjs session: SSE down, ops up
     ├── static/js/icons.js # thin alias over /ui/js/icons.js
-    └── test_gss.py        # document list + share lifecycle tests
+    └── test_gss.py        # API, CRDT merge, persistence and share tests
 
 Shared layer: `/ui/js/md.js` (renderer), `/ui/vendor/katex/` (math),
-`/ui/js/ui.js` (toast, confirm), `/ui/css/*` (tokens, shell, components).
+`/ui/vendor/yjs/yjs.min.js` (CRDT client), `/ui/js/ui.js` (toast, confirm),
+`/ui/css/*` (tokens, shell, components).

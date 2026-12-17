@@ -188,8 +188,9 @@
           of the page.</li>
         <li><b>Delete</b> — the trash button beside the title. Deleting is permanent; if it was the last page, an
           empty default is recreated.</li>
-        <li><b>Autosave</b> — edits are saved a moment after you stop typing. The header shows
-          <em>Saved</em> / <em>Unsaved changes</em> / <em>Saving…</em>.</li>
+        <li><b>Live editing</b> — edits are saved a moment after you stop typing and merged with other
+          open tabs or share pages for the same page. The header shows <em>Saved</em> / <em>Unsaved changes</em> /
+          <em>Saving…</em>.</li>
         <li><b>Deep links</b> — each page has its own URL: <code>/ate/tool/gss/#PAD-…</code>.</li>
       </ul>
     </section>
@@ -294,18 +295,20 @@
       <h2>Sharing</h2>
       <ul class="plain">
         <li><b>Per page</b> — links are scoped to one scratchpad; sharing a page never exposes the others.</li>
-        <li><b>View</b> — read-only rendering at <code>/share/&lt;token&gt;</code>.</li>
-        <li><b>Edit</b> — the holder can update that page's body; the public page mirrors the same editor.</li>
+        <li><b>View</b> — read-only rendering at <code>/share/&lt;token&gt;</code>; it updates live as the page changes.</li>
+        <li><b>Edit</b> — the holder can update that page's body; the public page mirrors the same editor and
+          collaborates live with the workspace and other share pages.</li>
         <li><b>Revoke</b> — remove a link at any time; anyone holding it loses access immediately.</li>
       </ul>
       <p class="body">Tokens are unguessable URL-safe strings and can be listed and revoked from the Share panel under
-        the title.</p>
+        the title. Live edits use a CRDT, so simultaneous changes merge without overwriting one another.</p>
     </section>
 
     <section id="storage">
       <h2>Storage &amp; limits</h2>
       <ul class="plain">
-        <li><b>Store</b> — CouchDB, database <code>gss</code>, one document per page.</li>
+        <li><b>Store</b> — CouchDB, database <code>gss</code>, one document per page; the body is a Yjs CRDT
+          snapshot plus a compacted update log.</li>
         <li><b>Format</b> — GitHub-flavored Markdown with LaTeX math, rendered by the shared Autoregia renderer.</li>
         <li><b>No filing</b> — no folders, tags, or hierarchy; the manual order is the only structure.</li>
         <li><b>No history</b> — deleting a page is permanent; there is no archive.</li>

@@ -8,6 +8,8 @@ per-document share links (create/list/revoke, public read/edit, view-only
 403, revoked 404), the legacy singleton aliases, the migration of the old
 ``GSS-SCRATCHPAD`` document, and the static plates.
 """
+import base64
+import json
 import os
 
 os.environ["COUCHDB_DB_PREFIX"] = "gss_test_"
@@ -49,9 +51,11 @@ def client():
 
 
 def _reset():
+    srv._ROOMS.clear()
     for doc in srv.store.all():
-        if str(doc.get("id", "")).startswith(srv.PAD_PREFIX):
-            srv.store.delete(doc["id"])
+        doc_id = str(doc.get("id", ""))
+        if doc_id.startswith(srv.PAD_PREFIX) or doc_id.startswith(srv.OP_PREFIX):
+            srv.store.delete(doc_id)
     srv._default_pad()
 
 
@@ -231,6 +235,259 @@ def test_legacy_singleton_is_migrated():
     assert migrated["title"] == "Scratchpad"
     assert srv.store.get(srv.LEGACY_ID) is None
     _reset()
+
+
+# ── Canonical /api/gss namespace + live CRDT sync ──────────────────────────
+def _b64e(data):
+    return base64.b64encode(bytes(data)).decode("ascii")
+
+
+def _b64d(text):
+    return base64.b64decode(text)
+
+
+class _SSE:
+    """Minimal reader for a streaming Flask test-client SSE response."""
+
+    def __init__(self, resp):
+        self.resp = resp
+        self.it = iter(resp.response)
+        self.buf = ""
+
+    def next_event(self):
+        while True:
+            while "\n\n" in self.buf:
+                block, self.buf = self.buf.split("\n\n", 1)
+                event, data = None, []
+                for line in block.splitlines():
+                    if line.startswith("event: "):
+                        event = line[len("event: "):].strip()
+                    elif line.startswith("data: "):
+                        data.append(line[len("data: "):])
+                if event:
+                    return event, json.loads("\n".join(data) or "{}")
+            try:
+                chunk = next(self.it)
+            except StopIteration:
+                raise AssertionError("SSE stream ended early")
+            self.buf += chunk.decode() if isinstance(chunk, bytes) else chunk
+
+    def close(self):
+        self.resp.close()
+
+
+def _open_pad_stream(client, pad_id):
+    resp = client.get("/api/gss/notes/" + pad_id + "/events", buffered=False)
+    assert resp.status_code == 200
+    assert resp.mimetype == "text/event-stream"
+    stream = _SSE(resp)
+    event, data = stream.next_event()
+    assert event == "sync"
+    return stream, data
+
+
+def _next_named(stream, name):
+    """Read until the named SSE event; pad-list ``pads`` events share the stream."""
+    while True:
+        event, data = stream.next_event()
+        if event == name:
+            return data
+
+
+def _client_doc(state_b64):
+    from pycrdt import Doc, Text
+    doc = Doc()
+    doc.apply_update(_b64d(state_b64))
+    return doc, doc.get("body", type=Text)
+
+
+def test_gss_namespace_and_legacy_aliases(client):
+    _reset()
+    r = client.post("/api/gss/notes", json={"title": "Live", "body": "one"})
+    assert r.status_code == 201
+    doc = r.get_json()
+    assert doc["id"].startswith(srv.PAD_PREFIX)
+
+    assert client.get("/api/gss/notes").get_json()["pads"][0]["title"] == "Live"
+    assert client.get("/api/pads/" + doc["id"]).get_json()["body"] == "one"
+    assert client.get("/api/gss/notes/" + doc["id"]).get_json()["id"] == doc["id"]
+
+
+def test_ops_merge_concurrently_and_broadcast(client):
+    _reset()
+    doc = _create(client, title="Collab", body="hello")
+    stream, sync = _open_pad_stream(client, doc["id"])
+    try:
+        a, ta = _client_doc(sync["state"])
+        b, tb = _client_doc(sync["state"])
+        sa, sb = a.get_state(), b.get_state()
+        with a.transaction():
+            ta.insert(len(str(ta)), " world")
+        with b.transaction():
+            tb.insert(0, "Oh, ")
+        up_a = _b64e(a.get_update(sa))
+        up_b = _b64e(b.get_update(sb))
+
+        other = srv.app.test_client()
+        assert other.post("/api/gss/notes/" + doc["id"] + "/ops",
+                          json={"update": up_a}).status_code == 200
+        data = _next_named(stream, "update")
+        assert data["update"] == up_a
+        assert other.post("/api/gss/notes/" + doc["id"] + "/ops",
+                          json={"update": up_b}).status_code == 200
+        data = _next_named(stream, "update")
+        assert data["update"] == up_b
+
+        body = other.get("/api/gss/notes/" + doc["id"]).get_json()["body"]
+        assert body == "Oh, hello world"
+    finally:
+        stream.close()
+
+
+def test_ops_reject_garbage_and_404(client):
+    _reset()
+    doc = _create(client, body="x")
+    r = client.post("/api/gss/notes/" + doc["id"] + "/ops", json={"update": "not base64!"})
+    assert r.status_code == 400
+    bad = client.post("/api/gss/notes/" + doc["id"] + "/ops",
+                      json={"update": _b64e(b"not a yjs update")})
+    assert bad.status_code == 400
+    assert client.post("/api/gss/notes/PAD-NOPE/ops",
+                       json={"update": _b64e(b"x")}).status_code == 404
+
+
+def test_legacy_put_diffs_into_crdt_with_multibyte(client):
+    _reset()
+    doc = _create(client, body="héllo 😀")
+    r = client.put("/api/gss/notes/" + doc["id"], json={"body": "héllo 🌍!"})
+    assert r.status_code == 200
+    assert r.get_json()["body"] == "héllo 🌍!"
+    assert client.get("/api/pads/" + doc["id"]).get_json()["body"] == "héllo 🌍!"
+    with srv._LOCK:
+        room = srv._room_locked(doc["id"])
+        assert room.value == "héllo 🌍!"
+
+
+def test_room_rebuilds_from_snapshot_and_ops(client):
+    _reset()
+    doc = _create(client, body="base")
+    _stream, sync = _open_pad_stream(client, doc["id"])
+    a, ta = _client_doc(sync["state"])
+    sv = a.get_state()
+    with a.transaction():
+        ta.insert(len(str(ta)), "-one")
+    upd = _b64e(a.get_update(sv))
+    assert client.post("/api/gss/notes/" + doc["id"] + "/ops",
+                       json={"update": upd}).status_code == 200
+
+    srv._ROOMS.clear()  # simulate process restart
+    with srv._LOCK:
+        room = srv._room_locked(doc["id"])
+        assert room.value == "base-one"
+        assert room.seq == 1
+
+
+def test_compaction_merges_ops_into_snapshot(client, monkeypatch):
+    _reset()
+    monkeypatch.setattr(srv, "COMPACT_EVERY", 2)
+    doc = _create(client, body="")
+    _stream, sync = _open_pad_stream(client, doc["id"])
+    a, ta = _client_doc(sync["state"])
+    for i in range(3):
+        sv = a.get_state()
+        with a.transaction():
+            ta.insert(len(str(ta)), str(i))
+        r = client.post("/api/gss/notes/" + doc["id"] + "/ops",
+                        json={"update": _b64e(a.get_update(sv))})
+        assert r.status_code == 200
+    stored = srv.store.get(doc["id"])
+    assert stored["body"] == "012"
+    assert stored["crdt_snap_seq"] >= 2
+    assert stored.get("crdt_state")
+    with srv._LOCK:
+        remaining = srv._ops_for(doc["id"])
+        assert all(op["seq"] > stored["crdt_snap_seq"] for op in remaining)
+    srv._ROOMS.clear()  # rebuild from snapshot + newer ops
+    with srv._LOCK:
+        assert srv._room_locked(doc["id"]).value == "012"
+
+
+def test_share_token_live_permissions(client):
+    _reset()
+    doc = _create(client, title="Shared", body="start")
+    view = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "view"}).get_json()
+    edit = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "edit"}).get_json()
+
+    resp = client.get("/api/gss/shared/" + view["token"] + "/events", buffered=False)
+    assert resp.status_code == 200
+    stream = _SSE(resp)
+    try:
+        event, sync = stream.next_event()
+        assert event == "sync"
+        assert sync["permission"] == "view"
+        a, ta = _client_doc(sync["state"])
+        sv = a.get_state()
+        with a.transaction():
+            ta.insert(len(str(ta)), "!")
+        upd = _b64e(a.get_update(sv))
+        assert client.post("/api/gss/shared/" + view["token"] + "/ops",
+                           json={"update": upd}).status_code == 403
+        assert client.post("/api/gss/shared/" + edit["token"] + "/ops",
+                           json={"update": upd}).status_code == 200
+        data = _next_named(stream, "update")
+        assert data["update"] == upd
+    finally:
+        stream.close()
+
+    assert client.get("/api/gss/shared/" + view["token"]).get_json()["body"] == "start!"
+    client.delete("/api/gss/notes/" + doc["id"] + "/share/" + edit["token"])
+    assert client.post("/api/gss/shared/" + edit["token"] + "/ops",
+                       json={"update": upd}).status_code == 404
+
+
+def test_revoked_share_stream_is_notified(client):
+    _reset()
+    doc = _create(client, body="x")
+    grant = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                        json={"permission": "view"}).get_json()
+    resp = client.get("/api/gss/shared/" + grant["token"] + "/events", buffered=False)
+    stream = _SSE(resp)
+    try:
+        assert stream.next_event()[0] == "sync"
+        other = srv.app.test_client()
+        other.delete("/api/gss/notes/" + doc["id"] + "/share/" + grant["token"])
+        _next_named(stream, "revoked")
+    finally:
+        stream.close()
+
+
+def test_global_pads_stream_announces_changes(client):
+    _reset()
+    resp = client.get("/api/gss/events", buffered=False)
+    stream = _SSE(resp)
+    try:
+        event, sync = stream.next_event()
+        assert event == "sync" and "pads" in sync
+        other = srv.app.test_client()
+        doc = other.post("/api/gss/notes", json={"title": "New"}).get_json()
+        event, data = stream.next_event()
+        assert event == "pads" and data["reason"] == "created"
+        other.put("/api/gss/notes/" + doc["id"], json={"title": "Renamed"})
+        event, data = stream.next_event()
+        assert event == "pads"
+        other.delete("/api/gss/notes/" + doc["id"])
+        event, data = stream.next_event()
+        assert event == "pads" and data["reason"] == "deleted"
+    finally:
+        stream.close()
+
+
+def test_events_404_for_missing_pad(client):
+    _reset()
+    assert client.get("/api/gss/notes/PAD-NOPE/events").status_code == 404
+    assert client.get("/api/gss/shared/nope/events").status_code == 404
 
 
 # ── Static plates ──────────────────────────────────────────────────────────

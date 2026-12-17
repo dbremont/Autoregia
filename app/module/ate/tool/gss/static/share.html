@@ -51,10 +51,13 @@
   <script src="/ui/js/ui.js?v=d678d1de"></script>
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="/ate/tool/gss/js/icons.js?v=20261210"></script>
+  <script src="/ui/vendor/yjs/yjs.min.js"></script>
+  <script src="/ate/tool/gss/js/live.js?v=20261217a"></script>
   <script>
-    const API = '/ate/tool/gss/api/shared/';
+    const API = '/ate/tool/gss/api/gss/shared/';
     const TOKEN = (location.pathname.split('/share/')[1] || '').replace(/\/+$/, '');
-    let permission = 'view', body = '', updatedAt = '', mode = 'view', dirty = false, saveTimer = null;
+    let permission = 'view', body = '', updatedAt = '', mode = 'view';
+    let live = null, synced = false, statusKind = 'saved';
 
     function esc(s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
     function toast(m) { AUTOREGIA.toast(m); }
@@ -67,17 +70,90 @@
       if (r.status === 404) return showMsg('alert-triangle', 'Link not valid', 'This share link is invalid or has been revoked.');
       if (!r.ok) return showMsg('alert-triangle', 'Could not load', 'Status ' + r.status);
       const d = await r.json();
-      document.getElementById('shareTitle').textContent = d.title || 'Untitled';
-      document.title = (d.title || 'Scratchpad') + ' — shared · GSS';
       permission = d.permission || 'view';
       body = d.body || '';
       updatedAt = d.updated_at || '';
       mode = (permission === 'edit') ? 'edit' : 'view';
+      setTitle(d.title || 'Untitled');
       renderPill();
       renderSub();
       renderToolbar();
-      renderSurface();
       renderStatus();
+
+      live = GSSL.create({
+        eventsUrl: API + encodeURIComponent(TOKEN) + '/events',
+        opsUrl: API + encodeURIComponent(TOKEN) + '/ops',
+        onSync: onSync,
+        onTextChange: onTextChange,
+        onMeta: onMeta,
+        onDeleted: function () {
+          live = null;
+          showMsg('alert-triangle', 'Link not valid', 'This share link was revoked or the page was deleted.');
+        },
+        onStatus: function (kind) { statusKind = kind; renderStatus(); },
+      });
+      live.connect();
+    }
+
+    function setTitle(title) {
+      document.getElementById('shareTitle').textContent = title || 'Untitled';
+      document.title = (title || 'Scratchpad') + ' — shared · GSS';
+    }
+
+    function onSync(data) {
+      if (!live) return;
+      body = live.getText();
+      permission = data.permission || permission;
+      if (data.title) setTitle(data.title);
+      if (data.updated_at) updatedAt = data.updated_at;
+      const first = !synced;
+      synced = true;
+      renderPill();
+      renderSub();
+      renderToolbar();
+      if (first) {
+        renderSurface();
+      } else {
+        const ta = document.getElementById('shareArea');
+        if (ta) {
+          setAreaValue(ta, body);
+        } else {
+          renderSurface();
+        }
+      }
+      renderStatus();
+    }
+
+    function onTextChange(text) {
+      body = text;
+      const ta = document.getElementById('shareArea');
+      if (ta && (mode === 'edit' && permission === 'edit')) {
+        setAreaValue(ta, body);
+      } else {
+        renderSurface();
+      }
+      renderStatus();
+    }
+
+    function onMeta(data) {
+      if (!data) return;
+      if (data.title) setTitle(data.title);
+      if (data.updated_at) updatedAt = data.updated_at;
+      renderSub();
+      renderStatus();
+    }
+
+    function setAreaValue(ta, value) {
+      if (ta.value === value) return;
+      const oldVal = ta.value;
+      const start = ta.selectionStart, end = ta.selectionEnd;
+      const s2 = GSSL.mapIndex(oldVal, value, start);
+      const e2 = GSSL.mapIndex(oldVal, value, end);
+      ta.value = value;
+      try {
+        ta.selectionStart = Math.max(0, Math.min(s2, value.length));
+        ta.selectionEnd = Math.max(0, Math.min(e2, value.length));
+      } catch (_) { /* noop */ }
     }
 
     function renderPill() {
@@ -91,7 +167,7 @@
     function renderSub() {
       document.getElementById('shareSub').textContent =
         (updatedAt ? 'updated ' + relative(updatedAt) : '') +
-        (permission === 'edit' ? ' · changes are saved to the original page' : '');
+        (permission === 'edit' ? ' · changes are saved live to the original page' : '');
     }
 
     function renderToolbar() {
@@ -118,39 +194,37 @@
       el.innerHTML = '<article class="share-card"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
         esc(body) + '</textarea></article>';
       const ta = document.getElementById('shareArea');
-      ta.addEventListener('input', function () { dirty = true; renderStatus(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 1200); });
+      ta.addEventListener('input', function () {
+        body = ta.value;
+        if (live && live.ready) live.applyLocalText(body);
+        renderStatus();
+      });
       ta.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
-      ta.addEventListener('blur', function () { if (dirty) save(); });
+      ta.addEventListener('blur', function () { if (live) live.flush(); });
     }
 
     function renderStatus() {
       const el = document.getElementById('shareStatus');
       if (permission !== 'edit') { el.innerHTML = ''; return; }
       const w = body.trim() ? body.trim().split(/\s+/).length : 0;
-      el.innerHTML = (dirty ? '<span class="scratch-dirty">unsaved changes</span>' : '<span class="scratch-saved">saved</span>') +
-        ' &middot; ' + w + ' word' + (w === 1 ? '' : 's');
+      const label = statusKind === 'saved' ? '<span class="scratch-saved">saved</span>'
+        : statusKind === 'reconnecting' ? '<span class="scratch-dirty">reconnecting…</span>'
+        : statusKind === 'error' ? '<span class="scratch-dirty">save failed</span>'
+        : '<span class="scratch-dirty">saving…</span>';
+      el.innerHTML = label + ' &middot; ' + w + ' word' + (w === 1 ? '' : 's');
     }
 
     function setMode(m) {
       if (mode === m) return;
       const go = function () { mode = m; renderToolbar(); renderSurface(); renderStatus(); };
-      if (dirty) save().then(go); else go();
+      if (live) live.flush().then(go); else go();
     }
 
     async function save() {
-      clearTimeout(saveTimer);
-      if (mode !== 'edit') { dirty = false; renderStatus(); return; }
-      const ta = document.getElementById('shareArea');
-      if (!ta) return;
-      try {
-        const r = await fetch(API + encodeURIComponent(TOKEN), {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: ta.value })
-        });
-        if (r.status === 403) { toast('This link is view-only'); return; }
-        if (!r.ok) { toast('Save failed'); return; }
-        const d = await r.json();
-        body = d.body; updatedAt = d.updated_at; dirty = false; renderSub(); renderStatus();
-      } catch (e) { toast('Save failed — server unreachable'); }
+      if (!live) return;
+      if (permission !== 'edit') { toast('This link is view-only'); return; }
+      await live.flush();
+      renderStatus();
     }
 
     function relative(iso) {
@@ -174,6 +248,7 @@
         '<h2>' + esc(title) + '</h2><p>' + esc(detail) + '</p></div></article>';
     }
 
+    window.addEventListener('pagehide', function () { if (live) live.flushBeacon(); });
     document.addEventListener('DOMContentLoaded', load);
   </script>
 </body>
