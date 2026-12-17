@@ -173,7 +173,7 @@ surfaces:
   figure insertion via **file picker, clipboard paste, or drag-and-drop**
   → upload → `![alt](api/images/<id>)` inserted at the cursor (relative
   URL, valid under any mount); unsaved-changes guard.
-- **Dashboard** — the landing view: the overview payload as stat cards,
+- **Dashboard** — the landing view: the overview payload as a KPI ledger,
   bars, and linked lists (§3.6), plus the semantic cluster graph (§3.8).
 
 ### 3.4 Audit

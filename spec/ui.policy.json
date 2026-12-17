@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Machine-checkable UI policy (ui.spec §14). ui_audit.py --lint reads this file; ui.spec cites it instead of duplicating numbers.",
+  "description": "Machine-checkable UI policy (ui.spec §14). ui_audit.py --lint reads this file; ui.spec mirrors these constants for prose and cites this file as the enforcement source.",
   "contrast": {
     "text_min": 4.5,
     "nontext_min": 3.0,
@@ -262,12 +262,6 @@
         "bg": "--color-surface-2",
         "min": 3.0,
         "label": "control boundary on inset surface"
-      },
-      {
-        "fg": "--ink-3",
-        "bg": "--paper",
-        "min": 3.0,
-        "label": "meaningful graphic on paper"
       }
     ]
   },

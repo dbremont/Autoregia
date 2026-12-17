@@ -310,8 +310,9 @@ everything else runs out-of-band:
   `confirmDialog`/`toast` in `/ui/js/ui.js`, the icon registry in
   `/ui/js/icons.js` (tools keep thin aliases). `ui` must never be
   added to `prefix_assets.py` SEGMENTS — `/ui/` is global, not per-tool.
-  Per-tool css keeps only `layout/components/views/command-palette`
-  (+ additive files). Font families come from the layer too (`--font-*`,
+  Per-tool css keeps only `views.css`, optional `layout.css` shell deltas and
+  additive delta files; the command palette lives only in the shared layer
+  (`/ui/css/command-palette.css`). Font families come from the layer too (`--font-*`,
   aliased as `--serif/--sans/--mono` on plates) — as do font sizes:
   always a `--text-*` step (incl. `--text-2sm` 12px); raw px only inside
   fluid `clamp()` (`spec/ui.spec` §4.2). Shell css spacing uses `--space-*`

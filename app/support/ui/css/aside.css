@@ -69,9 +69,10 @@
 }
 .minimap-tile svg { display: block; width: var(--icon-lg); height: var(--icon-lg); }
 
-/* the tile's name appears on hover/focus, beside the rail — a real
-   role="tooltip" element so Esc dismisses it and it is hoverable
-   (WCAG 1.4.13, ui.spec §10.13) */
+/* the tile's name appears on hover/focus, beside the rail — an aria-hidden
+   duplicate of the tile's aria-label (not an aria-describedby target) rendered
+   as a real element so Esc dismisses it and it is hoverable
+   (WCAG 1.4.13, ui.spec §5.4, §7.13, §10.13) */
 .minimap-tooltip {
   position: absolute;
   top: 50%;

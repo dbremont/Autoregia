@@ -553,6 +553,10 @@
       "$value": "40px",
       "$type": "dimension"
     },
+    "--control-h-search": {
+      "$value": "34px",
+      "$type": "dimension"
+    },
     "--target-min": {
       "$value": "24px",
       "$type": "dimension"

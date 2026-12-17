@@ -49,7 +49,7 @@ loop/
 │   └── mock_loop.json        # generated dataset
 └── static/
     ├── index.html            # app shell: header · sidebar · main · footer
-    ├── css/                  # variables · fonts · base · layout · components · views · command-palette
+    ├── css/                  # views.css (tool-owned; shared tokens/components/palette live at /ui/css/)
     └── js/
         ├── vendor/echarts.min.js
         ├── store.js          # data layer + every agency-aspect computation

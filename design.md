@@ -76,7 +76,8 @@ The four archetypes are defined in `spec/ui.spec` §12:
 | `mad`, `pkts`, `pwts`, `wos`, `gis`, `aoos`, `loop` | app shell |
 | `ate`, `ctes`, `gcal`, `sarl`, `sopcs`, `acms`, `css`, `gss` | app shell |
 | `ags` — policy index + chapter reader | read-only module |
-| `pks`, `pks/learn/lebrija`, `gwob`, `acsms` | standalone |
+| `pks/learn/lebrija` | embedded trainer |
+| `pks`, `gwob`, `acsms` | standalone |
 | `index.html`, `about.html`, `docs.html` | standalone |
 
 ---
@@ -89,7 +90,8 @@ no local token or component fork, and passes the four enforcement tiers of
 
 1. **Machine** — `ui_audit.py --lint`: contrast matrix, type/colour
    discipline, platform rules (light `color-scheme`, control boundaries,
-   reduced transparency, coarse targets and 16px inputs), icon-size and
+   reduced transparency and motion guards, focus-outline stripping, coarse
+   targets and 16px inputs), shared component states, icon-size and
    breakpoint ratchets, shell duplication.
 2. **Docs** — `ui_audit.py --docs`: policy tokens resolve in `tokens.css`;
    `design.md` restates no token table; spec/policy lists match; `/ui/` asset

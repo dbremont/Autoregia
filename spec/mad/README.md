@@ -350,8 +350,7 @@ mad/
 ├── static/
 │   ├── index.html               # SPA shell (single entry point)
 │   ├── css/
-│   │   ├── views.css            # Dashboard, record table, editor, viz
-│   │   └── command-palette.css  # Command palette + scratchpad overlay
+│   │   └── views.css            # Dashboard, record table, editor, viz (tool-owned; shared layer lives at /ui/css/)
 │   └── js/
 │       ├── store.js             # Data layer (CouchDB first, cache fallback)
 │       ├── app.js               # SPA router, view switching, keyboard

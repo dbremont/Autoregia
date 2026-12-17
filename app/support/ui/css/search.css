@@ -1,8 +1,8 @@
 /* ════════════════════════════════════════════════════════════
    Autoregia Search Control (shared — /ui/css/search.css)
    One standard search field for every surface (ui.spec §7.4):
-   34px tall on fine pointers · --radius-md · hairline boundary · icon left ·
-   compact --text-sm text · surface background · Oxford focus.
+   --control-h-search (34px) tall on fine pointers · --radius-md · hairline
+   boundary · icon left · compact --text-sm text · surface background · Oxford focus.
    On primary coarse pointers it lifts to --target-min (44px) and 16px text
    like every other input. Loaded last on every surface that carries a
    search control.
@@ -23,7 +23,7 @@
   gap: var(--space-2);
   width: 100%;
   min-width: 0;
-  height: 34px;
+  height: var(--control-h-search);
   padding: 0 var(--space-3);
   background: var(--color-surface);
   border: var(--hairline) solid var(--color-border-control);
@@ -103,7 +103,7 @@ input.search-input::-webkit-search-decoration {
 input.search-input {
   width: 100%;
   min-width: 0;
-  height: 34px;
+  height: var(--control-h-search);
   min-height: 0;
   margin: 0;
   padding: 0 var(--space-3);
@@ -178,8 +178,8 @@ input.search-input:focus {
 @media (pointer: coarse) {
   :is(.search-field, .ags-search),
   input.search-input {
-    height: var(--target-min);
-    min-height: var(--target-min);
+    height: var(--control-h-search);
+    min-height: var(--control-h-search);
   }
   :is(.search-field, .ags-search) input,
   input.search-input { font-size: var(--text-md); }
