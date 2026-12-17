@@ -40,10 +40,12 @@
     : null;
 
   var APPS = [
-    { id: 'situation', label: 'Situation', icon: 'compass', render: renderSituation },
+    { id: 'situation', label: 'Situation', icon: 'compass', render: renderSituation,
+      footer: { href: '/api/situation', label: 'Open the brief' } },
     { id: 'world-observation', label: 'World Observation', icon: 'eye', render: renderWorldObservation, badge: true,
       footer: { href: '/wos/#observation', label: 'Open WOS' } },
-    { id: 'actions', label: 'Actions', icon: 'target', render: renderActions },
+    { id: 'actions', label: 'Actions', icon: 'target', render: renderActions,
+      footer: { href: '/aoos/', label: 'Open AOOS' } },
     { id: 'work-session', label: 'Work Session', icon: 'timer', render: renderWorkSession },
     { id: 'status', label: 'Cluster Status', icon: 'activity', render: renderStatus, badge: true,
       footer: { href: '/ate/tool/acms/', label: 'Open ACMS' } },
@@ -138,10 +140,6 @@
     var rows = '';
     for (var i = 0; i < 3; i += 1) rows += '<span class="mm-skeleton-row" aria-hidden="true"></span>';
     return '<div class="mm-skeleton" aria-hidden="true">' + rows + '</div>';
-  }
-
-  function foot(href, label) {
-    return '<a class="mm-foot-link" href="' + esc(href) + '">' + esc(label) + ' →</a>';
   }
 
   function clock(iso) {
@@ -298,7 +296,7 @@
       if (meta.length) html += '<p class="mm-foot">' + esc(meta.join(' · ')) + '</p>';
       if (st.error) html += errorMarkup('Could not update the situation.', 'situation-retry');
     } else if (st.data) {
-      html = emptyMarkup('No situation reading.') + foot('/api/situation', 'Open the brief');
+      html = emptyMarkup('No situation reading.');
     } else if (st.error) {
       html = errorMarkup('Situation is not reporting.', 'situation-retry');
     } else {
@@ -1369,7 +1367,6 @@
             '</a>';
         }).join('') + '</div>';
       }
-      html += foot('/aoos/', 'Open AOOS');
       if (st.error) html += errorMarkup('Could not update actions.', 'actions-retry');
     } else if (st.error) {
       html = errorMarkup('AOOS is not reporting.', 'actions-retry');
