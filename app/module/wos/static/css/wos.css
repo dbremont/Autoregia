@@ -858,7 +858,7 @@ a.ov-feed-x:hover{color:var(--oxford)}
 .set-head-tools{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
 /* .btn sets display, which defeats the `hidden` attribute */
 .set-view [hidden]{display:none!important}
-.set-filter{width:16rem;max-width:100%}
+.set-spec-filter{margin-bottom:var(--space-3)}
 .set-pager{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-2);
   margin-top:var(--space-3);font-family:var(--font-mono);
   font-size:var(--text-2xs);color:var(--color-text-muted)}
@@ -1573,7 +1573,6 @@ a.ov-feed-x:hover{color:var(--oxford)}
 /* ── settings: same card primitive, no nested cards ────────── */
 .set-view.ov-page { gap: var(--space-5); }
 .set-view .measure { margin: 0; max-width: var(--measure); }
-.set-view .ov-phead .set-filter { width: 16rem; max-width: 100%; }
 .set-form { margin: 0; padding: 0; border: 0; }
 .set-form-head { display: none; }
 .set-form .set-form-row { margin-top: 0; }

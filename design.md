@@ -120,7 +120,7 @@ one diff.
 | WCAG 2.2 AA | `spec/ui.spec` §10.0 matrix, §10.1–10.18 | every applicable A/AA criterion listed; lint covers contrast; browser covers reflow widths and axe; the rest is review |
 | ARIA APG | §10.6 dialogs, §8.4 widget patterns | contracts written; enforced by review |
 | Nielsen heuristics | §10.18 | standing rubric, walked per surface review |
-| Modular type scale | §4.2 | `.type-*` role classes in `base.css`; raw font sizes lint-checked |
+| Hand-tuned type scale | §4.2 | `.type-*` role classes in `base.css`; raw font sizes lint-checked |
 | W3C Design Tokens | §3.11 | tier rule; `spec/ui.tokens.json` generated from `tokens.css` and checked by lint |
 | Print | §10.15 | contract; AGS is the reference implementation |
 | Internationalization | §10.17 | `Intl` dates; no hand-rolled month arrays |

@@ -34,7 +34,7 @@ This register is mandatory across all sub-projects. A dark neon telemetry theme,
 | -------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | **Interaction Model**      | Keyboard shortcuts             | The most relevant actions should be accessible via keyboard, including a command palette, shortcuts, bulk operations, and navigation optimized for power users. |
 | **Interaction Model**      | Progressive disclosure         | Expose essential information first; reveal advanced metadata, provenance, diagnostics, and configuration only when needed.               |
-| **Interaction Model**      | Command palette everywhere     | Provide one command interface (`Ctrl/Cmd + K`) for all actions and navigation on every application-shell surface with global navigation. |
+| **Interaction Model**      | Command palette everywhere     | Provide one command interface (`Ctrl/Cmd + K`) for all actions and navigation on every application-shell surface. |
 | **Data Integrity & Trust** | Validity in the editor         | Surface schema violations, grammar errors, broken references, and enum mismatches inline.                                                |
 | **Data Integrity & Trust** | Immutable-by-default model     | Make revisions explicit; keep history and diffs always discoverable.                                                                     |
 | **Data Integrity & Trust** | Transparent system state       | Clearly communicate save status, synchronization, validation, and background processing states.                                          |
@@ -119,6 +119,7 @@ All tokens are CSS custom properties defined once in `/ui/css/tokens.css` (§11.
 | `--color-border-strong`  | `--ink-7`        |
 | `--color-border-focus`   | `--oxford`       |
 | `--color-border-control` | `--ink-5` (interactive boundary, ≥ 3:1) |
+| `--color-border-control-hover` | `--ink-4` (hover boundary, deeper and ≥ 3:1) |
 
 ### 3.4 Text
 
@@ -167,6 +168,8 @@ resolves to the AA-passing `--ink-4` step. There is no second faint alias.
 | `--color-gold-light` | `--gold-tint`    |
 | `--color-gold-ink`   | `--gold-ink`     |
 
+**Categorical chart slots:** `--chart-1` … `--chart-4` (defined in `tokens.css`; each ≥ 3:1 on paper/surface) are the only category-series palette, kept separate from domain semantic tokens (§7.11).
+
 `--gold-ink` (`#7C5C22`) is the only gold sanctioned **as text** — 5.88:1 on
 paper and ≥ 5.15:1 on both editorial tints (gold-tint 5.38, oxford-tint 5.15);
 the base `--gold` (3.28:1) stays a rule/icon/border accent.
@@ -193,7 +196,7 @@ These encode record/model semantics. They are **semantic, not decorative** — a
 
 **Priority:** `--priority-critical` `--oxford` · `--priority-high` `--color-warning-ink` · `--priority-medium` `--gold-ink` · `--priority-low` `--ink-4`.
 
-**State Class:** `--class-internal` `--oxford` · `--class-external` `--color-success` · `--class-social` `--color-info` · `--class-reflective` `--gold-ink` · `--class-identity` `#5C4E78` · `--class-knowledge` `--status-active` · `--class-task` `--color-warning-ink` · `--class-environmental` `--color-success`.
+**State Class:** `--class-internal` `--oxford` · `--class-external` `--color-success` · `--class-social` `--color-info` · `--class-reflective` `--gold-ink` · `--class-identity` `--plum` · `--class-knowledge` `--status-active` · `--class-task` `--color-warning-ink` · `--class-environmental` `--color-success`.
 
 Every value above is the one in `tokens.css` — text-bearing badges never use
 `--ink-5`, `--gold` or `--color-warning` (all below 4.5:1); those remain
@@ -239,15 +242,16 @@ Four tiers, one direction of reference:
 | primitive | `--ink-4`, `--gold`, `--space-4`, `--text-lg`, `--control-h-md`, `--icon-md`, `--row-h-default` | nothing |
 | semantic | `--color-text-muted`, `--color-border`, `--color-surface` | primitives |
 | alias (plates) | `--muted`, `--rule`, `--surface`, `--serif` | semantic (family aliases may use the primitive `--font-*` families — there is no semantic family tier) |
-| component | `--card-pad` (declared beside its component) | semantic |
+| component | illustrative only — `--card-pad` if and when a component declares one (none are currently instantiated) | semantic |
 
 Rules: a component token never references another component token; a surface
-never hard-codes a primitive where a semantic token exists; aliases live only
-in `standalone.css`; a component token is declared beside the component that
-owns it. The shared control, icon, row and type scales are base primitives in
-`tokens.css`, not component tokens. Component tokens are introduced when a
-value recurs across components and no semantic token expresses it — not
-speculatively. A
+never hard-codes a raw value where a semantic token exists — the `--ink-*`
+steps named in §3.1/§10.1 are the sanctioned semantic text values and may be
+referenced directly; aliases live only in `standalone.css`; a component token
+is declared beside the component that owns it. The shared control, icon, row
+and type scales are base primitives in `tokens.css`, not component tokens.
+Component tokens are introduced when a value recurs across components and no
+semantic token expresses it — not speculatively. A
 machine-readable export in the W3C Design Tokens format (`$value` / `$type`)
 is generated from `tokens.css` and checked by lint; the css file remains the
 source of truth.
@@ -276,9 +280,12 @@ Eleven size steps live in `/ui/css/tokens.css` (the primitive tier):
 **10 · 11 · 12 · 13 · 14 · 16 · 20 · 24 · 31 · 39 · 49 px**. They are
 hand-tuned per role, not one ratio — the display range widens at `--text-lg`
 (20) and `--text-xl` (24) by design, the way Material's title/headline roles
-do. **A role is the unit surfaces use**: family + size + leading + tracking +
-weight, shipped as `.type-*` classes in `base.css`. Use a role rather than
-recombining the primitives:
+do. **A role is the default unit surfaces use**: family + size + leading +
+tracking + weight, shipped as `.type-*` classes in `base.css`. The compact
+control/search step `--text-sm` and the `h4` step `--text-lg` are sanctioned
+primitive sizes for dense controls and headings (they intentionally have no
+`.type-*` role class); use a role rather than recombining the other
+primitives:
 
 | Role | Class | Size | Leading | Tracking | Weight | Family |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -477,7 +484,7 @@ Grid utilities: `.grid-2`, `.grid-3`, `.grid-4` (responsive, collapsing at 900px
 ### 5.4 Right aside (minimap)
 
 The **minimap** is the right edge of the page chrome: a 52px rail of mini
-apps — small, always-available windows onto running sub-systems — and a 320px
+apps — small, always-available windows onto running sub-systems — and a 360px
 panel that opens beside it. It belongs to the shared layer
 (`/ui/css/aside.css` + `/ui/js/aside.js`), never to a surface; any page — app
 shell or standalone plate — opts in with one empty element.
@@ -485,7 +492,7 @@ shell or standalone plate — opts in with one empty element.
 | Token           | Value   | Role                               |
 | --------------- | ------- | ---------------------------------- |
 | `--aside-strip` | `52px`  | Rail width, reserved on `<body>`   |
-| `--aside-panel` | `320px` | Panel width, overlays content      |
+| `--aside-panel` | `360px` | Panel width, overlays content      |
 
 ```
 ┌────────────────────────────────┬─────┬────┐
@@ -530,16 +537,16 @@ shell or standalone plate — opts in with one empty element.
   `data-focus-key`; it never silently moves focus.
 - Mutating actions are optimistic and **scoped to the rows rendered in the
   panel** unless the label says otherwise. Scoped actions send only the ids of
-  rendered rows (`Visible Seen`, `Acknowledge 8 shown`), never `all: true`.
-  The explicit **All Seen** action in World Observation is the one intentional
+  rendered rows (`Visible seen`, `Acknowledge 8 shown`), never `all: true`.
+  The explicit **All seen** action in World Observation is the one intentional
   exception: it sends `{ "all": true }` to mark every unread arrival. The rows
   leave immediately, the count and badge decrement by exactly that many, the
   button becomes busy with `aria-busy`/`aria-disabled` (not `disabled`, so
   focus stays), and a persistent live region announces the result. A failed
   request restores the previous rows/count/badge and says nothing changed.
-- Scope labels are explicit: `Visible Seen` / `All Seen` / `Acknowledge 8
+- Scope labels are explicit: `Visible seen` / `All seen` / `Acknowledge 8
   shown`; accessible labels include the row counts. The panel never implies
-  that older unseen items were included unless the user chooses `All Seen`.
+  that older unseen items were included unless the user chooses `All seen`.
 - Busy controls keep focus; success uses a confirmed label; row actions move
   focus to the next row action, then the bulk action. A panel-local
   `role="status" aria-live="polite"` region survives repaints.
@@ -574,18 +581,18 @@ and read-only modules; app shells use the registry.
 
 ## 7. Component Catalog
 
-> The shared component catalog is normative. Each sub-project must reproduce these components with identical names, tokens, and behaviors. Components live in one `components.css` file (plus `/ui/css/command-palette.css` for the overlay class).
+> The shared component catalog is normative for surfaces that load it: every **app-shell** surface reproduces these components with identical names, tokens, and behaviors. On the shared layer they live in one `components.css` file (plus `/ui/css/command-palette.css` for the overlay class), which app shells load and document plates do not (§11.2). Document plates follow the same visual grammar in page-local classes (§7.2).
 
 ### 7.1 Buttons
 
 `.btn` (base, inline-flex, `--radius-md`, `--transition-fast`).
 Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-secondary` (surface fill, hairline border), `.btn-ghost` (transparent, surface-2 on hover). Sizes: `.btn-sm`, `.btn-lg`. Icons inside buttons use the shared icon element at `--icon-sm` (16px) or `--icon-2xs` (12px); any larger step belongs to a standalone action tile, not a control.
 
-`.btn-icon` — 32×32 square icon button (transparent → surface-2 on hover), used for close/overflow actions; its minimum box is `--target-min` (24px fine pointer, 44px coarse). `.btn-secondary` draws its border with `--color-border-control` (≥ 3:1). Control heights come from `--control-h-sm/md/lg` (`28 / 32 / 40px`).
+`.btn-icon` — 32×32 square icon button (transparent → surface-2 on hover), used for close/overflow actions; its minimum box is `--target-min` (24px fine pointer, 44px coarse). `.btn-secondary` draws its border with `--color-border-control` (≥ 3:1). Control heights are minimums (`min-height: var(--control-h-*)`), drawn from `--control-h-sm/md/lg` (`28 / 32 / 40px`).
 
 ### 7.2 Cards
 
-`.card` — surface fill, hairline border, `--radius-lg`, `--space-5` padding. Interactive cards (`a.card`, `button.card`, `.card.is-interactive`) deepen their border to `--color-border-strong` and gain `--shadow-sm` on hover; `:focus-visible` uses an Oxford border and the same shadow; `:active` resets the shadow. Static reading cards stay still. Sub-parts: `.card-header`, `.card-body`, `.card-footer`. Standalone plates mirror this card grammar in their own card classes.
+`.card` — surface fill, hairline border, `--radius-lg`, `--space-5` padding. Interactive cards (`a.card`, `button.card`, `.card.is-interactive`) deepen their border to `--color-border-strong` and gain `--shadow-sm` on hover; `:focus-visible` uses an Oxford border and the same shadow; `:active` resets the shadow. Static reading cards stay still. Sub-parts: `.card-header`, `.card-body`, `.card-footer`. Standalone document plates do not load `components.css`; they mirror this card grammar in page-local classes built from the same tokens (§11.2).
 
 `.record-card` — list-item card with a left status/type accent stripe (`::before`), hover lift + accent border, used for record/entity rows.
 
@@ -597,7 +604,7 @@ Status/priority/type pills (`--radius-pill`, uppercase `--text-2sm`, tinted back
 
 Inputs/selects: `--color-surface` background, `--color-border-control` border (≥ 3:1, WCAG 1.4.11 — `--color-border` is for dividers only), `--radius-md`, `--text-md` (16px) text so mobile browsers do not zoom on focus, focus state switches to an Oxford border + mandatory 2px Oxford focus outline with `--ring-focus` glow. `.tag-input-container` for multi-value token input. `.form-group` / labels in `.eyebrow` style; `.form-hint` (`--text-2sm`) never replaces a label. `.form-error` and the form-level `.error-summary` implement the validation contract (§8.4): errors use `aria-invalid="true"` on the field, `aria-describedby` to the message, and the summary receives focus on submit and links to the first invalid field. Checkboxes/radios use `accent-color: var(--oxford)`.
 
-**Search control.** Search fields are a single shared standard component, never a per-surface fork: `.search-field` (wrapper with a 16px `.search-icon`, `<input type="search">`, optional `.search-clear` and shortcut hint) or bare `input.search-input` for toolbar filters. Geometry on fine pointers: `--control-h-search` (34px) tall, `--radius-md`, `--color-surface` background, `--color-border-control` hairline, `--text-sm` compact text, Oxford focus border + mandatory focus outline with `--ring-focus`; hover deepens to `--color-border-strong`. Under `@media (pointer: coarse)` it behaves like every other input — 44px target (`--target-min`) and 16px text (`--text-md`) so touch browsers do not zoom. Styles live only in `/ui/css/search.css` (loaded last per §11.2); pages and tools set layout width only and delete local search-control skins.
+**Search control.** Search fields are a single shared standard component, never a per-surface fork: `.search-field` (wrapper with a 16px `.search-icon`, `<input type="search">`, optional `.search-clear` and shortcut hint) or bare `input.search-input` for toolbar filters. Geometry on fine pointers: `--control-h-search` (34px) tall, `--radius-md`, `--color-surface` background, `--color-border-control` hairline, `--text-sm` compact text, Oxford focus border + mandatory focus outline with `--ring-focus`; hover deepens to `--color-border-control-hover` (`--ink-4`). Under `@media (pointer: coarse)` it behaves like every other input — 44px target (`--target-min`) and 16px text (`--text-md`) so touch browsers do not zoom. Styles live only in `/ui/css/search.css` (loaded last per §11.2); pages and tools set layout width only and delete local search-control skins.
 
 ### 7.5 Modal & Overlay
 
@@ -625,7 +632,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.10 Editorial Details
 
-`.detail-header` uses a 2px `--rule-gold` bottom border. `.detail-section h4` labels are uppercase, `--gold-ink`, `--tracking-widest`. `.sidebar-colophon` closes the sidebar with a gold rule + italic display title + mono meta line (e.g. version/state). These editorial flourishes are what distinguish the Autoregia register from generic dashboards and are mandatory.
+`.detail-header` uses a 2px `--rule-gold` bottom border. `.detail-section h4` labels are uppercase, `--gold-ink`, `--tracking-widest`. `.sidebar-colophon` closes the sidebar with a gold rule + italic display title + a quiet mono meta line (surface/context label — never counters, live status or build meta, §7.11). These editorial flourishes are what distinguish the Autoregia register from generic dashboards and are mandatory.
 
 ### 7.11 Editorial Composition (standard v2)
 
@@ -664,7 +671,8 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   background transition. Columns degrade by priority (tags → date →
   description) and the table scrolls inside its card before it ever clips.
   Sortable headers carry `aria-sort` on the `<th>` and a real `<button>`
-  inside it; selectable rows carry `aria-selected`; the table has a
+  inside it; selectable rows carry a real checkbox/radio in a selection
+  cell (or `aria-selected` when the table uses `role="grid"`); the table has a
   `<caption>` or an adjacent heading + `aria-labelledby`; the scroll
   wrapper sets `overscroll-behavior: contain`.
 - **Plate footer.** `.plate-footer` — full-bleed 1px `--rule` top border,
@@ -683,8 +691,10 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 - **Chart grammar.** Bars 10–12px, direct
   labels in a fixed gutter, no category rainbow; status hues are reserved for
   status. Static chart cards never gain a hover shadow; empty charts collapse
-  rather than holding empty space. Category series draw from four slots — `--ink-3`, `--gold`,
-  `--class-identity`, `--ink-5` — and a surface with more than four series
+  rather than holding empty space. Category series draw from the four
+  dedicated chart tokens `--chart-1` … `--chart-4` (defined in `tokens.css`,
+  each ≥ 3:1 on paper and surface, deliberately separate from domain status /
+  class tokens) and a surface with more than four series
   folds the tail into “Other” and says so in the card note rather than
   drawing a folded bar that can outrank the leader. Donut and ring charts
   always pair with a legend and never place labels on the ring. SVG charts carry `role="img"` and a data-bearing
@@ -705,7 +715,7 @@ shared catalog declares them; component-level coverage is review-checked.
 | hover | border/ink one step deeper and interactive cards gain `--shadow-sm`; never a layout shift or lift on reading surfaces |
 | focus-visible | 2px Oxford ring, 2px offset (§8.3) — always, never removed |
 | active | accent-deep border; no transform on reading surfaces |
-| disabled | `--ink-5` glyphs, `aria-disabled`, default cursor — never a lower-contrast readable label |
+| disabled | `--ink-5` glyphs, a `--color-text-muted` label (still ≥ 4.5:1), `aria-disabled`, default cursor — the state is visible on text-only controls too |
 | loading | in-place spinner or skeleton, `aria-busy`; the element keeps its width |
 | selected | accent or gold left rule; tint stays within the §2.1 semantic budget; table-row selection uses an inset Oxford rule |
 
@@ -780,8 +790,7 @@ A baseline set every application surface must honor (tool-specific actions may e
 an editable element has focus, and never fire with Ctrl/Cmd/Alt/Shift held —
 they must not shadow platform shortcuts (§10.2).
 
-**Palette scope:** `Ctrl/Cmd + K` is required on the application-shell
-surfaces with global navigation (§7.6); the palette reuses the shared
+**Palette scope:** `Ctrl/Cmd + K` is required on every application-shell surface (§7.6); the palette reuses the shared
 `/ui/css/command-palette.css` grammar. Active navigation links carry
 `aria-current="page"` (or `"location"` for in-page section rails).
 
@@ -800,13 +809,13 @@ no surface re-invents them:
 
 | Pattern | Contract |
 | --- | --- |
-| combobox (search fields) | input `role="combobox"`, `aria-expanded`, `aria-controls` → listbox; options `role="option"` + `aria-selected`; the active option is carried by `aria-activedescendant` while focus stays in the input; ↑/↓ move, Enter selects, Esc closes, Tab closes; the panel is dismissible, hoverable, persistent (§10.13) |
-| disclosure (contents rails, meta sections) | native `<details>`/`<summary>` preferred; the summary is a real button; a chevron icon, never a `+`/`−` glyph (§6); `open` may be set from the viewport at load only |
+| combobox (autocomplete search fields) | input `role="combobox"` where suggestions exist, `aria-expanded`, `aria-controls` → listbox; options `role="option"` + `aria-selected`; the active option is carried by `aria-activedescendant` while focus stays in the input; ↑/↓ move, Enter selects, Esc closes, Tab closes; the panel is dismissible, hoverable, persistent (§10.13). A plain search control (§7.4) stays a native `<input type="search">` without combobox semantics |
+| disclosure (contents rails, meta sections) | native `<details>`/`<summary>` preferred, or a real `<button aria-expanded aria-controls>`; never both nested; a chevron icon, never a `+`/`−` glyph (§6); `open` may be set from the viewport at load only |
 | tabs | `role="tablist"` / `tab` / `tabpanel`; roving tabindex; ←/→ move, Home/End jump; only the selected tab is in the tab order |
 | listbox | single-select lists: `role="listbox"` + `role="option"`; selection follows focus only when the list is the primary control |
 | menu (overflow actions) | `role="menu"` + `menuitem`; ↑/↓ move, Esc closes and returns focus to the trigger; never used for navigation |
 | tooltip (`role="tooltip"`) | trigger has `aria-describedby` pointing at the tooltip; shown on hover/focus, dismissed with Esc without moving the pointer, hoverable, and persistent until dismissed or blur (§10.13); never relied on as the only accessible name; the shared `.tooltip` style follows this contract, while the minimap's visual hint duplicates the tile's accessible name and stays `aria-hidden` (§5.4, §7.13) |
-| data table | `<caption>` (or `aria-labelledby` on the table); `<th scope="col">` / `scope="row"`; sortable `<th aria-sort="ascending\|descending">` contains a real `<button>` naming the sort; numeric cells `.num` + tabular; row selection uses `aria-selected="true"` and an inset Oxford rule; scroll wrapper `.data-table-scroll` is focusable if it scrolls and sets `overscroll-behavior: contain`; result count live region (`role="status"`) |
+| data table | `<caption>` (or `aria-labelledby` on the table); `<th scope="col">` / `scope="row"`; sortable `<th aria-sort="ascending\|descending">` contains a real `<button>` naming the sort; numeric cells `.num` + tabular; row selection uses a real checkbox/radio in a selection cell (or `aria-selected="true"` only when the table uses `role="grid"`); scroll wrapper `.data-table-scroll` is focusable if it scrolls and sets `overscroll-behavior: contain`; result count live region (`role="status"`) |
 | form validation & error summary | every field has a visible label; required fields marked in text (`Required`) not colour alone; on submit, an `.error-summary` (`role="alert"`, `aria-labelledby`) lists each error as a link to the field and receives focus when errors exist; each invalid field has `aria-invalid="true"` and `aria-describedby` pointing at its `.form-error` message; activating a summary link moves focus to its field; errors must name what failed, why, and what to do next; never clear user input |
 | pagination / filter bar | `.filter-bar` uses native buttons in a labelled group (`aria-label` or `fieldset`/`legend`); active filter uses `aria-pressed="true"` or `aria-current="page"` for pager; the result count and current range are a polite live region; pager buttons are `min-height: var(--target-min)`; at the ends they use `aria-disabled="true"` (keeping focus) rather than the `disabled` attribute; filters never trigger navigation on change without an explicit Apply or immediate result update announced in the live region |
 
@@ -922,8 +931,8 @@ a new interaction type.
 ### 10.1 Contrast (WCAG 1.4.3, 1.4.11)
 
 The normative pair matrix is **data**: `spec/ui.policy.json` `contrast.pairs`
-(54 sanctioned pairs — 51 text at ≥ 4.5:1, 3 non-text at ≥ 3:1, tinted
-surfaces included). `ui_audit.py --lint` checks every pair against
+(text pairs at ≥ 4.5:1, non-text pairs at ≥ 3:1, including the raised,
+warm-chrome and tinted surfaces). `ui_audit.py --lint` checks every pair against
 `tokens.css`; a pair used in a component that is not in the matrix is a
 conformance bug to file, never an exception to invent.
 
@@ -931,11 +940,13 @@ conformance bug to file, never an exception to invent.
   bold) ≥ **3:1**; UI component boundaries and meaningful graphics ≥ **3:1**.
 - On `--paper` / `--color-surface` the text steps are `--ink-1` (13.69 /
   14.32:1), `--ink-3` (6.88 / 7.20), and `--ink-4` (5.46 / 5.71); the same
-  steps are checked on `--color-surface-2`, `--oxford-tint` and `--gold-tint`.
+  steps are checked on `--color-surface-2`, `--color-surface-1`,
+  `--color-surface-warm`, `--oxford-tint`, `--gold-tint` and `--oxford-bg`.
   `--ink-0` is checked on every text surface, and `--oxford-deep` on
   `--oxford-tint` / `--oxford-bg`; `--paper-on-accent` is checked on both
   `--oxford` and its `--oxford-deep` hover fill, and on the danger, success
-  and ink fills (below).
+  and ink fills (below). `--class-identity` is checked on paper and surface
+  (via the shared `--plum` primitive).
 - **Control boundaries** use `--color-border-control` (`--ink-5`: 3.42 on
   paper, 3.58 on surface, 3.17 on inset). `--color-border` (ink-8, 1.28:1 on
   paper) is a divider only and never the boundary of an interactive control.
@@ -1000,8 +1011,7 @@ respects the 10px JS floor checked by the lint.
   placeholder text alone is not a label.
 - Informative SVGs (diagrams, charts) get `role="img"` + `aria-label`; the
   landing control-loop plate is the in-repo pattern.
-- Landmarks `<header> <nav> <main> <footer>`; every page has `lang` and a
-  meaningful `<title>`.
+- Landmarks: `<main>` on every page, `<nav>` for navigation, and the `<header>` / `<footer>` landmarks supplied by the page's archetype (§12); every page has `lang` and a meaningful `<title>`.
 
 ### 10.6 Dialogs & destructive actions (APG; heuristics: error prevention, user control)
 
@@ -1038,8 +1048,9 @@ under `@media (pointer: coarse)` — so iOS Safari does not zoom the page on
 focus; the shared search control (§7.4) is the one fine-pointer exception,
 keeping its compact `--control-h-search` (34px)/`--text-sm` geometry until
 `@media (pointer: coarse)` lifts it to `--target-min` (44px) and 16px text. On coarse pointers inputs
-meet `--target-min` (44px) and 16px text. Other inputs meet `--control-h-md`
-where they are not inline text.
+meet `--target-min` (44px) and 16px text. Other inputs use
+`min-height: var(--control-h-md)` where they are not inline text, so they
+remain `min-height` containers under §10.12 text-spacing overrides.
 Dragging is never the only way to resize, rotate or reorder: provide
 single-pointer controls or keyboard nudge in addition to any drag gesture.
 
@@ -1182,8 +1193,9 @@ adds its chapter-specific print block on top of that contract.
 
 - The interface language is English; a passage in another language carries
   `lang` (WCAG 3.1.2) — Lebrija's Spanish content is the live case.
-- Dates, times, numbers and plurals are formatted with `Intl.DateTimeFormat`
-  / `Intl.NumberFormat` against the page's locale. Hand-rolled month/plural
+- Dates, times, numbers and plurals are formatted with `Intl.DateTimeFormat`,
+  `Intl.NumberFormat` and `Intl.PluralRules` (or `Intl.MessageFormat`/an i18n
+  message formatter) against the page's locale. Hand-rolled month/plural
   arrays are a conformance error; the WOS and landing-plate arrays have been
   replaced with `Intl` date formatting.
 - No text is assembled from fragments that assume English word order.
@@ -1283,8 +1295,10 @@ own `layout.css` keeps only shell deltas (grid rows, header shape) on top of
 the shared layout — never a fork of it.
 
 Standalone document plates keep one self-contained `<style>` block for page
-rules only — tokens and fonts come from the shared layer. External-project
-document plates link their project stylesheets in the same slot
+rules only — tokens and fonts come from the shared layer. They do not load the
+app-shell catalog (`layout.css`, `components.css`, `views.css`, `shell.css`);
+page-local components follow the §7 grammar using the same tokens. External
+project document plates link their project stylesheets in the same slot
 (spec/external-projects.md).
 
 ### 11.3 Naming
@@ -1295,7 +1309,7 @@ document plates link their project stylesheets in the same slot
 
 ### 11.4 Per-Project Deviation Policy
 
-A sub-project may **extend** the token set or component catalog (new views, domain-specific visualizations) but may **not contradict** it. Divergent themes (dark neon, saturated marketing, generic dashboard chrome) are out of scope and must be refactored to converge on this standard. (The former PKTS dark/cyan prototype was the motivating example; it was reconciled onto the canonical palette and shell.)
+A sub-project may **extend** the token set or component catalog (new views, domain-specific visualizations) but may **not contradict** it. Divergent themes (dark neon, saturated marketing, generic dashboard chrome) are out of scope and must be refactored to converge on this standard. (The former PKTS dark/cyan prototype was the motivating example; it was reconciled onto the canonical palette and shell.) Accessibility gaps or deviations are recorded in the same project deviation note, with the criterion and owner, rather than silently accepted.
 
 ### 11.5 Shared JS behaviors
 
@@ -1343,7 +1357,7 @@ side is silently overruled.
 
 ## 12. Context Chrome
 
-> Every Autoregia page must have a **navbar** and a **footer** — both provide
+> Every Autoregia page must have a **navbar** and a **footer context** — both provide
 > context. What may never be shared is **page chrome markup**: each page
 > implements its own nav, footer and surroundings outright — no injected
 > script, no served fragment. The shared minimap mount is the one explicit
@@ -1410,9 +1424,8 @@ checked against). A breaking change — a token renamed or removed, a component
 contract changed — is recorded in `log.md` and keeps a deprecated alias for
 one release cycle.
 
-**Deprecation.** A token or class is deprecated by a comment at its
-declaration; it is removed only after every surface that used it has migrated.
-Nothing is deleted silently.
+**Deprecated alias lifecycle.** A breaking change — a token renamed or removed, a component
+contract changed — keeps a deprecated alias for at least one release cycle, removes it only after every surface that used it has migrated, and records the removal in `log.md`. Nothing is deleted silently.
 
 **Change process.** A change to this spec is a change to the system's
 contract: propose it in the same commit as the surface that needs it, keep
@@ -1444,20 +1457,20 @@ constants they check live in `spec/ui.policy.json`.
 | ID | Policy | Enforced by |
 | --- | --- | --- |
 | P-01 | Text pairs ≥ 4.5:1, non-text ≥ 3:1, tinted surfaces included | machine (`policy.json.contrast.pairs`) |
-| P-02 | Only sanctioned text-on-surface pairs; gold text is `--gold-ink` | machine |
+| P-02 | Sanctioned text-on-surface pairs pass their thresholds; raw gold, warning and `--ink-5` text is rejected (coverage of all pairs is review) | machine + review |
 | P-03 | Interactive controls in shared and module CSS use `--color-border-control`; `--color-border` is a divider | machine + review |
-| P-04 | Every `font-size` is a `--text-*` token, or a sanctioned exception: `clamp()`, prose-relative `em`, print `pt`, or third-party vendored css | machine |
-| P-05 | Type floor: 12px UI text, 11px labels, 10px mono metadata; JS/chart `fontSize` ≥ 10px | machine + review |
+| P-04 | Every `font-size` is a `--text-*` token, or a sanctioned exception: `clamp()`, prose-relative `em`, print `pt`, or third-party vendored css | machine (px/em/rem scan; other units review) |
+| P-05 | Type floor: 12px UI text, 11px labels, 10px mono metadata; JS/chart `fontSize` ≥ 10px | machine (raw units + JS floor) + review |
 | P-06 | Shared-layer spacing uses `--space-*` only (linted); optical nudges use `--space-px` / `--space-0-5`; tool/plate spacing follows the scale by review | machine + review |
-| P-07 | Icons use the 4px set 12/16/20/24/32; zero off-grid in markup, JS `icon()` calls and CSS | machine |
+| P-07 | Icons use the 4px set 12/16/20/24/32; zero off-grid in markup and JS `icon()` calls | machine |
 | P-08 | Targets: `--target-min` 24px fine / 44px coarse; controls from `--control-h-*` (including `--control-h-search` for the shared search control); tokens consumed by the shared layer | machine + review |
-| P-09 | Breakpoints: `360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240` only — CSS, pages and JS `matchMedia`; zero off-list | machine |
+| P-09 | Breakpoints: `360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240` only — CSS, pages and JS `matchMedia`; zero off-list | machine + review (non-px syntax) |
 | P-10 | Focus is 2px Oxford with 2px offset; no `:focus` rule strips the outline without a replacement | machine + review |
 | P-11 | Motion guarded under `prefers-reduced-motion` in `base.css` and `standalone.css`; ≤ 360ms; ≤ 24px travel | machine + review |
 | P-12 | Light-only theme; `base.css` and `standalone.css` declare `color-scheme: light`; no `prefers-color-scheme` branch; native controls never follow OS dark chrome; `prefers-contrast` and `forced-colors` honoured | machine + review |
 | P-13 | Token tiers point one way: primitive → semantic → alias → component | review |
-| P-14 | One semantic name per value; retired aliases (`--color-text-faint`, `--faint`) are removed, not kept | machine + review |
-| P-15 | Nav + footer (or shell); the skip link is the first body element on every page and points at a `tabindex="-1"` main | machine + review |
+| P-14 | One definition per value (aliases reference a token rather than duplicating a hex; domain semantic aliases of one value are permitted, §3.8); retired aliases (`--color-text-faint`, `--faint`) are removed, not kept | machine + review |
+| P-15 | Nav + footer (or shell); the skip link is the first body element on every page and points at a `tabindex="-1"` target | machine + review |
 | P-16 | Sentence case; verb-first button labels; error anatomy "what failed → why → what to do" | review |
 | P-17 | Interactive components declare the states of §7.12; the shared catalog's states are linted and component coverage is reviewed | machine + review |
 | P-18 | Change = spec + implementation in one diff; deprecated alias kept one cycle | review |
@@ -1468,7 +1481,7 @@ constants they check live in `spec/ui.policy.json`.
 | P-23 | Third-party libraries load only where used: no eager KaTeX in AGS chapters, no eager ECharts in the WOS shell | machine |
 | P-24 | Active navigation carries `aria-current`; HTML active anchors are linted, runtime state is covered by axe | machine + review |
 | P-25 | `prefers-reduced-transparency: reduce` removes the paper grain and disables every overlay backdrop-filter | machine + review |
-| P-26 | Coarse pointers (`pointer: coarse`) lift shared targets to `--target-min` (44px), controls to 44/44/48px, and inputs including the search control to 16px text (`--text-md`); the search control keeps its compact `--control-h-search` (34px)/`--text-sm` geometry on fine pointers | machine + review |
+| P-26 | Coarse pointers (`pointer: coarse`) lift shared targets to `--target-min` (44px), controls to 44/44/48px, and inputs including the search control to 16px text (`--text-md`); the search control keeps its compact `--control-h-search` (34px)/`--text-sm` geometry on fine pointers | machine (token guards + shared input rule) + review |
 | P-27 | Forms use the error-summary + `aria-invalid`/`aria-describedby` contract; sortable tables use `aria-sort` and real buttons; validation states are demonstrated in `/ui/styleguide.html` | machine + review |
 
 **Living references.** `/ui/styleguide.html` renders every token, type role,
@@ -1508,7 +1521,7 @@ The editorial register is part of the system, not a per-page choice.
   exclamation marks, no marketing adjectives, no anthropomorphism of the
   system ("I" is not the agent).
 - **Dates, times, numbers, plurals.** Format with `Intl.DateTimeFormat` /
-  `Intl.NumberFormat` against the page locale; never hand-rolled month or
+  `Intl.NumberFormat` / `Intl.PluralRules` against the page locale; never hand-rolled month or
   plural arrays (§10.17).
 - **Terminology.** One name per concept across surfaces: *scratchpad*,
   *observation*, *document*, *incident*, *reading*. Each sub-system's domain

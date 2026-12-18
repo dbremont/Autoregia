@@ -51,10 +51,12 @@ project's linked stylesheets instead of an inline `<style>` block (`ui.spec`
    id such as `mainContent`, with the skip link's `href` matching it), and
    ends with the shared `.plate-footer` after `</main>`.
 4. **Component ownership.** The project keeps only its notebooks, layout and
-   domain controls. Do not re-declare shared buttons, cards, focus rules,
-   footer, navbar or minimap. A project-specific extension is documented in
-   its `design.spec`, which defers to `spec/ui.spec` and
-   `spec/ui.policy.json`.
+   domain controls. It does not load or copy the app-shell catalog
+   (`components.css`, `layout.css`, `shell.css`, `views.css`); document
+   components follow the §7 grammar in page-local classes. Do not re-declare
+   tokens, focus rules, the plate footer, navbar or minimap. A project-specific
+   extension is documented in its `design.spec`, which defers to `spec/ui.spec`
+   and `spec/ui.policy.json`.
 5. **Type and colour.** No raw `font-size` values outside the sanctioned P-04
    exceptions (fluid `clamp()` bounds, prose-relative em, print pt, third-party
    vendored css); use tokens or prose-relative em. Breakpoints come from the closed list

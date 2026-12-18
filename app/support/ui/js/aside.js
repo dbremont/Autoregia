@@ -41,15 +41,21 @@
 
   var APPS = [
     { id: 'situation', label: 'Situation', icon: 'compass', render: renderSituation,
+      desc: 'What is going on across the systems right now?',
       footer: { href: '/api/situation', label: 'Open the brief' } },
     { id: 'world-observation', label: 'World Observation', icon: 'eye', render: renderWorldObservation, badge: true,
+      desc: 'What arrived since you last looked?',
       footer: { href: '/wos/#observation', label: 'Open WOS' } },
     { id: 'actions', label: 'Actions', icon: 'target', render: renderActions,
+      desc: 'What is open, nearest first?',
       footer: { href: '/aoos/', label: 'Open AOOS' } },
-    { id: 'work-session', label: 'Work Session', icon: 'timer', render: renderWorkSession },
+    { id: 'work-session', label: 'Work Session', icon: 'timer', render: renderWorkSession,
+      desc: 'What are you working on right now?' },
     { id: 'status', label: 'Cluster Status', icon: 'activity', render: renderStatus, badge: true,
+      desc: 'What is open across the declared nodes?',
       footer: { href: '/ate/tool/acms/', label: 'Open ACMS' } },
-    { id: 'capture', label: 'Capture', icon: 'pencil-line', render: renderCapture }
+    { id: 'capture', label: 'Capture', icon: 'pencil-line', render: renderCapture,
+      desc: 'What is on your mind?' }
   ];
 
   var current = null;
@@ -421,15 +427,30 @@
         '<button class="mm-btn" type="button" data-load-more data-focus-key="world-load-more">Retry</button>' +
         '</div>';
     }
-    if (!st.data.has_more) {
-      return '<div class="mm-notify-more" data-notify-more>' +
-        '<span class="mm-more-status">End of unread observations.</span>' +
-        '</div>';
-    }
+    if (!st.data.has_more) return '';
     return '<div class="mm-notify-more" data-notify-more>' +
-      '<span class="mm-more-status">Scroll for more observations.</span>' +
       '<button class="mm-btn" type="button" data-load-more data-focus-key="world-load-more">Load more</button>' +
       '</div>';
+  }
+
+  function worldIvsMarkup(o) {
+    if (o.ivs == null) {
+      return '<span class="mm-ivs is-pending" aria-hidden="true"></span>';
+    }
+    var score = Math.max(0, Math.min(100, Math.round(Number(o.ivs) || 0)));
+    var filled = Math.round(score / 10);
+    var band = o.ivs_band ? String(o.ivs_band) : '';
+    var cls = o.ivs_class ? String(o.ivs_class) : '';
+    var title = 'Information value ' + score + ' out of 100' +
+      (band ? ' · ' + band : '') + (cls ? ' · ' + cls : '');
+    var ticks = '';
+    for (var i = 0; i < 10; i += 1) {
+      ticks += '<i class="mm-ivs-tick' + (i < filled ? ' is-on' : '') + '"></i>';
+    }
+    return '<span class="mm-ivs" role="img" aria-label="' + esc(title) + '" title="' + esc(title) + '">' +
+      '<span class="mm-ivs-label" aria-hidden="true">IVS</span>' +
+      '<span class="mm-ivs-rail" aria-hidden="true">' + ticks + '</span>' +
+      '</span>';
   }
 
   function paintWorld(body, st, focusOverride) {
@@ -451,17 +472,21 @@
 
       var shownBusy = st.actionBusy && st.actionScope === 'shown';
       var allBusy = st.actionBusy && st.actionScope === 'all';
+      var footTools = '';
       if (!items.length) {
         if (unread) {
+          footTools =
+            '<button class="mm-iconbtn' + (allBusy ? ' is-busy' : '') + '" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
+              (st.actionBusy ? ' aria-disabled="true"' : '') +
+              (allBusy ? ' aria-busy="true"' : '') +
+              ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen"' +
+              ' title="' + (allBusy ? 'Marking…' : 'Mark all seen') + '">' +
+              icon('check-circle', 12) +
+            '</button>';
           html += emptyMarkup(unread + ' unread remain.') +
             '<div class="mm-notify-actions">' +
               '<button class="mm-btn" type="button" data-load-next data-focus-key="world-load-next">' +
                 'Load next' +
-              '</button>' +
-              '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
-                (st.actionBusy ? ' aria-disabled="true"' : '') +
-                ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
-                (allBusy ? 'Marking…' : 'Mark all seen') +
               '</button>' +
             '</div>';
         } else if (total) {
@@ -470,26 +495,26 @@
           html += emptyMarkup('No observations yet.');
         }
       } else {
-        html += '<div class="mm-notify-actions">' +
-          '<button class="mm-btn" type="button" data-mark-shown data-focus-key="notify-bulk"' +
+        footTools =
+          '<button class="mm-iconbtn' + (shownBusy ? ' is-busy' : '') + '" type="button" data-mark-shown data-focus-key="notify-bulk"' +
             (st.actionBusy ? ' aria-disabled="true"' : '') +
-            ' aria-label="Mark ' + items.length + ' visible observation' + (items.length === 1 ? '' : 's') + ' as seen">' +
-            (shownBusy ? 'Marking…' : 'Mark shown seen') +
+            (shownBusy ? ' aria-busy="true"' : '') +
+            ' aria-label="Mark ' + items.length + ' visible observation' + (items.length === 1 ? '' : 's') + ' as seen"' +
+            ' title="' + (shownBusy ? 'Marking…' : 'Mark shown seen') + '">' +
+            icon('check', 12) +
           '</button>' +
-          '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
+          '<button class="mm-iconbtn' + (allBusy ? ' is-busy' : '') + '" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
             (st.actionBusy ? ' aria-disabled="true"' : '') +
-            ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
-            (allBusy ? 'Marking…' : 'Mark all seen') +
-          '</button>' +
-          '</div>';
+            (allBusy ? ' aria-busy="true"' : '') +
+            ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen"' +
+            ' title="' + (allBusy ? 'Marking…' : 'Mark all seen') + '">' +
+            icon('check-circle', 12) +
+          '</button>';
 
         html += '<div class="mm-list">' + items.map(function (o) {
           var open = o.open_url || o.url || '';
           var href = open || '/wos/#observation';
           var target = open ? ' target="_blank" rel="noopener"' : '';
-          var dot = o.notification_unread
-            ? '<span class="mm-notify-dot" aria-label="Unread"></span>'
-            : '';
           var title = titleOf(o);
           var meta = [o.source, ageMs(o.observed_at_ms || o.captured_at_ms)]
             .filter(Boolean).join(' · ');
@@ -498,18 +523,22 @@
             '<div class="mm-row-head">' +
               '<a class="mm-row-title mm-row-link" href="' + esc(href) + '"' + target +
                 ' data-focus-key="notify-link-' + esc(o.id) + '">' +
-                dot + esc(title) + '</a>' +
+                esc(title) + '</a>' +
+            '</div>' +
+            '<div class="mm-row-foot">' +
+              (meta ? '<div class="mm-row-meta">' + esc(meta) + '</div>' : '<span></span>') +
+              worldIvsMarkup(o) +
               '<button class="mm-seen" type="button" data-mark-seen="' + esc(o.id) +
                 '" data-focus-key="notify-seen-' + esc(o.id) +
                 '" aria-label="Mark as seen: ' + esc(title) +
                 '" title="Mark as seen">' + icon('check', 12) + '</button>' +
             '</div>' +
-            (meta ? '<div class="mm-row-meta">' + esc(meta) + '</div>' : '') +
             '</div>';
         }).join('') + '</div>';
 
         html += worldMoreMarkup(st);
       }
+      if (current === 'world-observation') setFootActions(footTools);
       if (st.error) html += errorMarkup('Could not update the inbox.', 'world-retry');
     } else if (st.error) {
       html = errorMarkup('WOS is not reporting.', 'world-retry');
@@ -1358,12 +1387,14 @@
               '<a class="mm-row-title mm-row-link" href="/ate/tool/acms/"' +
                 ' data-focus-key="incident-link-' + esc(i.id) + '">' +
                 esc(title) + '</a>' +
+            '</div>' +
+            '<div class="mm-row-foot">' +
+              '<div class="mm-row-meta">' + meta + '</div>' +
               '<button class="mm-seen" type="button" data-ack-incident="' + esc(i.id) +
                 '" data-focus-key="incident-ack-' + esc(i.id) +
                 '" aria-label="Acknowledge: ' + esc(title) +
                 '" title="Acknowledge">' + icon('check', 12) + '</button>' +
             '</div>' +
-            '<div class="mm-row-meta">' + meta + '</div>' +
             '</div>';
         }).join('') + '</div>' +
           '<div class="mm-notify-actions">' +
@@ -1584,9 +1615,10 @@
       '<h2 class="minimap-panel-title" id="minimapPanelTitle"></h2>' +
       '<div class="minimap-panel-actions">' +
         '<span class="minimap-panel-status" id="minimapPanelStatus" role="status" hidden><span class="minimap-panel-status-dot" aria-hidden="true"></span><span class="minimap-panel-status-text"></span></span>' +
-        '<button class="minimap-close" type="button" aria-label="Close mini apps">×</button>' +
+        '<button class="minimap-close" type="button" aria-label="Close mini apps">' + icon('x', 12) + '</button>' +
       '</div>' +
     '</div>' +
+    '<p class="minimap-panel-lede" id="minimapPanelLede" hidden></p>' +
     '<p class="mm-live" role="status" aria-live="polite"></p>' +
     '<div class="minimap-panel-foot" id="minimapPanelFoot" hidden></div>';
 
@@ -1659,8 +1691,39 @@
   document.body.classList.add('has-minimap');
 
   var titleEl = panel.querySelector('.minimap-panel-title');
+  var panelLedeEl = panel.querySelector('#minimapPanelLede');
   var panelStatusEl = panel.querySelector('#minimapPanelStatus');
   var panelFootEl = panel.querySelector('#minimapPanelFoot');
+  function setFootActions(html) {
+    var host = panelFootEl.querySelector('#minimapFootActions');
+    if (!host) return;
+    var active = document.activeElement;
+    var key = active && host.contains(active) ? active.getAttribute('data-focus-key') : null;
+    host.innerHTML = html || '';
+    if (key) {
+      var next = host.querySelector('[data-focus-key="' + key + '"]');
+      if (next) next.focus({ preventScroll: true });
+    }
+  }
+
+  var lastFooterClear = -1;
+  function updateFooterClear() {
+    if (!panel || panel.hidden) return;
+    var foot = document.querySelector('footer');
+    var clear = 0;
+    if (foot) {
+      var r = foot.getBoundingClientRect();
+      if (r.height > 0 && r.top < window.innerHeight && r.bottom > 0) {
+        clear = Math.max(0, Math.round(window.innerHeight - r.top));
+      }
+    }
+    if (clear !== lastFooterClear) {
+      lastFooterClear = clear;
+      panel.style.setProperty('--mm-footer-clear', clear + 'px');
+    }
+  }
+  window.addEventListener('resize', updateFooterClear, { passive: true });
+  document.addEventListener('scroll', updateFooterClear, { passive: true, capture: true });
   var closeBtn = panel.querySelector('.minimap-close');
   liveEl = panel.querySelector('.mm-live');
   closeBtn.addEventListener('click', close);
@@ -1954,18 +2017,23 @@
     current = id;
     lastApp = id;
     if (id !== 'work-session') { stopWorkTick(); setPanelStatus(null); }
+    var footHtml = '<div class="mm-foot-actions" id="minimapFootActions"></div>';
     if (app.footer) {
-      panelFootEl.innerHTML = '<a class="mm-foot-link" href="' + esc(app.footer.href) + '">' +
-        esc(app.footer.label) + ' <span aria-hidden="true">→</span></a>';
-      panelFootEl.hidden = false;
-    } else {
-      panelFootEl.innerHTML = '';
-      panelFootEl.hidden = true;
+      footHtml += '<a class="mm-foot-link" href="' + esc(app.footer.href) + '">' +
+        esc(app.footer.label) + '</a>';
+    }
+    panelFootEl.innerHTML = footHtml;
+    panelFootEl.hidden = !app.footer;
+    if (panelLedeEl) {
+      panelLedeEl.textContent = app.desc || '';
+      panelLedeEl.hidden = !app.desc;
     }
     titleEl.textContent = app.label;
     panel.hidden = false;
     scrim.hidden = false;
     document.body.classList.add('minimap-open');
+    lastFooterClear = -1;
+    updateFooterClear();
     Object.keys(bodies).forEach(function (key) {
       bodies[key].hidden = key !== id;
     });

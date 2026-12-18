@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design system — Autoregia</title>
-<link rel="stylesheet" href="/ui/css/tokens.css?v=02256b8e">
+<link rel="stylesheet" href="/ui/css/tokens.css?v=03cddabb">
 <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
 <link rel="stylesheet" href="/ui/css/base.css?v=4bae8a1b">
 <link rel="stylesheet" href="/ui/css/layout.css?v=825cf700">
-<link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
+<link rel="stylesheet" href="/ui/css/components.css?v=6d0cfefe">
 <link rel="stylesheet" href="/ui/css/views.css?v=0fd9f798">
 <link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
 <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
 <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
-<link rel="stylesheet" href="/ui/css/aside.css?v=47cc0b02">
+<link rel="stylesheet" href="/ui/css/aside.css?v=b435b21c">
 <style>
   .sg-top {
     position: sticky; top: 0; z-index: var(--z-sticky);
@@ -85,7 +85,7 @@
     .sg-wrap .data-table .badge { white-space: normal; letter-spacing: 0; padding-inline: var(--space-1); }
   }
 </style>
-<link rel="stylesheet" href="/ui/css/search.css?v=3144b2df">
+<link rel="stylesheet" href="/ui/css/search.css?v=0c41fe19">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -114,7 +114,7 @@
     <p class="sg-note">The living reference for tokens, type roles, components and states.
       Normative rules live in <a href="/docs.html">the spec</a>; this page renders them with the
       shared layer every surface links. Every component here uses the same tokens and behaviours as the product.</p>
-    <p class="sg-mono">/ui/css/tokens.css?v=02256b8e · base.css · layout.css · components.css · views.css · command-palette.css · responsive.css · shell.css · aside.css · search.css</p>
+    <p class="sg-mono">/ui/css/tokens.css?v=03cddabb · base.css · layout.css · components.css · views.css · command-palette.css · responsive.css · shell.css · aside.css · search.css</p>
   </header>
 
   <section class="sg-sec" id="colour">
@@ -277,7 +277,7 @@
       <h3 class="type-subtitle">Standard search control</h3>
       <p class="sg-note">Every surface uses the same search field: 34px, <code>--radius-md</code>,
         surface background, hairline boundary, 16px icon, compact 13px text, clear button and shortcut hint.
-        The shared <code>/ui/css/search.css?v=3144b2df</code> owns the geometry; pages only set layout width.</p>
+        The shared <code>/ui/css/search.css?v=0c41fe19</code> owns the geometry; pages only set layout width.</p>
       <div class="sg-row">
         <div class="search-field" style="max-width: 360px">
           <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></span>
@@ -489,7 +489,7 @@
       </div>
       <div class="sg-frame">
         <h3 class="type-subtitle">Minimap rail</h3>
-        <p class="sg-note">The shared right rail is rendered by <code>/ui/js/aside.js?v=8ac847aa</code> from
+        <p class="sg-note">The shared right rail is rendered by <code>/ui/js/aside.js?v=e38c7990</code> from
           <code>&lt;aside class="minimap" data-minimap&gt;</code>; it is mounted at the end of this page.
           The rail is chrome, not a plate widget: one copy only.</p>
       </div>
@@ -523,7 +523,7 @@
   </section>
 
   <div class="sg-rule"></div>
-  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: <code>/ui/css/tokens.css?v=02256b8e</code> · components: <code>/ui/css/components.css?v=f8e772fb</code></p>
+  <p class="sg-mono">Normative: <a href="/docs.html">spec/ui.spec</a> · policy: spec/ui.policy.json · tokens: <code>/ui/css/tokens.css?v=03cddabb</code> · components: <code>/ui/css/components.css?v=6d0cfefe</code></p>
 </main>
 
 <footer class="sg-footer">
@@ -562,7 +562,7 @@
 
 <script src="/ui/js/icons.js?v=2d2e3921"></script>
 <script src="/ui/js/ui.js?v=d678d1de"></script>
-<script src="/ui/js/aside.js?v=8ac847aa"></script>
+<script src="/ui/js/aside.js?v=e38c7990"></script>
 <script>
 (function () {
   var open = document.getElementById('sgOpenModal');

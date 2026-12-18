@@ -50,6 +50,7 @@ SURFACES = [
     ("root", "/"),
     ("about", "/about.html"),
     ("docs", "/docs.html"),
+    ("settings", "/settings.html"),
     ("ate", "/ate/"),
     ("mad", "/mad/"),
     ("pkts", "/pkts/"),
@@ -119,6 +120,7 @@ VIEWS = [
     ("ctes#queue", "/ate/tool/ctes/#queue", "#qNow"),
     ("ctes#queue-journal", "/ate/tool/ctes/#queue/latest", "#qJournal"),
     ("wos#settings", "/wos/#settings", "#setInstances .set-inst"),
+    ("gss#settings", "/ate/tool/gss/#settings", "#settingsView:not([hidden])"),
     ("wos#dashboard", "/wos/#dashboard", '#appContent[data-ui-state="ready"]'),
     ("wos#rep-trends", "/wos/#representation/trends", "#trendStats .ov-stat"),
     ("wos#rep-emerging", "/wos/#representation/emerging", "#emergingStats .ov-stat"),
@@ -370,12 +372,14 @@ def lint():
         if _skipped(p, {"tokens.css", "fonts.css"}):
             continue
         text = p.read_text(encoding="utf-8", errors="ignore")
-        for m in re.finditer(r"@media[^{]*\((?:max|min)-width:\s*(\d+)px", text):
-            if int(m.group(1)) not in allowed:
-                off_bp.append(f"{p.relative_to(ROOT)}:{m.group(1)}")
-        for m in re.finditer(r"matchMedia\(['\"]\((?:max|min)-width:\s*(\d+)px", text):
-            if int(m.group(1)) not in allowed:
-                off_bp.append(f"{p.relative_to(ROOT)}:js:{m.group(1)}")
+        for m in re.finditer(r"@media[^{]*\((?:max|min)-width:\s*([\d.]+)(px|em|rem)", text):
+            val, unit = float(m.group(1)), m.group(2)
+            if unit != "px" or not val.is_integer() or int(val) not in allowed:
+                off_bp.append(f"{p.relative_to(ROOT)}:{m.group(1)}{unit}")
+        for m in re.finditer(r"matchMedia\(['\"]\((?:max|min)-width:\s*([\d.]+)(px|em|rem)", text):
+            val, unit = float(m.group(1)), m.group(2)
+            if unit != "px" or not val.is_integer() or int(val) not in allowed:
+                off_bp.append(f"{p.relative_to(ROOT)}:js:{m.group(1)}{unit}")
     print("\n── breakpoints (ui.spec §5.3) ──────────────────────────────")
     bbaseline = policy["breakpoints"].get("debt_baseline", 0)
     print(f"  off-list media widths: {len(off_bp)} (baseline {bbaseline})")
@@ -564,7 +568,7 @@ def lint():
     else:
         print("  ok   every #toast is a polite live region")
 
-    # skip link and main target on every page
+    # skip link and tabindex=-1 target on every page
     skip_bad = []
     for p in html_files:
         if _skipped(p):
@@ -572,11 +576,31 @@ def lint():
         text = p.read_text(encoding="utf-8", errors="ignore")
         if 'class="skip-link"' not in text:
             skip_bad.append(str(p.relative_to(ROOT)))
+            continue
+        body = re.search(r"<body[^>]*>(.*)", text, re.S | re.I)
+        if not body:
+            skip_bad.append(f"{p.relative_to(ROOT)} (no body)")
+            continue
+        after = re.sub(r"<!--.*?-->|^\s+", "", body.group(1), flags=re.S)
+        first = re.search(r"<(a|button|input|select|textarea)\b[^>]*>", after, re.I)
+        if not first or "skip-link" not in first.group(0):
+            skip_bad.append(f"{p.relative_to(ROOT)} (skip link not first)")
+            continue
+        link = re.search(r"<a\b[^>]*class=\"[^\"]*skip-link[^\"]*\"[^>]*>", text, re.I)
+        href = re.search(r'href="#([^"]+)"', link.group(0)) if link else None
+        if not href:
+            skip_bad.append(f"{p.relative_to(ROOT)} (skip link target missing)")
+            continue
+        tid = re.escape(href.group(1))
+        if not re.search(r'(?:\bid="' + tid + r'"[^>]*\btabindex="-1")|(?:\btabindex="-1"[^>]*\bid="' + tid + r'")', text):
+            skip_bad.append(f"{p.relative_to(ROOT)} (target #{href.group(1)} not tabindex=-1)")
     if skip_bad:
-        problems.append(f"pages without skip link: {', '.join(skip_bad)}")
-        print(f"  FAIL skip link missing: {len(skip_bad)} page(s)")
+        problems.append(f"skip link / target contract broken on {len(skip_bad)} page(s)")
+        print(f"  FAIL skip link contract: {len(skip_bad)} page(s)")
+        for item in skip_bad[:5]:
+            print("       ", item)
     else:
-        print("  ok   every page starts with a skip link")
+        print("  ok   every page starts with a skip link to a tabindex=-1 target")
 
     # shared chrome, retired aliases, lazy third-party loads
     per_tool_palettes = [str(x.relative_to(ROOT)) for x in ROOT.glob("app/module/**/command-palette.css")
@@ -659,6 +683,7 @@ def lint():
 
     # ── shell duplication inventory ──────────────────────────────
     print("\n── shell duplication (Phase-1 inventory) ──────────────────")
+    dup_shell = False
     for name in ("components.css", "layout.css", "views.css"):
         groups = {}
         for p in ROOT.glob(f"app/module/**/{name}"):
@@ -672,6 +697,12 @@ def lint():
               f"{len(dup)} duplicate group(s), {files} duplicated file(s)")
         largest = max((len(g) for g in groups.values()), default=0)
         print(f"  {'':16s} largest identical group: {largest}")
+        if dup:
+            dup_shell = True
+            for g in dup:
+                problems.append(f"duplicated shared-shell file {name}: {', '.join(str(x.relative_to(ROOT)) for x in g)}")
+    if dup_shell:
+        print("  FAIL duplicated shared shell files found")
 
     for path, n in sorted(hex_counts.items(), key=lambda kv: -kv[1])[:5]:
         print(f"  note raw hex {path}: {n}")
@@ -727,17 +758,25 @@ def lint_docs():
         print("  FAIL ui.spec does not reference policy.json")
 
     # 3b. policy type roles must be the same steps base.css implements.
-    expected_roles = {
-        "display": "--text-4xl", "headline": "--text-3xl", "title": "--text-2xl",
-        "subtitle": "--text-xl", "prose": "--text-md", "body": "--text-md",
-        "body-sm": "--text-base", "caption": "--text-2sm", "label": "--text-xs",
-        "micro": "--text-2xs",
-    }
-    if policy.get("roles") != expected_roles:
+    base_css = (ROOT / "app/support/ui/css/base.css").read_text(encoding="utf-8")
+    role_problems = []
+    roles = policy.get("roles", {})
+    for role, tok in roles.items():
+        cls = ".type-" + role
+        m = re.search(re.escape(cls) + r"\s*\{([^}]*)\}", base_css)
+        if not m:
+            role_problems.append(f"{cls} missing from base.css")
+            continue
+        size = re.search(r"font-size:\s*var\((--text-[\w-]+)\)", m.group(1))
+        if not size or size.group(1) != tok:
+            role_problems.append(f"{cls} size {size.group(1) if size else '?'} != {tok}")
+    if role_problems:
         problems.append("policy type roles out of sync with base.css")
         print("  FAIL policy type roles != base.css")
+        for item in role_problems[:5]:
+            print("       ", item)
     else:
-        print("  ok   policy type roles match base.css")
+        print(f"  ok   policy type roles match base.css ({len(roles)} roles)")
 
     # 3c. retired PBS prose must not reappear as a live document link.
     if "spec/pbs/" in spec or "#8A6A2F" in spec:

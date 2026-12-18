@@ -34,6 +34,7 @@
   --color-border-strong: var(--ink-7);
   --color-border-focus:  var(--oxford);
   --color-border-control: var(--ink-5);   /* interactive boundary — >=3:1 (ui.spec §10.1, WCAG 1.4.11) */
+  --color-border-control-hover: var(--ink-4); /* hover deepens the control boundary — >=3:1 */
 
   /* ── Text ───────────────────────────────────────────────── */
   /* Muted/faint map to the WCAG-passing ramp steps (ui.spec §10.1:
@@ -68,6 +69,14 @@
   --color-gold-light: var(--gold-tint);
   --color-gold-ink:   var(--gold-ink);
 
+  /* Categorical chart slots (ui.spec §7.11) — kept separate from domain
+     semantic tokens and validated >=3:1 on paper/surface. */
+  --plum: #5C4E78;   /* shared primitive for identity/class and chart-3 */
+  --chart-1: var(--ink-3);
+  --chart-2: var(--gold);
+  --chart-3: var(--plum);
+  --chart-4: var(--ink-5);
+
   /* ── Semantic / Status ─────────────────────────────────── */
   --color-success:        #3F6E50;
   --color-success-light:  #ECF3EE;
@@ -101,7 +110,7 @@
   --class-external:      var(--color-success);
   --class-social:        var(--color-info);
   --class-reflective:    var(--gold-ink);
-  --class-identity:      #5C4E78;
+  --class-identity:      var(--plum);
   --class-knowledge:     var(--status-active);
   --class-task:          var(--color-warning-ink);
   --class-environmental: var(--color-success);
@@ -171,7 +180,7 @@
   --header-height: 58px;
   --content-max: 1200px;
   --aside-strip: 52px;   /* minimap rail — right edge */
-  --aside-panel: 320px;  /* minimap panel — opens beside the rail */
+  --aside-panel: 360px;  /* minimap panel — opens beside the rail */
   --rail-narrow: 680px;  /* manuscript / detail columns */
   --rail:        960px;  /* module default — readers, indexes */
   --rail-wide:  var(--content-max);  /* app shells, instrument dashboards */

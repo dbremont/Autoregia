@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autoregia — Settings</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=03cddabb">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
+  <link rel="stylesheet" href="/ui/css/standalone.css?v=697dbbe8">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=b435b21c">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--sans);font-size:var(--text-md);background:var(--paper);color:var(--ink);line-height:var(--leading-relaxed);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"kern","liga","calt","common-ligatures";min-height:100vh;display:flex;flex-direction:column}
+    a{color:var(--accent)}
+    a:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+    ::selection{background:var(--oxford-tint);color:var(--oxford-deep)}
+
+    .wrap{max-width:var(--rail-wide);width:100%;margin:0 auto;padding:0 32px}
+    main{flex:1;min-height:0}
+    nav.topnav{position:sticky;top:0;z-index:var(--z-sticky);background:var(--paper);border-bottom:1px solid var(--rule)}
+    .topnav-in{display:flex;align-items:center;height:var(--header-height);gap:18px}
+    .lockup{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink-0)}
+    .lockup-mark{display:block;flex:none;width:26px;height:26px}
+    .lockup span{font-family:var(--serif);font-size:var(--text-lg);font-weight:500;letter-spacing:var(--tracking-snug);transition:color .15s}
+    .lockup:hover span{color:var(--accent)}
+    .topnav .links{margin-left:auto;display:flex;align-items:center;gap:22px}
+    .topnav .links a{font-family:var(--sans);font-size:var(--text-2sm);letter-spacing:var(--tracking-ui);color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+    .topnav .links a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+    .topnav .links a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--gold)}
+
+    .masthead{padding:var(--space-6) 0 var(--space-5)}
+    .eyebrow{font-family:var(--sans);font-size:var(--text-xs);font-weight:600;line-height:var(--leading-tight);letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--gold-ink);margin-bottom:var(--space-2)}
+    h1.title{font-family:var(--serif);font-size:clamp(var(--text-3xl),4.5vw,var(--text-4xl));font-weight:400;letter-spacing:var(--tracking-tight);line-height:var(--leading-display);margin:0;text-wrap:balance}
+    .lede{max-width:var(--measure);margin:var(--space-3) 0 0;font-family:var(--sans);font-size:var(--text-md);line-height:var(--leading-relaxed);color:var(--ink-2);border-left:2px solid var(--gold);padding:2px 0 2px 18px;text-wrap:pretty}
+    .gold-rule{width:36px;height:2px;background:var(--gold);margin-top:var(--space-4)}
+
+    .set-layout{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:var(--space-8);align-items:start;padding-bottom:var(--space-10)}
+    .set-toc{position:sticky;top:calc(var(--header-height) + var(--space-5));display:flex;flex-direction:column;gap:2px}
+    .set-toc-title{font-family:var(--sans);font-size:var(--text-xs);font-weight:600;letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--muted);padding:0 0 var(--space-2)}
+    .set-toc a{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-left:2px solid transparent;border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-2);text-decoration:none;transition:color .15s,background .15s,border-color .15s}
+    .set-toc a:hover{color:var(--ink-0);background:var(--color-surface-2)}
+    .set-toc a.is-active{color:var(--oxford);background:var(--oxford-bg);border-left-color:var(--gold);font-weight:500}
+    .set-toc .toc-kind{font-size:var(--text-xs);color:var(--muted);font-weight:400}
+
+    .set-sections{display:flex;flex-direction:column;gap:var(--space-5);min-width:0}
+    .set-block{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-lg);padding:var(--space-5);scroll-margin-top:calc(var(--header-height) + var(--space-4))}
+    .set-block-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-1)}
+    .set-block h2{font-family:var(--serif);font-size:var(--text-xl);font-weight:500;line-height:var(--leading-tight);letter-spacing:var(--tracking-tight);color:var(--ink-0);text-wrap:balance}
+    .set-kind{font-family:var(--sans);font-size:var(--text-xs);font-weight:600;letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--muted);white-space:nowrap}
+    .set-desc{max-width:var(--measure);margin:0 0 var(--space-4);font-family:var(--sans);font-size:var(--text-2sm);line-height:var(--leading-relaxed);color:var(--color-text-muted)}
+    .set-desc a{color:var(--oxford);text-decoration:underline;text-underline-offset:2px}
+
+    .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3) var(--space-4)}
+    .field{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
+    .field label,.field-label{font-family:var(--sans);font-size:var(--text-xs);font-weight:600;letter-spacing:var(--tracking-wider);text-transform:uppercase;color:var(--ink-3)}
+    .field input[type="text"],.field input[type="number"],.field select{width:100%;min-height:var(--control-h-md);padding:var(--space-2) var(--space-3);border:var(--hairline) solid var(--color-border-control);border-radius:var(--radius-md);background:var(--color-surface);color:var(--color-text);font-family:var(--sans);font-size:var(--text-md);line-height:var(--leading-normal);transition:border-color .15s,box-shadow .15s}
+    .field input:focus,.field select:focus{border-color:var(--oxford);box-shadow:var(--ring-focus)}
+    .field input:focus-visible,.field select:focus-visible{outline:2px solid var(--oxford);outline-offset:2px}
+    .field .hint{font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted);line-height:var(--leading-snug)}
+    .field-full{grid-column:1 / -1}
+    fieldset{border:0;min-width:0}
+    legend.field-label{margin-bottom:var(--space-2)}
+
+    .check-row{display:flex;align-items:flex-start;gap:var(--space-2);padding:var(--space-2) 0}
+    .check-row input[type="checkbox"],.check-row input[type="radio"]{accent-color:var(--oxford);margin-top:3px}
+    .check-row label{font-family:var(--sans);font-size:var(--text-md);color:var(--ink-1);cursor:pointer}
+    .check-row .hint{display:block;margin-top:var(--space-1);font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted);line-height:var(--leading-snug)}
+
+    .set-list{display:flex;flex-direction:column;gap:var(--space-2);margin-bottom:var(--space-3)}
+    .set-list-row{display:flex;align-items:center;gap:var(--space-2)}
+    .set-list-row input{flex:1;min-width:0;min-height:var(--control-h-md);padding:var(--space-2) var(--space-3);border:var(--hairline) solid var(--color-border-control);border-radius:var(--radius-md);background:var(--color-surface);color:var(--color-text);font-family:var(--sans);font-size:var(--text-md);transition:border-color .15s,box-shadow .15s}
+    .set-list-row input:focus{border-color:var(--oxford);box-shadow:var(--ring-focus)}
+    .set-list-row input:focus-visible{outline:2px solid var(--oxford);outline-offset:2px}
+
+    .btn{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--control-h-md);padding:var(--space-2) var(--space-4);border:var(--hairline) solid var(--color-border-control);border-radius:var(--radius-md);background:var(--surface);color:var(--ink-1);font-family:var(--sans);font-size:var(--text-2sm);font-weight:500;cursor:pointer;text-decoration:none;transition:border-color .15s,background .15s,color .15s}
+    .btn:hover{border-color:var(--color-border-strong);color:var(--ink-0)}
+    .btn:focus-visible{outline:2px solid var(--oxford);outline-offset:2px}
+    .btn-primary{background:var(--oxford);border-color:var(--oxford-deep);color:var(--paper-on-accent)}
+    .btn-primary:hover{background:var(--oxford-deep);color:var(--paper-on-accent)}
+    .btn-ghost{background:transparent;border-color:transparent;color:var(--oxford);padding:var(--space-1) var(--space-2)}
+    .btn-ghost:hover{background:var(--oxford-bg);color:var(--oxford-deep)}
+    .btn[disabled]{opacity:.55;cursor:default}
+    .btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;padding:0;border:1px solid transparent;border-radius:var(--radius-md);background:transparent;color:var(--muted);cursor:pointer;transition:color .15s,background .15s}
+    .btn-icon:hover{color:var(--oxford);background:var(--oxford-bg)}
+    .btn-icon:focus-visible{outline:2px solid var(--oxford);outline-offset:2px}
+
+    .set-actions{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px solid var(--rule-soft)}
+    .set-status{font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted)}
+    .set-status.is-saved{color:var(--color-success)}
+    .set-status.is-error{color:var(--color-danger)}
+
+    .set-quiet{display:flex;flex-direction:column;gap:var(--space-2)}
+    .set-quiet-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);padding:var(--space-2) 0;border-bottom:1px solid var(--rule-soft)}
+    .set-quiet-row:last-child{border-bottom:0}
+    .set-quiet-row b{font-family:var(--sans);font-size:var(--text-2sm);font-weight:600;color:var(--ink-1)}
+    .set-quiet-row span{font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted);text-align:right}
+    .set-quiet-row a{color:var(--oxford);text-decoration:none}
+    .set-quiet-row a:hover{text-decoration:underline}
+
+    footer.plate-footer{flex:0 0 auto}
+    footer .wrap{padding-top:var(--space-4);padding-bottom:var(--space-5)}
+
+    @media(max-width:900px){
+      .wrap{padding:0 22px}
+      .set-layout{grid-template-columns:minmax(0,1fr);gap:var(--space-5)}
+      .set-toc{position:static;flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
+      .set-toc-title{width:100%;padding-bottom:var(--space-1)}
+      .set-toc a{border-left:0;border:1px solid var(--rule);border-radius:var(--radius-md);padding:var(--space-1) var(--space-2)}
+      .set-toc a.is-active{border-color:var(--gold)}
+    }
+    @media(max-width:640px){
+      .field-grid{grid-template-columns:minmax(0,1fr)}
+      .set-block{padding:var(--space-4)}
+      .set-block-head{flex-direction:column;gap:var(--space-1)}
+      .topnav .links{gap:14px}
+    }
+    @media(pointer:coarse){
+      .set-list-row input,.field input[type="text"],.field input[type="number"],.field select,.btn{min-height:var(--target-min)}
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <nav class="topnav">
+    <div class="wrap topnav-in">
+      <a class="lockup" href="/index.html">
+        <svg class="lockup-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--paper)" stroke="var(--oxford)" stroke-width="1.6"/>
+          <path d="M8.5 24 16 8l7.5 16" fill="none" stroke="var(--oxford)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12 18h8" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Autoregia</span>
+      </a>
+      <div class="links">
+        <a href="/#loop">Systems</a>
+        <a href="/#situation">Situation</a>
+        <a href="/docs.html">Docs</a>
+        <a href="/about.html">About</a>
+        <a href="/settings.html" aria-current="page">Settings</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <header class="masthead">
+        <div class="eyebrow">System</div>
+        <h1 class="title">Settings</h1>
+        <p class="lede">One place to tune how the systems behave. Server settings are stored and audited; browser preferences apply to this device only.</p>
+        <div class="gold-rule"></div>
+      </header>
+
+      <div class="set-layout">
+        <nav class="set-toc" aria-label="Settings sections">
+          <div class="set-toc-title">Sections</div>
+          <a href="#wos" data-toc="wos">WOS <span class="toc-kind">server</span></a>
+          <a href="#ctes" data-toc="ctes">CTES <span class="toc-kind">server</span></a>
+          <a href="#gcal" data-toc="gcal">GCAL <span class="toc-kind">server</span></a>
+          <a href="#acms" data-toc="acms">ACMS <span class="toc-kind">server</span></a>
+          <a href="#gss" data-toc="gss">GSS <span class="toc-kind">browser</span></a>
+          <a href="#acsms" data-toc="acsms">ACSMS <span class="toc-kind">browser</span></a>
+          <a href="#other" data-toc="other">Other systems</a>
+        </nav>
+
+        <div class="set-sections">
+
+          <!-- WOS -->
+          <section class="set-block" id="wos" aria-labelledby="wosTitle">
+            <div class="set-block-head">
+              <h2 id="wosTitle">WOS</h2>
+              <span class="set-kind">Server</span>
+            </div>
+            <p class="set-desc">Polling adapters for the World Observation System. Source poll specs live in the full <a href="/wos/#settings">WOS settings</a> view.</p>
+            <fieldset class="field-grid">
+              <legend class="field-label field-full">Nitter instances</legend>
+              <div class="field field-full">
+                <div class="set-list" id="wosInstances"><span class="set-status">Loading…</span></div>
+                <div class="set-list-row">
+                  <label class="sr-only" for="wosNewInstance">Add Nitter instance</label>
+                  <input id="wosNewInstance" type="text" placeholder="nitter.example or http://127.0.0.1:8095" autocomplete="off" spellcheck="false">
+                  <button type="button" class="btn btn-ghost" id="wosAddInstance">Add</button>
+                </div>
+                <span class="hint">Tried in order; a failing instance is skipped. Bare hosts assume https.</span>
+              </div>
+            </fieldset>
+            <div class="set-actions">
+              <button type="button" class="btn btn-primary" id="wosSave">Save WOS settings</button>
+              <span class="set-status" id="wosStatus" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <!-- CTES -->
+          <section class="set-block" id="ctes" aria-labelledby="ctesTitle">
+            <div class="set-block-head">
+              <h2 id="ctesTitle">CTES</h2>
+              <span class="set-kind">Server</span>
+            </div>
+            <p class="set-desc">Defaults for computation task execution, isolation and retention. Open the <a href="/ate/tool/ctes/#settings">CTES settings</a> for handle-specific options.</p>
+            <form id="ctesForm" novalidate>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="ctesTimeout">Default timeout · s</label>
+                  <input id="ctesTimeout" type="number" min="1" max="600" step="1">
+                </div>
+                <div class="field">
+                  <label for="ctesBackend">Default backend</label>
+                  <select id="ctesBackend">
+                    <option value="auto">auto</option>
+                    <option value="docker">docker</option>
+                    <option value="subprocess">subprocess</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ctesLogLimit">Run log limit · chars</label>
+                  <input id="ctesLogLimit" type="number" min="1000" max="200000" step="1000">
+                </div>
+                <div class="field">
+                  <label for="ctesRetention">Run retention · tasks</label>
+                  <input id="ctesRetention" type="number" min="0" max="100000" step="1">
+                  <span class="hint">0 = unlimited</span>
+                </div>
+                <div class="check-row field-full">
+                  <input type="checkbox" id="ctesNetwork">
+                  <label for="ctesNetwork">Allow network by default for newly registered handles<span class="hint">the container backend still isolates each run unless the handle opts in</span></label>
+                </div>
+              </div>
+              <div class="set-actions">
+                <button type="submit" class="btn btn-primary">Save CTES settings</button>
+                <span class="set-status" id="ctesStatus" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </section>
+
+          <!-- GCAL -->
+          <section class="set-block" id="gcal" aria-labelledby="gcalTitle">
+            <div class="set-block-head">
+              <h2 id="gcalTitle">GCAL</h2>
+              <span class="set-kind">Server</span>
+            </div>
+            <p class="set-desc">Defaults for the GCAL execution gateway and connection health engine. Open <a href="/ate/tool/gcal/#settings">GCAL settings</a> for connector health.</p>
+            <form id="gcalForm" novalidate>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="gcalTimeout">Default timeout · s</label>
+                  <input id="gcalTimeout" type="number" min="1" max="300" step="1">
+                </div>
+                <div class="field">
+                  <label for="gcalFailures">Max consecutive failures</label>
+                  <input id="gcalFailures" type="number" min="1" max="20" step="1">
+                </div>
+                <div class="field">
+                  <label for="gcalRetention">Execution retention · docs</label>
+                  <input id="gcalRetention" type="number" min="0" max="100000" step="1">
+                  <span class="hint">0 = unlimited</span>
+                </div>
+                <div class="field">
+                  <label for="gcalLimit">Response limit · chars</label>
+                  <input id="gcalLimit" type="number" min="512" max="100000" step="512">
+                </div>
+              </div>
+              <div class="set-actions">
+                <button type="submit" class="btn btn-primary">Save GCAL settings</button>
+                <span class="set-status" id="gcalStatus" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </section>
+
+          <!-- ACMS -->
+          <section class="set-block" id="acms" aria-labelledby="acmsTitle">
+            <div class="set-block-head">
+              <h2 id="acmsTitle">ACMS</h2>
+              <span class="set-kind">Server</span>
+            </div>
+            <p class="set-desc">Cluster monitor sampling, history and retention. Nodes and checks are configured in <a href="/ate/tool/acms/#settings">ACMS settings</a>.</p>
+            <form id="acmsForm" novalidate>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="acmsSample">Sample interval · s</label>
+                  <input id="acmsSample" type="number" min="5" max="86400" step="1">
+                </div>
+                <div class="field">
+                  <label for="acmsNode">Node interval · s</label>
+                  <input id="acmsNode" type="number" min="5" max="86400" step="1">
+                </div>
+                <div class="field">
+                  <label for="acmsProbes">Probe history · points</label>
+                  <input id="acmsProbes" type="number" min="5" max="86400" step="1">
+                </div>
+                <div class="field">
+                  <label for="acmsRollup">Rollup retention · days</label>
+                  <input id="acmsRollup" type="number" min="5" max="86400" step="1">
+                </div>
+              </div>
+              <div class="set-actions">
+                <button type="submit" class="btn btn-primary">Save ACMS settings</button>
+                <span class="set-status" id="acmsStatus" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </section>
+
+          <!-- GSS -->
+          <section class="set-block" id="gss" aria-labelledby="gssTitle">
+            <div class="set-block-head">
+              <h2 id="gssTitle">GSS</h2>
+              <span class="set-kind">This browser</span>
+            </div>
+            <p class="set-desc">Preferences for General Scratchpad System, shared with the editor. Applied immediately on this device.</p>
+            <div class="field">
+              <label for="gssDefaultView">Default view</label>
+              <select id="gssDefaultView">
+                <option value="write">Write</option>
+                <option value="split">Split</option>
+                <option value="preview">Preview</option>
+              </select>
+            </div>
+            <div class="check-row">
+              <input type="checkbox" id="gssVim">
+              <label for="gssVim">Vim mode<span class="hint">Modal editing in the markdown editor</span></label>
+            </div>
+            <div class="check-row">
+              <input type="checkbox" id="gssRail">
+              <label for="gssRail">Show details rail<span class="hint">The right-hand metrics and document details panel</span></label>
+            </div>
+            <div class="set-actions">
+              <span class="set-status" id="gssStatus" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <!-- ACSMS -->
+          <section class="set-block" id="acsms" aria-labelledby="acsmsTitle">
+            <div class="set-block-head">
+              <h2 id="acsmsTitle">ACSMS</h2>
+              <span class="set-kind">This browser</span>
+            </div>
+            <p class="set-desc">Preferences for Agent Capability Self Management System, shared with the trainer. Applied immediately on this device.</p>
+            <div class="check-row">
+              <input type="checkbox" id="acsmsAutoLog">
+              <label for="acsmsAutoLog">Auto log practice<span class="hint">Completed tests post to the skill's practice log</span></label>
+            </div>
+            <div class="set-actions">
+              <span class="set-status" id="acsmsStatus" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <!-- Other -->
+          <section class="set-block" id="other" aria-labelledby="otherTitle">
+            <div class="set-block-head">
+              <h2 id="otherTitle">Other systems</h2>
+              <span class="set-kind">Configured by seed / env</span>
+            </div>
+            <p class="set-desc">These systems currently have no tunable settings surface; they read their configuration from seed files and environment variables.</p>
+            <div class="set-quiet">
+              <div class="set-quiet-row"><b><a href="/mad/">MAD</a></b><span>Memory Aid System</span></div>
+              <div class="set-quiet-row"><b><a href="/pkts/">PKTS</a></b><span>Personal Keyword Tracking System</span></div>
+              <div class="set-quiet-row"><b><a href="/pwts/">PWTS</a></b><span>Personal Workstation Tracking System</span></div>
+              <div class="set-quiet-row"><b><a href="/gis/">GIS</a></b><span>General Index System</span></div>
+              <div class="set-quiet-row"><b><a href="/aoos/">AOOS</a></b><span>Agent Operation Organization System</span></div>
+              <div class="set-quiet-row"><b><a href="/loop/">LOOP</a></b><span>Control-Loop Dashboard</span></div>
+              <div class="set-quiet-row"><b><a href="/ags/">AGS</a></b><span>Agency Grounding System</span></div>
+              <div class="set-quiet-row"><b><a href="/pks/">PKS</a></b><span>Personal Knowledge System</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="plate-footer">
+    <div class="wrap f-row">
+      <a class="footer-brand" href="/index.html">Autoregia</a>
+      <nav class="f-links" aria-label="Settings footer">
+        <a href="/about.html">About</a>
+        <a href="/docs.html">Docs</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+
+    async function api(url, opts) {
+      const res = await fetch(url, Object.assign({
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+      }, opts || {}));
+      let data = null;
+      try { data = await res.json(); } catch (_) { /* noop */ }
+      if (!res.ok) {
+        const msg = (data && (data.error || data.message)) || ('HTTP ' + res.status);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function setStatus(id, text, kind) {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = text || '';
+      el.className = 'set-status' + (kind ? ' is-' + kind : '');
+    }
+
+    function saved(id, text) {
+      setStatus(id, text || 'Saved', 'saved');
+      setTimeout(() => {
+        const el = $(id);
+        if (el && el.textContent === (text || 'Saved')) setStatus(id, '');
+      }, 2500);
+    }
+
+    /* ── WOS: Nitter instances ─────────────────────────────── */
+    let wosInstances = [];
+    function drawWosInstances() {
+      const host = $('wosInstances');
+      if (!host) return;
+      if (!wosInstances.length) {
+        host.innerHTML = '<span class="set-status">No instances configured</span>';
+        return;
+      }
+      host.innerHTML = wosInstances.map((inst, i) =>
+        '<div class="set-list-row">' +
+          '<label class="sr-only" for="wosInst' + i + '">Nitter instance ' + (i + 1) + '</label>' +
+          '<input id="wosInst' + i + '" type="text" value="' + esc(inst) + '" spellcheck="false" autocomplete="off">' +
+          '<button type="button" class="btn-icon" data-remove="' + i + '" aria-label="Remove ' + esc(inst) + '" title="Remove">' +
+            '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+          '</button>' +
+        '</div>'
+      ).join('');
+      host.querySelectorAll('[data-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.remove);
+          wosInstances.splice(i, 1);
+          drawWosInstances();
+        });
+      });
+    }
+    function readWosInstances() {
+      return Array.from(document.querySelectorAll('#wosInstances input'))
+        .map((el) => el.value.trim()).filter(Boolean);
+    }
+    async function loadWos() {
+      try {
+        const data = await api('/wos/api/settings');
+        wosInstances = Array.isArray(data.nitter_instances) ? data.nitter_instances.slice() : [];
+        drawWosInstances();
+        const origin = data.origin && data.origin.nitter_instances;
+        if (origin) setStatus('wosStatus', 'Current value from ' + origin);
+      } catch (e) {
+        $('wosInstances').innerHTML = '<span class="set-status is-error">Could not load WOS settings: ' + esc(e.message) + '</span>';
+      }
+    }
+    function initWos() {
+      $('wosAddInstance').addEventListener('click', () => {
+        const input = $('wosNewInstance');
+        const val = input.value.trim();
+        if (!val) return;
+        wosInstances = readWosInstances();
+        wosInstances.push(val);
+        input.value = '';
+        drawWosInstances();
+        const rows = document.querySelectorAll('#wosInstances input');
+        if (rows.length) rows[rows.length - 1].focus();
+      });
+      $('wosSave').addEventListener('click', async () => {
+        const list = readWosInstances();
+        if (!list.length) { setStatus('wosStatus', 'At least one instance is required', 'error'); return; }
+        const btn = $('wosSave');
+        btn.disabled = true;
+        setStatus('wosStatus', 'Saving…');
+        try {
+          const data = await api('/wos/api/settings', { method: 'PATCH', body: JSON.stringify({ nitter_instances: list }) });
+          wosInstances = data.nitter_instances || list;
+          drawWosInstances();
+          saved('wosStatus', 'Saved');
+        } catch (e) {
+          setStatus('wosStatus', 'Could not save: ' + e.message, 'error');
+        } finally { btn.disabled = false; }
+      });
+      loadWos();
+    }
+
+    /* ── CTES ──────────────────────────────────────────────── */
+    async function loadCtes() {
+      try {
+        const data = await api('/ate/tool/ctes/api/settings');
+        const s = data.settings || {};
+        $('ctesTimeout').value = s.default_timeout_s != null ? s.default_timeout_s : '';
+        $('ctesBackend').value = s.default_backend || 'auto';
+        $('ctesLogLimit').value = s.log_limit != null ? s.log_limit : '';
+        $('ctesRetention').value = s.run_retention != null ? s.run_retention : '';
+        $('ctesNetwork').checked = !!s.allow_network;
+      } catch (e) {
+        setStatus('ctesStatus', 'Could not load CTES settings: ' + e.message, 'error');
+      }
+    }
+    function initCtes() {
+      $('ctesForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const btn = ev.submitter || $('ctesForm').querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        setStatus('ctesStatus', 'Saving…');
+        try {
+          await api('/ate/tool/ctes/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify({
+              default_timeout_s: Number($('ctesTimeout').value),
+              default_backend: $('ctesBackend').value,
+              log_limit: Number($('ctesLogLimit').value),
+              run_retention: Number($('ctesRetention').value),
+              allow_network: $('ctesNetwork').checked,
+            }),
+          });
+          saved('ctesStatus', 'Saved');
+        } catch (e) {
+          setStatus('ctesStatus', 'Could not save: ' + e.message, 'error');
+        } finally { if (btn) btn.disabled = false; }
+      });
+      loadCtes();
+    }
+
+    /* ── GCAL ──────────────────────────────────────────────── */
+    async function loadGcal() {
+      try {
+        const data = await api('/ate/tool/gcal/api/settings');
+        const s = data.settings || {};
+        $('gcalTimeout').value = s.default_timeout_s != null ? s.default_timeout_s : '';
+        $('gcalFailures').value = s.max_consecutive_failures != null ? s.max_consecutive_failures : '';
+        $('gcalRetention').value = s.execution_retention != null ? s.execution_retention : '';
+        $('gcalLimit').value = s.response_limit != null ? s.response_limit : '';
+      } catch (e) {
+        setStatus('gcalStatus', 'Could not load GCAL settings: ' + e.message, 'error');
+      }
+    }
+    function initGcal() {
+      $('gcalForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const btn = ev.submitter || $('gcalForm').querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        setStatus('gcalStatus', 'Saving…');
+        try {
+          await api('/ate/tool/gcal/api/settings', {
+            method: 'PUT',
+            body: JSON.stringify({
+              default_timeout_s: Number($('gcalTimeout').value),
+              max_consecutive_failures: Number($('gcalFailures').value),
+              execution_retention: Number($('gcalRetention').value),
+              response_limit: Number($('gcalLimit').value),
+            }),
+          });
+          saved('gcalStatus', 'Saved');
+        } catch (e) {
+          setStatus('gcalStatus', 'Could not save: ' + e.message, 'error');
+        } finally { if (btn) btn.disabled = false; }
+      });
+      loadGcal();
+    }
+
+    /* ── ACMS ──────────────────────────────────────────────── */
+    async function loadAcms() {
+      try {
+        const s = await api('/ate/tool/acms/api/settings');
+        $('acmsSample').value = s.sample_interval_s != null ? s.sample_interval_s : '';
+        $('acmsNode').value = s.node_interval_s != null ? s.node_interval_s : '';
+        $('acmsProbes').value = s.probe_history != null ? s.probe_history : '';
+        $('acmsRollup').value = s.rollup_days != null ? s.rollup_days : '';
+      } catch (e) {
+        setStatus('acmsStatus', 'Could not load ACMS settings: ' + e.message, 'error');
+      }
+    }
+    function initAcms() {
+      $('acmsForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const btn = ev.submitter || $('acmsForm').querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        setStatus('acmsStatus', 'Saving…');
+        try {
+          await api('/ate/tool/acms/api/settings', {
+            method: 'PATCH',
+            body: JSON.stringify({
+              sample_interval_s: Number($('acmsSample').value),
+              node_interval_s: Number($('acmsNode').value),
+              probe_history: Number($('acmsProbes').value),
+              rollup_days: Number($('acmsRollup').value),
+            }),
+          });
+          saved('acmsStatus', 'Saved');
+        } catch (e) {
+          setStatus('acmsStatus', 'Could not save: ' + e.message, 'error');
+        } finally { if (btn) btn.disabled = false; }
+      });
+      loadAcms();
+    }
+
+    /* ── GSS: browser preferences ──────────────────────────── */
+    function initGss() {
+      const view = $('gssDefaultView');
+      const vim = $('gssVim');
+      const rail = $('gssRail');
+      try {
+        const m = localStorage.getItem('gss.defaultMode') || 'write';
+        view.value = ['write', 'split', 'preview'].includes(m) ? m : 'write';
+        vim.checked = localStorage.getItem('gss.vim') === '1';
+        rail.checked = localStorage.getItem('gss.rail') !== '0';
+      } catch (_) { /* noop */ }
+      view.addEventListener('change', () => {
+        try { localStorage.setItem('gss.defaultMode', view.value); saved('gssStatus', 'Saved for this browser'); }
+        catch (_) { setStatus('gssStatus', 'Could not save in this browser', 'error'); }
+      });
+      vim.addEventListener('change', () => {
+        try { localStorage.setItem('gss.vim', vim.checked ? '1' : '0'); saved('gssStatus', 'Saved for this browser'); }
+        catch (_) { setStatus('gssStatus', 'Could not save in this browser', 'error'); }
+      });
+      rail.addEventListener('change', () => {
+        try { localStorage.setItem('gss.rail', rail.checked ? '1' : '0'); saved('gssStatus', 'Saved for this browser'); }
+        catch (_) { setStatus('gssStatus', 'Could not save in this browser', 'error'); }
+      });
+    }
+
+    /* ── ACSMS: browser preference ─────────────────────────── */
+    function initAcsms() {
+      const auto = $('acsmsAutoLog');
+      try { auto.checked = localStorage.getItem('acsms.training.autorecord') !== '0'; }
+      catch (_) { auto.checked = true; }
+      auto.addEventListener('change', () => {
+        try { localStorage.setItem('acsms.training.autorecord', auto.checked ? '1' : '0'); saved('acsmsStatus', 'Saved for this browser'); }
+        catch (_) { setStatus('acsmsStatus', 'Could not save in this browser', 'error'); }
+      });
+    }
+
+    /* ── TOC active state ──────────────────────────────────── */
+    function initToc() {
+      const links = Array.from(document.querySelectorAll('.set-toc a[data-toc]'));
+      if (!links.length) return;
+      const setActive = (id) => links.forEach((l) => l.classList.toggle('is-active', l.dataset.toc === id));
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((en) => { if (en.isIntersecting) setActive(en.target.id); });
+        }, { rootMargin: '-30% 0px -60% 0px', threshold: 0 });
+        links.forEach((l) => { const el = $(l.dataset.toc); if (el) io.observe(el); });
+      }
+      setActive('wos');
+    }
+
+    initWos();
+    initCtes();
+    initGcal();
+    initAcms();
+    initGss();
+    initAcsms();
+    initToc();
+  })();
+  </script>
+</body>
+
+</html>

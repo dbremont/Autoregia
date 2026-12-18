@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Machine-checkable UI policy (ui.spec §14). ui_audit.py --lint reads this file; ui.spec mirrors these constants for prose and cites this file as the enforcement source.",
+  "description": "Machine-checkable UI policy (ui.spec \u00a714). ui_audit.py --lint reads this file; ui.spec mirrors these constants for prose and cites this file as the enforcement source.",
   "contrast": {
     "text_min": 4.5,
     "nontext_min": 3.0,
@@ -328,6 +328,324 @@
         "bg": "--ink-1",
         "min": 4.5,
         "label": "text on ink secondary fill"
+      },
+      {
+        "fg": "--ink-0",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "headline on raised layer"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "body on raised layer"
+      },
+      {
+        "fg": "--ink-2",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "strong secondary on raised layer"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "secondary on raised layer"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "tertiary on raised layer"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "accent on raised layer"
+      },
+      {
+        "fg": "--oxford-deep",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "accent hover on raised layer"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "gold text on raised layer"
+      },
+      {
+        "fg": "--color-warning-ink",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "warning text on raised layer"
+      },
+      {
+        "fg": "--color-success",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "success text on raised layer"
+      },
+      {
+        "fg": "--color-danger",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "danger text on raised layer"
+      },
+      {
+        "fg": "--color-info",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "info text on raised layer"
+      },
+      {
+        "fg": "--class-identity",
+        "bg": "--color-surface-1",
+        "min": 4.5,
+        "label": "identity text on raised layer"
+      },
+      {
+        "fg": "--ink-5",
+        "bg": "--color-surface-1",
+        "min": 3.0,
+        "label": "control boundary on raised layer"
+      },
+      {
+        "fg": "--ink-0",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "headline on warm chrome"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "body on warm chrome"
+      },
+      {
+        "fg": "--ink-2",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "strong secondary on warm chrome"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "secondary on warm chrome"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "tertiary on warm chrome"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "accent on warm chrome"
+      },
+      {
+        "fg": "--oxford-deep",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "accent hover on warm chrome"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "gold text on warm chrome"
+      },
+      {
+        "fg": "--color-warning-ink",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "warning text on warm chrome"
+      },
+      {
+        "fg": "--color-success",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "success text on warm chrome"
+      },
+      {
+        "fg": "--color-danger",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "danger text on warm chrome"
+      },
+      {
+        "fg": "--color-info",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "info text on warm chrome"
+      },
+      {
+        "fg": "--class-identity",
+        "bg": "--color-surface-warm",
+        "min": 4.5,
+        "label": "identity text on warm chrome"
+      },
+      {
+        "fg": "--ink-5",
+        "bg": "--color-surface-warm",
+        "min": 3.0,
+        "label": "control boundary on warm chrome"
+      },
+      {
+        "fg": "--ink-1",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "body on oxford press tint"
+      },
+      {
+        "fg": "--ink-2",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "strong secondary on oxford press tint"
+      },
+      {
+        "fg": "--ink-3",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "secondary on oxford press tint"
+      },
+      {
+        "fg": "--ink-4",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "tertiary on oxford press tint"
+      },
+      {
+        "fg": "--oxford",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "accent on oxford press tint"
+      },
+      {
+        "fg": "--gold-ink",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "gold text on oxford press tint"
+      },
+      {
+        "fg": "--color-warning-ink",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "warning text on oxford press tint"
+      },
+      {
+        "fg": "--class-identity",
+        "bg": "--oxford-bg",
+        "min": 4.5,
+        "label": "identity text on oxford press tint"
+      },
+      {
+        "fg": "--ink-5",
+        "bg": "--oxford-bg",
+        "min": 3.0,
+        "label": "control boundary on oxford press tint"
+      },
+      {
+        "fg": "--class-identity",
+        "bg": "--paper",
+        "min": 4.5,
+        "label": "identity text on paper"
+      },
+      {
+        "fg": "--class-identity",
+        "bg": "--color-surface",
+        "min": 4.5,
+        "label": "identity text on color-surface"
+      },
+      {
+        "fg": "--status-active",
+        "bg": "--color-success-light",
+        "min": 4.5,
+        "label": "active status on success tint"
+      },
+      {
+        "fg": "--color-border-control-hover",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "control hover boundary on paper"
+      },
+      {
+        "fg": "--color-border-control-hover",
+        "bg": "--color-surface",
+        "min": 3.0,
+        "label": "control hover boundary on color-surface"
+      },
+      {
+        "fg": "--color-border-control-hover",
+        "bg": "--color-surface-2",
+        "min": 3.0,
+        "label": "control hover boundary on color-surface-2"
+      },
+      {
+        "fg": "--color-border-control-hover",
+        "bg": "--color-surface-1",
+        "min": 3.0,
+        "label": "control hover boundary on color-surface-1"
+      },
+      {
+        "fg": "--color-border-control-hover",
+        "bg": "--color-surface-warm",
+        "min": 3.0,
+        "label": "control hover boundary on color-surface-warm"
+      },
+      {
+        "fg": "--chart-1",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "chart-1 mark on paper"
+      },
+      {
+        "fg": "--chart-1",
+        "bg": "--color-surface",
+        "min": 3.0,
+        "label": "chart-1 mark on color-surface"
+      },
+      {
+        "fg": "--chart-2",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "chart-2 mark on paper"
+      },
+      {
+        "fg": "--chart-2",
+        "bg": "--color-surface",
+        "min": 3.0,
+        "label": "chart-2 mark on color-surface"
+      },
+      {
+        "fg": "--chart-3",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "chart-3 mark on paper"
+      },
+      {
+        "fg": "--chart-3",
+        "bg": "--color-surface",
+        "min": 3.0,
+        "label": "chart-3 mark on color-surface"
+      },
+      {
+        "fg": "--chart-4",
+        "bg": "--paper",
+        "min": 3.0,
+        "label": "chart-4 mark on paper"
+      },
+      {
+        "fg": "--chart-4",
+        "bg": "--color-surface",
+        "min": 3.0,
+        "label": "chart-4 mark on color-surface"
       }
     ]
   },

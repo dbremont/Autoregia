@@ -255,6 +255,11 @@ def docs():
     return send_from_directory(ROOT, "docs.html")
 
 
+@app.route("/settings.html")
+def settings_page():
+    return send_from_directory(ROOT, "settings.html")
+
+
 # ── WSGI dispatcher: mount each tool under /<prefix>/ ───────────────────────
 class _SubsystemMount:
     """Mount sub-apps at path prefixes.

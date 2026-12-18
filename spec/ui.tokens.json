@@ -93,6 +93,10 @@
       "$value": "var(--ink-5)",
       "$type": "color"
     },
+    "--color-border-control-hover": {
+      "$value": "var(--ink-4)",
+      "$type": "color"
+    },
     "--color-text": {
       "$value": "var(--ink-1)",
       "$type": "color"
@@ -184,6 +188,26 @@
     "--color-gold-ink": {
       "$value": "var(--gold-ink)",
       "$type": "color"
+    },
+    "--plum": {
+      "$value": "#5C4E78",
+      "$type": "dimension"
+    },
+    "--chart-1": {
+      "$value": "var(--ink-3)",
+      "$type": "dimension"
+    },
+    "--chart-2": {
+      "$value": "var(--gold)",
+      "$type": "dimension"
+    },
+    "--chart-3": {
+      "$value": "var(--plum)",
+      "$type": "dimension"
+    },
+    "--chart-4": {
+      "$value": "var(--ink-5)",
+      "$type": "dimension"
     },
     "--color-success": {
       "$value": "#3F6E50",
@@ -286,7 +310,7 @@
       "$type": "color"
     },
     "--class-identity": {
-      "$value": "#5C4E78",
+      "$value": "var(--plum)",
       "$type": "color"
     },
     "--class-knowledge": {
@@ -506,7 +530,7 @@
       "$type": "dimension"
     },
     "--aside-panel": {
-      "$value": "320px",
+      "$value": "360px",
       "$type": "dimension"
     },
     "--rail-narrow": {

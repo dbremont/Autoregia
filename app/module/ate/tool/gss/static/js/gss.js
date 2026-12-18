@@ -33,19 +33,83 @@ GSS.state = {
   derivedTimer: null,
   previewDirty: false,
   previewRendered: '',
+  settingsOpen: false,
 };
 
 GSS.el = function (id) { return document.getElementById(id); };
 GSS.api = function (path, opts) { return AUTOREGIA.api('api/gss/' + path, opts); };
 
 /* ── Boot ────────────────────────────────────────────────────────────── */
+GSS.defaultMode = function () {
+  let mode = 'write';
+  try { mode = localStorage.getItem('gss.defaultMode') || 'write'; } catch (e) { /* ignore */ }
+  return ['write', 'split', 'preview'].indexOf(mode) !== -1 ? mode : 'write';
+};
+
+GSS.settingsInit = function () {
+  document.querySelectorAll('#settingsModeSwitch input[name="defaultMode"]').forEach(function (r) {
+    r.onchange = function () {
+      if (!r.checked) return;
+      try { localStorage.setItem('gss.defaultMode', r.value); } catch (e) { /* ignore */ }
+      GSS.setMode(r.value);
+    };
+  });
+  const vim = GSS.el('prefVim');
+  if (vim) vim.onchange = function () { GSS.vimSetEnabled(vim.checked); };
+  const rail = GSS.el('prefRail');
+  if (rail) rail.onchange = function () { GSS.railSet(rail.checked); };
+};
+
+GSS.renderSettings = function () {
+  const mode = GSS.defaultMode();
+  document.querySelectorAll('#settingsModeSwitch input[name="defaultMode"]').forEach(function (r) {
+    r.checked = r.value === mode;
+  });
+  const vim = GSS.el('prefVim');
+  if (vim) {
+    let on = false;
+    try { on = localStorage.getItem('gss.vim') === '1'; } catch (e) { /* ignore */ }
+    vim.checked = on;
+  }
+  const rail = GSS.el('prefRail');
+  if (rail) rail.checked = !document.documentElement.classList.contains('gss-rail-off');
+};
+
+GSS.showSettings = function () {
+  GSS.state.settingsOpen = true;
+  const main = document.querySelector('.gss-main');
+  if (main) main.classList.add('gss-settings-on');
+  GSS.el('settingsView').hidden = false;
+  const nav = GSS.el('navSettings');
+  if (nav) {
+    nav.classList.add('active');
+    nav.setAttribute('aria-current', 'page');
+  }
+  GSS.renderSettings();
+  if (GSS.state.presence) GSS.state.presence.refresh();
+};
+
+GSS.hideSettings = function () {
+  if (!GSS.state.settingsOpen) return;
+  GSS.state.settingsOpen = false;
+  const main = document.querySelector('.gss-main');
+  if (main) main.classList.remove('gss-settings-on');
+  GSS.el('settingsView').hidden = true;
+  const nav = GSS.el('navSettings');
+  if (nav) {
+    nav.classList.remove('active');
+    nav.removeAttribute('aria-current');
+  }
+};
+
 GSS.init = async function () {
-  GSS.state.mode = window.matchMedia('(min-width: 1240px)').matches ? 'split' : 'write';
+  GSS.state.mode = GSS.defaultMode();
 
   GSS.el('navNew').onclick = GSS.newPad;
   GSS.el('btnShare').onclick = GSS.toggleShare;
   GSS.el('btnDelete').onclick = GSS.deletePad;
   GSS.railInit();
+  GSS.settingsInit();
 
   GSS.el('editor').addEventListener('input', GSS.onBodyInput);
   GSS.el('editor').addEventListener('compositionstart', function () {
@@ -92,12 +156,16 @@ GSS.init = async function () {
 
   await GSS.loadPads();
   const wanted = (location.hash || '').replace(/^#/, '');
-  const target = GSS.state.pads.some(function (p) { return p.id === wanted; })
-    ? wanted
-    : (GSS.state.pads[0] && GSS.state.pads[0].id);
-  if (target) {
-    await GSS.openPad(target);
-    if (!location.hash) history.replaceState(null, '', '#' + target);
+  if (wanted === 'settings') {
+    GSS.showSettings();
+  } else {
+    const target = GSS.state.pads.some(function (p) { return p.id === wanted; })
+      ? wanted
+      : (GSS.state.pads[0] && GSS.state.pads[0].id);
+    if (target) {
+      await GSS.openPad(target);
+      if (!location.hash) history.replaceState(null, '', '#' + target);
+    }
   }
   GSS.setMode(GSS.state.mode);
 };
@@ -318,6 +386,7 @@ GSS.openPad = async function (id) {
   }
   if (token !== GSS.state.openToken) return;
   GSS.closeSync();
+  GSS.hideSettings();
   GSS.state.doc = doc;
   GSS.state.titleTouched = false;
   GSS.state.dirty = false;
@@ -416,8 +485,12 @@ GSS.deletePad = async function () {
 
 GSS.onHashChange = async function () {
   const id = (location.hash || '').replace(/^#/, '');
+  if (id === 'settings') {
+    GSS.showSettings();
+    return;
+  }
   if (!id) return;
-  if (GSS.state.doc && id === GSS.state.doc.id) return;
+  if (!GSS.state.settingsOpen && GSS.state.doc && id === GSS.state.doc.id) return;
   const sync = GSS.state.sync;
   if (sync) {
     try { await sync.flush(); } catch (_) { /* noop */ }

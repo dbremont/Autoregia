@@ -16,6 +16,7 @@ GSS.CommandPalette = (function () {
       { title: 'Write mode', icon: 'file-text', run: function () { setMode('write'); } },
       { title: 'Split mode', icon: 'layout-grid', run: function () { setMode('split'); } },
       { title: 'Preview mode', icon: 'eye', run: function () { setMode('preview'); } },
+      { title: 'Open settings', icon: 'settings', run: function () { location.hash = 'settings'; } },
       { title: 'Open GSS guide', icon: 'help-circle', run: function () { location.href = 'docs.html'; } }
     ];
   }

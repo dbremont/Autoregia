@@ -6,18 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GSS — General Scratchpad System</title>
   <script>try{if(localStorage.getItem('gss.rail')==='0')document.documentElement.classList.add('gss-rail-off')}catch(e){}</script>
-  <link rel="stylesheet" href="/ui/css/tokens.css?v=02256b8e">
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=03cddabb">
   <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
   <link rel="stylesheet" href="/ui/css/base.css?v=4bae8a1b">
-  <link rel="stylesheet" href="/ui/css/aside.css?v=47cc0b02">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=b435b21c">
   <link rel="stylesheet" href="/ui/css/command-palette.css?v=886c53b3">
   <link rel="stylesheet" href="/ui/css/layout.css?v=825cf700">
-  <link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
+  <link rel="stylesheet" href="/ui/css/components.css?v=6d0cfefe">
   <link rel="stylesheet" href="/ui/css/views.css?v=0fd9f798">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="css/gss.css?v=20261217a">
+  <link rel="stylesheet" href="css/gss.css?v=20261217f">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
   <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
@@ -54,6 +54,14 @@
         <div class="sidebar-label">Documents</div>
         <div class="doc-list" id="docList" aria-live="polite"></div>
         <button class="doc-new" id="navNew"><gss-icon name="plus" size="16"></gss-icon> New scratchpad</button>
+      </nav>
+
+      <nav class="sidebar-section">
+        <div class="sidebar-label">Settings</div>
+        <ul class="sidebar-nav">
+          <li><a href="#settings" id="navSettings"><span class="nav-icon"><gss-icon name="settings" size="20"></gss-icon></span>
+              Settings</a></li>
+        </ul>
       </nav>
 
       <nav class="sidebar-section">
@@ -119,8 +127,8 @@
                 <button class="tool" data-wrap="*" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><i aria-hidden="true">I</i></button>
                 <button class="tool" data-wrap="`" title="Inline code" aria-label="Inline code"><span aria-hidden="true">‹›</span></button>
                 <span class="tool-divider"></span>
-                <button class="tool" data-prefix="# " title="Heading" aria-label="Heading"><span aria-hidden="true">H₁</span></button>
-                <button class="tool" data-prefix="## " title="Subheading" aria-label="Subheading"><span aria-hidden="true">H₂</span></button>
+                <button class="tool" data-prefix="# " title="Heading" aria-label="H₁ heading"><span aria-hidden="true">H₁</span></button>
+                <button class="tool" data-prefix="## " title="Subheading" aria-label="H₂ subheading"><span aria-hidden="true">H₂</span></button>
                 <button class="tool" data-prefix="- " title="List" aria-label="List"><span aria-hidden="true">☷</span></button>
                 <button class="tool" data-prefix="&gt; " title="Quote" aria-label="Quote"><span aria-hidden="true">❞</span></button>
                 <span class="tool-divider"></span>
@@ -208,6 +216,63 @@
         </aside>
 
       </div>
+
+      <section class="gss-settings-view" id="settingsView" hidden aria-labelledby="settingsTitle">
+        <div class="settings-head">
+          <div class="breadcrumb">GSS&nbsp; / &nbsp;<b>SETTINGS</b></div>
+          <span class="eyebrow">Preferences</span>
+          <h1 id="settingsTitle">Settings</h1>
+          <p class="content-sub">Preferences for this browser, stored locally on this device.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>View</h2>
+          </div>
+          <div class="card-body">
+            <fieldset class="mode-fieldset">
+              <legend>Default view</legend>
+              <p class="form-hint">The mode a scratchpad opens in. You can still switch modes from the editor toolbar.</p>
+              <div class="mode-switch settings-modes" id="settingsModeSwitch">
+                <label class="mode-option">
+                  <input class="sr-only" type="radio" name="defaultMode" value="write">
+                  <span>Write</span>
+                </label>
+                <label class="mode-option">
+                  <input class="sr-only" type="radio" name="defaultMode" value="split">
+                  <span>Split</span>
+                </label>
+                <label class="mode-option">
+                  <input class="sr-only" type="radio" name="defaultMode" value="preview">
+                  <span>Preview</span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Editor</h2>
+          </div>
+          <div class="card-body">
+            <div class="settings-check-group">
+              <label class="settings-check" for="prefVim">
+                <input type="checkbox" id="prefVim">
+                <span>Vim mode</span>
+              </label>
+              <p class="form-hint">Modal editing in the markdown editor.</p>
+            </div>
+            <div class="settings-check-group">
+              <label class="settings-check" for="prefRail">
+                <input type="checkbox" id="prefRail">
+                <span>Show details rail</span>
+              </label>
+              <p class="form-hint">The right-hand metrics and document details panel.</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- ═══ Footer ═══ -->
@@ -230,11 +295,11 @@
   <script src="js/icons.js?v=20261209"></script>
   <script src="js/live.js?v=20261217a"></script>
   <script src="js/presence.js?v=20261217a"></script>
-  <script src="js/gss.js?v=20261217a"></script>
+  <script src="js/gss.js?v=20261217e"></script>
   <script src="js/command-palette.js"></script>
 
   <aside class="minimap" data-minimap aria-label="Minimap"></aside>
-  <script src="/ui/js/aside.js?v=8ac847aa"></script>
+  <script src="/ui/js/aside.js?v=e38c7990"></script>
 </body>
 
 </html>

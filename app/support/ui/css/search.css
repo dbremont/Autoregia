@@ -31,7 +31,7 @@
   color: var(--color-text);
   transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
-:is(.search-field, .ags-search):hover { border-color: var(--color-border-strong); }
+:is(.search-field, .ags-search):hover { border-color: var(--color-border-control-hover); }
 :is(.search-field, .ags-search):focus-within {
   border-color: var(--oxford);
   box-shadow: var(--ring-focus);
@@ -121,7 +121,7 @@ input.search-input {
   outline: none;
   transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
-input.search-input:hover { border-color: var(--color-border-strong); }
+input.search-input:hover { border-color: var(--color-border-control-hover); }
 input.search-input:focus {
   border-color: var(--oxford);
   box-shadow: var(--ring-focus);

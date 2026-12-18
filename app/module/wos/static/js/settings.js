@@ -23,7 +23,7 @@ WOS.Settings = (() => {
 
   let specs = [], settings = null, editing = null, types = [];
   const PAGE = 12;
-  const view = { q: '', page: 0 };
+  const view = { q: '', type: 'all', status: 'all', page: 0 };
 
   const esc = (s) => WOS.esc(s);
   const originLabel = (o) => `<span class="set-origin set-origin-${esc(o)}">${esc(ORIGIN[o] || o || 'seed')}</span>`;
@@ -72,10 +72,32 @@ WOS.Settings = (() => {
         title:'Poll specs',
         cap:'collection',
         className:'animate-in',
-        actions:`<span class="set-count" id="setSpecCount"></span>
-          <input class="set-input set-filter search-input" id="setFilter" type="search"
-                 placeholder="filter by source, id or query" aria-label="Filter poll specs">`,
-        body:'<div id="setSpecs"><div class="sm-loading">loading…</div></div>',
+        body:`<div class="src-filterbar set-spec-filter">
+            <div class="src-filter-top">
+              <div class="set-search search-field">
+                <span class="search-icon" aria-hidden="true">${WOS.icon('search', 16)}</span>
+                <input type="search" id="setFilter" placeholder="Search poll specs by source, id or query…"
+                       aria-label="Filter poll specs" autocomplete="off">
+              </div>
+              <div class="src-filter-selects">
+                <select class="src-select" id="setTypeFilter" aria-label="Filter by type">
+                  <option value="all">Type</option>
+                </select>
+                <select class="src-select" id="setStatusFilter" aria-label="Filter by state">
+                  <option value="all">All states</option>
+                  <option value="on">On</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+            </div>
+            <div class="src-filter-row src-filter-bottom">
+              <div class="src-filter-meta">
+                <span class="src-result-count" id="setSpecCount"></span>
+                <button type="button" class="src-clear" id="setSpecClear" hidden>Clear filters</button>
+              </div>
+            </div>
+          </div>
+          <div id="setSpecs"><div class="sm-loading">loading…</div></div>`,
       })}
 
       ${v.panel({
@@ -159,9 +181,14 @@ WOS.Settings = (() => {
 
   function visibleSpecs() {
     const q = view.q.trim().toLowerCase();
-    if (!q) return specs;
-    return specs.filter(s => [s.source, s.id, s.query]
-      .some(f => String(f || '').toLowerCase().includes(q)));
+    return specs.filter(s => {
+      if (view.type !== 'all' && s.source !== view.type) return false;
+      if (view.status === 'on' && s.enabled === false) return false;
+      if (view.status === 'off' && s.enabled !== false) return false;
+      if (!q) return true;
+      return [s.source, s.id, s.query]
+        .some(f => String(f || '').toLowerCase().includes(q));
+    });
   }
 
   function drawSpecs() {
@@ -173,9 +200,12 @@ WOS.Settings = (() => {
     const start = view.page * PAGE;
     const rows = rows0.slice(start, start + PAGE);
 
-    if (count) count.textContent = view.q
+    const filtering = !!(view.q || view.type !== 'all' || view.status !== 'all');
+    if (count) count.textContent = filtering
       ? `${rows0.length} of ${specs.length}`
       : `${specs.length} specs`;
+    const clear = document.getElementById('setSpecClear');
+    if (clear) clear.hidden = !filtering;
 
     if (!rows0.length) {
       host.innerHTML = `<div class="empty-state">${view.q
@@ -340,6 +370,11 @@ WOS.Settings = (() => {
       if (sel && !sel.options.length) {
         sel.innerHTML = types.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');
       }
+      const typeFilter = document.getElementById('setTypeFilter');
+      if (typeFilter && typeFilter.options.length <= 1) {
+        typeFilter.innerHTML = '<option value="all">Type</option>' +
+          types.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');
+      }
       drawInstances();
       drawSpecs();
     } catch (e) {
@@ -358,6 +393,19 @@ WOS.Settings = (() => {
     document.getElementById('setFormCancel').addEventListener('click', resetForm);
     document.getElementById('setFilter').addEventListener('input', (e) => {
       view.q = e.target.value; view.page = 0; drawSpecs();
+    });
+    document.getElementById('setTypeFilter')?.addEventListener('change', (e) => {
+      view.type = e.target.value; view.page = 0; drawSpecs();
+    });
+    document.getElementById('setStatusFilter')?.addEventListener('change', (e) => {
+      view.status = e.target.value; view.page = 0; drawSpecs();
+    });
+    document.getElementById('setSpecClear')?.addEventListener('click', () => {
+      view.q = ''; view.type = 'all'; view.status = 'all'; view.page = 0;
+      const f = document.getElementById('setFilter'); if (f) f.value = '';
+      const t = document.getElementById('setTypeFilter'); if (t) t.value = 'all';
+      const s = document.getElementById('setStatusFilter'); if (s) s.value = 'all';
+      drawSpecs();
     });
     load();
   }

@@ -107,6 +107,70 @@ html.gss-rail-off .gss-rail { display: none; }
 }
 .doc-new:hover { border-color: var(--gold); color: var(--oxford); }
 
+/* ── Settings view ───────────────────────────────────────── */
+.gss-settings-on .gss-cols { display: none; }
+
+.gss-settings-view { display: block; width: 100%; max-width: var(--rail-narrow); min-width: 0; }
+.gss-settings-view[hidden] { display: none; }
+.settings-head { margin-bottom: var(--space-5); }
+.settings-head .eyebrow { display: block; margin: var(--space-3) 0 var(--space-2); }
+.settings-head h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 500;
+  color: var(--ink-1);
+}
+.gss-settings-view .card + .card { margin-top: var(--space-4); }
+.gss-settings-view .card-header h2 { margin: 0; font-size: var(--text-md); }
+
+.mode-fieldset { border: 0; padding: 0; margin: 0 0 var(--space-4); min-width: 0; }
+.mode-fieldset:last-child { margin-bottom: 0; }
+.mode-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+}
+.mode-fieldset .form-hint { margin: 0 0 var(--space-3); }
+.mode-option { position: relative; display: inline-flex; cursor: pointer; }
+.mode-option span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-sans);
+  font-size: var(--text-2sm);
+  color: var(--color-text-muted);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.mode-option:hover span { color: var(--ink-1); }
+.mode-option input:checked + span { background: var(--oxford); color: var(--paper-on-accent); }
+.mode-option input:focus-visible + span { outline: 2px solid var(--oxford); outline-offset: 2px; }
+@media (pointer: coarse) { .mode-option span { min-height: var(--target-min); } }
+
+.settings-check-group { margin-bottom: var(--space-4); }
+.settings-check-group:last-child { margin-bottom: 0; }
+.settings-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 0;
+  font-size: var(--text-md);
+  font-weight: 400;
+  color: var(--ink-1);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.settings-check input { accent-color: var(--oxford); }
+.settings-check-group .form-hint { margin: var(--space-1) 0 0; }
+@media (pointer: coarse) { .settings-check { min-height: var(--target-min); } }
+
 /* ── Workspace head ──────────────────────────────────────── */
 .workspace-head { max-width: none; }
 /* Top row: breadcrumb + actions, spanning both columns so the actions

@@ -2025,6 +2025,265 @@
       "query": "RowanLochrann",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-DarioCpx",
+      "source": "nitter",
+      "query": "DarioCpx",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TimmerFidelity",
+      "source": "nitter",
+      "query": "TimmerFidelity",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-rdd147",
+      "source": "nitter",
+      "query": "rdd147",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-quantian1",
+      "source": "nitter",
+      "query": "quantian1",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-scroogecapital",
+      "source": "nitter",
+      "query": "scroogecapital",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bbm010",
+      "source": "nitter",
+      "query": "bbm010",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Bailey_RDB",
+      "source": "nitter",
+      "query": "Bailey_RDB",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-RandianCapital",
+      "source": "nitter",
+      "query": "RandianCapital",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bugaizhou",
+      "source": "nitter",
+      "query": "bugaizhou",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-CulperResearch",
+      "source": "nitter",
+      "query": "CulperResearch",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-sprucepointcap",
+      "source": "nitter",
+      "query": "sprucepointcap",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-JCap_Research",
+      "source": "nitter",
+      "query": "JCap_Research",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-blueorcainvest",
+      "source": "nitter",
+      "query": "blueorcainvest",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-IcebergResear",
+      "source": "nitter",
+      "query": "IcebergResear",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-AlderLaneEggs",
+      "source": "nitter",
+      "query": "AlderLaneEggs",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-hacker-news",
+      "source": "rss",
+      "query": "https://news.ycombinator.com/rss",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-NickTimiraos",
+      "source": "nitter",
+      "query": "NickTimiraos",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-jasonfurman",
+      "source": "nitter",
+      "query": "jasonfurman",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-RobinBrooksIIF",
+      "source": "nitter",
+      "query": "RobinBrooksIIF",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-dampedspring",
+      "source": "nitter",
+      "query": "dampedspring",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-cullenroche",
+      "source": "nitter",
+      "query": "cullenroche",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-michaelxpettis",
+      "source": "nitter",
+      "query": "michaelxpettis",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-joncoopercfo",
+      "source": "nitter",
+      "query": "joncoopercfo",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-OnlyCFO",
+      "source": "nitter",
+      "query": "OnlyCFO",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Kellblog",
+      "source": "nitter",
+      "query": "Kellblog",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-dylan522p",
+      "source": "nitter",
+      "query": "dylan522p",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-dnystedt",
+      "source": "nitter",
+      "query": "dnystedt",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Jukanlosreve",
+      "source": "nitter",
+      "query": "Jukanlosreve",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-JavierBlas",
+      "source": "nitter",
+      "query": "JavierBlas",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-adam_tooze",
+      "source": "nitter",
+      "query": "adam_tooze",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-DeItaone",
+      "source": "nitter",
+      "query": "DeItaone",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-unusual_whales",
+      "source": "nitter",
+      "query": "unusual_whales",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SpotGamma",
+      "source": "nitter",
+      "query": "SpotGamma",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-fed-press",
+      "source": "rss",
+      "query": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-fed-monetary",
+      "source": "rss",
+      "query": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-bea",
+      "source": "rss",
+      "query": "https://apps.bea.gov/rss/rss.xml",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-sec-press",
+      "source": "rss",
+      "query": "https://www.sec.gov/news/pressreleases.rss",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
