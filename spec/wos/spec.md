@@ -320,7 +320,8 @@ WOS exposes four functional layers over its store:
   `cluster`, `since_ms`, `q`, `limit`.
 - **Notifications (read)** — `GET /api/notifications` derives unread
   arrivals from the observation stream and the singleton `NOTIFY-STATE`
-  doc (`last_seen_ms` + bounded `seen_ids`); `POST /api/notifications/seen`
+  doc (`last_seen_ms` + bounded `seen_ids`), paged with `limit`/`offset`
+  and returning `has_more`/`next_offset`; `POST /api/notifications/seen`
   marks individual ids or all current arrivals. Observations stay immutable.
 - **Observation enrichment** — bounded `wos-enrich` CTES batches produce
   per-observation `ENRICH-<OBS-id>` sidecars (clean body and link offsets),

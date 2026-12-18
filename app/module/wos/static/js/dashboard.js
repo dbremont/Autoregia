@@ -97,13 +97,15 @@ WOS.Dashboard = (() => {
               <h2 class="ov-hero-line" id="ovHeroLine">Reading the stream…</h2>
               <p class="ov-hero-sub" id="ovHeroSub">The record is being read; this page fills as data arrives.</p>
               <div class="ov-terms" id="ovTerms"></div>
-              <div class="ov-hero-activity" id="ovHeroActivity"></div>
             </div>
             <aside class="ov-why" id="ovWhy"></aside>
           </div>
-          <div class="ov-hero-cloud-wrap">
-            <span class="ov-cloud-cap">Term field · sized by frequency</span>
-            <div id="ovCloud" class="ov-chart ov-chart-cloud">${empty('reading the term field…')}</div>
+          <div class="ov-hero-instruments">
+            <div class="ov-hero-activity" id="ovHeroActivity" role="img"
+              aria-label="Activity over the last 24 hours"></div>
+            <div class="ov-hero-cloud-wrap">
+              <div id="ovCloud" class="ov-chart ov-chart-cloud">${empty('reading the term field…')}</div>
+            </div>
           </div>
         </section>
 
@@ -369,16 +371,14 @@ WOS.Dashboard = (() => {
         `<button type="button" class="ov-term" data-q="${esc(x.name)}" title="read in context"><span>${esc(x.name)}</span><b>${num(x.value)}</b></button>`).join('') : '';
     }
 
-    // activity trace
+    // activity trace — the Observed (24h) KPI already carries the total + delta
     const act = (status && status.activity) || {};
     const vals = sumSeries(act.series);
-    const dp = deltaPill(act.total || 0, act.previous_total || 0);
     const activity = document.getElementById('ovHeroActivity');
     if (activity) {
-      activity.innerHTML = `<div class="ov-spark">${sparkArea(vals, 320, 48, '#7A1A2A')}</div>
-        <div class="ov-spark-meta"><span class="ov-spark-label">Activity · last 24 hours</span>
-          ${dp ? `<span class="ov-delta ${dp.dir}">${dp.text}</span>` : ''}
-          <span class="ov-spark-n">${num(act.total || 0)} items</span></div>`;
+      activity.innerHTML = `<div class="ov-spark">${sparkArea(vals, 320, 96, '#7A1A2A')}</div>`;
+      activity.setAttribute('aria-label',
+        `Activity over the last 24 hours: ${num(act.total || 0)} items`);
     }
 
     // why this?
@@ -412,7 +412,7 @@ WOS.Dashboard = (() => {
 
   // ── word cloud: the field as texture, ranked not random ─────
   function drawCloud() {
-    const terms = (a.top_terms || []).slice(0, 50);
+    const terms = (a.top_terms || []).slice(0, 44);
     const el = document.getElementById('ovCloud');
     if (!el) return;
     if (!terms.length) { el.innerHTML = empty('no terms yet — the next window will fill this'); return; }
@@ -424,9 +424,9 @@ WOS.Dashboard = (() => {
       textStyle: { fontFamily: 'Inter, sans-serif' },
       tooltip: { formatter: (p) => `${p.name}: <b>${p.value}</b>` },
       series: [{
-        type: 'wordCloud', shape: 'circle', width: '98%', height: '98%',
-        sizeRange: [12, 46], rotationRange: [-25, 25], rotationStep: 5,
-        gridSize: 4, drawOutOfBound: false, layoutAnimation: false,
+        type: 'wordCloud', shape: 'square', width: '100%', height: '100%',
+        sizeRange: [15, 44], rotationRange: [-38, 32], rotationStep: 7,
+        gridSize: 22, drawOutOfBound: false, layoutAnimation: false,
         textStyle: { fontFamily: 'Spectral, serif', fontWeight: 500 },
         emphasis: { textStyle: { color: '#7A1A2A' } },
         data: terms.map((t, i) => ({ name: t.name, value: t.value, textStyle: { color: termColor(i) } })),

@@ -628,6 +628,12 @@ WOS.docsHTML = function () {
         <p>Freshness means the last successful read, not the clock. Public feeds go quiet without warning, so a source can be Healthy and still return nothing.</p>
       </div>`,
     },
+    {
+      id: 'doc-appendix', title: 'Appendix · Reading the charts',
+      chapter: 'Appendix',
+      body: `<p>The dashboard hero pairs two readings: an activity trace and a term field (word cloud). The term field sizes each word by its frequency over the active window, so larger terms appeared more often; clicking a term opens Observation filtered to it.</p>
+      <p>The activity trace shows the shape of the last 24 hours. Its total and change are carried by the <strong>Observed (24h)</strong> indicator above the hero.</p>`,
+    },
   ]);
 };
 

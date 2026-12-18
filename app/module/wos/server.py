@@ -223,11 +223,12 @@ def _notification_candidates(start_ms: int, limit: int) -> list[dict]:
     return _page_structured(None, start_ms, 0, min(limit, 1000))
 
 
-def _notification_payload(limit: int = 10) -> dict:
+def _notification_payload(limit: int = 10, offset: int = 0) -> dict:
     state = _notification_state()
     seen = set(state["seen_ids"])
     seen_at = state.get("seen_at") or {}
     last_seen = state["last_seen_ms"]
+    offset = max(0, int(offset or 0))
     # The view range is inclusive; +1 makes the high-water mark itself read.
     start = last_seen + 1
     newer = _count_structured(None, start)
@@ -240,15 +241,19 @@ def _notification_payload(limit: int = 10) -> dict:
     # Fetch enough rows to skip the acknowledged ids inside the window. The
     # bound is generous (max page + capped seen set) and still far smaller
     # than the old store.all() scan.
-    docs = _notification_candidates(start, limit + len(seen))
+    docs = _notification_candidates(start, offset + limit + len(seen))
     unread_docs = [doc for doc in docs if doc.get("id") not in seen]
-    items = _reader_items(unread_docs[:limit])
+    items = _reader_items(unread_docs[offset:offset + limit])
     for item in items:
         item["notification_unread"] = True
+    loaded = offset + len(items)
     return {
         "items": items,
         "unread": unread_count,
         "total": _notification_total(),
+        "offset": offset,
+        "next_offset": loaded,
+        "has_more": bool(items) and loaded < unread_count,
         "last_seen_ms": last_seen,
         "checked_at": now_iso(),
     }
@@ -1143,7 +1148,11 @@ def get_notifications():
         limit = max(1, min(int(request.args.get("limit") or 10), 50))
     except ValueError:
         limit = 10
-    return jsonify(_notification_payload(limit))
+    try:
+        offset = max(0, int(request.args.get("offset") or 0))
+    except ValueError:
+        offset = 0
+    return jsonify(_notification_payload(limit, offset))
 
 
 @app.route("/api/notifications/seen", methods=["POST"])

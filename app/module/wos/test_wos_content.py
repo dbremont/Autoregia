@@ -220,6 +220,10 @@ def test_dashboard_is_a_live_instrument_with_a_reason_and_a_queue():
     css = _js(WOS_CSS)
     assert "v.stat(" in src and "ov-stat-v" in css   # stat cards, not the 4-col ledger
     assert "Why this?" in src and "ov-why" in src
+    assert "ov-hero-instruments" in src and "ov-spark-meta" not in src
+    assert "Activity over the last 24 hours" in src
+    assert "Term field · sized by frequency" not in src
+    assert "doc-appendix" in _js(APP_JS)
     assert "ov-c-attention" in src and "drawAttention" in src
     assert "ov-comp-note" in src
     assert "setInterval" in src and "60000" in src

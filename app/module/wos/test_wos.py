@@ -960,6 +960,48 @@ def test_notifications_unknown_id_does_not_change_unread(client):
     assert client.get("/api/notifications?limit=10").get_json()["unread"] == 2
 
 
+def test_notifications_paginate_with_offset_and_has_more(client):
+    _ingest(client, *[
+        _obs(i, observed_at_ms=2000 + i * 1000, title=f"t{i}")
+        for i in range(1, 6)
+    ])
+    first = client.get("/api/notifications?limit=2").get_json()
+    assert [item["title"] for item in first["items"]] == ["t5", "t4"]
+    assert first["offset"] == 0 and first["next_offset"] == 2
+    assert first["has_more"] is True and first["unread"] == 5
+
+    second = client.get("/api/notifications?limit=2&offset=2").get_json()
+    assert [item["title"] for item in second["items"]] == ["t3", "t2"]
+    assert second["offset"] == 2 and second["next_offset"] == 4
+    assert second["has_more"] is True
+
+    last = client.get("/api/notifications?limit=2&offset=4").get_json()
+    assert [item["title"] for item in last["items"]] == ["t1"]
+    assert last["next_offset"] == 5 and last["has_more"] is False
+
+    clamped = client.get("/api/notifications?limit=2&offset=not-a-number").get_json()
+    assert [item["title"] for item in clamped["items"]] == ["t5", "t4"]
+    assert client.get("/api/notifications?limit=2&offset=-4").get_json()["offset"] == 0
+
+
+def test_notifications_offset_skips_individually_seen_rows(client):
+    _ingest(client, *[
+        _obs(i, observed_at_ms=2000 + i * 1000, title=f"t{i}")
+        for i in range(1, 5)
+    ])
+    all_rows = client.get("/api/notifications?limit=10").get_json()["items"]
+    middle = next(item for item in all_rows if item["title"] == "t3")
+    client.post("/api/notifications/seen", json={"ids": [middle["id"]]})
+
+    first = client.get("/api/notifications?limit=1&offset=0").get_json()
+    second = client.get("/api/notifications?limit=1&offset=1").get_json()
+    third = client.get("/api/notifications?limit=1&offset=2").get_json()
+    assert [first["items"][0]["title"], second["items"][0]["title"],
+            third["items"][0]["title"]] == ["t4", "t2", "t1"]
+    assert first["has_more"] is True and second["has_more"] is True
+    assert third["has_more"] is False
+
+
 def test_ensure_search_layer_idempotent():
     srv._ensure_search_layer()
     srv._ensure_search_layer()                      # second call: no-op

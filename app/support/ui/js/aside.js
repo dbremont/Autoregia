@@ -107,6 +107,9 @@
         data: null,
         at: 0,
         loading: false,
+        loadingMore: false,
+        loadMoreError: null,
+        nextOffset: 0,
         actionBusy: false,
         actionKind: null,
         error: null,
@@ -190,7 +193,7 @@
     var top = body.scrollTop;
     body.innerHTML = html;
     body.setAttribute('aria-busy',
-      (state && (state.loading || state.actionBusy)) ? 'true' : 'false');
+      (state && (state.loading || state.loadingMore || state.actionBusy)) ? 'true' : 'false');
     restoreFocus(body, focusKey, fallbackSelector);
     body.scrollTop = top;
   }
@@ -306,20 +309,91 @@
   }
 
   /* ── world observation ───────────────────────────────── */
+  var WORLD_PAGE_SIZE = 8;
+
+  function mergeWorldFeed(existing, feed, mode) {
+    var incoming = Array.isArray(feed.items) ? feed.items : [];
+    var base = existing && Array.isArray(existing.items) ? existing.items : [];
+    var seen = {};
+    var items = [];
+    function add(list) {
+      list.forEach(function (item) {
+        if (!item || !item.id || seen[item.id]) return;
+        seen[item.id] = true;
+        items.push(item);
+      });
+    }
+    if (mode === 'append') add(base);
+    add(incoming);
+    if (mode !== 'append' && (Number(feed.unread) || 0) > 0) add(base);
+    var unread = Number(feed.unread) || 0;
+    return {
+      items: items,
+      unread: unread,
+      total: Number(feed.total) || 0,
+      last_seen_ms: feed.last_seen_ms || 0,
+      checked_at: feed.checked_at || '',
+      has_more: mode === 'append' ? Boolean(feed.has_more) : items.length < unread
+    };
+  }
+
+  function wireWorldSentinel(body) {
+    if (!body._worldObserver) return;
+    body._worldObserver.disconnect();
+    var sentinel = body.querySelector('[data-notify-more]');
+    if (sentinel) body._worldObserver.observe(sentinel);
+  }
+
+  function loadWorldMore(body) {
+    var st = cacheFor('world-observation');
+    if (!st.data || !Array.isArray(st.data.items) || !st.data.items.length) return;
+    if (st.loading || st.loadingMore || st.actionBusy || st.loadMoreError) return;
+    if (!st.data.has_more) return;
+    var offset = st.nextOffset != null ? st.nextOffset : st.data.items.length;
+    st.loadingMore = true;
+    st.loadMoreError = null;
+    paintWorld(body, st);
+    var seq = st.seq;
+    getJSON('/wos/api/notifications?limit=' + WORLD_PAGE_SIZE + '&offset=' + offset).then(function (feed) {
+      if (seq !== st.seq) return;
+      st.loadingMore = false;
+      if (!feed || !Array.isArray(feed.items)) throw new Error('malformed feed');
+      st.data = mergeWorldFeed(st.data, feed, 'append');
+      st.nextOffset = feed.next_offset != null
+        ? Math.max(offset, Number(feed.next_offset) || 0)
+        : offset + feed.items.length;
+      st.at = Date.now();
+      st.loadMoreError = null;
+      setBadge('world-observation', feed.unread || 0, 'World Observation', 'unread');
+      paintWorld(body, st);
+    }).catch(function (err) {
+      if (seq !== st.seq) return;
+      st.loadingMore = false;
+      st.loadMoreError = err;
+      paintWorld(body, st);
+    });
+  }
+
   function renderWorldObservation(body, opts) {
     opts = opts || {};
     var st = cacheFor('world-observation');
     paintWorld(body, st);
     if (opts.refresh === false || st.loading || st.actionBusy) return;
     st.loading = true;
+    st.loadingMore = false;
+    st.loadMoreError = null;
     st.error = null;
     paintWorld(body, st);
     var seq = ++st.seq;
-    getJSON('/wos/api/notifications?limit=8').then(function (feed) {
+    var loaded = st.data && Array.isArray(st.data.items) ? st.data.items.length : 0;
+    var refreshLimit = Math.max(WORLD_PAGE_SIZE, Math.min(loaded, 50));
+    getJSON('/wos/api/notifications?limit=' + refreshLimit + '&offset=0').then(function (feed) {
       if (seq !== st.seq) return;
       st.loading = false;
       if (!feed || !Array.isArray(feed.items)) throw new Error('malformed feed');
-      st.data = feed;
+      var completePage = feed.items.length < refreshLimit;
+      st.data = mergeWorldFeed(completePage ? null : st.data, feed, 'refresh');
+      st.nextOffset = st.data.items.length;
       st.at = Date.now();
       st.error = null;
       setBadge('world-observation', feed.unread || 0, 'World Observation', 'unread');
@@ -332,6 +406,32 @@
     });
   }
 
+  function worldMoreMarkup(st) {
+    if (!st.data || !Array.isArray(st.data.items) || !st.data.items.length) return '';
+    if (st.loadingMore) {
+      return '<div class="mm-notify-more" data-notify-more>' +
+        '<span class="mm-more-status" role="status">Loading more observations…</span>' +
+        '<button class="mm-btn" type="button" data-load-more data-focus-key="world-load-more"' +
+          ' aria-disabled="true">Loading…</button>' +
+        '</div>';
+    }
+    if (st.loadMoreError) {
+      return '<div class="mm-notify-more" data-notify-more>' +
+        '<span class="mm-more-status" role="status">Could not load more observations.</span>' +
+        '<button class="mm-btn" type="button" data-load-more data-focus-key="world-load-more">Retry</button>' +
+        '</div>';
+    }
+    if (!st.data.has_more) {
+      return '<div class="mm-notify-more" data-notify-more>' +
+        '<span class="mm-more-status">End of unread observations.</span>' +
+        '</div>';
+    }
+    return '<div class="mm-notify-more" data-notify-more>' +
+      '<span class="mm-more-status">Scroll for more observations.</span>' +
+      '<button class="mm-btn" type="button" data-load-more data-focus-key="world-load-more">Load more</button>' +
+      '</div>';
+  }
+
   function paintWorld(body, st, focusOverride) {
     var focus = focusOverride || focusKeyOf(body);
     var feed = st.data;
@@ -339,6 +439,7 @@
       if (!feed && st.error) setPanelStatus('error', 'Error');
       else if (!feed) setPanelStatus('loading', 'Loading');
       else if (st.loading) setPanelStatus('loading', 'Updating…');
+      else if (st.loadingMore) setPanelStatus('loading', 'Loading more…');
       else if ((Number(feed.unread) || 0) > 0) setPanelStatus('running', (Number(feed.unread) || 0) + ' unread');
       else setPanelStatus('completed', 'All seen');
     }
@@ -369,6 +470,19 @@
           html += emptyMarkup('No observations yet.');
         }
       } else {
+        html += '<div class="mm-notify-actions">' +
+          '<button class="mm-btn" type="button" data-mark-shown data-focus-key="notify-bulk"' +
+            (st.actionBusy ? ' aria-disabled="true"' : '') +
+            ' aria-label="Mark ' + items.length + ' visible observation' + (items.length === 1 ? '' : 's') + ' as seen">' +
+            (shownBusy ? 'Marking…' : 'Mark shown seen') +
+          '</button>' +
+          '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
+            (st.actionBusy ? ' aria-disabled="true"' : '') +
+            ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
+            (allBusy ? 'Marking…' : 'Mark all seen') +
+          '</button>' +
+          '</div>';
+
         html += '<div class="mm-list">' + items.map(function (o) {
           var open = o.open_url || o.url || '';
           var href = open || '/wos/#observation';
@@ -394,18 +508,7 @@
             '</div>';
         }).join('') + '</div>';
 
-        html += '<div class="mm-notify-actions">' +
-          '<button class="mm-btn" type="button" data-mark-shown data-focus-key="notify-bulk"' +
-            (st.actionBusy ? ' aria-disabled="true"' : '') +
-            ' aria-label="Mark ' + items.length + ' visible observation' + (items.length === 1 ? '' : 's') + ' as seen">' +
-            (shownBusy ? 'Marking…' : 'Mark shown seen') +
-          '</button>' +
-          '<button class="mm-btn" type="button" data-mark-all data-focus-key="notify-bulk-all"' +
-            (st.actionBusy ? ' aria-disabled="true"' : '') +
-            ' aria-label="Mark all ' + unread + ' unread observation' + (unread === 1 ? '' : 's') + ' as seen">' +
-            (allBusy ? 'Marking…' : 'Mark all seen') +
-          '</button>' +
-          '</div>';
+        html += worldMoreMarkup(st);
       }
       if (st.error) html += errorMarkup('Could not update the inbox.', 'world-retry');
     } else if (st.error) {
@@ -414,11 +517,12 @@
       html = skeletonMarkup();
     }
     paint(body, html, st, focus, itemsFallback(st));
+    wireWorldSentinel(body);
   }
 
   function itemsFallback(st) {
     if (st.actionBusy) return st.actionScope === 'all' ? '[data-focus-key="notify-bulk-all"]' : '[data-focus-key="notify-bulk"]';
-    return '[data-mark-shown], [data-mark-all], [data-load-next], [data-retry]';
+    return '[data-load-more], [data-mark-shown], [data-mark-all], [data-load-next], [data-retry]';
   }
 
   function markWorldSeen(ids, body, focusKey) {
@@ -428,17 +532,18 @@
     ids = ids.filter(Boolean);
     if (!ids.length) return;
     var snapshot = {
-      items: st.data.items.slice(),
-      unread: Number(st.data.unread) || 0,
-      total: Number(st.data.total) || 0
+      data: Object.assign({}, st.data, { items: (st.data.items || []).slice() }),
+      nextOffset: st.nextOffset
     };
     var seen = {};
     ids.forEach(function (id) { seen[id] = true; });
-    var before = snapshot.items.length;
-    st.data.items = snapshot.items.filter(function (item) { return !seen[item.id]; });
+    var before = snapshot.data.items.length;
+    st.data.items = snapshot.data.items.filter(function (item) { return !seen[item.id]; });
     var removed = before - st.data.items.length;
     if (!removed) return;
-    st.data.unread = Math.max(0, snapshot.unread - removed);
+    st.data.unread = Math.max(0, Number(snapshot.data.unread) - removed);
+    st.data.has_more = st.data.items.length < st.data.unread;
+    st.nextOffset = st.data.items.length;
     st.actionBusy = true;
     st.actionScope = 'shown';
     st.error = null;
@@ -450,19 +555,21 @@
       st.actionBusy = false;
       st.actionScope = null;
       if (!feed || !Array.isArray(feed.items)) throw new Error('malformed feed');
-      st.data = feed;
+      st.data = mergeWorldFeed(st.data, feed, 'refresh');
+      st.nextOffset = st.data.items.length;
       st.at = Date.now();
       st.error = null;
       setBadge('world-observation', feed.unread || 0, 'World Observation', 'unread');
       announce(removed + ' marked seen · ' + (feed.unread || 0) + ' still unread');
       paintWorld(body, st, focusKey);
-      if (!feed.items.length && feed.unread) renderWorldObservation(body, { refresh: true });
+      if (!st.data.items.length && feed.unread) renderWorldObservation(body, { refresh: true });
     }).catch(function (err) {
       st.actionBusy = false;
       st.actionScope = null;
-      st.data = snapshot;
+      st.data = snapshot.data;
+      st.nextOffset = snapshot.nextOffset;
       st.error = err;
-      setBadge('world-observation', snapshot.unread, 'World Observation', 'unread');
+      setBadge('world-observation', snapshot.data.unread, 'World Observation', 'unread');
       paintWorld(body, st, focusKey);
       announce('Could not mark seen. Nothing changed.');
     });
@@ -473,14 +580,15 @@
     if (!st.data || st.actionBusy) return;
     focusKey = focusKey || 'notify-bulk-all';
     var snapshot = {
-      items: (st.data.items || []).slice(),
-      unread: Number(st.data.unread) || 0,
-      total: Number(st.data.total) || 0
+      data: Object.assign({}, st.data, { items: (st.data.items || []).slice() }),
+      nextOffset: st.nextOffset
     };
-    var removed = snapshot.unread;
+    var removed = Number(snapshot.data.unread) || 0;
     if (!removed) return;
     st.data.items = [];
     st.data.unread = 0;
+    st.data.has_more = false;
+    st.nextOffset = 0;
     st.actionBusy = true;
     st.actionScope = 'all';
     st.error = null;
@@ -491,7 +599,8 @@
       st.actionBusy = false;
       st.actionScope = null;
       if (!feed || !Array.isArray(feed.items)) throw new Error('malformed feed');
-      st.data = feed;
+      st.data = mergeWorldFeed(null, feed, 'refresh');
+      st.nextOffset = st.data.items.length;
       st.at = Date.now();
       st.error = null;
       setBadge('world-observation', feed.unread || 0, 'World Observation', 'unread');
@@ -500,9 +609,10 @@
     }).catch(function (err) {
       st.actionBusy = false;
       st.actionScope = null;
-      st.data = snapshot;
+      st.data = snapshot.data;
+      st.nextOffset = snapshot.nextOffset;
       st.error = err;
-      setBadge('world-observation', snapshot.unread, 'World Observation', 'unread');
+      setBadge('world-observation', snapshot.data.unread, 'World Observation', 'unread');
       paintWorld(body, st, focusKey);
       announce('Could not mark seen. Nothing changed.');
     });
@@ -1570,6 +1680,22 @@
         else if (app.id === 'work-session') onWorkSessionClick(e, el);
         else if (e.target.closest('[data-retry]')) app.render(el, { refresh: true });
       });
+      if (app.id === 'world-observation') {
+        if (window.IntersectionObserver) {
+          el._worldObserver = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i += 1) {
+              if (entries[i].isIntersecting) {
+                loadWorldMore(el);
+                break;
+              }
+            }
+          }, { root: el, rootMargin: '120px 0px' });
+        }
+        el.addEventListener('scroll', function () {
+          if (current !== 'world-observation') return;
+          if (el.scrollTop + el.clientHeight >= el.scrollHeight - 96) loadWorldMore(el);
+        });
+      }
       if (app.id === 'work-session') {
         el.addEventListener('input', function (e) {
           if (!e.target) return;
@@ -1704,6 +1830,11 @@
     }
     if (e.target.closest('[data-mark-all]')) {
       markWorldAllSeen(body, 'notify-bulk-all');
+      return;
+    }
+    if (e.target.closest('[data-load-more]')) {
+      st.loadMoreError = null;
+      loadWorldMore(body);
       return;
     }
     if (e.target.closest('[data-load-next]')) {
