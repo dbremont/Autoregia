@@ -27,7 +27,7 @@
 .acms-side-foot { margin-top:auto; padding:var(--space-4) var(--space-2) 0; border-top:var(--hairline) solid var(--color-border-light); }
 .acms-side-foot a { color:var(--color-text-muted); font-size:var(--text-xs); text-decoration:none; }
 .acms-side-foot a:hover { color:var(--oxford); }
-.acms-main { min-width:0; padding:var(--space-6) var(--space-6) var(--space-8); max-width:1240px; width:100%; }
+.acms-main { min-width:0; padding:var(--space-6) var(--space-6) var(--space-8); max-width:var(--rail-wide); width:100%; }
 .acms-page { display:flex; flex-direction:column; gap:var(--space-5); }
 .acms-masthead { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); flex-wrap:wrap;
   position:relative; padding-bottom:var(--space-5); border-bottom:var(--hairline) solid var(--color-border); }

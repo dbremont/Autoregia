@@ -10,7 +10,9 @@
 >
 > **Normative companions.** [`spec/ui.policy.json`](ui.policy.json) holds the machine-checkable constants (contrast pair matrix, icon set, breakpoints, pointer targets) that `ui_audit.py --lint` enforces; [`app/support/ui/css/tokens.css`](../app/support/ui/css/tokens.css) holds the values. Tie-break: **`tokens.css` wins on values, this spec wins on intent, `policy.json` wins on enforcement** — any disagreement is a bug filed against this spec. `design.md` is the front page and summarizes intent; this spec remains normative.
 
-> **Revision.** 2026-12-17.
+> **Normative language.** MUST / MUST NOT / SHOULD / MAY follow the RFC 2119-style convention: MUST marks a conformance requirement, SHOULD a reviewed default whose deviation needs a recorded reason (§11.4), and MAY an option.
+
+> **Revision.** 2026-12-18.
 
 ---
 
@@ -168,7 +170,7 @@ resolves to the AA-passing `--ink-4` step. There is no second faint alias.
 | `--color-gold-light` | `--gold-tint`    |
 | `--color-gold-ink`   | `--gold-ink`     |
 
-**Categorical chart slots:** `--chart-1` … `--chart-4` (defined in `tokens.css`; each ≥ 3:1 on paper/surface) are the only category-series palette, kept separate from domain semantic tokens (§7.11).
+**Categorical chart slots:** `--chart-1` `#4F6B7A` · `--chart-2` `#8F6A2E` · `--chart-3` `var(--plum)` (`#5C4E78`) · `--chart-4` `#4A7C6F` are the only category-series palette (each ≥ 4.5:1 on paper/surface; dedicated values, never aliases of `--gold`, `--ink-5` or status tokens) and are kept separate from domain semantic tokens (§7.11). `--plum` (`#5C4E78`) is the shared primitive for `--class-identity` and `--chart-3`.
 
 `--gold-ink` (`#7C5C22`) is the only gold sanctioned **as text** — 5.88:1 on
 paper and ≥ 5.15:1 on both editorial tints (gold-tint 5.38, oxford-tint 5.15);
@@ -211,7 +213,7 @@ non-text accents only.
 `--shadow-sm`, `--shadow-md`, `--shadow-lg`, `--shadow-xl`, and `--ring-focus` `0 0 0 3px rgba(122,26,42,0.16)`.
 
 **Motion** — easing vocabulary:
-`--ease-out-expo` `cubic-bezier(0.16,1,0.3,1)` · `--ease-out-soft` `cubic-bezier(0.25,0.8,0.4,1)` · `--ease-spring` `cubic-bezier(0.34,1.4,0.64,1)`; durations `--transition-fast` `110ms`, `--transition-normal` `200ms`, `--transition-slow` `360ms`.
+`--ease-out-expo` `cubic-bezier(0.16,1,0.3,1)` · `--ease-out-soft` `cubic-bezier(0.25,0.8,0.4,1)` · `--ease-spring` `cubic-bezier(0.34,1.4,0.64,1)`; transition shorthands (duration + easing): `--transition-fast` `110ms var(--ease-out-soft)`, `--transition-normal` `200ms var(--ease-out-soft)`, `--transition-slow` `360ms var(--ease-out-expo)`.
 
 **Z-index layers:**
 `--z-dropdown` `100` · `--z-sticky` `200` · `--z-overlay` `300` · `--z-modal` `400` · `--z-palette` `500` · `--z-toast` `600`.
@@ -320,6 +322,8 @@ control/search and dense-panel body step — long-form editorial prose uses
 | `--text-2xl`   | `1.953rem`  | 31  | h2                            |
 | `--text-3xl`   | `2.441rem`  | 39  | h1 / headline · stat values   |
 | `--text-4xl`   | `3.052rem`  | 49  | Display / hero                |
+
+Token names are not a strict size ranking between `--text-sm` and `--text-md`: the order is `--text-sm` (13) < `--text-base` (14, body-sm) < `--text-md` (16, body/prose) < `--text-lg` (20, h4). Read the table, not the suffix.
 
 **Normative rule (policy P-04):** every `font-size` uses a `--text-*` token.
 The only sanctioned exceptions are fluid display type via `clamp()` (with
@@ -469,13 +473,16 @@ Historic ad-hoc plate widths (944 / 1120 / 1240px) are retired on those
 surfaces; a new surface picks a token. A page has **one left edge and one
 right edge**: if one region widens (an index, a dashboard band), nav, main
 and footer widen together. The three rail tokens are declared in
-`tokens.css`; an ad-hoc `max-width` on a new surface is a conformance error.
+`tokens.css`; an ad-hoc page-rail `max-width` is a conformance error.
+Component dimensions (modals, command palette, scratchpad, fields) are not
+page rails and carry their own fixed widths.
 
 **Breakpoints (policy P-09).** A closed list, mirrored in
 `spec/ui.policy.json` — no other width may appear in a first-party media
 query (a `+1px` companion for `min-width` is allowed):
 **360 · 480 · 640 · 760 · 900 · 980 · 1100 · 1240** — mirroring
-`spec/ui.policy.json`. `1240` hides the details rail, `1100` collapses the
+`spec/ui.policy.json`. `1240` collapses optional right-hand detail rails and
+inspector panels (for example GSS's details rail), `1100` collapses the
 minimap rail, `980` collapses the app shell, `900` collapses content grids,
 `760` wraps the header, `640` is the single-column phone layout, `480`/`360`
 are small-phone steps. The shared layer is on the list; any off-list width
@@ -555,7 +562,7 @@ shell or standalone plate — opts in with one empty element.
 
 **Mini apps.** Situation (`/api/situation`), World Observation
 (`/wos/api/notifications`, badged with unread arrivals), Actions (AOOS), Cluster
-Status (ACMS unacknowledged incidents, badged), Work Session (AOOS start-popover structure: borderless Title; mini timeline with `start → end · elapsed`, progress rail and 60-minute ticks; Subject Action autocomplete combobox with inline chips, filtered unselected dropdown, keyboard ↑/↓/Enter/Esc/Tab and Backspace-remove; scrollable Bitácora timeline; icon-only footer actions — New plus Start/Pause/Resume — with hover titles/aria labels; auto-saved edits, no Save/Stop/Restart; New completes the live session and resets; status pill with dot in the panel header; uses `/aoos/api/sessions/active`, `/aoos/api/actions`, `/aoos/api/sessions/start|stop`, `/aoos/api/sessions/<id>`, `/aoos/api/sessions/<id>/pause|resume`), Capture (`POST /mad/api/records`; three labeled fields — Title, Type, Details — with Type defaulting to `Idea`, and no recent-captures list). Each renders
+Status (ACMS unacknowledged incidents, badged), Work Session (AOOS start-popover structure: borderless Title; mini timeline with `start → end · elapsed`, progress rail and 60-minute ticks; Subject Action autocomplete combobox with inline chips, filtered unselected dropdown, keyboard ↑/↓/Enter/Esc/Tab and Backspace-remove; scrollable session-log timeline; icon-only footer actions — New plus Start/Pause/Resume — with hover titles/aria labels; auto-saved edits, no Save/Stop/Restart; New completes the live session and resets; status pill with dot in the panel header; uses `/aoos/api/sessions/active`, `/aoos/api/actions`, `/aoos/api/sessions/start|stop`, `/aoos/api/sessions/<id>`, `/aoos/api/sessions/<id>/pause|resume`), Capture (`POST /mad/api/records`; three labeled fields — Title, Type, Details — with Type defaulting to `Idea`, and no recent-captures list). Each renders
 lazily on first open and keeps its own DOM, so a draft survives switching
 apps. A mini app is a window, not a second implementation: it shows the first
 screen and links out to the full surface for the rest. Every path lives in the
@@ -590,7 +597,7 @@ and read-only modules; app shells use the registry.
 `.btn` (base, inline-flex, `--radius-md`, `--transition-fast`).
 Variants: `.btn-primary` (Oxford fill, cream text, lift on hover), `.btn-secondary` (surface fill, hairline border), `.btn-ghost` (transparent, surface-2 on hover). Sizes: `.btn-sm`, `.btn-lg`. Icons inside buttons use the shared icon element at `--icon-sm` (16px) or `--icon-2xs` (12px); any larger step belongs to a standalone action tile, not a control.
 
-`.btn-icon` — 32×32 square icon button (transparent → surface-2 on hover), used for close/overflow actions; its minimum box is `--target-min` (24px fine pointer, 44px coarse). `.btn-secondary` draws its border with `--color-border-control` (≥ 3:1). Control heights are minimums (`min-height: var(--control-h-*)`), drawn from `--control-h-sm/md/lg` (`28 / 32 / 40px`).
+`.btn-icon` — 32×32 square icon button on fine pointers (transparent → surface-2 on hover), used for close/overflow actions; on coarse pointers its box lifts to `--target-min` (44px). `.btn-secondary` draws its border with `--color-border-control` (≥ 3:1). Control heights are minimums (`min-height: var(--control-h-*)`), drawn from `--control-h-sm/md/lg` (`28 / 32 / 40px`).
 
 ### 7.2 Cards
 
@@ -654,7 +661,9 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   separators only; no per-metric border or shadow. The WOS overview strip
   (`.ov-stats` without `.is-ledger`/`.is-compact`), the AOOS overview stats row,
   and the ACMS/CSS stats rows use this same ledger; `.ov-kic`,
-  `.ix-stat-icon` and `.ov-stat-ic` icon tiles are retired as ornament. Cards
+  `.ix-stat-icon` and `.ov-stat-ic` icon tiles are legacy ornament still present
+  in older views — remove them as those surfaces are touched and never add new
+  ones. Cards
   are reserved for interactive units and compact in-panel stat tiles; page-level
   metric rows never use cards. Dates in ledger figures stay unbroken
   and scale down to fit rather than wrap.
@@ -727,6 +736,9 @@ focus-visible and active only — no disabled, busy or selected states. Reading
 surfaces never lift; instrument surfaces may (§9).
 
 ### 7.13 Right aside (minimap)
+
+Placement, focus, caching, refresh and action-scoping contracts live in §5.4;
+this table is the class-level component inventory.
 
 | Part | Class | Spec |
 | --- | --- | --- |
@@ -1126,7 +1138,11 @@ html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
 
 and anchored targets carry an equal `scroll-margin-top`. Both shared layers
 set this rule (`base.css`, `standalone.css`), so shells and plates inherit
-it without per-surface declarations. Document plates keep `.topnav` at
+it without per-surface declarations. Below `760px` the header and plate nav
+wrap to a second row; both layers raise `scroll-padding-top` to
+`calc(var(--header-height) + var(--control-h-search) + var(--space-8))` so
+the wrapped chrome still cannot cover a focused target. Document plates keep
+`.topnav` at
 `--header-height` (58px) or override `scroll-padding-top` to their own nav
 height; a taller nav may not leave focused targets obscured.
 
@@ -1163,35 +1179,14 @@ white, text black; prose at 11pt / `--leading-relaxed`; `break-after: avoid`
 on headings; external link URLs shown; tables and figures fit the page. AGS
 adds its chapter-specific print block on top of that contract.
 
-### 10.16 Remaining AA criteria
+### 10.16 Cross-cutting AA behavior
 
 - **In-surface view changes** — SPA/hash view switches update `document.title`,
   move focus to the new view's heading (or main region), and announce the view
   name in a polite live region; browser back/forward restores view and scroll.
-
-- **1.3.3** — instructions never depend on shape, colour, size or position
-  alone; status badges pair tint with a label.
-- **1.4.1** — colour is never the only meaning carrier; queues, badges,
-  charts and selected states add text or a rule.
-- **2.4.3** — focus order follows DOM order; dialogs trap focus and mark the
-  background `inert`; focus is restored to the invoker on close.
-- **2.4.5** — every surface is reachable by at least two routes (navigation,
-  search, command palette, index).
-- **2.5.1 / 2.5.2 / 2.5.4 / 2.5.7** — no multipoint or motion gesture is
-  required; activation is on up-event and cancellable; drag operations have a
-  click/button alternative.
-- **3.2.1 / 3.2.2** — focus and input changes never navigate or change
-  context unexpectedly; filters update their live region without a jump.
-- **3.3.4 / 3.3.7** — destructive data actions confirm and preserve input;
-  forms reuse information already supplied instead of asking again.
-- **1.3.5** — personal-data inputs carry `autocomplete`.
-- **2.5.3** — the accessible name contains the visible label text.
-- **3.1.2** — passages in another language carry `lang` (Lebrija is Spanish).
-- **3.2.6** — About/Docs appear in one place per archetype (plate nav, plate
-  footer, or one app-shell location such as sidebar footer, header or command
-  palette), never both, never neither.
-- **3.3.8** — authentication never requires a cognitive test: puzzle CAPTCHAs
-  are out; OAuth and password managers are the pattern.
+- The §10.0 matrix is the normative checklist; each row cites the section that
+  defines the rule (§7–§8, §10.1–§10.14, §12). Where a matrix row and a
+  section disagree, that disagreement is a bug against this spec (§11.6).
 
 ### 10.17 Internationalization
 
@@ -1412,8 +1407,9 @@ on the shared tokens/fonts/standalone layer), a **read-only module** (contextual
   archetype.
 - **Link integrity:** every chrome link points at a route the unified server
   actually serves; chrome is never a source of dead links.
-- **Lockup:** the brand lockup links to `/` (or `/index.html`) — never a
-  bare `#`.
+- **Lockup:** the brand lockup links to `/` on root plates; tool-owned assets
+  must use `/index.html` (prefix stamping rewrites bare `href="/"` to the
+  tool prefix) — never a bare `#`.
 - **New-tab links** are visibly marked with an external-link icon from the
   shared registry (§6) and carry an accessible name so the behavior is not a
   surprise (§10.5).
@@ -1425,11 +1421,9 @@ on the shared tokens/fonts/standalone layer), a **read-only module** (contextual
 **Versioning.** The standard is versioned with the repository; `design.md`
 carries the reconciliation stamp (date + the `spec/ui.spec` revision it was
 checked against). A breaking change — a token renamed or removed, a component
-contract changed — is recorded in `log.md` and keeps a deprecated alias for
-one release cycle.
-
-**Deprecated alias lifecycle.** A breaking change — a token renamed or removed, a component
-contract changed — keeps a deprecated alias for at least one release cycle, removes it only after every surface that used it has migrated, and records the removal in `log.md`. Nothing is deleted silently.
+contract changed — is recorded in `log.md`, keeps a deprecated alias for at
+least one release cycle, removes it only after every surface that used it has
+migrated, and records the removal in `log.md`. Nothing is deleted silently.
 
 **Change process.** A change to this spec is a change to the system's
 contract: propose it in the same commit as the surface that needs it, keep

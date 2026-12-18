@@ -191,23 +191,23 @@
     },
     "--plum": {
       "$value": "#5C4E78",
-      "$type": "dimension"
+      "$type": "color"
     },
     "--chart-1": {
-      "$value": "var(--ink-3)",
-      "$type": "dimension"
+      "$value": "#4F6B7A",
+      "$type": "color"
     },
     "--chart-2": {
-      "$value": "var(--gold)",
-      "$type": "dimension"
+      "$value": "#8F6A2E",
+      "$type": "color"
     },
     "--chart-3": {
       "$value": "var(--plum)",
-      "$type": "dimension"
+      "$type": "color"
     },
     "--chart-4": {
-      "$value": "var(--ink-5)",
-      "$type": "dimension"
+      "$value": "#4A7C6F",
+      "$type": "color"
     },
     "--color-success": {
       "$value": "#3F6E50",

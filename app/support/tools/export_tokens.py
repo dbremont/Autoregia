@@ -28,7 +28,7 @@ def _type(name, value):
         return "fontFamily"
     if name.startswith(("--ink", "--paper", "--color", "--oxford", "--gold",
                         "--rule-gold", "--status", "--priority", "--class",
-                        "--scrim")):
+                        "--scrim", "--plum", "--chart")):
         return "color"
     if name.startswith(("--leading", "--tracking")):
         return "number"

@@ -131,6 +131,9 @@ html {
   scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
   scroll-padding-top: calc(var(--header-height) + var(--space-4));
 }
+@media (max-width: 760px) {
+  html { scroll-padding-top: calc(var(--header-height) + var(--control-h-search) + var(--space-8)); }
+}
 
 /* Bypass block (ui.spec §10.10) — plates do not link base.css, so the
    shell copy lives in base.css and the plate copy here. */

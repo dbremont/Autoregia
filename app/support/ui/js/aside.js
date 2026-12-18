@@ -1086,9 +1086,9 @@
             '<ul class="mm-ws-dropdown" id="wsActionList" role="listbox" hidden></ul>' +
           '</div>' +
         '</section>' +
-        '<section class="mm-ws-log-section" aria-label="Bitácora">' +
+        '<section class="mm-ws-log-section" aria-label="Session log">' +
           '<div class="mm-ws-sec-head">' +
-            '<span class="mm-ws-sec-label">Bitácora</span>' +
+            '<span class="mm-ws-sec-label">Session log</span>' +
             '<span class="mm-ws-sec-count">' + entries.length + ' ' + (entries.length === 1 ? 'entry' : 'entries') + '</span>' +
           '</div>' +
           '<div class="mm-ws-log" id="wsLog" role="log" aria-live="polite">' + workLogMarkup(st) + '</div>' +
@@ -1624,9 +1624,8 @@
 
   var strip = document.createElement('div');
   strip.className = 'minimap-strip';
-  strip.setAttribute('role', 'toolbar');
+  strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', 'Mini apps');
-  strip.setAttribute('aria-orientation', 'vertical');
 
   APPS.forEach(function (app) {
     var tile = document.createElement('button');
@@ -1733,6 +1732,11 @@
   var closeBtn = panel.querySelector('.minimap-close');
   liveEl = panel.querySelector('.mm-live');
   closeBtn.addEventListener('click', close);
+  panelFootEl.addEventListener('click', function (e) {
+    if (current === 'world-observation' && bodies['world-observation']) {
+      onWorldClick(e, bodies['world-observation']);
+    }
+  });
 
   /* ── state, cache, focus ─────────────────────────────── */
   function bodyFor(app) {

@@ -60,6 +60,9 @@ body::before {
 
 /* Focus not obscured by sticky chrome (ui.spec §10.11, WCAG 2.4.11). */
 html { scroll-padding-top: calc(var(--header-height) + var(--space-4)); }
+@media (max-width: 760px) {
+  html { scroll-padding-top: calc(var(--header-height) + var(--control-h-search) + var(--space-8)); }
+}
 
 /* Bypass block (ui.spec §10.10, WCAG 2.4.1) — first focusable on the page. */
 .skip-link {

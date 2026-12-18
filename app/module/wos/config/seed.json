@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T00:00:00Z",
+  "updated_at": "2026-12-18T00:00:00Z",
   "description": "WOS seed — plain poll specs (source + query). Topic assignment happens downstream in the processing pipeline, not at collection time. Resolution: WOS_SOURCES_FILE env > this file.",
   "settings": {
     "nitter_instances": [
@@ -2282,6 +2282,13 @@
       "id": "rss-sec-press",
       "source": "rss",
       "query": "https://www.sec.gov/news/pressreleases.rss",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-henryy498223",
+      "source": "nitter",
+      "query": "henryy498223",
       "interval_s": 0,
       "enabled": true
     }

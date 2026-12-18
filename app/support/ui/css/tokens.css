@@ -72,10 +72,10 @@
   /* Categorical chart slots (ui.spec §7.11) — kept separate from domain
      semantic tokens and validated >=3:1 on paper/surface. */
   --plum: #5C4E78;   /* shared primitive for identity/class and chart-3 */
-  --chart-1: var(--ink-3);
-  --chart-2: var(--gold);
+  --chart-1: #4F6B7A;
+  --chart-2: #8F6A2E;
   --chart-3: var(--plum);
-  --chart-4: var(--ink-5);
+  --chart-4: #4A7C6F;
 
   /* ── Semantic / Status ─────────────────────────────────── */
   --color-success:        #3F6E50;
