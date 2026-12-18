@@ -75,6 +75,7 @@ SURFACES = [
     ("market-research-toolbox", "/ate/tool/market-research/tool/index.html"),
     ("market-research-research", "/ate/tool/market-research/research/index.html"),
     ("market-research-systems", "/ate/tool/market-research/systems/index.html"),
+    ("market-research-wprs", "/ate/tool/market-research/systems/world-possibility/index.html"),
     ("market-research-datasets", "/ate/tool/market-research/datasets/index.html"),
     ("market-research-firm", "/ate/tool/market-research/research/firm/index.html"),
     ("market-research-firm-method", "/ate/tool/market-research/research/firm/methodology.html"),
