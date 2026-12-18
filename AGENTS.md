@@ -46,7 +46,7 @@ spec/                conceptual specs (spec/ui.spec = normative design spec;
                      system docs)
 projects/            external projects as git submodules; ATE serves each
                      <id>/public/ read-only at /ate/tool/<id>/
-                     market-research/  Market Research site, converted to /ui/
+                     fin-research/     Market Research site, converted to /ui/
 app/module/wos/config/seed.json   WOS poll specs (the watched sources;
                      spec/wos/policy.md); read directly from file by the
                      server, not stored in CouchDB
@@ -346,7 +346,7 @@ everything else runs out-of-band:
   (`<sha>` + `latest`). **CI runs no tests** — testing is local only
   (`make test`). Both workflows checkout with `submodules: recursive`; set
   the `SUBMODULE_TOKEN` repository secret (repo scope) so CI can read the
-  private `market-research` submodule. The submodule commit must be pushed
+  private `fin-research` submodule. The submodule commit must be pushed
   to its remote before the parent gitlink can be built.
 - Deploy the whole cluster with `make deploy-cluster` (local app + heavy
   images) or `make deploy-server` (GHCR app image — production). The cluster
@@ -441,7 +441,7 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 2. `make test` (with the `env/` venv active) → currently **564 passed**
    (the two host/date-dependent ACMS tests and the ATE static-mount tests are
    skipped only in environments without Docker, the expected host state or
-   the market-research submodule).
+   the fin-research submodule).
 3. `make deploy-autoregia` → curl the mount matrix on the container port
    (`AUTOREGIA_PORT` in `.env`); check `docker logs autoregia` for tracebacks.
    Use `make deploy-cluster` when the test needs the full declared cluster.

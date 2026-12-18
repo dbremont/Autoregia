@@ -11,7 +11,7 @@ complete Flask sub-app that lives in ``tool/<id>/`` and is mounted here under
     /ate/               toolbox index (plate listing the tools)
     /ate/api/tools      machine-readable tool registry
     /ate/tool/gss/...   General Scratchpad System
-    /ate/tool/market-research/...   projects/market-research/public static site
+    /ate/tool/market-research/...   projects/fin-research/public static site
 
 Adding a tool: create ``tool/<id>/`` with a ``server.py`` exposing a Flask
 ``app``, then add one entry to ``TOOLS`` (the mount is derived from it).
@@ -180,9 +180,11 @@ TOOLS = [
         "href": "/ate/tool/sarl/",
     },
     {
-        # External project: git submodule at projects/market-research,
+        # External project: git submodule at projects/fin-research,
         # converted to the shared /ui/ layer and mounted from public/.
+        # ``project`` keeps the public URL id stable across directory renames.
         "id": "market-research",
+        "project": "fin-research",
         "name": "Market Research",
         "summary": ("Toolbox, Research, Systems and Datasets — the external "
                     "market research site: a price series goes in, "
@@ -235,7 +237,7 @@ def _mounted_tools():
         if os.path.isfile(os.path.join(HERE, rel)):
             mounts[t["id"]] = _load_tool(f"ate_tool_{t['id']}", rel)
             continue
-        site_root = _static_project_dir(t["id"])
+        site_root = _static_project_dir(t.get("project") or t["id"])
         if site_root:
             mounts[t["id"]] = _load_static_project(f"ate_tool_{t['id']}", site_root)
     return mounts

@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-SITE = ROOT / "projects/market-research/public"
+SITE = ROOT / "projects/fin-research/public"
 pytestmark = pytest.mark.skipif(
     not (SITE / "index.html").is_file(),
-    reason="projects/market-research submodule is not checked out",
+    reason="projects/fin-research submodule is not checked out",
 )
 
 

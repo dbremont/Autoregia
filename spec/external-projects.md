@@ -5,12 +5,15 @@ read-only inside its own shell. They use the standalone document-page archetype
 (`design.md` §2, `spec/ui.spec` §12) with one variant: page rules live in the
 project's linked stylesheets instead of an inline `<style>` block (`ui.spec`
 §11.2). The first converting project is
-[`market-research`](../projects/market-research/), mounted at
+[`fin-research`](../projects/fin-research/), mounted at
 `/ate/tool/market-research/`.
 
 ## Repository contract
 
-- Add the repository as a git submodule at `projects/<id>/`.
+- Add the repository as a git submodule at `projects/<id>/`. When the
+  repository directory differs from the public tool id, set
+  `"project": "<directory>"` on the ATE `TOOLS` entry so the URL id stays
+  stable.
 - The mounted site is the submodule's `public/` directory; its entry point is
   `public/index.html`.
 - Register one ATE `TOOLS` entry in `app/module/ate/server.py` with the final

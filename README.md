@@ -24,7 +24,7 @@ Autoregia/
 │   ├── ui.policy.json   # machine-checkable UI policy (contrast, icons, breakpoints)
 │   └── ui.tokens.json   # generated W3C-style token export
 ├── projects/            # external projects as git submodules
-│   └── market-research/ # Market Research site — converted to /ui/ and
+│   └── fin-research/    # Market Research site — converted to /ui/ and
 │                        #   mounted read-only at /ate/tool/market-research/
 ├── ops/
 │   ├── cluster/         # cluster Compose stack (app, CouchDB, optional nodes)
@@ -169,7 +169,7 @@ The sub-systems developed within this workspace:
 - **[General Scratchpad System (GSS)](spec/gss/README.md)** — the toolbox's working surface: a list of persistent markdown + LaTeX scratchpads with write/split/preview, drag-to-reorder, metrics, live CRDT collaboration, and per-page permissioned share links. Extracted from AOOS Component [S]; records live in MAD, knowledge in PKS, action in AOOS.
 
 - **[Cluster Monitor (ACMS)](spec/acms/spec.md)** — the observability surface of the cluster the whole PVSM runs on: a declared set of nodes (Autoregia, CouchDB, optional Redis, optional Nitter + its Redis, optional Redlib, and the no-container Market Research mount) read through a read-only Docker socket and their own service APIs, with one root-cause incident per node, symptoms collapsed underneath, availability counters and an audit trail. Read-only with respect to everything it watches; the substrate counterpart of [The Loop](/loop/).
-- **[Market Research](projects/market-research/)** — an external educational site pinned as a git submodule under `projects/` and mounted read-only at `/ate/tool/market-research/`. Toolbox, Research, Systems and Datasets now share Autoregia's `/ui/` tokens, fonts, chrome and accessibility rules; the project keeps only its notebook components and domain content. The conversion contract for future projects is [`spec/external-projects.md`](spec/external-projects.md).
+- **[Market Research](projects/fin-research/)** — an external educational site pinned as a git submodule under `projects/` and mounted read-only at `/ate/tool/market-research/`. Toolbox, Research, Systems and Datasets now share Autoregia's `/ui/` tokens, fonts, chrome and accessibility rules; the project keeps only its notebook components and domain content. The conversion contract for future projects is [`spec/external-projects.md`](spec/external-projects.md).
 
 > The design rationale and decision log live in [`log.md`](log.md).
 
