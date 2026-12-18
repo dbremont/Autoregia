@@ -162,7 +162,7 @@ def frame(event, data):
     return f"event: {event}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n"
 
 
-def sse_generator(channel, q, initial):
+def sse_generator(channel, q, initial, on_close=None):
     """Yield SSE frames: retry hint, initial snapshot, then live events."""
     try:
         yield "retry: 3000\n\n"
@@ -178,6 +178,11 @@ def sse_generator(channel, q, initial):
             yield frame(payload["event"], payload["data"])
     finally:
         broker.unsubscribe(channel, q)
+        if on_close:
+            try:
+                on_close()
+            except Exception:
+                pass
 
 
 def make_publisher(pad_id):

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/ui/css/base.css?v=4bae8a1b">
   <link rel="stylesheet" href="/ui/css/components.css?v=f8e772fb">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261212j">
+  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261217a">
 </head>
 
 <body class="share-page">
@@ -52,12 +52,14 @@
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="/ate/tool/gss/js/icons.js?v=20261210"></script>
   <script src="/ui/vendor/yjs/yjs.min.js"></script>
-  <script src="/ate/tool/gss/js/live.js?v=20261217b"></script>
+  <script src="/ate/tool/gss/js/live.js?v=20261217a"></script>
+  <script src="/ate/tool/gss/js/presence.js?v=20261217a"></script>
   <script>
     const API = '/ate/tool/gss/api/gss/shared/';
     const TOKEN = (location.pathname.split('/share/')[1] || '').replace(/\/+$/, '');
     let permission = 'view', body = '', updatedAt = '', mode = 'view';
     let live = null, synced = false, statusKind = 'saved';
+    let presence = null;
     let renderTimer = null;
 
     function esc(s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
@@ -84,10 +86,13 @@
       live = GSSL.create({
         eventsUrl: API + encodeURIComponent(TOKEN) + '/events',
         opsUrl: API + encodeURIComponent(TOKEN) + '/ops',
+        presenceUrl: API + encodeURIComponent(TOKEN) + '/presence',
         onSync: onSync,
         onTextChange: onTextChange,
         onMeta: onMeta,
+        onPresence: function (list) { if (presence) presence.setRemote(list); },
         onDeleted: function () {
+          if (presence) { presence.destroy(); presence = null; }
           live = null;
           showMsg('alert-triangle', 'Link not valid', 'This share link was revoked or the page was deleted.');
         },
@@ -118,6 +123,7 @@
         const ta = document.getElementById('shareArea');
         if (ta) {
           setAreaValue(ta, body);
+          if (presence) presence.refresh();
         } else {
           renderSurfaceSoon();
         }
@@ -138,6 +144,7 @@
       const ta = document.getElementById('shareArea');
       if (ta && (mode === 'edit' && permission === 'edit')) {
         setAreaValue(ta, body);
+        if (presence) presence.refresh();
       } else {
         renderSurfaceSoon();
       }
@@ -195,13 +202,17 @@
     }
 
     function renderSurface() {
+      if (presence) {
+        presence.destroy();
+        presence = null;
+      }
       const el = document.getElementById('shareBody');
       if (mode === 'preview' || permission !== 'edit') {
         el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></article>';
         return;
       }
-      el.innerHTML = '<article class="share-card"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
-        esc(body) + '</textarea></article>';
+      el.innerHTML = '<article class="share-card"><div class="share-editor-wrap"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
+        esc(body) + '</textarea><div class="presence-layer" id="sharePresence" aria-hidden="true"></div></div></article>';
       const ta = document.getElementById('shareArea');
       ta.addEventListener('input', function () {
         body = ta.value;
@@ -210,6 +221,14 @@
       });
       ta.addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
       ta.addEventListener('blur', function () { if (live) live.flush(); });
+      if (window.GSSPresence) {
+        presence = GSSPresence.create({
+          textarea: ta,
+          layer: document.getElementById('sharePresence'),
+          getSession: function () { return live; },
+          isEditable: function () { return permission === 'edit' && mode === 'edit'; },
+        });
+      }
     }
 
     function renderStatus() {
@@ -253,6 +272,7 @@
     }
 
     function showMsg(icon, title, detail) {
+      if (presence) { presence.destroy(); presence = null; }
       document.getElementById('shareTitle').textContent = title;
       document.getElementById('shareSub').textContent = '';
       document.getElementById('sharePill').innerHTML = '';

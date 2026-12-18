@@ -14,8 +14,66 @@ window.GSSL = (function () {
   var LOCAL = { name: 'local' };
   var REMOTE = { name: 'remote' };
   var SYNC = { name: 'sync' };
+  var PRESENCE_THROTTLE_MS = 80;
+  var PRESENCE_HEARTBEAT_MS = 12000;
+  var PRESENCE_TTL_MS = 45000;
+  var PRESENCE_COLORS = [
+    '#7A1A2A', '#A8854A', '#2563EB', '#0F766E',
+    '#7C3AED', '#B45309', '#BE123C', '#0369A1',
+  ];
 
   function noop() {}
+
+  function randomId(bytes) {
+    try {
+      var arr = new Uint8Array(bytes || 8);
+      (window.crypto || window.msCrypto).getRandomValues(arr);
+      var out = '';
+      for (var i = 0; i < arr.length; i++) {
+        out += ('0' + arr[i].toString(16)).slice(-2);
+      }
+      return out;
+    } catch (_) {
+      return Math.random().toString(36).slice(2, 2 + (bytes || 8) * 2);
+    }
+  }
+
+  function colorFor(seed) {
+    var h = 0;
+    for (var i = 0; i < seed.length; i++) h = ((h * 31) + seed.charCodeAt(i)) >>> 0;
+    return PRESENCE_COLORS[h % PRESENCE_COLORS.length];
+  }
+
+  function withQuery(url, params) {
+    var sep = url.indexOf('?') >= 0 ? '&' : '?';
+    var parts = [];
+    Object.keys(params).forEach(function (key) {
+      parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
+    });
+    return url + sep + parts.join('&');
+  }
+
+  function encodeRelativePosition(text, index) {
+    if (!window.Y || !text) return null;
+    try {
+      var i = Math.max(0, Math.min(text.length, index | 0));
+      var rel = Y.createRelativePositionFromTypeIndex(text, i);
+      return bytesToBase64(Y.encodeRelativePosition(rel));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function decodeRelativePosition(doc, encoded) {
+    if (!window.Y || !doc || !encoded) return null;
+    try {
+      var rel = Y.decodeRelativePosition(base64ToBytes(encoded));
+      var abs = Y.createAbsolutePositionFromRelativePosition(rel, doc);
+      return abs && typeof abs.index === 'number' ? abs.index : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   function bytesToBase64(bytes) {
     var out = '';
@@ -91,6 +149,7 @@ window.GSSL = (function () {
     opts = opts || {};
     this.eventsUrl = opts.eventsUrl;
     this.opsUrl = opts.opsUrl;
+    this.presenceUrl = opts.presenceUrl || null;
     this.getTitle = opts.getTitle || null;
     this.onSync = opts.onSync || noop;
     this.onTextChange = opts.onTextChange || noop;
@@ -98,6 +157,11 @@ window.GSSL = (function () {
     this.onDeleted = opts.onDeleted || noop;
     this.onStatus = opts.onStatus || noop;
     this.onPads = opts.onPads || noop;
+    this.onPresence = opts.onPresence || noop;
+
+    this.sessionId = opts.sessionId || randomId(8);
+    this.name = opts.name || ('Guest ' + this.sessionId.slice(0, 4).toUpperCase());
+    this.color = opts.color || colorFor(this.sessionId);
 
     this.doc = null;
     this.text = null;
@@ -112,6 +176,14 @@ window.GSSL = (function () {
     this.maxWaitTimer = null;
     this.retryTimer = null;
     this.reconnectTimer = null;
+
+    this.streamId = '';
+    this.localPresence = null;
+    this.remotePresence = {};
+    this.presenceTimer = null;
+    this.presenceHeartbeat = null;
+    this.presenceSweep = null;
+    this.lastPresenceSent = 0;
   }
 
   Session.prototype.connect = function () {
@@ -126,11 +198,18 @@ window.GSSL = (function () {
       try { this.es.close(); } catch (_) { /* noop */ }
       this.es = null;
     }
-    var es = new EventSource(this.eventsUrl);
+    this.streamId = randomId(6);
+    var eventsUrl = this.eventsUrl;
+    if (this.presenceUrl) {
+      eventsUrl = withQuery(eventsUrl, { session: this.sessionId, stream: this.streamId });
+    }
+    this._ensurePresenceSweep();
+    var es = new EventSource(eventsUrl);
     this.es = es;
     es.addEventListener('sync', function (e) { self._handleSync(e); });
     es.addEventListener('update', function (e) { self._handleUpdate(e); });
     es.addEventListener('meta', function (e) { self._handleMeta(e); });
+    es.addEventListener('presence', function (e) { self._handlePresence(e); });
     es.addEventListener('deleted', function (e) { self._serverEnded(e); });
     es.addEventListener('revoked', function (e) { self._serverEnded(e); });
     es.addEventListener('resync', function () { self._reconnect(); });
@@ -171,9 +250,173 @@ window.GSSL = (function () {
     }
     this.lastSeq = data.seq || 0;
     this.ready = true;
+    this._setRemoteSnapshot(data.presences || []);
     this.onSync(data);
+    this.onPresence(this.getRemotePresence());
+    if (this.localPresence) {
+      this.lastPresenceSent = 0;
+      this._schedulePresence(true);
+    }
     if (this.pending.length) this._kick(60);
   };
+
+  Session.prototype._setRemoteSnapshot = function (list) {
+    var next = {};
+    var now = Date.now();
+    (list || []).forEach(function (rec) {
+      if (!rec || !rec.session_id || rec.session_id === this.sessionId) return;
+      next[rec.session_id] = {
+        session_id: rec.session_id,
+        name: rec.name || 'Guest',
+        color: rec.color || '#7A1A2A',
+        anchor: rec.anchor,
+        head: rec.head,
+        _seen: now,
+      };
+    }, this);
+    this.remotePresence = next;
+  };
+
+  Session.prototype._handlePresence = function (e) {
+    var data = {};
+    try { data = JSON.parse(e.data); } catch (_) { return; }
+    if (this.closed || !data || !data.session_id) return;
+    if (data.session_id === this.sessionId) return;
+    if (data.leave) {
+      delete this.remotePresence[data.session_id];
+    } else {
+      if (typeof data.anchor !== 'string' || typeof data.head !== 'string') return;
+      this.remotePresence[data.session_id] = {
+        session_id: data.session_id,
+        name: data.name || 'Guest',
+        color: data.color || '#7A1A2A',
+        anchor: data.anchor,
+        head: data.head,
+        _seen: Date.now(),
+      };
+    }
+    this.onPresence(this.getRemotePresence());
+  };
+
+  Session.prototype.getRemotePresence = function () {
+    var out = [];
+    var self = this;
+    Object.keys(this.remotePresence).forEach(function (sid) {
+      var rec = self.remotePresence[sid];
+      out.push({
+        session_id: rec.session_id,
+        name: rec.name,
+        color: rec.color,
+        anchor: rec.anchor,
+        head: rec.head,
+      });
+    });
+    return out;
+  };
+
+  Session.prototype._ensurePresenceSweep = function () {
+    var self = this;
+    if (this.presenceSweep || this.closed) return;
+    this.presenceSweep = setInterval(function () {
+      if (self.closed) return;
+      var now = Date.now(), changed = false;
+      Object.keys(self.remotePresence).forEach(function (sid) {
+        if (now - (self.remotePresence[sid]._seen || 0) > PRESENCE_TTL_MS) {
+          delete self.remotePresence[sid];
+          changed = true;
+        }
+      });
+      if (changed) self.onPresence(self.getRemotePresence());
+    }, 10000);
+  };
+
+  Session.prototype.setPresence = function (anchor, head) {
+    if (!this.presenceUrl) return;
+    this.localPresence = { anchor: anchor, head: head };
+    this._schedulePresence(false);
+  };
+
+  Session.prototype.clearPresence = function () {
+    var had = !!this.localPresence || this.lastPresenceSent > 0;
+    this.localPresence = null;
+    clearTimeout(this.presenceTimer);
+    this.presenceTimer = null;
+    clearTimeout(this.presenceHeartbeat);
+    this.presenceHeartbeat = null;
+    if (had) this._sendLeave();
+  };
+
+  Session.prototype._schedulePresence = function (immediate) {
+    if (this.closed || !this.presenceUrl || !this.localPresence || !this.ready) return;
+    var self = this;
+    if (immediate) {
+      clearTimeout(this.presenceTimer);
+      this.presenceTimer = null;
+      this._sendPresence();
+      return;
+    }
+    if (this.presenceTimer) return;
+    var elapsed = Date.now() - (this.lastPresenceSent || 0);
+    if (elapsed >= PRESENCE_THROTTLE_MS) {
+      this._sendPresence();
+      return;
+    }
+    this.presenceTimer = setTimeout(function () {
+      self.presenceTimer = null;
+      if (!self.closed && self.localPresence && self.ready) self._sendPresence();
+    }, PRESENCE_THROTTLE_MS - elapsed);
+  };
+
+  Session.prototype._sendPresence = function () {
+    if (this.closed || !this.presenceUrl || !this.localPresence || !this.ready) return;
+    var self = this;
+    clearTimeout(this.presenceHeartbeat);
+    var payload = {
+      session_id: this.sessionId,
+      stream_id: this.streamId,
+      name: this.name,
+      color: this.color,
+      anchor: this.localPresence.anchor,
+      head: this.localPresence.head,
+    };
+    this.lastPresenceSent = Date.now();
+    try {
+      fetch(this.presenceUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      }).catch(noop);
+    } catch (_) { /* noop */ }
+    this.presenceHeartbeat = setTimeout(function () {
+      if (!self.closed && self.localPresence && self.ready) self._sendPresence();
+    }, PRESENCE_HEARTBEAT_MS);
+  };
+
+  Session.prototype._sendLeave = function () {
+    if (!this.presenceUrl) return;
+    var payload = { session_id: this.sessionId, stream_id: this.streamId, leave: true };
+    this.lastPresenceSent = 0;
+    try {
+      fetch(this.presenceUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      }).catch(noop);
+    } catch (_) { /* noop */ }
+  };
+
+  Session.prototype.encodePosition = function (index) {
+    return encodeRelativePosition(this.text, index);
+  };
+
+  Session.prototype.decodePosition = function (encoded) {
+    return decodeRelativePosition(this.doc, encoded);
+  };
+
+  Session.prototype.getDoc = function () { return this.doc; };
+  Session.prototype.getYText = function () { return this.text; };
 
   Session.prototype._bindDoc = function () {
     var self = this;
@@ -235,6 +478,15 @@ window.GSSL = (function () {
     clearTimeout(this.sendTimer);
     clearTimeout(this.maxWaitTimer);
     clearTimeout(this.retryTimer);
+    clearTimeout(this.presenceTimer);
+    clearTimeout(this.presenceHeartbeat);
+    clearInterval(this.presenceSweep);
+    this.presenceTimer = null;
+    this.presenceHeartbeat = null;
+    this.presenceSweep = null;
+    this.localPresence = null;
+    this.remotePresence = {};
+    this.onPresence([]);
     this.onDeleted(data);
   };
 
@@ -367,7 +619,9 @@ window.GSSL = (function () {
 
   /* Best-effort final send when the page is being hidden/unloaded. */
   Session.prototype.flushBeacon = function () {
-    if (this.closed || !this.pending.length || !window.Y) return;
+    if (this.closed) return;
+    this.clearPresence();
+    if (!this.pending.length || !window.Y) return;
     var merged;
     try {
       merged = Y.mergeUpdates(this.pending);
@@ -424,6 +678,7 @@ window.GSSL = (function () {
   };
 
   Session.prototype.destroy = function () {
+    this.clearPresence();
     this.closed = true;
     if (this.es) {
       try { this.es.close(); } catch (_) { /* noop */ }
@@ -433,6 +688,13 @@ window.GSSL = (function () {
     clearTimeout(this.maxWaitTimer);
     clearTimeout(this.retryTimer);
     clearTimeout(this.reconnectTimer);
+    clearTimeout(this.presenceTimer);
+    clearTimeout(this.presenceHeartbeat);
+    clearInterval(this.presenceSweep);
+    this.presenceTimer = null;
+    this.presenceHeartbeat = null;
+    this.presenceSweep = null;
+    this.remotePresence = {};
     if (this.doc) {
       try { this.doc.destroy(); } catch (_) { /* noop */ }
     }
@@ -445,5 +707,7 @@ window.GSSL = (function () {
     create: function (opts) { return new Session(opts); },
     diff: diff,
     mapIndex: mapIndex,
+    encodeRelativePosition: encodeRelativePosition,
+    decodeRelativePosition: decodeRelativePosition,
   };
 })();

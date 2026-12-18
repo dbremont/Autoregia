@@ -35,9 +35,11 @@ Run (standalone):  python3 gss/server.py
 Mounted (unified): /ate/tool/gss/  (via ../../server.py TOOLS)
 """
 import os
+import re
 import secrets
 import sys
 import threading
+import time
 import uuid
 from collections import OrderedDict
 from datetime import datetime, timezone
@@ -76,6 +78,8 @@ store = Store("gss", seed_paths=[SEED_PATH])
 # CRDT room access with a single lock (small scratchpad corpus, single user).
 _LOCK = threading.RLock()
 _ROOMS = OrderedDict()  # pad_id -> Room
+_PRESENCE = {}  # pad_id -> {session_id: ephemeral caret/selection record}
+PRESENCE_TTL = 45.0
 _MISSING = object()
 
 
@@ -321,7 +325,126 @@ def _publish_global(reason, pad_id=None):
                      exclude_prefix="share:")
 
 
-def _sse_response(channel, snapshot_fn):
+# ── Ephemeral presence (carets/selections) ────────────────────────────────
+def _prune_presence_locked(pad_id):
+    bucket = _PRESENCE.get(pad_id)
+    if not bucket:
+        return
+    cutoff = time.monotonic() - PRESENCE_TTL
+    stale = [sid for sid, rec in bucket.items() if rec.get("_seen", 0) < cutoff]
+    for sid in stale:
+        bucket.pop(sid, None)
+    if not bucket:
+        _PRESENCE.pop(pad_id, None)
+
+
+def _presence_public(rec):
+    return {
+        "session_id": rec.get("session_id"),
+        "name": rec.get("name") or "Guest",
+        "color": rec.get("color") or "#7A1A2A",
+        "anchor": rec.get("anchor"),
+        "head": rec.get("head"),
+    }
+
+
+def _presence_list_locked(pad_id):
+    _prune_presence_locked(pad_id)
+    bucket = _PRESENCE.get(pad_id) or {}
+    return [_presence_public(rec) for rec in bucket.values()]
+
+
+def _publish_presence(pad, event):
+    broker.publish(make_publisher(pad["id"]), "presence", event)
+    for grant in pad.get("shares") or []:
+        broker.publish(f"share:{grant.get('token')}", "presence", event)
+
+
+def _decode_presence(data):
+    raw_sid = data.get("session_id")
+    if not isinstance(raw_sid, str) or not raw_sid.strip():
+        raise ValueError("session_id is required")
+    session_id = raw_sid.strip()[:128]
+    if data.get("leave"):
+        return session_id, None
+    anchor = data.get("anchor")
+    head = data.get("head")
+    if not isinstance(anchor, str) or not isinstance(head, str) or not anchor or not head:
+        raise ValueError("anchor and head are required")
+    for val in (anchor, head):
+        if len(val) > 4096:
+            raise ValueError("presence position is too long")
+        try:
+            b64d(val)
+        except Exception:
+            raise ValueError("anchor and head must be base64 relative positions")
+    name = data.get("name")
+    name = name.strip()[:40] if isinstance(name, str) else "Guest"
+    name = name or "Guest"
+    color = data.get("color")
+    if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+        color = "#7A1A2A"
+    stream = data.get("stream_id")
+    stream = stream.strip()[:128] if isinstance(stream, str) else ""
+    return session_id, {
+        "session_id": session_id,
+        "name": name,
+        "color": color,
+        "anchor": anchor,
+        "head": head,
+        "stream_id": stream,
+    }
+
+
+def _presence_apply_locked(pad, session_id, record):
+    pad_id = pad["id"]
+    _prune_presence_locked(pad_id)
+    if record is None:
+        bucket = _PRESENCE.get(pad_id)
+        existing = bucket.pop(session_id, None) if bucket else None
+        if bucket is not None and not bucket:
+            _PRESENCE.pop(pad_id, None)
+        if existing:
+            _publish_presence(pad, {
+                "pad_id": pad_id,
+                "session_id": session_id,
+                "leave": True,
+            })
+        return False
+    rec = dict(record)
+    rec["_seen"] = time.monotonic()
+    _PRESENCE.setdefault(pad_id, {})[session_id] = rec
+    event = {"pad_id": pad_id}
+    event.update(_presence_public(rec))
+    _publish_presence(pad, event)
+    return True
+
+
+def _presence_leave(pad_id, session_id, stream_id=None):
+    if not pad_id or not session_id:
+        return
+    with _LOCK:
+        bucket = _PRESENCE.get(pad_id)
+        if not bucket:
+            return
+        rec = bucket.get(session_id)
+        if not rec:
+            return
+        if stream_id and rec.get("stream_id") != stream_id:
+            return
+        bucket.pop(session_id, None)
+        if not bucket:
+            _PRESENCE.pop(pad_id, None)
+        pad = _get_pad(pad_id)
+        if pad:
+            _publish_presence(pad, {
+                "pad_id": pad_id,
+                "session_id": session_id,
+                "leave": True,
+            })
+
+
+def _sse_response(channel, snapshot_fn, on_close=None):
     """Subscribe first, then build the snapshot, so no update is missed."""
     q = broker.subscribe(channel)
     try:
@@ -330,7 +453,7 @@ def _sse_response(channel, snapshot_fn):
         broker.unsubscribe(channel, q)
         raise
     return Response(
-        sse_generator(channel, q, initial),
+        sse_generator(channel, q, initial, on_close=on_close),
         mimetype="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -355,6 +478,7 @@ def _pad_snapshot_events(pad_id):
             "updated_at": pad.get("updated_at"),
             "words": len(body.split()),
             "shares": pad.get("shares") or [],
+            "presences": _presence_list_locked(pad["id"]),
         })]
 
 
@@ -372,6 +496,7 @@ def _share_snapshot_events(token):
             "updated_at": pad.get("updated_at"),
             "permission": grant.get("permission"),
             "words": len(body.split()),
+            "presences": _presence_list_locked(pad["id"]),
         })]
 
 
@@ -479,6 +604,7 @@ def delete_pad(pad_id):
         store.delete(pad_id)
         _delete_ops_upto(pad_id, 10 ** 9)
         _ROOMS.pop(pad_id, None)
+        _PRESENCE.pop(pad_id, None)
         remaining = _pads()
         if not remaining:
             _default_pad()
@@ -500,7 +626,11 @@ def notes_events(pad_id):
     with _LOCK:
         if not _get_pad(pad_id):
             return jsonify({"error": "no such scratchpad"}), 404
-    return _sse_response(make_publisher(pad_id), lambda: _pad_snapshot_events(pad_id))
+    session = (request.args.get("session") or "").strip()[:128]
+    stream = (request.args.get("stream") or "").strip()[:128]
+    on_close = (lambda: _presence_leave(pad_id, session, stream)) if session else None
+    return _sse_response(make_publisher(pad_id), lambda: _pad_snapshot_events(pad_id),
+                         on_close=on_close)
 
 
 @app.route("/api/gss/notes/<pad_id>/ops", methods=["POST"])
@@ -523,6 +653,22 @@ def notes_ops(pad_id):
         _publish_update(doc, event)
         return jsonify({"seq": event["seq"], "title": event["title"],
                         "updated_at": event["updated_at"], "words": event["words"]})
+
+
+@app.route("/api/gss/notes/<pad_id>/presence", methods=["POST"])
+@app.route("/api/pads/<pad_id>/presence", methods=["POST"])
+def notes_presence(pad_id):
+    data = request.get_json(silent=True) or {}
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        try:
+            session_id, record = _decode_presence(data)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        _presence_apply_locked(doc, session_id, record)
+    return jsonify({"ok": True, "session_id": session_id, "left": record is None})
 
 
 # ── Share links (view / edit), scoped to one document ──────────────────────
@@ -623,10 +769,15 @@ def shared_write(token):
 @app.route("/api/gss/shared/<token>/events")
 def shared_events(token):
     with _LOCK:
-        _doc, grant = _find_by_token(token)
+        doc, grant = _find_by_token(token)
         if not grant:
             return jsonify({"error": "invalid or revoked share token"}), 404
-    return _sse_response(f"share:{token}", lambda: _share_snapshot_events(token))
+        pad_id = doc["id"]
+    session = (request.args.get("session") or "").strip()[:128]
+    stream = (request.args.get("stream") or "").strip()[:128]
+    on_close = (lambda: _presence_leave(pad_id, session, stream)) if session else None
+    return _sse_response(f"share:{token}", lambda: _share_snapshot_events(token),
+                         on_close=on_close)
 
 
 @app.route("/api/gss/shared/<token>/ops", methods=["POST"])
@@ -650,6 +801,24 @@ def shared_ops(token):
         _publish_update(doc, event)
         return jsonify({"seq": event["seq"], "title": event["title"],
                         "updated_at": event["updated_at"], "words": event["words"]})
+
+
+@app.route("/api/gss/shared/<token>/presence", methods=["POST"])
+@app.route("/api/shared/<token>/presence", methods=["POST"])
+def shared_presence(token):
+    data = request.get_json(silent=True) or {}
+    with _LOCK:
+        doc, grant = _find_by_token(token)
+        if not grant:
+            return jsonify({"error": "invalid or revoked share token"}), 404
+        if grant.get("permission") != "edit":
+            return jsonify({"error": "this share link is view-only"}), 403
+        try:
+            session_id, record = _decode_presence(data)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        _presence_apply_locked(doc, session_id, record)
+    return jsonify({"ok": True, "session_id": session_id, "left": record is None})
 
 
 @app.route("/share/<token>")

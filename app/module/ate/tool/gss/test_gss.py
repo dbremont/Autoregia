@@ -52,6 +52,7 @@ def client():
 
 def _reset():
     srv._ROOMS.clear()
+    srv._PRESENCE.clear()
     for doc in srv.store.all():
         doc_id = str(doc.get("id", ""))
         if doc_id.startswith(srv.PAD_PREFIX) or doc_id.startswith(srv.OP_PREFIX):
@@ -532,6 +533,133 @@ def test_events_404_for_missing_pad(client):
     _reset()
     assert client.get("/api/gss/notes/PAD-NOPE/events").status_code == 404
     assert client.get("/api/gss/shared/nope/events").status_code == 404
+
+
+# ── Ephemeral presence (carets/selections) ─────────────────────────────────
+def test_presence_broadcasts_across_pad_and_share_channels(client):
+    _reset()
+    doc = _create(client, title="Presence", body="hello")
+    edit = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "edit"}).get_json()
+
+    pad_stream, sync = _open_pad_stream(client, doc["id"])
+    assert sync["presences"] == []
+
+    share_resp = client.get("/api/gss/shared/" + edit["token"] + "/events", buffered=False)
+    assert share_resp.status_code == 200
+    share_stream = _SSE(share_resp)
+    event, share_sync = share_stream.next_event()
+    assert event == "sync" and share_sync["presences"] == []
+
+    anchor, head = _b64e(b"anchor"), _b64e(b"head")
+    payload = {
+        "session_id": "s1", "stream_id": "st1", "name": "Ada",
+        "color": "#2563EB", "anchor": anchor, "head": head,
+    }
+    try:
+        r = client.post("/api/gss/notes/" + doc["id"] + "/presence", json=payload)
+        assert r.status_code == 200
+        assert r.get_json() == {"ok": True, "session_id": "s1", "left": False}
+
+        pad_event = _next_named(pad_stream, "presence")
+        assert pad_event["session_id"] == "s1" and pad_event["name"] == "Ada"
+        assert pad_event["color"] == "#2563EB"
+        assert pad_event["anchor"] == anchor and pad_event["head"] == head
+        assert not pad_event.get("leave")
+
+        share_event = _next_named(share_stream, "presence")
+        assert share_event["session_id"] == "s1"
+        assert share_event["anchor"] == anchor and share_event["head"] == head
+
+        # A new participant receives the current presence in its sync snapshot.
+        later, later_sync = _open_pad_stream(client, doc["id"])
+        try:
+            assert [p["session_id"] for p in later_sync["presences"]] == ["s1"]
+        finally:
+            later.close()
+
+        # Leaving broadcasts a removal and clears the snapshot.
+        r = client.post("/api/pads/" + doc["id"] + "/presence",
+                        json={"session_id": "s1", "leave": True})
+        assert r.status_code == 200 and r.get_json()["left"] is True
+        assert _next_named(pad_stream, "presence").get("leave") is True
+        assert _next_named(share_stream, "presence").get("leave") is True
+        check, check_sync = _open_pad_stream(client, doc["id"])
+        try:
+            assert check_sync["presences"] == []
+        finally:
+            check.close()
+    finally:
+        pad_stream.close()
+        share_stream.close()
+
+
+def test_shared_presence_requires_edit_permission_and_valid_positions(client):
+    _reset()
+    doc = _create(client, body="x")
+    view = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "view"}).get_json()
+    edit = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "edit"}).get_json()
+    good = {
+        "session_id": "s2", "name": "Guest 2",
+        "color": "not-a-color", "anchor": _b64e(b"a"), "head": _b64e(b"b"),
+    }
+
+    assert client.post("/api/gss/shared/" + view["token"] + "/presence",
+                       json=good).status_code == 403
+    r = client.post("/api/gss/shared/" + edit["token"] + "/presence", json=good)
+    assert r.status_code == 200
+    # Invalid values fall back to the server defaults instead of breaking fan-out.
+    stored = srv._PRESENCE[doc["id"]]["s2"]
+    assert stored["color"] == "#7A1A2A"
+
+    assert client.post("/api/shared/" + edit["token"] + "/presence",
+                       json={"session_id": "s3", "anchor": "%%%", "head": _b64e(b"b")}).status_code == 400
+    assert client.post("/api/gss/shared/" + edit["token"] + "/presence",
+                       json={"anchor": _b64e(b"a"), "head": _b64e(b"b")}).status_code == 400
+    assert client.post("/api/gss/notes/PAD-NOPE/presence", json=good).status_code == 404
+
+
+def test_presence_cleans_up_when_sse_stream_closes(client):
+    _reset()
+    doc = _create(client, body="hello")
+    resp = client.get(
+        "/api/gss/notes/" + doc["id"] + "/events?session=s4&stream=stA",
+        buffered=False,
+    )
+    stream = _SSE(resp)
+    try:
+        assert stream.next_event()[0] == "sync"
+        r = client.post("/api/gss/notes/" + doc["id"] + "/presence",
+                        json={
+                            "session_id": "s4", "stream_id": "stA",
+                            "name": "Ada", "anchor": _b64e(b"a"), "head": _b64e(b"b"),
+                        })
+        assert r.status_code == 200
+        _next_named(stream, "presence")
+    finally:
+        stream.close()
+    with srv._LOCK:
+        assert srv._PRESENCE.get(doc["id"], {}) == {}
+
+
+def test_presence_protocol_is_wired_across_clients():
+    root = os.path.join(_HERE, "static")
+    live = open(os.path.join(root, "js", "live.js"), encoding="utf-8").read()
+    presence = open(os.path.join(root, "js", "presence.js"), encoding="utf-8").read()
+    gss = open(os.path.join(root, "js", "gss.js"), encoding="utf-8").read()
+    share = open(os.path.join(root, "share.html"), encoding="utf-8").read()
+    index = open(os.path.join(root, "index.html"), encoding="utf-8").read()
+    css = open(os.path.join(root, "css", "gss.css"), encoding="utf-8").read()
+    assert "presenceUrl" in live and "addEventListener('presence'" in live
+    assert "createRelativePositionFromTypeIndex" in live
+    assert "createAbsolutePositionFromRelativePosition" in live
+    assert "presence-caret" in presence and "remotePresence" not in presence
+    assert "GSSPresence.create" in gss and "presenceUrl" in gss
+    assert "GSSPresence.create" in share and "presence.js" in share
+    assert "editorPresence" in index and "presence.js" in index
+    assert ".presence-caret" in css and ".presence-selection" in css
 
 
 # ── Static plates ──────────────────────────────────────────────────────────

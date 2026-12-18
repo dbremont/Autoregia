@@ -321,6 +321,54 @@ html.gss-rail-off .gss-rail { display: none; }
 }
 #editor::placeholder { color: var(--color-text-muted); }
 
+/* Remote presence: a transparent-text mirror sits over the textarea and
+   paints remote selections/carets at the same wrapped coordinates. */
+.presence-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.presence-mirror { pointer-events: none; }
+.presence-selection {
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.presence-caret {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  vertical-align: baseline;
+  pointer-events: none;
+}
+.presence-caret-bar {
+  position: absolute;
+  left: -1px;
+  top: -0.15em;
+  width: 2px;
+  height: 1.3em;
+  border-radius: 1px;
+  background: var(--presence-color, var(--oxford));
+}
+.presence-caret-label {
+  position: absolute;
+  left: -1px;
+  bottom: 1.15em;
+  padding: 1px 5px;
+  border-radius: 3px 3px 3px 0;
+  background: var(--presence-color, var(--oxford));
+  color: var(--paper-on-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-style: normal;
+  line-height: var(--leading-tight);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .preview {
   flex: 1 1 auto;
   height: auto;
@@ -675,6 +723,8 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
   padding: 32px 30px;
   box-shadow: 0 40px 110px -90px rgba(30, 28, 25, .5);
 }
+.share-editor-wrap { position: relative; }
+.share-editor-wrap .share-area { display: block; }
 .share-area:focus-visible { outline: 2px solid var(--oxford); outline-offset: -6px; border-radius: var(--radius-md); }
 .share-area {
   width: 100%;

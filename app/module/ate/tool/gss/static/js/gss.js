@@ -26,6 +26,7 @@ GSS.state = {
   sync: null,
   syncReady: false,
   syncHydrated: false,
+  presence: null,
   openToken: 0,
   composing: false,
   refreshTimer: null,
@@ -60,6 +61,17 @@ GSS.init = async function () {
   });
   GSS.el('docTitle').addEventListener('input', GSS.onTitleInput);
   window.addEventListener('pagehide', GSS.flushBeacon);
+  if (window.GSSPresence) {
+    GSS.state.presence = GSSPresence.create({
+      textarea: GSS.el('editor'),
+      layer: GSS.el('editorPresence'),
+      getSession: function () { return GSS.state.sync; },
+      isEditable: function () {
+        return !!(GSS.state.syncReady && GSS.state.mode !== 'preview' &&
+          GSS.el('editor') && !GSS.el('editor').readOnly);
+      },
+    });
+  }
 
   document.querySelectorAll('[data-wrap]').forEach(function (b) {
     b.onclick = function () { GSS.wrapSelection(b.dataset.wrap); };
@@ -158,6 +170,7 @@ GSS.closeSync = function () {
   GSS.state.syncHydrated = false;
   GSS.el('editor').readOnly = true;
   GSS.cancelDerived();
+  if (GSS.state.presence) GSS.state.presence.reset();
   if (sync) sync.destroy();
 };
 
@@ -204,6 +217,7 @@ GSS.onSync = function (data, token) {
     GSS.renderAll();
     GSS.renderShare();
     GSS.renderDocList();
+    if (GSS.state.presence) GSS.state.presence.refresh();
     return;
   }
   // Reconnect: Yjs merged pending local edits with the server snapshot.
@@ -322,6 +336,7 @@ GSS.openPad = async function (id) {
   const sync = GSSL.create({
     eventsUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/events',
     opsUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/ops',
+    presenceUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/presence',
     getTitle: function () { return GSS.el('docTitle').value.trim(); },
     onSync: function (data) { GSS.onSync(data, token); },
     onTextChange: function (text) { GSS.applyTextToEditor(text); },
@@ -329,6 +344,9 @@ GSS.openPad = async function (id) {
     onDeleted: function () { GSS.onPadRemoved(id, token); },
     onStatus: function (kind) { GSS.onLiveStatus(kind); },
     onPads: function (data) { GSS.onPadsEvent(data); },
+    onPresence: function (list) {
+      if (token === GSS.state.openToken && GSS.state.presence) GSS.state.presence.setRemote(list);
+    },
   });
   GSS.state.sync = sync;
   sync.connect();
@@ -353,6 +371,7 @@ GSS.applyTextToEditor = function (newVal) {
   }
   GSS.scheduleDerived(80);
   GSS.renderDetails();
+  if (GSS.state.presence) GSS.state.presence.refresh();
 };
 
 GSS.newPad = async function () {
@@ -650,6 +669,7 @@ GSS.setMode = function (mode) {
   });
   if (showPreview) GSS.renderPreview(true);
   else GSS.clearPreview();
+  if (GSS.state.presence) GSS.state.presence.refresh();
 };
 
 /* ── Vim mode (basic modal editing) ─────────────────────────────────── */
