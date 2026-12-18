@@ -349,6 +349,8 @@ may use physical `pt` sizes for the paper measure; screen surfaces never do.
 - OpenType features enabled globally: `kern`, `liga`, `calt`, `common-ligatures`.
 - Selection: `::selection { background: --oxford-tint; color: --oxford-deep; }`.
 - **Wrapping** — headings `text-wrap: balance`; prose, ledes, card summaries and excerpts `text-wrap: pretty`. Never `nowrap` on prose that can wrap; dates and numeric table columns may stay unbroken.
+- **Prose links** — links inside prose containers (`.type-prose`, `.measure`, `.policy-body`, `.doc-body`, `.md-body`, `.scratch-doc` — never bare `p a`/`li a`, which would bleed into navigation lists) carry a gold hairline underline (`text-decoration-color: --rule-gold`, `text-underline-offset: 3px`), deepening to `--oxford` on hover, so they are not distinguished by colour alone (WCAG 1.4.1).
+- **Hanging punctuation** — prose roles/containers declare `hanging-punctuation: first`; browsers that support it hang opening marks into the margin, others ignore it gracefully.
 - **Optical sizing** — left at the default (`auto`); no surface pins it. If a
   variable optical-size face is adopted, it is enabled here, not per surface.
 - **Numerals** — tabular figures on data (above); old-style figures only on
@@ -497,7 +499,7 @@ shell or standalone plate — opts in with one empty element.
 ```
 ┌────────────────────────────────┬─────┬────┐
 │  page                           │panel│ ◉ │
-│  nav · content · footer stop    │ 320 │ ◎ │  z-sticky
+│  nav · content · footer stop    │ 360 │ ◎ │  z-sticky
 │  at the rail                    │     │ ✎ │
 └────────────────────────────────┴─────┴────┘
 ```
@@ -612,7 +614,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 ### 7.6 Command Palette
 
-`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ACSMS, CTES, GCAL, SARL, SOPCS, ACMS, CSS, GSS); ACMS and CSS use compact palettes built on the shared `/ui/css/command-palette.css` component with the same Ctrl/Cmd + K and dialog contract. The lint fails if an app shell lacks a palette. The palette is a labelled `role="dialog"` with the §10.6 focus contract (focus enters, is trapped, background is `inert`, and focus is restored to the invoker on close). Its search input follows the §8.4 combobox contract: `aria-expanded` + `aria-controls` on a `role="listbox"` of `role="option"` rows, with `aria-activedescendant` tracking the active result while focus stays in the input. An empty query or empty result set shows an explicit empty state (§15), and result counts are announced in a polite live region.
+`.cmd-palette-overlay` (`z-palette`) → `.cmd-palette` (580px, top-anchored). Fuzzy search input, grouped results (`.cmd-group-label` uppercase headers at `--text-xs`), `.cmd-result-item` with gold left-border active state, optional `.cmd-result-shortcut` keycap. Opened globally by `Ctrl/Cmd + K`. A hairline-topped hint row at the bottom of the palette carries the navigation keycaps (`↑↓ navigate · ↵ open · esc close`) injected by the shared behaviour in `/ui/js/ui.js`; the search row closes on a 64px `--rule-gold` terminal like the panel mastheads. **Mandatory on every application-shell surface** (MAD, PKTS, PWTS, WOS, GIS, AOOS, LOOP, ACSMS, CTES, GCAL, SARL, SOPCS, ACMS, CSS, GSS); ACMS and CSS use compact palettes built on the shared `/ui/css/command-palette.css` component with the same Ctrl/Cmd + K and dialog contract. The lint fails if an app shell lacks a palette. The palette is a labelled `role="dialog"` with the §10.6 focus contract (focus enters, is trapped, background is `inert`, and focus is restored to the invoker on close). Its search input follows the §8.4 combobox contract: `aria-expanded` + `aria-controls` on a `role="listbox"` of `role="option"` rows, with `aria-activedescendant` tracking the active result while focus stays in the input. An empty query or empty result set shows an explicit empty state (§15), and result counts are announced in a polite live region.
 
 ### 7.7 Scratchpad / Quick Capture
 
@@ -622,13 +624,13 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
 
 `.stat-card` — a compact in-panel summary tile: surface + hairline + a 2px `--rule-gold` left accent (`::after`); `.stat-value` in `--font-display` `--text-3xl`, tight line-height and tracking, tabular; `.stat-label` uppercase muted at `--text-xs`, weight 600, `--tracking-wider` tracking. It never forms a page-level metric row: those use the KPI ledger (§7.11) instead of a wall of stat cards.
 
-`.empty-state` — centered, muted, seated by a short `--rule-gold` rule, with an italic Spectral headline and constrained lede; inline/table-cell empties stay left-aligned in the same editorial voice. Every collection view must define its empty state.
+`.empty-state` — centered, muted, seated by a short `--rule-gold` rule, with an italic Spectral headline and constrained lede; inline/table-cell empties stay left-aligned in the same editorial voice. Every collection view must define its empty state. Shared loading placeholders use the neutral `.skeleton` / `.skeleton-row` shimmer in `/ui/css/views.css` — paper tones, never gold.
 
 ### 7.9 Keycaps & Toasts
 
 `.kbd` / `.kbd-hint` — mono, gradient surface, 2px bottom border to read as a physical key; used to surface keyboard shortcuts inline.
 
-`.wm-toast` (or generic toast) — fixed bottom-right, `--ink-0` fill, cream text, `--z-toast`, fade+slide entrance, polite live region for status and assertive for errors. `AUTOREGIA.toast(msg, {persistent: true})` keeps an error visible until dismissed; hover/focus must never hide a live status unexpectedly.
+`.wm-toast` (or generic toast) — fixed bottom-right, `--ink-0` fill, cream text, a 2px `--rule-gold` left rule (`--paper-on-accent` for status fills), `--z-toast`, fade+slide entrance, polite live region for status and assertive for errors. `AUTOREGIA.toast(msg, {persistent: true})` keeps an error visible until dismissed; hover/focus must never hide a live status unexpectedly.
 
 ### 7.10 Editorial Details
 
@@ -665,7 +667,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   content height — a blank dashboard never reserves five empty rectangles —
   and empty charts show italic copy over a dashed baseline instead of
   reserving a chart's height.
-- **Editorial table.** One table component: rows size from content plus `--space-*` padding, never a fixed `height` (§10.12); row-based list instruments take the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — as `min-height`. Hairline row rules,
+- **Editorial table.** One table component: captions are Spectral italic `--text-sm` `--color-text-muted`; empty-body rows (`.is-empty`) centre an italic message; rows size from content plus `--space-*` padding, never a fixed `height` (§10.12); row-based list instruments take the density tokens — `--row-h-default` (44px) editorial, `--row-h-instrument` (34px) for instrument tables, `--row-h-compact` (30px) on small screens — as `min-height`. Hairline row rules,
   2px `--color-border-strong` head rule, numeric columns right-aligned and tabular, dates
   and IDs in mono, hover `--color-state-hover` with a `--transition-fast` row
   background transition. Columns degrade by priority (tags → date →
@@ -688,6 +690,7 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   counters, live status, build meta or page-name sentences in a footer.
   Every standalone plate uses this one pattern; centered and floating
   footers are retired.
+- **Reading prose.** Rendered markdown (`.policy-body`, `.doc-body`, `.md-body`, `.scratch-doc`) shares one editorial grammar: blockquotes set in italic Spectral `--text-md` with a 2px `--gold-ink` left rule; `hr` is a centred 64px `--rule-gold` terminal; list markers use `--gold-ink`; prose tables sit on white with hairline borders; external links carry an `.ext-link-mark` external-link icon and a visually hidden “(opens in a new tab)” note from the shared markdown renderer (`/ui/js/md.js`). Internal relative and fragment links never open a new tab.
 - **Chart grammar.** Bars 10–12px, direct
   labels in a fixed gutter, no category rainbow; status hues are reserved for
   status. Static chart cards never gain a hover shadow; empty charts collapse
@@ -830,6 +833,7 @@ non-conformant, however it looks.
 - **Staggered reveals:** `.animate-in` + `.delay-1` … `.delay-5` (50ms steps) for list/dashboard entrance.
 - **Micro-interactions:** button hover lift (`translateY(-1px)`), card shadow growth, link-arrow nudge on hover, chevron rotate on disclosure — all `--transition-fast`.
 - **Guard:** all non-essential animation is disabled under `@media (prefers-reduced-motion: reduce)` (`.animate-in`, `.modal` → `animation: none`).
+- **View switches:** `.view.active` enters with a 4px rise and fade (`viewIn`, `--ease-out-expo`), guarded by the global reduced-motion rule.
 
 **Principles.** (1) Motion explains a change — an element appearing, moving
 or changing state — and never runs for decoration. (2) Reading surfaces stay

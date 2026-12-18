@@ -651,18 +651,16 @@ body.ags-page .wrap {
   color: var(--oxford-deep);
   text-decoration-color: var(--oxford);
 }
-.policy-body a[target="_blank"]::after {
-  content: " ↗";
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-}
+/* External links are marked by the shared markdown renderer (.ext-link-mark). */
 .policy-body blockquote {
   margin: var(--space-6) 0;
-  padding: var(--space-4) var(--space-5);
-  border-left: 3px solid var(--gold);
-  background: var(--gold-tint);
-  color: var(--ink-2);
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-left: 2px solid var(--gold-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
   font-style: italic;
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
 }
 .policy-body blockquote p:last-child { margin-bottom: 0; }
 .policy-body ul,
@@ -675,9 +673,11 @@ body.ags-page .wrap {
 .policy-body strong { color: var(--ink-0); font-weight: 600; }
 .policy-body code { font-size: 0.88em; }
 .policy-body hr {
-  margin: var(--space-8) 0;
+  width: var(--space-8);
+  height: 2px;
+  margin: var(--space-8) auto;
   border: 0;
-  border-top: var(--hairline) solid var(--rule);
+  background: var(--rule-gold);
 }
 .policy-body table {
   width: 100%;

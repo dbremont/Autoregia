@@ -5,7 +5,7 @@
    ════════════════════════════════════════════════════════════ */
 
 .view { display: none; }
-.view.active { display: block; animation: fadeIn 220ms var(--ease-out-soft); }
+.view.active { display: block; animation: viewIn 220ms var(--ease-out-expo); }
 
 /* ── Stat row ─────────────────────────────────────────── */
 .stat-row {

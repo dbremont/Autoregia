@@ -4,7 +4,7 @@
    ════════════════════════════════════════════════════════════ */
 
 .view { display: none; }
-.view.active { display: block; animation: fadeIn 220ms var(--ease-out-soft); }
+.view.active { display: block; animation: viewIn 220ms var(--ease-out-expo); }
 
 /* ── Entry List ─────────────────────────────────────── */
 .entry-list { display: flex; flex-direction: column; gap: var(--space-3); }

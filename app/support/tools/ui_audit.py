@@ -539,6 +539,30 @@ def lint():
     else:
         print("  ok   no focus rule strips the outline without a replacement")
 
+    # P-04 prose links: never style bare `p a` / `li a` globally (bleeds into nav lists)
+    broad_link = []
+    for p in css_files + html_files:
+        if _skipped(p, {"tokens.css", "fonts.css"}):
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for chunk in text.split("}"):
+            if "{" not in chunk:
+                continue
+            sel, body = chunk.rsplit("{", 1)
+            if "text-decoration" not in body:
+                continue
+            for part in sel.split(","):
+                if re.match(r"^(p|li)\s*(>|\s)\s*a(\b|$|:|\[)", part.strip()):
+                    broad_link.append(f"{p.relative_to(ROOT)}: {part.strip()[:60]}")
+                    break
+    if broad_link:
+        problems.append(f"{len(broad_link)} bare p a / li a prose-link selector(s)")
+        print(f"  FAIL bare p/li link selectors: {len(broad_link)}")
+        for item in broad_link[:5]:
+            print("       ", item)
+    else:
+        print("  ok   prose-link styles are scoped to prose containers (no bare p a / li a)")
+
     # chart text floor in JS (no fontSize < 10)
     tiny_chart = []
     for p in js_files:

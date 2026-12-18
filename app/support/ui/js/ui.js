@@ -427,3 +427,47 @@ if (typeof document !== 'undefined') {
     fn(el, e);
   });
 }
+
+
+/* ── shared chrome behaviors (ui.spec §4.4, §7.6) ─────────────────────── */
+AUTOREGIA.enhanceCommandPalettes = function (root) {
+  const scope = root || document;
+  scope.querySelectorAll('.cmd-palette').forEach(function (palette) {
+    if (palette.querySelector('.cmd-palette-hint')) return;
+    const hint = document.createElement('div');
+    hint.className = 'cmd-palette-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.innerHTML =
+      '<span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>' +
+      '<span><kbd class="kbd">Enter</kbd> open</span>' +
+      '<span><kbd class="kbd">esc</kbd> close</span>';
+    palette.appendChild(hint);
+  });
+};
+
+(function () {
+  function bindChrome() {
+    AUTOREGIA.enhanceCommandPalettes(document);
+    if (window.MutationObserver) {
+      new MutationObserver(function (records) {
+        records.forEach(function (r) {
+          r.addedNodes.forEach(function (n) {
+            if (n.nodeType === 1) AUTOREGIA.enhanceCommandPalettes(n);
+          });
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    function update() {
+      const main = document.querySelector('.app-main');
+      const y = main ? main.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+      document.querySelectorAll('.app-header, .topnav, .placenav').forEach(function (el) {
+        el.classList.toggle('is-scrolled', y > 4);
+      });
+    }
+    document.addEventListener('scroll', update, { passive: true, capture: true });
+    window.addEventListener('resize', update, { passive: true });
+    update();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindChrome);
+  else bindChrome();
+})();

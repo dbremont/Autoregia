@@ -1664,6 +1664,12 @@
     });
     strip.appendChild(tile);
     tiles[app.id] = tile;
+    if (APPS.length > 3 && app === APPS[2]) {
+      var rule = document.createElement('span');
+      rule.className = 'minimap-rule';
+      rule.setAttribute('aria-hidden', 'true');
+      strip.appendChild(rule);
+    }
   });
 
   var fab = document.createElement('button');

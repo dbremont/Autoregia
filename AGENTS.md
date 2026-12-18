@@ -288,6 +288,16 @@ everything else runs out-of-band:
   `#A8854A`, Spectral/Inter/DM Mono. Fonts are **self-hosted** once in
   (`/ui/fonts/`) — never add CDN links or per-module font copies. Normative spec: `spec/ui.spec`;
   reference implementation: `app/module/mad/static/`.
+- **Design changes update the spec.** When an approved design change
+  contradicts `spec/ui.spec` (or `spec/ui.policy.json` / `tokens.css`), the
+  specification is updated in the same diff — never left behind as drift.
+  Update the spec (values, layout, components, wording, archetype
+  assignments), `design.md`'s reconciliation stamp, any policy/export values
+  it touches, and `log.md` where it alters a principle or token tier; then run
+  `version_assets.py` / `export_tokens.py` / `ui_audit.py --lint --docs` as
+  applicable. A contradiction is resolved in favour of the approved design by
+  editing the spec, not by leaving the implementation as an undocumented
+  exception.
 - **WOS dashboard colour hierarchy.** The overview is an instrument, not a
   card grid. The hero is `.ov-c-hero` (not `.ov-hero`) and uses
   `--oxford-tint` + a 3px oxford left rule; the Highlighted observations
@@ -318,7 +328,7 @@ everything else runs out-of-band:
   fluid `clamp()` (`spec/ui.spec` §4.2). Shell css spacing uses `--space-*`
   only (`spec/ui.spec` §5.1).
 - **The minimap is shared chrome, not a plate widget.** `/ui/css/aside.css` +
-  `/ui/js/aside.js` own the right rail (52px) and its panel (320px); a plate
+  `/ui/js/aside.js` own the right rail (52px) and its panel (360px); a plate
   opts in with an empty `<aside class="minimap" data-minimap>` plus
   `/ui/js/icons.js` before `/ui/js/aside.js` (after `</footer>`/`</main>`) —
   never a second copy. The four mini apps and every API path live in the JS:

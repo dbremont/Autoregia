@@ -5,7 +5,46 @@
    ════════════════════════════════════════════════════════════ */
 
 .view { display: none; }
-.view.active { display: block; animation: fadeIn 220ms var(--ease-out-soft); }
+.view.active { display: block; animation: viewIn 220ms var(--ease-out-expo); }
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Shared markdown prose grammar ───────────────────────
+   One editorial treatment for rendered markdown across readers
+   (AGS policies, GSS scratchpads, SOPCS documents). */
+.policy-body, .doc-body, .md-body {
+  hanging-punctuation: first;
+}
+.policy-body blockquote, .doc-body blockquote, .md-body blockquote,
+.scratch-doc blockquote {
+  margin: var(--space-6) 0;
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  border-left: 2px solid var(--gold-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: var(--leading-relaxed);
+  color: var(--ink-2);
+}
+.policy-body hr, .doc-body hr, .md-body hr, .scratch-doc hr {
+  width: var(--space-8);
+  height: 2px;
+  margin: var(--space-8) auto;
+  border: 0;
+  background: var(--rule-gold);
+}
+.policy-body li::marker, .doc-body li::marker, .md-body li::marker,
+.scratch-doc li::marker { color: var(--gold-ink); }
+.policy-body table, .doc-body table, .md-body table, .scratch-doc table {
+  border-collapse: collapse;
+  background: var(--color-surface);
+}
+.policy-body pre, .doc-body pre, .md-body pre, .scratch-doc pre {
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
 
 /* ── Stat row ─────────────────────────────────────────── */
 .stat-row {
@@ -54,6 +93,23 @@
 .data-table tr:hover td,
 .data-table tr:focus-within td { background: var(--color-state-hover); }
 .data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.data-table tr.is-empty td {
+  padding: var(--space-5) var(--space-3);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
 .data-table th.num, .data-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data-table th button {
   display: inline-flex; align-items: center; gap: var(--space-1);
@@ -82,9 +138,9 @@
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2); border-radius: var(--radius-pill);
   font-size: var(--text-2sm); font-weight: 600; text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  letter-spacing: var(--tracking-wider); line-height: var(--leading-relaxed);
   background: var(--color-surface-2); color: var(--color-text-secondary);
-  border: var(--hairline) solid var(--color-border-light);
+  border: var(--hairline) solid transparent;
 }
 .pill.accent { background: var(--oxford-tint); color: var(--oxford-deep); border-color: transparent; }
 .pill.gold   { background: var(--gold-tint); color: var(--gold-ink); border-color: transparent; }
@@ -318,8 +374,27 @@
   pointer-events: none;
 }
 .wm-toast.show { opacity: 1; transform: translateY(0); }
-.wm-toast.is-error, .toast.is-error { background: var(--color-danger); }
-.wm-toast.is-success, .toast.is-success { background: var(--color-success); }
+.wm-toast, .toast { border-left: 2px solid var(--rule-gold); }
+.wm-toast.is-error, .toast.is-error { background: var(--color-danger); border-left-color: var(--paper-on-accent); }
+.wm-toast.is-success, .toast.is-success { background: var(--color-success); border-left-color: var(--paper-on-accent); }
+
+/* ── Shared loading skeleton (neutral paper shimmer) ─────── */
+.skeleton { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) 0 var(--space-1); }
+.skeleton-row, .skeleton-line {
+  display: block;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--color-border-light) 0%, var(--color-border) 50%, var(--color-border-light) 100%);
+  background-size: 200% 100%;
+}
+.skeleton-line { height: var(--space-4); }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-row, .skeleton-line { animation: skeleton-shimmer 1.6s linear infinite; }
+  @keyframes skeleton-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+  }
+}
 
 /* ═══ Gap-hero components ═══════════════════════════════════ */
 .coherence-card {

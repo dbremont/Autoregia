@@ -75,7 +75,14 @@ AUTOREGIA.Markdown._inline = function (s) {
   s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, txt, href) {
     if (!AUTOREGIA.Markdown._safeUrl(href)) return txt;
-    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + txt + '</a>';
+    var raw = String(href).replace(/&amp;/g, '&');
+    if (!/^https?:\/\//i.test(raw)) return '<a href="' + href + '">' + txt + '</a>';
+    var mark = (window.AUTOREGIA && AUTOREGIA.icon)
+      ? AUTOREGIA.icon('external-link', 12, 'ext-link-svg')
+      : '<svg class="ext-link-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer" class="ext-link">' + txt +
+      '<span class="ext-link-mark" aria-hidden="true">' + mark + '</span>' +
+      '<span class="sr-only"> (opens in a new tab)</span></a>';
   });
   return s;
 };

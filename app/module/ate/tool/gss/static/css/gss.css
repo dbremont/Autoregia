@@ -482,6 +482,7 @@ html.gss-rail-off .gss-rail { display: none; }
 .scratch-doc ul ul, .scratch-doc ul ol,
 .scratch-doc ol ul, .scratch-doc ol ol { margin: .15em 0 .2em; padding-left: 1.4em; }
 .scratch-doc li { margin: .2em 0; }
+.scratch-doc li::marker { color: var(--gold-ink); }
 .scratch-doc li > ul, .scratch-doc li > ol { margin-top: .15em; }
 .scratch-doc a { color: var(--oxford); text-decoration: underline; text-underline-offset: 2px; }
 .scratch-doc a:hover { color: var(--oxford-deep); }
@@ -503,12 +504,16 @@ html.gss-rail-off .gss-rail { display: none; }
 }
 .scratch-doc pre code { background: transparent; border: none; color: inherit; padding: 0; font-size: .85em; }
 .scratch-doc blockquote {
-  border-left: 3px solid var(--gold);
-  margin: .6em 0;
-  padding: .1em 0 .1em var(--space-4);
-  color: var(--color-text-secondary);
+  border-left: 2px solid var(--gold-ink);
+  margin: var(--space-6) 0;
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  line-height: var(--leading-relaxed);
   font-style: italic;
 }
+.scratch-doc hr { width: var(--space-8); height: 2px; border: 0; background: var(--rule-gold); margin: var(--space-8) auto; }
 .scratch-doc .md-task {
   display: flex;
   align-items: flex-start;

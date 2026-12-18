@@ -140,6 +140,38 @@ a {
 }
 a:hover { color: var(--color-accent-hover); }
 
+/* Running prose links carry a gold hairline rule so they read as links
+   without relying on colour alone (WCAG 1.4.1), and settle into oxford on hover. */
+.type-prose a,
+.measure a,
+.policy-body a,
+.doc-body a,
+.md-body a,
+.scratch-doc a {
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-decoration-color: var(--rule-gold);
+  text-underline-offset: 3px;
+}
+.type-prose a:hover,
+.measure a:hover,
+.policy-body a:hover,
+.doc-body a:hover,
+.md-body a:hover,
+.scratch-doc a:hover { text-decoration-color: var(--oxford); }
+
+/* External-link marker emitted by the shared markdown renderer (ui.spec §12). */
+.ext-link-mark {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -0.12em;
+  margin-left: var(--space-1);
+  width: var(--icon-2xs);
+  height: var(--icon-2xs);
+  color: var(--color-text-muted);
+}
+.ext-link-mark svg { width: 100%; height: 100%; display: block; }
+
 strong { font-weight: 600; color: var(--ink-0); }
 em { font-style: italic; }
 small { font-size: var(--text-sm); color: var(--color-text-muted); }
@@ -198,6 +230,10 @@ table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-
   border: 2px solid transparent; background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--ink-6); background-clip: padding-box; }
+html { scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }
+.app-main, .app-sidebar, .modal, .cmd-results, .data-table-scroll {
+  scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
+}
 
 
 /* ── Keycap styling ───────────────────────────────────── */
@@ -268,7 +304,7 @@ table, .stat-value, .stat-card, .summary-stat, .meta-grid, .data-table, .matrix-
 .type-headline  { font-family: var(--font-display); font-size: var(--text-3xl); line-height: var(--leading-tight);   letter-spacing: var(--tracking-tight); font-weight: 500; }
 .type-title     { font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight);   letter-spacing: var(--tracking-tight); font-weight: 500; }
 .type-subtitle  { font-family: var(--font-display); font-size: var(--text-xl);  line-height: var(--leading-snug);    letter-spacing: var(--tracking-snug);  font-weight: 500; }
-.type-prose     { font-family: var(--font-display); font-size: var(--text-md);  line-height: var(--leading-relaxed); letter-spacing: var(--tracking-normal); font-weight: 400; }
+.type-prose     { font-family: var(--font-display); font-size: var(--text-md);  line-height: var(--leading-relaxed); letter-spacing: var(--tracking-normal); font-weight: 400; hanging-punctuation: first; }
 .type-body      { font-family: var(--font-body);    font-size: var(--text-md);  line-height: var(--leading-relaxed); }
 .type-body-sm   { font-family: var(--font-body);    font-size: var(--text-base); line-height: var(--leading-normal); }
 .type-caption   { font-family: var(--font-body);    font-size: var(--text-2sm); line-height: var(--leading-caption); font-weight: 500; }

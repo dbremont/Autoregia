@@ -128,6 +128,7 @@ h4 { font-size: var(--text-lg); letter-spacing: var(--tracking-snug); }
 /* Focus not obscured by the sticky plate nav (ui.spec §10.11). */
 html {
   color-scheme: light; /* ui.spec §3.10 — document plates never follow OS dark */
+  scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
   scroll-padding-top: calc(var(--header-height) + var(--space-4));
 }
 
@@ -172,6 +173,8 @@ html {
   .modal-overlay, .cmd-palette-overlay, .scratchpad-overlay, .minimap-scrim,
   [class$="-overlay"] { backdrop-filter: none !important; }
 }
+
+.topnav.is-scrolled { box-shadow: var(--shadow-sm); }
 
 @media (forced-colors: active) {
   .badge, .tag, .card, .btn-secondary { border: 1px solid CanvasText; }
