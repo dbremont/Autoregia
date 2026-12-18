@@ -1518,7 +1518,7 @@
   }
 
   /* ── capture ─────────────────────────────────────────── */
-  var CAPTURE_TYPES = ['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity'];
+  var CAPTURE_TYPES = ['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity','Action','Reading','Writing','Listening','Watching','Learning','None'];
 
   function renderCapture(body) {
     body.innerHTML =

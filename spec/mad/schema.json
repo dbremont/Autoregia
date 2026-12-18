@@ -191,6 +191,7 @@
       "type": "string",
       "description": "Semantic type of the record's content.",
       "enum": [
+        "Idea",
         "Goal",
         "Decision",
         "Task",
@@ -201,9 +202,20 @@
         "Question",
         "Principle",
         "Reference",
-        "Procedure",
+        "Lesson",
         "Meeting",
-        "Idea"
+        "Procedure",
+        "Commitment",
+        "Constraint",
+        "Resource",
+        "Opportunity",
+        "Action",
+        "Reading",
+        "Writing",
+        "Listening",
+        "Watching",
+        "Learning",
+        "None"
       ]
     },
     "statusEnum": {

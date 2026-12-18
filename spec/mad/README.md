@@ -415,7 +415,7 @@ Each record implements the full spec schema (11 metadata categories):
 
 **Core:** `id`, `content`, `detail`, `created_at`, `updated_at`
 
-**Classification:** `record_type` (Goal, Decision, Task, Project, Event, Observation, Hypothesis, Question, Principle, Reference, Lesson, Idea, Meeting, Procedure, Commitment, Constraint, Resource, Opportunity), `state_class`, `domain`, `subject`, `tags`
+**Classification:** `record_type` (Goal, Decision, Task, Project, Event, Observation, Hypothesis, Question, Principle, Reference, Lesson, Idea, Meeting, Procedure, Commitment, Constraint, Resource, Opportunity, Action, Reading, Writing, Listening, Watching, Learning, None), `state_class`, `domain`, `subject`, `tags`
 
 **Operational:** `owner`, `project`. Records are memory, not work items: they carry no status, priority or workflow state.
 

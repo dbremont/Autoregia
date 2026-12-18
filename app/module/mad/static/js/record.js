@@ -328,7 +328,7 @@ MAD.record.editorForm = function(rec) {
       <textarea id="edDetail" rows="4" placeholder="Extended information...">${rec?this.esc(rec.detail):''}</textarea></div>
     <div class="meta-grid">
       <div class="form-group"><label for="edType">Type</label><select id="edType">
-        ${['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity'].map(t=>`<option${rec?.record_type===t?' selected':''}>${t}</option>`).join('')}
+        ${['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity','Action','Reading','Writing','Listening','Watching','Learning','None'].map(t=>`<option${rec?.record_type===t?' selected':''}>${t}</option>`).join('')}
       </select></div>
       <div class="form-group"><label for="edDomain">Domain</label><input type="text" id="edDomain" value="${rec?this.esc(rec.domain||''):'Software Engineering'}"></div>
       <div class="form-group"><label for="edConfidence">Confidence</label><select id="edConfidence">
@@ -525,7 +525,10 @@ function getStateClass(type) {
     Hypothesis:'Knowledge State',Question:'Reflective State',Principle:'Identity State',
     Reference:'Knowledge State',Lesson:'Reflective State',Idea:'Internal Cognitive',
     Meeting:'Social State',Procedure:'Knowledge State',Commitment:'Social State',
-    Constraint:'Environmental State',Resource:'Environmental State',Opportunity:'Environmental State'};
+    Constraint:'Environmental State',Resource:'Environmental State',Opportunity:'Environmental State',
+    Action:'Task State',Reading:'Knowledge State',Writing:'Reflective State',
+    Listening:'Knowledge State',Watching:'Knowledge State',Learning:'Knowledge State',
+    None:'Internal Cognitive'};
   return m[type]||'Internal Cognitive';
 }
 
