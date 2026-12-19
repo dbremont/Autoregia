@@ -340,17 +340,18 @@ everything else runs out-of-band:
 - **Epistecnica links in Market Research notebooks.** Epistecnica is the
   knowledge corpus at the browser-configured **Epistemic Base URL**
   (`/settings.html`; `localStorage['epistemic.baseUrl']`, default
-  `http://localhost:8000/`). When a notebook uses techniques/tags that exist
-  in Epistecnica, add an **Epistecnica references** subsection under
-  References linking back to the verified notes and tag searches. Use
-  `projects/fin-research/public/main/src/epistecnica.js` and call
-  `initEpistecnica()`: it hydrates
-  `[data-epistemic-note="notes/…"]` links to
-  `${base}view.html?p=<encoded path>`, `[data-epistemic-search="@tag"]` links
-  to `${base}explorer.html?q=<encoded query>`, and displays the resolved base
-  in `[data-epistemic-base]`. Never hard-code the base except as a fallback
-  `href`. Check Epistecnica's `data/library-index.json` so every linked note
-  and tag actually exists. Demonstration:
+  `http://localhost:8000/`). Add verified Epistecnica notes and tag searches
+  as normal entries in `main/references.json` under the notebook's tag
+  (`type: "epistecnica-note"` / `"epistecnica-search"`), so they render inside
+  the same References list as the APA citations — never as a separate
+  Epistecnica section or box. Use
+  `projects/fin-research/public/main/src/epistecnica.js`: `epistecnicaNoteUrl`
+  builds `${base}view.html?p=<encoded path>` and `epistecnicaSearchUrl`
+  builds `${base}explorer.html?q=<encoded query>`; `initEpistecnica()`
+  hydrates the rendered `[data-epistemic-note]` / `[data-epistemic-search]`
+  links from the setting. Never hard-code the base except as a fallback href.
+  Check Epistecnica's `data/library-index.json` so every linked note and tag
+  actually exists. Demonstration:
   `projects/fin-research/public/tool/smoothing-toolbox/src/sma.html`.
 ## Infrastructure
 
