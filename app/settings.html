@@ -167,6 +167,7 @@
           <a href="#acms" data-toc="acms">ACMS <span class="toc-kind">server</span></a>
           <a href="#gss" data-toc="gss">GSS <span class="toc-kind">browser</span></a>
           <a href="#acsms" data-toc="acsms">ACSMS <span class="toc-kind">browser</span></a>
+          <a href="#epistemic" data-toc="epistemic">Epistemic <span class="toc-kind">browser</span></a>
           <a href="#other" data-toc="other">Other systems</a>
         </nav>
 
@@ -347,6 +348,24 @@
             </div>
             <div class="set-actions">
               <span class="set-status" id="acsmsStatus" role="status" aria-live="polite"></span>
+            </div>
+          </section>
+
+          <!-- EPISTEMIC -->
+          <section class="set-block" id="epistemic" aria-labelledby="epistemicTitle">
+            <div class="set-block-head">
+              <h2 id="epistemicTitle">Epistemic</h2>
+              <span class="set-kind">This browser</span>
+            </div>
+            <p class="set-desc">Base URL for the Epistemic service. Applied to this device only.</p>
+            <div class="field">
+              <label for="epistemicBaseUrl">Epistemic Base URL</label>
+              <input id="epistemicBaseUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="http://localhost:8000/">
+              <span class="hint">Default: http://localhost:8000/</span>
+            </div>
+            <div class="set-actions">
+              <button type="button" class="btn btn-primary" id="epistemicSave">Save Epistemic setting</button>
+              <span class="set-status" id="epistemicStatus" role="status" aria-live="polite"></span>
             </div>
           </section>
 
@@ -639,6 +658,33 @@
       });
     }
 
+    /* ── Epistemic: browser preference ─────────────────────── */
+    function initEpistemic() {
+      const input = $('epistemicBaseUrl');
+      const save = $('epistemicSave');
+      const DEFAULT = 'http://localhost:8000/';
+      let stored = DEFAULT;
+      try {
+        const savedValue = localStorage.getItem('epistemic.baseUrl');
+        if (savedValue) stored = savedValue;
+      } catch (_) { /* noop */ }
+      input.value = stored || DEFAULT;
+      const persist = () => {
+        const value = input.value.trim() || DEFAULT;
+        input.value = value;
+        try {
+          localStorage.setItem('epistemic.baseUrl', value);
+          saved('epistemicStatus', 'Saved for this browser');
+        } catch (_) {
+          setStatus('epistemicStatus', 'Could not save in this browser', 'error');
+        }
+      };
+      save.addEventListener('click', persist);
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); persist(); }
+      });
+    }
+
     /* ── TOC active state ──────────────────────────────────── */
     function initToc() {
       const links = Array.from(document.querySelectorAll('.set-toc a[data-toc]'));
@@ -659,6 +705,7 @@
     initAcms();
     initGss();
     initAcsms();
+    initEpistemic();
     initToc();
   })();
   </script>
