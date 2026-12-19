@@ -337,6 +337,21 @@ everything else runs out-of-band:
   `tokens.css`; `body.has-minimap` reserves the rail at ≥1100px, and below
   that the rail becomes a floating button and a drawer (`spec/ui.spec` §5.4,
   §7.13).
+- **Epistecnica links in Market Research notebooks.** Epistecnica is the
+  knowledge corpus at the browser-configured **Epistemic Base URL**
+  (`/settings.html`; `localStorage['epistemic.baseUrl']`, default
+  `http://localhost:8000/`). When a notebook uses techniques/tags that exist
+  in Epistecnica, add an **Epistecnica references** subsection under
+  References linking back to the verified notes and tag searches. Use
+  `projects/fin-research/public/main/src/epistecnica.js` and call
+  `initEpistecnica()`: it hydrates
+  `[data-epistemic-note="notes/…"]` links to
+  `${base}view.html?p=<encoded path>`, `[data-epistemic-search="@tag"]` links
+  to `${base}explorer.html?q=<encoded query>`, and displays the resolved base
+  in `[data-epistemic-base]`. Never hard-code the base except as a fallback
+  `href`. Check Epistecnica's `data/library-index.json` so every linked note
+  and tag actually exists. Demonstration:
+  `projects/fin-research/public/tool/smoothing-toolbox/src/sma.html`.
 ## Infrastructure
 
 - Container `autoregia` (`ghcr.io/dbremont/autoregia:latest`, `--network
