@@ -3138,6 +3138,20 @@
       "query": "SystematicIRE",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-mario10xCiento",
+      "source": "nitter",
+      "query": "mario10xCiento",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-1ChartMaster",
+      "source": "nitter",
+      "query": "1ChartMaster",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
