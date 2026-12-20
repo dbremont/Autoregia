@@ -3411,6 +3411,209 @@
       "query": "ParrillaDiego",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-basso_tom",
+      "source": "nitter",
+      "query": "basso_tom",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-WalterDeemer",
+      "source": "nitter",
+      "query": "WalterDeemer",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-WesleyJMattox",
+      "source": "nitter",
+      "query": "WesleyJMattox",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SamanthaLaDuc",
+      "source": "nitter",
+      "query": "SamanthaLaDuc",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-steenbab",
+      "source": "nitter",
+      "query": "steenbab",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-rdwyckoff",
+      "source": "nitter",
+      "query": "rdwyckoff",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-daltontrading",
+      "source": "nitter",
+      "query": "daltontrading",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-JohnNetto",
+      "source": "nitter",
+      "query": "JohnNetto",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TheFlowHorse",
+      "source": "nitter",
+      "query": "TheFlowHorse",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-johnfcarter",
+      "source": "nitter",
+      "query": "johnfcarter",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-FuturesTrader71",
+      "source": "nitter",
+      "query": "FuturesTrader71",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TomHougaard",
+      "source": "nitter",
+      "query": "TomHougaard",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-WishingWealth",
+      "source": "nitter",
+      "query": "WishingWealth",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-the_chart_life",
+      "source": "nitter",
+      "query": "the_chart_life",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-scottcharts",
+      "source": "nitter",
+      "query": "scottcharts",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-StanWeinstein13",
+      "source": "nitter",
+      "query": "StanWeinstein13",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-williamoneilco",
+      "source": "nitter",
+      "query": "williamoneilco",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Tradestl",
+      "source": "nitter",
+      "query": "Tradestl",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TheShortBear",
+      "source": "nitter",
+      "query": "TheShortBear",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SimonRusso__",
+      "source": "nitter",
+      "query": "SimonRusso__",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-richbargh",
+      "source": "nitter",
+      "query": "richbargh",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SallAmrit",
+      "source": "nitter",
+      "query": "SallAmrit",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-peterkto",
+      "source": "nitter",
+      "query": "peterkto",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-martinlukkt",
+      "source": "nitter",
+      "query": "martinlukkt",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-CFlanders7",
+      "source": "nitter",
+      "query": "CFlanders7",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-mikulkal",
+      "source": "nitter",
+      "query": "mikulkal",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-stamatoudism",
+      "source": "nitter",
+      "query": "stamatoudism",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-realpristinecap",
+      "source": "nitter",
+      "query": "realpristinecap",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-DolanVKent",
+      "source": "nitter",
+      "query": "DolanVKent",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
