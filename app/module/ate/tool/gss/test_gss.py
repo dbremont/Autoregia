@@ -535,6 +535,72 @@ def test_events_404_for_missing_pad(client):
     assert client.get("/api/gss/shared/nope/events").status_code == 404
 
 
+def test_state_snapshot_fallback_reflects_ops(client):
+    _reset()
+    doc = _create(client, title="Fallback", body="offline")
+    r = client.get("/api/gss/notes/" + doc["id"] + "/state")
+    assert r.status_code == 200
+    state = r.get_json()
+    assert state["pad_id"] == doc["id"]
+    assert state["title"] == "Fallback"
+    assert state["shares"] == []
+    assert state["presences"] == []
+    assert "crdt_state" not in state
+    a, ta = _client_doc(state["state"])
+    assert str(ta) == "offline"
+
+    sv = a.get_state()
+    with a.transaction():
+        ta.insert(len(str(ta)), "!")
+    upd = _b64e(a.get_update(sv))
+    assert client.post("/api/gss/notes/" + doc["id"] + "/ops",
+                       json={"update": upd}).status_code == 200
+    polled = client.get("/api/gss/notes/" + doc["id"] + "/state").get_json()
+    assert polled["seq"] == state["seq"] + 1
+    _b, tb = _client_doc(polled["state"])
+    assert str(tb) == "offline!"
+    # Legacy pads alias returns the same snapshot.
+    assert client.get("/api/pads/" + doc["id"] + "/state").get_json()["seq"] == polled["seq"]
+    assert client.get("/api/gss/notes/PAD-NOPE/state").status_code == 404
+
+
+def test_shared_state_snapshot_fallback_permissions(client):
+    _reset()
+    doc = _create(client, title="Shared state", body="base")
+    view = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "view"}).get_json()
+    edit = client.post("/api/gss/notes/" + doc["id"] + "/share",
+                       json={"permission": "edit"}).get_json()
+
+    rv = client.get("/api/gss/shared/" + view["token"] + "/state")
+    assert rv.status_code == 200
+    vs = rv.get_json()
+    assert vs["permission"] == "view" and vs["title"] == "Shared state"
+    assert vs["presences"] == []
+    assert str(_client_doc(vs["state"])[1]) == "base"
+
+    re = client.get("/api/gss/shared/" + edit["token"] + "/state")
+    assert re.status_code == 200 and re.get_json()["permission"] == "edit"
+    assert client.get("/api/shared/" + edit["token"] + "/state").status_code == 200
+
+    client.delete("/api/gss/notes/" + doc["id"] + "/share/" + edit["token"])
+    assert client.get("/api/gss/shared/" + edit["token"] + "/state").status_code == 404
+    assert client.get("/api/gss/shared/nope/state").status_code == 404
+
+
+def test_client_wires_state_fallback():
+    root = os.path.join(_HERE, "static")
+    live = open(os.path.join(root, "js", "live.js"), encoding="utf-8").read()
+    gss = open(os.path.join(root, "js", "gss.js"), encoding="utf-8").read()
+    share = open(os.path.join(root, "share.html"), encoding="utf-8").read()
+    index = open(os.path.join(root, "index.html"), encoding="utf-8").read()
+    assert "stateUrl" in live and "_fetchState" in live and "STATE_FALLBACK_MS" in live
+    assert "api/gss/notes/' + encodeURIComponent(id) + '/state'" in gss
+    assert "encodeURIComponent(TOKEN) + '/state'" in share
+    assert 'js/live.js?v=20261218a' in index
+    assert '/ate/tool/gss/js/live.js?v=20261218a' in share
+
+
 # ── Ephemeral presence (carets/selections) ─────────────────────────────────
 def test_presence_broadcasts_across_pad_and_share_channels(client):
     _reset()
@@ -665,6 +731,29 @@ def test_presence_protocol_is_wired_across_clients():
 # ── Static plates ──────────────────────────────────────────────────────────
 def test_share_page_served(client):
     assert client.get("/share/anything").status_code == 200
+
+
+def test_share_page_has_contents_rail():
+    root = os.path.join(_HERE, "static")
+    share = open(os.path.join(root, "share.html"), encoding="utf-8").read()
+    css = open(os.path.join(root, "css", "gss.css"), encoding="utf-8").read()
+    assert "Markdown.outline(body, 3)" in share
+    assert "share-toc" in share and "shareTocNav" in share
+    assert "IntersectionObserver" in share
+    assert "aria-current" in share and "scroll-margin-top" in css
+    assert ".share-layout.has-toc" in css and ".share-toc a.is-current" in css
+    assert "/ate/tool/gss/css/gss.css?v=20261219b" in share
+
+
+def test_share_meta_uses_unified_pills():
+    root = os.path.join(_HERE, "static")
+    share = open(os.path.join(root, "share.html"), encoding="utf-8").read()
+    css = open(os.path.join(root, "css", "gss.css"), encoding="utf-8").read()
+    assert 'id="shareMeta"' in share and "share-meta" in css
+    assert 'name="clock"' in share and "<time datetime=" in share
+    assert "name=\"' + (editable ? 'pencil-line' : 'eye')" in share
+    assert "(editable ? 'edit' : 'view')" in share
+    assert ".share-pill.is-time" in css
 
 
 def test_static_plate_served(client):

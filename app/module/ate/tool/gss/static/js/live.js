@@ -17,6 +17,9 @@ window.GSSL = (function () {
   var PRESENCE_THROTTLE_MS = 80;
   var PRESENCE_HEARTBEAT_MS = 12000;
   var PRESENCE_TTL_MS = 45000;
+  var STATE_FALLBACK_MS = 1500;
+  var STATE_RETRY_MS = 2000;
+  var STATE_POLL_MS = 4000;
   var PRESENCE_COLORS = [
     '#7A1A2A', '#A8854A', '#2563EB', '#0F766E',
     '#7C3AED', '#B45309', '#BE123C', '#0369A1',
@@ -149,6 +152,7 @@ window.GSSL = (function () {
     opts = opts || {};
     this.eventsUrl = opts.eventsUrl;
     this.opsUrl = opts.opsUrl;
+    this.stateUrl = opts.stateUrl || null;
     this.presenceUrl = opts.presenceUrl || null;
     this.getTitle = opts.getTitle || null;
     this.onSync = opts.onSync || noop;
@@ -176,6 +180,10 @@ window.GSSL = (function () {
     this.maxWaitTimer = null;
     this.retryTimer = null;
     this.reconnectTimer = null;
+    this.fallbackTimer = null;
+    this.pollTimer = null;
+    this.fetchingState = null;
+    this.sseSynced = false;
 
     this.streamId = '';
     this.localPresence = null;
@@ -189,6 +197,68 @@ window.GSSL = (function () {
   Session.prototype.connect = function () {
     if (this.closed) return;
     this._openStream();
+    this._scheduleFallback();
+  };
+
+  /* Some reverse proxies buffer text/event-stream responses forever, so the
+     initial ``sync`` event never reaches EventSource. Fall back to the plain
+     JSON snapshot endpoint shortly after connecting; once it lands, poll it
+     while SSE stays silent and stop as soon as SSE delivers. */
+  Session.prototype._scheduleFallback = function () {
+    var self = this;
+    if (this.closed || !this.stateUrl) return;
+    clearTimeout(this.fallbackTimer);
+    this.fallbackTimer = setTimeout(function () {
+      self.fallbackTimer = null;
+      if (!self.closed && !self.ready) self._fetchState(true);
+    }, STATE_FALLBACK_MS);
+  };
+
+  Session.prototype._startPolling = function () {
+    var self = this;
+    if (this.pollTimer || this.closed || !this.stateUrl || this.sseSynced) return;
+    this.pollTimer = setInterval(function () {
+      if (!self.closed && !self.sseSynced) self._fetchState(false);
+    }, STATE_POLL_MS);
+  };
+
+  Session.prototype._stopPolling = function () {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  };
+
+  Session.prototype._fetchState = function (initial) {
+    var self = this;
+    if (this.closed || !this.stateUrl) return Promise.resolve();
+    if (this.fetchingState) return this.fetchingState;
+    this.fetchingState = fetch(this.stateUrl, {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store',
+    }).then(function (res) {
+      if (!res.ok) throw new Error('state ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      self.fetchingState = null;
+      if (self.closed || !data) return;
+      if (!self.ready) {
+        self._applySnapshot(data);
+        if (!self.sseSynced) self._startPolling();
+      } else {
+        self._applySnapshotUpdate(data);
+        if (!self.sseSynced) self._startPolling();
+      }
+    }).catch(function () {
+      self.fetchingState = null;
+      if (self.closed || self.ready) return;
+      clearTimeout(self.fallbackTimer);
+      self.fallbackTimer = setTimeout(function () {
+        self.fallbackTimer = null;
+        if (!self.closed && !self.ready) self._fetchState(true);
+      }, STATE_RETRY_MS);
+    });
+    return this.fetchingState;
   };
 
   Session.prototype._openStream = function () {
@@ -229,10 +299,20 @@ window.GSSL = (function () {
     var data = {};
     try { data = JSON.parse(e.data); } catch (_) { return; }
     if (this.closed) return;
+    this.sseSynced = true;
+    clearTimeout(this.fallbackTimer);
+    this.fallbackTimer = null;
+    this._stopPolling();
+    this._applySnapshot(data);
+  };
+
+  Session.prototype._applySnapshot = function (data) {
+    if (this.closed || !data) return;
     if (!window.Y) {
       this.onStatus('error');
       return;
     }
+    var wasReady = this.ready;
     if (!this.doc) {
       this.doc = new Y.Doc();
       this.text = this.doc.get('body', Y.Text);
@@ -243,12 +323,12 @@ window.GSSL = (function () {
       this._bindDoc();
     }
     try {
-      Y.applyUpdate(this.doc, base64ToBytes(data.state), SYNC);
+      Y.applyUpdate(this.doc, base64ToBytes(data.state), wasReady ? REMOTE : SYNC);
     } catch (_) {
       this.onStatus('error');
       return;
     }
-    this.lastSeq = data.seq || 0;
+    this.lastSeq = Math.max(this.lastSeq || 0, data.seq || 0);
     this.ready = true;
     this._setRemoteSnapshot(data.presences || []);
     this.onSync(data);
@@ -258,6 +338,28 @@ window.GSSL = (function () {
       this._schedulePresence(true);
     }
     if (this.pending.length) this._kick(60);
+  };
+
+  /* Polled full-state snapshots while SSE is silent: merge into the local
+     CRDT document so edits made elsewhere still arrive. */
+  Session.prototype._applySnapshotUpdate = function (data) {
+    if (this.closed || !this.ready || !this.doc || !data || !data.state) return;
+    try {
+      Y.applyUpdate(this.doc, base64ToBytes(data.state), REMOTE);
+    } catch (_) {
+      return;
+    }
+    if ((data.seq || 0) > this.lastSeq) this.lastSeq = data.seq || 0;
+    this._setRemoteSnapshot(data.presences || []);
+    this.onPresence(this.getRemotePresence());
+    if (data.title != null || data.updated_at != null) {
+      this.onMeta({
+        title: data.title,
+        updated_at: data.updated_at,
+        words: data.words,
+        permission: data.permission,
+      });
+    }
   };
 
   Session.prototype._setRemoteSnapshot = function (list) {
@@ -478,6 +580,10 @@ window.GSSL = (function () {
     clearTimeout(this.sendTimer);
     clearTimeout(this.maxWaitTimer);
     clearTimeout(this.retryTimer);
+    clearTimeout(this.reconnectTimer);
+    clearTimeout(this.fallbackTimer);
+    this.fallbackTimer = null;
+    this._stopPolling();
     clearTimeout(this.presenceTimer);
     clearTimeout(this.presenceHeartbeat);
     clearInterval(this.presenceSweep);
@@ -688,6 +794,9 @@ window.GSSL = (function () {
     clearTimeout(this.maxWaitTimer);
     clearTimeout(this.retryTimer);
     clearTimeout(this.reconnectTimer);
+    clearTimeout(this.fallbackTimer);
+    this.fallbackTimer = null;
+    this._stopPolling();
     clearTimeout(this.presenceTimer);
     clearTimeout(this.presenceHeartbeat);
     clearInterval(this.presenceSweep);

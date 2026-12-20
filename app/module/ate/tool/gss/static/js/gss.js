@@ -404,6 +404,7 @@ GSS.openPad = async function (id) {
 
   const sync = GSSL.create({
     eventsUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/events',
+    stateUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/state',
     opsUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/ops',
     presenceUrl: 'api/gss/notes/' + encodeURIComponent(id) + '/presence',
     getTitle: function () { return GSS.el('docTitle').value.trim(); },

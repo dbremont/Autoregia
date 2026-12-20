@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/ui/css/base.css?v=70e517a9">
   <link rel="stylesheet" href="/ui/css/components.css?v=6d0cfefe">
   <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261217a">
+  <link rel="stylesheet" href="/ate/tool/gss/css/gss.css?v=20261219b">
 </head>
 
 <body class="share-page">
@@ -32,10 +32,7 @@
     <main class="share-main" id="main" tabindex="-1">
       <div class="share-masthead">
         <h1 class="share-title" id="shareTitle">—</h1>
-        <div class="share-subrow">
-          <span id="sharePill"></span>
-          <span class="share-sub" id="shareSub"></span>
-        </div>
+        <div class="share-meta" id="shareMeta"></div>
       </div>
 
       <div class="share-toolbar" id="shareToolbar"></div>
@@ -53,7 +50,7 @@
   <script src="/ui/vendor/katex/katex.min.js"></script>
   <script src="/ate/tool/gss/js/icons.js?v=20261210"></script>
   <script src="/ui/vendor/yjs/yjs.min.js"></script>
-  <script src="/ate/tool/gss/js/live.js?v=20261217a"></script>
+  <script src="/ate/tool/gss/js/live.js?v=20261218a"></script>
   <script src="/ate/tool/gss/js/presence.js?v=20261217a"></script>
   <script>
     const API = '/ate/tool/gss/api/gss/shared/';
@@ -62,6 +59,7 @@
     let live = null, synced = false, statusKind = 'saved';
     let presence = null;
     let renderTimer = null;
+    let tocObserver = null;
 
     function esc(s) { if (s == null) return ''; const d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
     function toast(m) { AUTOREGIA.toast(m); }
@@ -79,13 +77,13 @@
       updatedAt = d.updated_at || '';
       mode = (permission === 'edit') ? 'edit' : 'view';
       setTitle(d.title || 'Untitled');
-      renderPill();
-      renderSub();
+      renderMeta();
       renderToolbar();
       renderStatus();
 
       live = GSSL.create({
         eventsUrl: API + encodeURIComponent(TOKEN) + '/events',
+        stateUrl: API + encodeURIComponent(TOKEN) + '/state',
         opsUrl: API + encodeURIComponent(TOKEN) + '/ops',
         presenceUrl: API + encodeURIComponent(TOKEN) + '/presence',
         onSync: onSync,
@@ -115,8 +113,7 @@
       if (data.updated_at) updatedAt = data.updated_at;
       const first = !synced;
       synced = true;
-      renderPill();
-      renderSub();
+      renderMeta();
       renderToolbar();
       if (first) {
         renderSurface();
@@ -156,7 +153,7 @@
       if (!data) return;
       if (data.title) setTitle(data.title);
       if (data.updated_at) updatedAt = data.updated_at;
-      renderSub();
+      renderMeta();
       renderStatus();
     }
 
@@ -173,18 +170,32 @@
       } catch (_) { /* noop */ }
     }
 
-    function renderPill() {
-      const editable = permission === 'edit';
-      document.getElementById('sharePill').innerHTML =
-        '<span class="share-pill ' + (editable ? 'is-edit' : 'is-view') + '">' +
-        '<gss-icon name="' + (editable ? 'pencil-line' : 'book-open') + '" size="12"></gss-icon> ' +
-        (editable ? 'editable' : 'view-only') + '</span>';
+    function absoluteTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      try {
+        return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      } catch (_) {
+        return d.toLocaleString();
+      }
     }
 
-    function renderSub() {
-      document.getElementById('shareSub').textContent =
-        (updatedAt ? 'updated ' + relative(updatedAt) : '') +
-        (permission === 'edit' ? ' · changes are saved live to the original page' : '');
+    function renderMeta() {
+      const editable = permission === 'edit';
+      let html =
+        '<span class="share-pill ' + (editable ? 'is-edit' : 'is-view') + '">' +
+        '<gss-icon name="' + (editable ? 'pencil-line' : 'eye') + '" size="12"></gss-icon>' +
+        (editable ? 'edit' : 'view') + '</span>';
+      if (updatedAt) {
+        const abs = absoluteTime(updatedAt);
+        html +=
+          '<span class="share-pill is-time" title="Last updated ' + esc(abs) + '">' +
+          '<gss-icon name="clock" size="12"></gss-icon>' +
+          '<time datetime="' + esc(updatedAt) + '" title="' + esc(abs) + '">' +
+          'updated ' + esc(relative(updatedAt)) + '</time></span>';
+      }
+      document.getElementById('shareMeta').innerHTML = html;
     }
 
     function renderToolbar() {
@@ -202,6 +213,64 @@
       document.getElementById('mSave').onclick = save;
     }
 
+    function tocMarkup() {
+      if (!window.AUTOREGIA || !AUTOREGIA.Markdown || !AUTOREGIA.Markdown.outline) return '';
+      const items = AUTOREGIA.Markdown.outline(body, 3);
+      if (items.length < 2) return '';
+      return '<details class="share-toc" id="shareToc">' +
+        '<summary>Contents</summary>' +
+        '<nav id="shareTocNav" aria-label="Contents">' +
+        items.map(function (h) {
+          return '<a class="' + (h.level >= 3 ? 'is-sub' : '') + '" href="#' + h.anchor + '">' +
+            h.text + '</a>';
+        }).join('') +
+        '</nav></details>';
+    }
+
+    function destroyToc() {
+      if (tocObserver) {
+        tocObserver.disconnect();
+        tocObserver = null;
+      }
+    }
+
+    function wireToc() {
+      destroyToc();
+      const toc = document.getElementById('shareToc');
+      if (!toc) return;
+      toc.open = window.matchMedia('(min-width: 1101px)').matches;
+      const nav = document.getElementById('shareTocNav');
+      if (!nav) return;
+      const links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+      const markCurrent = function (id) {
+        links.forEach(function (a) {
+          const on = a.getAttribute('href') === '#' + id;
+          a.classList.toggle('is-current', on);
+          if (on) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        });
+      };
+      const targets = links.map(function (a) {
+        return document.getElementById((a.getAttribute('href') || '').slice(1));
+      }).filter(Boolean);
+      if (!targets.length) return;
+      if ('IntersectionObserver' in window) {
+        const visible = {};
+        tocObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+          const first = targets.filter(function (el) { return visible[el.id]; })[0];
+          if (first) markCurrent(first.id);
+        }, { rootMargin: '-96px 0px -65% 0px', threshold: 0 });
+        targets.forEach(function (el) { tocObserver.observe(el); });
+      }
+      if (/^#h-\d+$/.test(location.hash)) {
+        const active = document.getElementById(location.hash.slice(1));
+        if (active) markCurrent(active.id);
+      } else {
+        markCurrent(targets[0].id);
+      }
+    }
+
     function renderSurface() {
       if (presence) {
         presence.destroy();
@@ -209,9 +278,15 @@
       }
       const el = document.getElementById('shareBody');
       if (mode === 'preview' || permission !== 'edit') {
-        el.innerHTML = '<article class="share-card"><div class="scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></article>';
+        const toc = tocMarkup();
+        el.innerHTML = '<div class="share-layout' + (toc ? ' has-toc' : '') + '">' +
+          toc +
+          '<article class="share-card"><div class="scratch-doc">' + AUTOREGIA.Markdown.render(body) + '</div></article>' +
+          '</div>';
+        wireToc();
         return;
       }
+      destroyToc();
       el.innerHTML = '<article class="share-card"><div class="share-editor-wrap"><textarea class="share-area" id="shareArea" spellcheck="false" aria-label="Shared scratchpad editor" placeholder="Write freely — markdown + LaTeX. Ctrl/Cmd+S to save.">' +
         esc(body) + '</textarea><div class="presence-layer" id="sharePresence" aria-hidden="true"></div></div></article>';
       const ta = document.getElementById('shareArea');
@@ -274,9 +349,9 @@
 
     function showMsg(icon, title, detail) {
       if (presence) { presence.destroy(); presence = null; }
+      destroyToc();
       document.getElementById('shareTitle').textContent = title;
-      document.getElementById('shareSub').textContent = '';
-      document.getElementById('sharePill').innerHTML = '';
+      document.getElementById('shareMeta').innerHTML = '';
       document.getElementById('shareToolbar').innerHTML = '';
       document.getElementById('shareStatus').innerHTML = '';
       document.getElementById('shareBody').innerHTML =

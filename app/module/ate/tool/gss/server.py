@@ -12,10 +12,11 @@ elsewhere (MAD holds records, PKS holds knowledge, AOOS holds action).
     /ate/tool/gss/api/gss/notes/order       PUT reorder
     /ate/tool/gss/api/gss/notes/<id>        GET | PUT | DELETE
     /ate/tool/gss/api/gss/notes/<id>/events SSE live session (sync + updates)
+    /ate/tool/gss/api/gss/notes/<id>/state  GET one-shot sync snapshot fallback
     /ate/tool/gss/api/gss/notes/<id>/ops    POST a Yjs CRDT update
     /ate/tool/gss/api/gss/notes/<id>/share[s]
     /ate/tool/gss/api/gss/shared/<token>    public read/edit by share token
-    /ate/tool/gss/api/gss/shared/<token>/events|ops  live share session
+    /ate/tool/gss/api/gss/shared/<token>/events|state|ops  live share session
     /ate/tool/gss/api/gss/events            global SSE (pad list changes)
     /ate/tool/gss/share/<token>             public share page
 
@@ -633,6 +634,17 @@ def notes_events(pad_id):
                          on_close=on_close)
 
 
+@app.route("/api/gss/notes/<pad_id>/state")
+@app.route("/api/pads/<pad_id>/state")
+def notes_state(pad_id):
+    """One-shot snapshot fallback for proxies that buffer SSE streams."""
+    events = _pad_snapshot_events(pad_id)
+    for event, data in events:
+        if event == "sync":
+            return jsonify(data)
+    return jsonify({"error": "no such scratchpad"}), 404
+
+
 @app.route("/api/gss/notes/<pad_id>/ops", methods=["POST"])
 def notes_ops(pad_id):
     data = request.get_json(silent=True) or {}
@@ -778,6 +790,17 @@ def shared_events(token):
     on_close = (lambda: _presence_leave(pad_id, session, stream)) if session else None
     return _sse_response(f"share:{token}", lambda: _share_snapshot_events(token),
                          on_close=on_close)
+
+
+@app.route("/api/gss/shared/<token>/state")
+@app.route("/api/shared/<token>/state")
+def shared_state(token):
+    """One-shot snapshot fallback for proxies that buffer SSE streams."""
+    events = _share_snapshot_events(token)
+    for event, data in events:
+        if event == "sync":
+            return jsonify(data)
+    return jsonify({"error": "invalid or revoked share token"}), 404
 
 
 @app.route("/api/gss/shared/<token>/ops", methods=["POST"])
