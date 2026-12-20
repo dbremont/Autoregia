@@ -2298,6 +2298,510 @@
       "query": "predict_addict",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-biancoresearch",
+      "source": "nitter",
+      "query": "biancoresearch",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bcaresearch",
+      "source": "nitter",
+      "query": "bcaresearch",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-NDR_Research",
+      "source": "nitter",
+      "query": "NDR_Research",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-RenMacLLC",
+      "source": "nitter",
+      "query": "RenMacLLC",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Callum_Thomas",
+      "source": "nitter",
+      "query": "Callum_Thomas",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-GlobalMktObserv",
+      "source": "nitter",
+      "query": "GlobalMktObserv",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-MacroCharts",
+      "source": "nitter",
+      "query": "MacroCharts",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bespokeinvest",
+      "source": "nitter",
+      "query": "bespokeinvest",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-charliebilello",
+      "source": "nitter",
+      "query": "charliebilello",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-verrone_chris",
+      "source": "nitter",
+      "query": "verrone_chris",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-sstrazza",
+      "source": "nitter",
+      "query": "sstrazza",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-edclissold",
+      "source": "nitter",
+      "query": "edclissold",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-AndrewThrasher",
+      "source": "nitter",
+      "query": "AndrewThrasher",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-WillieDelwiche",
+      "source": "nitter",
+      "query": "WillieDelwiche",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-WarrenPies",
+      "source": "nitter",
+      "query": "WarrenPies",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-VrntPerception",
+      "source": "nitter",
+      "query": "VrntPerception",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-crossbordercap",
+      "source": "nitter",
+      "query": "crossbordercap",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-vandaresearch",
+      "source": "nitter",
+      "query": "vandaresearch",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-albertedwards99",
+      "source": "nitter",
+      "query": "albertedwards99",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-MichaelMOTTCM",
+      "source": "nitter",
+      "query": "MichaelMOTTCM",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-StocktonKatie",
+      "source": "nitter",
+      "query": "StocktonKatie",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-martin_pring",
+      "source": "nitter",
+      "query": "martin_pring",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bbands",
+      "source": "nitter",
+      "query": "bbands",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-LindaRaschke",
+      "source": "nitter",
+      "query": "LindaRaschke",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-PeterLBrandt",
+      "source": "nitter",
+      "query": "PeterLBrandt",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-jasongoepfert",
+      "source": "nitter",
+      "query": "jasongoepfert",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-FirstSquawk",
+      "source": "nitter",
+      "query": "FirstSquawk",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-LiveSquawk",
+      "source": "nitter",
+      "query": "LiveSquawk",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-theflynews",
+      "source": "nitter",
+      "query": "theflynews",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-WSJmarkets",
+      "source": "nitter",
+      "query": "WSJmarkets",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-FT",
+      "source": "nitter",
+      "query": "FT",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Barchart",
+      "source": "nitter",
+      "query": "Barchart",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SaqibReports",
+      "source": "nitter",
+      "query": "SaqibReports",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-adamfeuerstein",
+      "source": "nitter",
+      "query": "adamfeuerstein",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Rory_Johnston",
+      "source": "nitter",
+      "query": "Rory_Johnston",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TankerTrackers",
+      "source": "nitter",
+      "query": "TankerTrackers",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-CommodMkt",
+      "source": "nitter",
+      "query": "CommodMkt",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-johnauthers",
+      "source": "nitter",
+      "query": "johnauthers",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-matt_levine",
+      "source": "nitter",
+      "query": "matt_levine",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-sophos_alpha",
+      "source": "nitter",
+      "query": "sophos_alpha",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-perfiliev",
+      "source": "nitter",
+      "query": "perfiliev",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-judahrhodie",
+      "source": "nitter",
+      "query": "judahrhodie",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TradeVolatility",
+      "source": "nitter",
+      "query": "TradeVolatility",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-t1alpha",
+      "source": "nitter",
+      "query": "t1alpha",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-schaeffers",
+      "source": "nitter",
+      "query": "schaeffers",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-VolSignals",
+      "source": "nitter",
+      "query": "VolSignals",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-jam_croissant",
+      "source": "nitter",
+      "query": "jam_croissant",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bennpeifert",
+      "source": "nitter",
+      "query": "bennpeifert",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-profplum99",
+      "source": "nitter",
+      "query": "profplum99",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-optstrategist",
+      "source": "nitter",
+      "query": "optstrategist",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Quantocracy",
+      "source": "nitter",
+      "query": "Quantocracy",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-QuantifiedStrat",
+      "source": "nitter",
+      "query": "QuantifiedStrat",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-RichardMoglen",
+      "source": "nitter",
+      "query": "RichardMoglen",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-mwebster1971",
+      "source": "nitter",
+      "query": "mwebster1971",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-OliverKell_",
+      "source": "nitter",
+      "query": "OliverKell_",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-MarkRitchie_II",
+      "source": "nitter",
+      "query": "MarkRitchie_II",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-dryan310",
+      "source": "nitter",
+      "query": "dryan310",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-gilmoreport",
+      "source": "nitter",
+      "query": "gilmoreport",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-monsterstocks1",
+      "source": "nitter",
+      "query": "monsterstocks1",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-saxena_puru",
+      "source": "nitter",
+      "query": "saxena_puru",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TedHZhang",
+      "source": "nitter",
+      "query": "TedHZhang",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-AmeetRai",
+      "source": "nitter",
+      "query": "AmeetRai",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-RossHaber",
+      "source": "nitter",
+      "query": "RossHaber",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Qullamaggie",
+      "source": "nitter",
+      "query": "Qullamaggie",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Trader_mcaruso",
+      "source": "nitter",
+      "query": "Trader_mcaruso",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-alphatrends",
+      "source": "nitter",
+      "query": "alphatrends",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-Maverick_Equity",
+      "source": "nitter",
+      "query": "Maverick_Equity",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-TheTranscript_",
+      "source": "nitter",
+      "query": "TheTranscript_",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-StockMarketNerd",
+      "source": "nitter",
+      "query": "StockMarketNerd",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-SteadyCompound",
+      "source": "nitter",
+      "query": "SteadyCompound",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-mintzmyer",
+      "source": "nitter",
+      "query": "mintzmyer",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-chigrl",
+      "source": "nitter",
+      "query": "chigrl",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
