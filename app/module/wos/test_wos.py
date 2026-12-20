@@ -684,6 +684,7 @@ def test_poll_one_fetches_and_persists(client, monkeypatch):
     assert _FakeSource.last_query == "pp"           # the spec's query is what polls
     obs = client.get("/api/observations").get_json()
     assert len(obs) == 1 and obs[0]["native_id"] == "777"
+    assert srv.store.get(obs[0]["id"]).get("source_id") == "hackernews-pp"
     st = client.get("/api/state?source_id=hackernews-pp").get_json()
     assert st[0]["last_observed_ms"] == 1750000000000
     assert st[0]["error_count"] == 0
@@ -1000,6 +1001,55 @@ def test_notifications_offset_skips_individually_seen_rows(client):
             third["items"][0]["title"]] == ["t4", "t2", "t1"]
     assert first["has_more"] is True and second["has_more"] is True
     assert third["has_more"] is False
+
+
+def test_notifications_respect_source_notify_setting(client, monkeypatch):
+    specs = [
+        {"id": "src-a", "source": "hackernews", "query": "a",
+         "enabled": True, "notify": True},
+        {"id": "src-b", "source": "hackernews", "query": "b",
+         "enabled": True, "notify": False},
+    ]
+    monkeypatch.setattr(srv, "_specs", lambda: specs)
+    _ingest(client,
+            _obs(1, source_id="src-a", observed_at_ms=2000, title="a1"),
+            _obs(2, source_id="src-b", observed_at_ms=3000, title="b1"),
+            _obs(3, source_id="src-a", observed_at_ms=4000, title="a2"),
+            _obs(4, source_id="src-b", observed_at_ms=5000, title="b2"))
+
+    payload = client.get("/api/notifications?limit=10").get_json()
+    assert payload["unread"] == 2
+    assert [item["title"] for item in payload["items"]] == ["a2", "a1"]
+    assert payload["has_more"] is False
+
+    first = client.get("/api/notifications?limit=1").get_json()
+    second = client.get("/api/notifications?limit=1&offset=1").get_json()
+    assert [first["items"][0]["title"], second["items"][0]["title"]] == ["a2", "a1"]
+    assert first["unread"] == 2 and first["has_more"] is True
+    assert second["unread"] == 2 and second["has_more"] is False
+
+    specs[1]["notify"] = True
+    restored = client.get("/api/notifications?limit=10").get_json()
+    assert restored["unread"] == 4
+    assert [item["title"] for item in restored["items"]] == ["b2", "a2", "b1", "a1"]
+
+
+def test_notifications_legacy_observation_matches_source_without_source_id(client, monkeypatch):
+    specs = [
+        {"id": "nitter-alice", "source": "nitter", "query": "alice",
+         "enabled": True, "notify": False},
+        {"id": "nitter-bob", "source": "nitter", "query": "bob",
+         "enabled": True, "notify": True},
+    ]
+    monkeypatch.setattr(srv, "_specs", lambda: specs)
+    _ingest(client,
+            _obs(1, source="nitter", observed_at_ms=2000, title="alice muted",
+                 raw={"watched_handle": "alice"}),
+            _obs(2, source="nitter", observed_at_ms=3000, title="bob visible",
+                 raw={"watched_handle": "bob"}))
+    payload = client.get("/api/notifications?limit=10").get_json()
+    assert payload["unread"] == 1
+    assert [item["title"] for item in payload["items"]] == ["bob visible"]
 
 
 def test_ensure_search_layer_idempotent():
@@ -1358,6 +1408,28 @@ def test_delete_added_source_removes_override(client, seed):
     assert client.delete("/api/sources/" + created["id"]).status_code == 204
     assert created["id"] not in srv._overrides()
     assert created["id"] not in {s["id"] for s in srv._specs()}
+
+
+def test_source_notify_setting_defaults_and_patches(client, seed):
+    listed = {s["id"]: s for s in client.get("/api/sources").get_json()}
+    assert listed["rss-a"]["notify"] is True
+
+    res = client.patch("/api/sources/rss-a", json={"notify": False})
+    assert res.status_code == 200
+    assert res.get_json()["notify"] is False
+    assert {s["id"]: s for s in client.get("/api/sources").get_json()}["rss-a"]["notify"] is False
+
+    detail = client.get("/api/sources/rss-a").get_json()
+    assert detail["spec"]["notify"] is False
+    assert detail["status"]["notify"] is False
+    audit = client.get("/api/sources/audit?id=rss-a").get_json()["entries"]
+    assert any("notify: True → False" in e.get("summary", "") for e in audit)
+
+    created = client.post("/api/sources", json={
+        "source": "nitter", "query": "quiet", "notify": False})
+    assert created.status_code == 201
+    assert created.get_json()["notify"] is False
+    assert {s["id"]: s for s in client.get("/api/sources").get_json()}[created.get_json()["id"]]["notify"] is False
 
 
 # ── incremental analytics (rollups) ──────────────────────────────────────────

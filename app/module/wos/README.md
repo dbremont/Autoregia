@@ -56,6 +56,11 @@ WOS ←  external events    (what HN, Reddit, Mastodon, GDELT, Lobsters say)
 > [`spec/wos/policy.md`](../../../spec/wos/policy.md)). Topic assignment does
 > **not** happen at collection time — observations are stored unclassified;
 > that is the downstream processing pipeline's job.
+>
+> Each poll spec also carries a `notify` flag (default `true`), edited from
+> Settings → Poll specs. Setting it off excludes that source's observations
+> from the World Observation mini-app inbox and unread badge without pausing
+> collection.
 
 ## Information Value Score (IVS)
 
@@ -176,7 +181,7 @@ defaults `http://localhost:5984` / `admin` / `admin`).
 | POST | `/wos/api/semantic/recompute` | rebuild the atlas (static embeddings → k-means → PCA; host deps) |
 | GET | `/wos/api/highlights?limit=` | observations the reader flagged as highlighted, newest first |
 | POST | `/wos/api/observations/<id>/highlight` | set `{"highlighted": true\|false}` on one observation |
-| GET | `/wos/api/notifications?limit=&offset=` | newest unread observations, derived from `NOTIFY-STATE`; paged (`has_more`, `next_offset`) |
+| GET | `/wos/api/notifications?limit=&offset=` | newest unread observations, derived from `NOTIFY-STATE`; per-source `notify` mutes excluded; paged (`has_more`, `next_offset`) |
 | POST | `/wos/api/notifications/seen` | mark `{"ids": [...]}` or `{"all": true}` as seen |
 | POST | `/wos/api/ingest` | write observations (CTES poll task → store) |
 | GET / POST | `/wos/api/state` | poll cursors |

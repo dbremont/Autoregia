@@ -116,6 +116,10 @@ WOS.Settings = (() => {
             <label class="set-field">Interval (s)
               <input class="set-input set-input-num" id="setInterval" name="interval_s" inputmode="numeric" placeholder="0 = default">
             </label>
+            <label class="set-field set-field-check" title="Show this source in the World Observation inbox">
+              <span>Notify</span>
+              <span class="set-check"><input type="checkbox" id="setNotify" name="notify" checked><span>World Observation</span></span>
+            </label>
             <button type="submit" class="btn btn-primary btn-sm" id="setSubmit">Add source</button>
           </div>
           <p class="set-form-msg" id="setFormMsg" role="status" aria-live="polite"></p>
@@ -216,7 +220,7 @@ WOS.Settings = (() => {
     host.innerHTML = `<div class="src-table-wrap" tabindex="0" role="region" aria-label="Data table"><table class="src-table set-table">
       <thead><tr>
         <th scope="col">Source</th><th scope="col">Query</th><th scope="col">Interval</th>
-        <th scope="col">On</th><th scope="col">Origin</th><th scope="col"><span class="sr-only">Actions</span></th>
+        <th scope="col">On</th><th scope="col">Notify</th><th scope="col">Origin</th><th scope="col"><span class="sr-only">Actions</span></th>
       </tr></thead>
       <tbody>${rows.map(s => `<tr data-id="${esc(s.id)}">
         <td><div class="src-src-names"><div class="src-name">${esc(s.source)}</div>
@@ -225,6 +229,8 @@ WOS.Settings = (() => {
         <td class="src-ago">${s.interval_s ? fmtDur(s.interval_s) : `default · ${fmtDur(defaults[s.source] || 0)}`}</td>
         <td><label class="set-switch"><input type="checkbox" data-toggle ${s.enabled === false ? '' : 'checked'}
           aria-label="Poll ${esc(s.id)}"><span></span></label></td>
+        <td><label class="set-switch"><input type="checkbox" data-notify-toggle ${s.notify === false ? '' : 'checked'}
+          aria-label="Notify ${esc(s.id)} in World Observation" title="Show in World Observation inbox"><span></span></label></td>
         <td>${originLabel(s.origin)}</td>
         <td class="set-row-actions">
           <button type="button" class="btn-icon" data-poll title="Poll now" aria-label="Poll ${esc(s.id)} now">${WOS.icon('refresh', 12)}</button>
@@ -251,6 +257,20 @@ WOS.Settings = (() => {
           });
           spec.enabled = e.target.checked;
           WOS.toast((e.target.checked ? 'Enabled ' : 'Paused ') + id);
+          drawSpecs();
+        } catch (err) {
+          e.target.checked = !e.target.checked;
+          WOS.toast('Could not update: ' + err.message);
+        }
+      });
+      tr.querySelector('[data-notify-toggle]').addEventListener('change', async (e) => {
+        try {
+          const updated = await A.api('./api/sources/' + encodeURIComponent(id), {
+            method: 'PATCH', body: { notify: e.target.checked },
+          });
+          spec.notify = updated && typeof updated.notify === 'boolean'
+            ? updated.notify : e.target.checked;
+          WOS.toast((e.target.checked ? 'Notifications on for ' : 'Notifications off for ') + id);
           drawSpecs();
         } catch (err) {
           e.target.checked = !e.target.checked;
@@ -285,6 +305,7 @@ WOS.Settings = (() => {
     document.getElementById('setType').value = spec.source;
     document.getElementById('setQuery').value = spec.query;
     document.getElementById('setInterval').value = spec.interval_s ?? '';
+    document.getElementById('setNotify').checked = spec.notify !== false;
     document.getElementById('setFormTitle').textContent = 'editing ' + spec.id;
     document.getElementById('setSubmit').textContent = 'Save changes';
     document.getElementById('setFormCancel').hidden = false;
@@ -311,7 +332,7 @@ WOS.Settings = (() => {
     const query = document.getElementById('setQuery').value.trim();
     const rawInterval = document.getElementById('setInterval').value.trim();
     if (!query) { msg.textContent = 'A query is required.'; return; }
-    const body = { query };
+    const body = { query, notify: document.getElementById('setNotify').checked };
     if (rawInterval !== '') {
       if (!/^\d+$/.test(rawInterval)) { msg.textContent = 'Interval must be a whole number of seconds.'; return; }
       body.interval_s = Number(rawInterval);

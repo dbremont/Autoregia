@@ -223,6 +223,113 @@ def _notification_candidates(start_ms: int, limit: int) -> list[dict]:
     return _page_structured(None, start_ms, 0, min(limit, 1000))
 
 
+def _spec_query_key(source: str, query: str) -> str:
+    """Normalized query token used to match a legacy observation to its spec."""
+    q = str(query or "").strip()
+    if source == "nitter":
+        return q.lstrip("@").lower()
+    if source in ("reddit", "redlib"):
+        return q.removeprefix("r/").strip("/").lower()
+    if source == "mastodon":
+        return q.lstrip("#").lower()
+    if source == "rss":
+        return q
+    return q.lower()
+
+
+def _observation_matches_spec(doc: dict, spec: dict) -> bool:
+    """Best-effort match for observations written before ``source_id`` existed."""
+    source = doc.get("source") or ""
+    if source != (spec.get("source") or ""):
+        return False
+    q = _spec_query_key(source, spec.get("query") or "")
+    raw = doc.get("raw") if isinstance(doc.get("raw"), dict) else {}
+    if source == "nitter":
+        handle = str(raw.get("watched_handle") or doc.get("author") or "")
+        return handle.strip().lstrip("@").lower() == q
+    if source == "rss":
+        return str(raw.get("feed") or "").strip() == str(spec.get("query") or "").strip()
+    if source == "redlib":
+        sub = str(raw.get("subreddit") or "").strip().removeprefix("r/").strip("/").lower()
+        return sub == q
+    if source == "reddit":
+        link = str(raw.get("link") or doc.get("native_url") or "")
+        m = re.search(r"/r/([^/]+)", link, re.I)
+        return bool(m and m.group(1).lower() == q)
+    return False
+
+
+def _notification_source_filter(specs: list[dict]):
+    """Return ``(specs_by_source, disabled_ids)`` for notification filtering."""
+    specs_by_source: dict[str, list[dict]] = {}
+    disabled_ids: set[str] = set()
+    for spec in specs:
+        source = spec.get("source") or ""
+        specs_by_source.setdefault(source, []).append(spec)
+        if not bool(spec.get("notify", True)) and spec.get("id"):
+            disabled_ids.add(str(spec["id"]))
+    return specs_by_source, disabled_ids
+
+
+def _notification_allowed(doc: dict, specs_by_source: dict, disabled_ids: set[str]) -> bool:
+    """Whether an observation belongs to a source with notifications enabled."""
+    source_id = doc.get("source_id")
+    if source_id:
+        return str(source_id) not in disabled_ids
+    source = doc.get("source") or ""
+    specs = specs_by_source.get(source) or []
+    if not specs:
+        return True
+    for spec in specs:
+        if _observation_matches_spec(doc, spec):
+            return bool(spec.get("notify", True))
+    if len(specs) == 1:
+        return bool(specs[0].get("notify", True))
+    # Mixed legacy source types cannot always be attributed; hide them only
+    # when every configured spec of that type is muted.
+    return any(bool(s.get("notify", True)) for s in specs)
+
+
+def _notification_filtered_payload(limit: int, offset: int, start: int,
+                                   state: dict, seen: set[str],
+                                   specs_by_source: dict,
+                                   disabled_ids: set[str]) -> dict:
+    """Notification payload with muted sources excluded from count and page."""
+    unread = 0
+    selected: list[dict] = []
+    skip = 0
+    page_size = 1000
+    while True:
+        page = _page_structured(None, start, skip, page_size)
+        if not page:
+            break
+        for doc in page:
+            if not _notification_allowed(doc, specs_by_source, disabled_ids):
+                continue
+            if doc.get("id") in seen:
+                continue
+            if offset <= unread < offset + limit:
+                selected.append(doc)
+            unread += 1
+        if len(page) < page_size:
+            break
+        skip += len(page)
+    items = _reader_items(selected)
+    for item in items:
+        item["notification_unread"] = True
+    loaded = offset + len(items)
+    return {
+        "items": items,
+        "unread": unread,
+        "total": _notification_total(),
+        "offset": offset,
+        "next_offset": loaded,
+        "has_more": bool(items) and loaded < unread,
+        "last_seen_ms": state["last_seen_ms"],
+        "checked_at": now_iso(),
+    }
+
+
 def _notification_payload(limit: int = 10, offset: int = 0) -> dict:
     state = _notification_state()
     seen = set(state["seen_ids"])
@@ -231,6 +338,10 @@ def _notification_payload(limit: int = 10, offset: int = 0) -> dict:
     offset = max(0, int(offset or 0))
     # The view range is inclusive; +1 makes the high-water mark itself read.
     start = last_seen + 1
+    specs_by_source, disabled_ids = _notification_source_filter(_specs())
+    if disabled_ids:
+        return _notification_filtered_payload(
+            limit, offset, start, state, seen, specs_by_source, disabled_ids)
     newer = _count_structured(None, start)
     # Only individually acknowledged docs newer than the watermark reduce the
     # count. Legacy ids without a recorded time are still honoured (the state
@@ -286,7 +397,14 @@ def _specs() -> list[dict]:
             merged[sid] = spec
             if sid not in order:
                 order.append(sid)
-    return [merged[sid] for sid in order if sid in merged]
+    out = []
+    for sid in order:
+        if sid not in merged:
+            continue
+        spec = merged[sid]
+        spec["notify"] = bool(spec.get("notify", True))
+        out.append(spec)
+    return out
 
 
 def _spec(source_id: str) -> dict | None:
@@ -300,7 +418,7 @@ def _spec(source_id: str) -> dict | None:
 # Two singleton docs in the ``wos`` DB. ``SPEC-OVERRIDES`` patches poll specs;
 # ``SETTINGS`` holds adapter settings (currently the Nitter instance list).
 # Reads merge seed file < env < DB; writes touch the DB only.
-_SPEC_FIELDS = ("source", "query", "interval_s", "enabled")
+_SPEC_FIELDS = ("source", "query", "interval_s", "enabled", "notify")
 _OVERRIDES_ID = "SPEC-OVERRIDES"
 _SETTINGS_ID = "SETTINGS"
 
@@ -394,6 +512,8 @@ def _write_observations(docs: list[dict], source_id: str = "") -> tuple[int, int
         d["id"] = doc_id
         d["doc_type"] = "observation"
         d["event_type"] = "observational"
+        if source_id and not d.get("source_id"):
+            d["source_id"] = source_id
         store.put(d)
         fresh.append(d)
         fresh_ids.append(doc_id)
@@ -766,13 +886,15 @@ def create_source():
         return jsonify({"error": f"source '{sid}' already exists"}), 409
 
     overrides = _overrides()
-    patch = {"source": source, "query": query, "enabled": bool(body.get("enabled", True))}
+    patch = {"source": source, "query": query,
+             "enabled": bool(body.get("enabled", True)),
+             "notify": bool(body.get("notify", True))}
     if interval is not None:
         patch["interval_s"] = interval
     overrides[sid] = patch
     _save_overrides(overrides)
     _audit("created", sid, f"{source} {query}", source=source, query=query,
-           interval_s=interval, enabled=patch["enabled"])
+           interval_s=interval, enabled=patch["enabled"], notify=patch["notify"])
     return jsonify((_spec(sid) or {"id": sid}) | {"origin": "db"}), 201
 
 
@@ -800,6 +922,8 @@ def patch_source(source_id):
         patch["interval_s"] = interval
     if "enabled" in body:
         patch["enabled"] = bool(body["enabled"])
+    if "notify" in body:
+        patch["notify"] = bool(body["notify"])
     if not patch:
         return jsonify({"error": "nothing to patch"}), 400
 
@@ -944,6 +1068,7 @@ def _source_status_row(spec: dict, state: dict, now: int, default_intervals: dic
         "source": spec.get("source"),
         "query": spec.get("query"),
         "enabled": spec.get("enabled", True),
+        "notify": bool(spec.get("notify", True)),
         "interval_s": spec.get("interval_s", 0),
         "interval_effective_s": interval_eff,
         "next_due_ms": (last_fetched + interval_eff * 1000) if (last_fetched and interval_eff) else None,
