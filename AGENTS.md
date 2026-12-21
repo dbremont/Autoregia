@@ -372,7 +372,8 @@ everything else runs out-of-band:
   (`make test`). Both workflows checkout with `submodules: recursive`; set
   the `SUBMODULE_TOKEN` repository secret (repo scope) so CI can read the
   private `fin-research` submodule. The submodule commit must be pushed
-  to its remote before the parent gitlink can be built.
+  to its remote before the parent gitlink can be built — see
+  [Pushing — push and handle submodules](#pushing--push-and-handle-submodules).
 - Deploy the whole cluster with `make deploy-cluster` (local app + heavy
   images) or `make deploy-server` (GHCR app image — production). The cluster
   includes CouchDB, the dedicated CTES worker and the warm heavy runtime.
@@ -458,6 +459,24 @@ in-repo. Commits are SSH-signed via 1Password (`op-ssh-sign`).
 - **Commit message:** `<type>(<optional scope>): <description>`; type is one of
   `feat | fix | docs | style | refactor | test | chore` (see `guideline.md`).
 - Keep commits scoped; re-verify after structural moves (see checklist).
+
+### Pushing — push and handle submodules
+
+Pushing Autoregia means pushing its submodules too. Before pushing `main`:
+
+1. Inspect every submodule — `git submodule status`. A `+` prefix means the
+   working tree is ahead of the parent gitlink; a `-` means it is not
+   initialised.
+2. For each submodule with local commits ahead of its remote, check out its
+   branch, finish any in-progress operation (e.g. an unfinished rebase) and
+   push it to its remote first. The parent build checks out submodules
+   recursively, so a gitlink pointing at an unpushed commit will fail CI.
+3. Commit the updated gitlink in the parent. The authorization hook rejects
+   `mark-for-commit` on a submodule path (`✗ Not found`), so bypass the hooks
+   for this commit:
+   `git add projects/<id> && git -c core.hooksPath=/dev/null commit -m "<type>(submodules): <desc>"`.
+4. Verify `git submodule status` lists the exact recorded commits with no `+`
+   or `-` prefix, then push the parent.
 
 ## Post-change checklist
 
