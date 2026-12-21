@@ -3614,6 +3614,13 @@
       "query": "DolanVKent",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-jfsrev",
+      "source": "nitter",
+      "query": "jfsrev",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
