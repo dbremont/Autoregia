@@ -3621,6 +3621,34 @@
       "query": "jfsrev",
       "interval_s": 0,
       "enabled": true
+    },
+    {
+      "id": "nitter-EmanuelDerman",
+      "source": "nitter",
+      "query": "EmanuelDerman",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-AdamHGrimes",
+      "source": "nitter",
+      "query": "AdamHGrimes",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-alpha-architect",
+      "source": "rss",
+      "query": "https://alphaarchitect.com/feed/",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-quantocracy",
+      "source": "rss",
+      "query": "https://quantocracy.com/feed/",
+      "interval_s": 0,
+      "enabled": true
     }
   ]
 }
