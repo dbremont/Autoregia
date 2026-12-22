@@ -76,7 +76,12 @@ SURFACES = [
     ("market-research-research", "/ate/tool/market-research/research/index.html"),
     ("market-research-systems", "/ate/tool/market-research/systems/index.html"),
     ("market-research-wprs", "/ate/tool/market-research/systems/world-possibility/index.html"),
+    ("market-research-observability", "/ate/tool/market-research/systems/observability/index.html"),
     ("market-research-datasets", "/ate/tool/market-research/datasets/index.html"),
+    ("market-research-security-space", "/ate/tool/market-research/datasets/security-space/index.html"),
+    ("market-research-ftb", "/ate/tool/market-research/tool/foundational-technical-toolbox/index.html"),
+    ("market-research-economics", "/ate/tool/market-research/tool/economics/index.html"),
+    ("market-research-ta-toolbox", "/ate/tool/market-research/tool/technical-analysis-toolbox/index.html"),
     ("market-research-firm", "/ate/tool/market-research/research/firm/index.html"),
     ("market-research-firm-method", "/ate/tool/market-research/research/firm/methodology.html"),
     ("market-research-firm-analysis", "/ate/tool/market-research/research/firm/analyses/tesla.html"),
@@ -87,6 +92,9 @@ SURFACES = [
     ("market-research-spectral", "/ate/tool/market-research/tool/spectral/src/fourier.html"),
     ("market-research-smoothing", "/ate/tool/market-research/tool/smoothing-toolbox/src/sma.html"),
     ("market-research-filing", "/ate/tool/market-research/datasets/sec/10-k.html"),
+    ("market-research-pattern-hs", "/ate/tool/market-research/tool/technical-analysis-toolbox/patterns/head-shoulders/index.html"),
+    ("market-research-pattern-harmonic", "/ate/tool/market-research/tool/technical-analysis-toolbox/patterns/gartley-pattern/index.html"),
+    ("market-research-pattern-gap", "/ate/tool/market-research/tool/technical-analysis-toolbox/patterns/gap-patterns/index.html"),
 ]
 
 # Hash views inside a SPA surface. SURFACES only measures the page the server

@@ -3,7 +3,7 @@
 > Entry point to the Autoregia design-system specification. This page maps
 > the normative documents; it summarizes intent and contains no token values;
 > `spec/ui.spec` remains normative.
-> **Reconciliation stamp.** 2026-12-18 · `spec/ui.spec` revision 2026-12-18.
+> **Reconciliation stamp.** 2026-12-22 · `spec/ui.spec` revision 2026-12-22.
 
 **Normative specification:** [`spec/ui.spec`](spec/ui.spec) — foundations,
 components, interaction, accessibility, governance, policy register, voice.

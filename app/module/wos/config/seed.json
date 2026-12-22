@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-19T00:00:00Z",
+  "updated_at": "2026-12-22T00:00:00Z",
   "description": "WOS seed — plain poll specs (source + query). Topic assignment happens downstream in the processing pipeline, not at collection time. Resolution: WOS_SOURCES_FILE env > this file.",
   "settings": {
     "nitter_instances": [
@@ -3647,6 +3647,20 @@
       "id": "rss-quantocracy",
       "source": "rss",
       "query": "https://quantocracy.com/feed/",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "rss-bonellisystems",
+      "source": "rss",
+      "query": "https://bonellisystems.com/feed/",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-bonellisystems",
+      "source": "nitter",
+      "query": "bonellisystems",
       "interval_s": 0,
       "enabled": true
     }

@@ -12,7 +12,7 @@
 
 > **Normative language.** MUST / MUST NOT / SHOULD / MAY follow the RFC 2119-style convention: MUST marks a conformance requirement, SHOULD a reviewed default whose deviation needs a recorded reason (§11.4), and MAY an option.
 
-> **Revision.** 2026-12-18.
+> **Revision.** 2026-12-22.
 
 ---
 
@@ -342,7 +342,7 @@ may use physical `pt` sizes for the paper measure; screen surfaces never do.
 
 - **Leading:** `--leading-display` `1.10` (display) · `--leading-tight` `1.20` (headings) · `--leading-snug` `1.35` · `--leading-caption` `1.40` · `--leading-normal` `1.50` (secondary) · `--leading-relaxed` `1.60` (body/prose).
 - **Tracking:** `--tracking-tight` `-0.02em` (display) · `--tracking-snug` `-0.01em` · `--tracking-normal` `0` · `--tracking-ui` `0.02em` · `--tracking-wide` `0.04em` · `--tracking-wider` `0.08em` · `--tracking-widest` `0.16em`.
-- **Measure:** `--measure` `64ch` · `--measure-narrow` `52ch` — prose columns never exceed the reading measure.
+- **Measure:** `--measure` `64ch` · `--measure-narrow` `52ch` — prose columns never exceed the reading measure. On index plates (`.index-plate` on `main.notebook`), the hero standfirst quote and plain intro paragraphs (`p` without a class) share one modular text measure — `max-width: calc((100% + var(--space-4)) * 2 / 3 - var(--space-4))` (two card columns) at ≥1240px where the card grid is 3 columns, and `max-width: 100%` below — in natural left-aligned single-column flow separated from the full-rail instrument grid by whitespace only. This modular text measure is the sanctioned exception to the single-column `--measure` cap for index lead-in prose; body prose elsewhere remains capped at `--measure`.
 
 ### 4.4 Typographic Conventions
 
