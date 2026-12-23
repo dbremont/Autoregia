@@ -10,8 +10,11 @@ collapsed underneath.
 - **Specification** — [spec.md](spec.md)
 - **Read-only** with respect to everything it watches: no container actions,
   no environment reads.
-- **Storage** — one CouchDB database, `acms` (nodes, checks, probes,
-  incidents, availability, hourly rollups, audit).
+- **Storage** — one CouchDB database, `acms` (nodes, checks with bounded
+  embedded `recent` probes, incidents, availability, hourly rollups, audit,
+  settings, lease). Monitoring is leader-elected (`SYSLOCK-acms-monitor`);
+  operational logs older than `log_retention_days` (default 3 days, 1–365)
+  are purged hourly in batches.
 - **Docker plane** — `ACMS_DOCKER_SOCKET` (default `/var/run/docker.sock`,
   mounted read-only by the Makefile); without it the nodes fall back to
   service checks and say so.

@@ -12,15 +12,16 @@ design study, not a workflow engine.
 
 ## Status
 
-**Phase 2 app shell implemented** — a WOS-style working app: the register
-of handles with a full manager (register, edit, activate/inactivate,
-delete, code viewer), task specs bound to handlers, the synchronous run
-journal with per-run code provenance, audit, settings, self monitoring,
-documentation, and export:
+**Phase 3 async queue live** — a WOS-style working app at `/ate/tool/ctes/`:
+the register of handles with a full manager (register, edit,
+activate/inactivate, delete, code viewer), task specs bound to handlers, the
+synchronous run journal with per-run code provenance, a durable CouchDB-backed
+queue with lane workers (`heavy`, `poll`, `ivs`), shared leader leases, audit,
+settings, global log retention (default 3 days), self monitoring,
+documentation, and export.
 
-    /ate/tool/ctes/
-
-Queues, scheduling, and retries remain future phases (see
+Scheduled/future execution, per-task retries/backoff, dead-letter policy and
+dependency execution remain future phases (see
 [spec.md](spec.md) → Implementation Status and the project decision log).
 
 - Full design: [spec.md](spec.md)

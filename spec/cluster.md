@@ -125,6 +125,15 @@ It has no Docker socket.
   `CTES_WORKER_LANES=heavy,poll,ivs` on `ctes-worker`. Both processes share
   CouchDB and the packages directory.
 - `CTES_WORKER_ID` labels the claimant in task events.
+- Each lane loop holds a shared CouchDB `LeaderLease`
+  (`SYSLOCK-ctes-lane-heavy`, `ctes-lane-poll`, `ctes-lane-ivs`), so the app
+  and a worker process can overlap without duplicate claims for a lane. Idle
+  loops back off (2s → 5s → 10s); a bounded reaper returns expired running
+  leases to pending.
+- One hourly retention leader (`SYSLOCK-ctes-retention`) purges audit,
+  terminal tasks and old runs beyond `retention_days` (default 3 days,
+  1–365) in throttled CouchDB `_purge` batches. Pending/running tasks,
+  handles, task specs, settings and lease/meta docs are never purged.
 
 The worker entrypoint never starts Flask. It imports the queue helpers and
 runs only the worker loops.

@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(  # app/ — support.storage
 sys.path.insert(0, _HERE)
 
 from support.storage import Store  # noqa: E402
+from support.lease import LeaderLease  # noqa: E402
 from targets import TARGETS  # noqa: E402
 
 app = Flask(__name__, static_folder=os.path.join(_HERE, "static"))
@@ -57,6 +58,13 @@ def _ensure_seed_schedules():
             existing["updated_at"] = _now()
             store.put(existing)
             _audit("schedule.seed", jid, "normalized seeded schedule target/name")
+
+
+RETENTION_DAYS = max(1, min(int(os.environ.get("CSS_RETENTION_DAYS") or 3), 365))
+RETENTION_INTERVAL_S = 3600.0
+RETENTION_PURGE_BATCH = 500
+RETENTION_SLEEP_S = 0.05
+SCHEDULE_CACHE_S = 10
 
 
 def _now():
@@ -179,7 +187,85 @@ def execute_schedule(schedule, triggered_by="scheduler"):
            {"run_id": run["id"], "error": error, "result": result},
            run_id=run["id"])
     _prune_runs()
+    scheduler.invalidate()
     return run
+
+
+def _purge_selector(selector, batch=RETENTION_PURGE_BATCH,
+                    sleep_s=RETENTION_SLEEP_S, renew=None):
+    """Purge matching docs in batches using CouchDB ``_purge``.
+
+    Batched and throttled so a legacy audit backlog drains without flooding
+    CouchDB; ``renew`` (lease callback) is checked between batches.
+    """
+    purged = 0
+    for _ in range(100_000):
+        if renew is not None and not renew():
+            break
+        try:
+            ids = store.find_ids(selector, limit=batch)
+        except Exception as exc:
+            print(f"[schedules] retention query failed: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            break
+        if not ids:
+            break
+        try:
+            n = store.purge_many(ids)
+        except Exception as exc:
+            print(f"[schedules] retention purge failed: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            break
+        purged += n
+        if n <= 0:
+            break
+        if sleep_s:
+            time.sleep(sleep_s)
+        if len(ids) < batch:
+            break
+    return purged
+
+
+def run_retention(stamp_ms=None, *, days=None, batch=RETENTION_PURGE_BATCH,
+                  sleep_s=RETENTION_SLEEP_S, renew=None):
+    """Purge schedule audit entries older than ``retention_days``.
+
+    Schedules themselves are never purged; run history is capped to the latest
+    200 by ``_prune_runs`` on each execution. This keeps the unbounded
+    per-run audit ledger from growing forever.
+    """
+    days = max(1, min(int(days or RETENTION_DAYS), 365))
+    cutoff_ms = int(stamp_ms or _now_ms()) - days * 86400000
+    cutoff_iso = datetime.fromtimestamp(
+        cutoff_ms / 1000, timezone.utc).isoformat(
+        timespec="seconds").replace("+00:00", "Z")
+    counts = {"audit": 0}
+    counts["audit"] = _purge_selector(
+        {"type": "audit", "ts": {"$lt": cutoff_iso}},
+        batch=batch, sleep_s=sleep_s, renew=renew)
+    return counts
+
+
+def _retention_loop():
+    lease = LeaderLease(store, "css-retention")
+    while True:
+        try:
+            if not lease.hold():
+                time.sleep(lease.retry_s)
+                continue
+            counts = run_retention(renew=lease.hold)
+            if any(counts.values()):
+                print(f"[schedules] retention: purged {counts}",
+                      file=sys.stderr, flush=True)
+            deadline = time.monotonic() + RETENTION_INTERVAL_S
+            while time.monotonic() < deadline:
+                if not lease.hold():
+                    break
+                time.sleep(min(10.0, max(0.1, deadline - time.monotonic())))
+        except Exception as exc:
+            print(f"[schedules] retention loop: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            time.sleep(10.0)
 
 
 class Scheduler:
@@ -187,8 +273,20 @@ class Scheduler:
         self._stop = threading.Event()
         self._thread = None
         self._lock = threading.Lock()
+        self.lease = LeaderLease(store, "css-scheduler")
         self.last_tick_ms = 0
         self.tick_count = 0
+        self._schedules = []
+        self._schedules_at = 0
+
+    def invalidate(self):
+        self._schedules_at = 0
+
+    def _load_schedules(self, now):
+        if not self._schedules_at or now - self._schedules_at >= SCHEDULE_CACHE_S * 1000:
+            self._schedules = [dict(d) for d in store.find({"type": "schedule"})]
+            self._schedules_at = now
+        return [dict(s) for s in self._schedules]
 
     def start(self):
         if self._thread and self._thread.is_alive():
@@ -209,11 +307,14 @@ class Scheduler:
     def tick(self):
         if not self._lock.acquire(blocking=False):
             return
+        if not self.lease.hold():
+            self._lock.release()
+            return
         self.last_tick_ms = _now_ms()
         self.tick_count += 1
         try:
             now = _now_ms()
-            for schedule in store.find({"type": "schedule"}):
+            for schedule in self._load_schedules(now):
                 if not schedule.get("enabled", True):
                     continue
                 if int(schedule.get("next_run_ms") or 0) > now:
@@ -224,6 +325,7 @@ class Scheduler:
                 schedule["lease_until_ms"] = now + 120_000
                 schedule["lease_owner"] = "ate-schedules"
                 store.put(schedule)
+                self.invalidate()
                 execute_schedule(schedule, "scheduler")
         finally:
             self._lock.release()
@@ -235,6 +337,8 @@ if (os.environ.get("CSS_SCHEDULER", "1").strip() != "0"
         and (os.environ.get("WERKZEUG_RUN_MAIN") == "true"
              or os.environ.get("CSS_SCHEDULER_ALWAYS") == "1")):
     scheduler.start()
+    threading.Thread(target=_retention_loop, name="css-retention",
+                     daemon=True).start()
 
 
 @app.route("/api/schedules", methods=["GET"])
@@ -301,6 +405,7 @@ def patch_schedule(schedule_id):
         schedule["next_run_ms"] = _now_ms()
     schedule["updated_at"] = _now()
     store.put(schedule)
+    scheduler.invalidate()
     _audit("schedule.update", schedule_id, "updated " + ", ".join(sorted(body.keys())),
            {"changes": body})
     return jsonify(schedule)

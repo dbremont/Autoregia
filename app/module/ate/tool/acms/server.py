@@ -28,6 +28,7 @@ sys.path.insert(0, _APP)
 sys.path.insert(0, _HERE)
 
 from support.storage import Store  # noqa: E402
+from support.lease import LeaderLease  # noqa: E402
 import collectors  # noqa: E402
 import engine as engine_lib  # noqa: E402
 import nodes as node_lib  # noqa: E402
@@ -55,8 +56,12 @@ def _env(name, legacy=None, default=None):
 store = Store("acms", seed_paths=[SEED_PATH])
 store.ensure_indexes([
     {"name": "idx-type", "fields": ["type"]},
-    {"name": "idx-target-probes", "fields": ["type", "target_id", "ts"]},
     {"name": "idx-audit", "fields": ["type", "ts"]},
+    {"name": "idx-rollups", "fields": ["type", "bucket_ts"]},
+    {"name": "idx-incidents", "fields": ["type", "state", "resolved_at"]},
+    {"name": "idx-target-incidents", "fields": ["type", "target_id", "state"]},
+    {"name": "idx-availability", "fields": ["type", "date"]},
+    {"name": "idx-audit-entity", "fields": ["type", "entity_id", "ts"]},
 ])
 
 SAMPLE_DEFAULTS = {
@@ -64,11 +69,21 @@ SAMPLE_DEFAULTS = {
     "node_interval_s": 20,
     "probe_history": 120,
     "rollup_days": 7,
+    "log_retention_days": 3,
+}
+
+_SETTING_RANGES = {
+    "sample_interval_s": (5, 86_400),
+    "node_interval_s": (5, 86_400),
+    "probe_history": (1, 86_400),
+    "rollup_days": (1, 365),
+    "log_retention_days": (1, 365),
 }
 
 
 def _load_settings():
-    settings = store.get("settings")
+    stored = store.get("settings")
+    settings = dict(stored) if stored else None
     defaults = [{"alias": "root", "path": "/"}, {"alias": "repo", "path": _REPO}]
     if not settings:
         settings = {"id": "settings", "type": "settings", **SAMPLE_DEFAULTS,
@@ -76,6 +91,11 @@ def _load_settings():
                     "created_at": engine_lib.now(), "updated_at": engine_lib.now()}
         store.put(settings)
         return settings
+    changed = False
+    for key, default in SAMPLE_DEFAULTS.items():
+        if key not in settings:
+            settings[key] = default
+            changed = True
     # A stored path that no longer exists (moved checkout, image rebuild) would
     # silently drop the disk series; fall back to the default mount points.
     paths = [p for p in settings.get("disk_paths") or []
@@ -87,8 +107,10 @@ def _load_settings():
         for entry in defaults:
             if entry["alias"] == "repo" and "repo" not in aliases:
                 paths.append(entry)
-    settings["disk_paths"] = paths
-    if paths != (store.get("settings") or {}).get("disk_paths"):
+    if paths != (stored or {}).get("disk_paths"):
+        settings["disk_paths"] = paths
+        changed = True
+    if changed:
         settings["updated_at"] = engine_lib.now()
         store.put(settings)
     return settings
@@ -223,7 +245,9 @@ def _context():
     }
 
 
-monitor = engine_lib.Monitor(store, settings, context=_context(), docker=docker_view)
+monitor_lease = LeaderLease(store, "acms-monitor")
+monitor = engine_lib.Monitor(store, settings, context=_context(),
+                             docker=docker_view, lease=monitor_lease)
 monitor.context["metrics"] = {k: v[1] for k, v in monitor.latest.items()}
 collectors.reset()  # prime the CPU counters so the first sample is not 100%
 
@@ -280,33 +304,56 @@ def _target_or_none(target_id):
 
 
 def _probes_for(target_id, limit=60):
+    """Newest probes for an entity: embedded ``recent`` first, legacy fallback.
+
+    New probes live in a bounded ``recent`` array on the target/node document,
+    so no PRB-* documents are created per probe. Existing databases may still
+    hold legacy PRB-* documents until the first retention sweep; read the newest
+    ids for those without pulling the whole history into memory.
+    """
+    doc = store.get(target_id)
+    recent = (doc or {}).get("recent")
+    if recent is not None:
+        rows = [dict(p) for p in recent]
+        rows.sort(key=lambda p: p.get("ts_ms") or 0, reverse=True)
+        return rows[:limit]
     prefix = f"PRB-{target_id}-"
-    ids = store.ids_range(prefix, prefix + "\uffff")
-    rows = []
-    for probe_id in ids[-limit:]:
-        doc = store.get(probe_id)
-        if doc:
-            rows.append(doc)
+    ids = store.ids_range(prefix, prefix + "\uffff", limit=limit, descending=True)
+    rows = list(store.get_many(ids).values())
     rows.sort(key=lambda p: p.get("ts_ms") or 0, reverse=True)
-    return rows
+    return rows[:limit]
 
 
 def _availability_today():
     today = engine_lib.utc_date()
-    docs = [d for d in store.find({"type": "availability"}) if d.get("date") == today]
-    by_target = {}
+    docs = list(store.find({"type": "availability", "date": today}))
+    docs.extend(monitor.availability_pending())
+    totals = {}
     for doc in docs:
-        up = int(doc.get("up") or 0)
-        total = sum(int(doc.get(s) or 0) for s in engine_lib.STATUSES)
+        target_id = doc.get("target_id")
+        if not target_id:
+            continue
+        bucket = totals.setdefault(target_id, [0, 0])
+        bucket[0] += int(doc.get("up") or 0)
+        bucket[1] += sum(int(doc.get(s) or 0) for s in engine_lib.STATUSES)
+    out = {}
+    for target_id, (up, total) in totals.items():
         if total:
-            by_target[doc["target_id"]] = round(up / total * 100, 1)
-    return by_target
+            out[target_id] = round(up / total * 100, 1)
+    return out
+
+
+def _clean_entity(doc):
+    """Strip internal fields (lease, embedded probe history) from a copy."""
+    doc = dict(doc)
+    doc.pop("lease_until_ms", None)
+    doc.pop("recent", None)
+    return doc
 
 
 def _clean_target(target):
-    """The API shape: target fields plus derived readings, no lease noise."""
-    target = dict(target)
-    target.pop("lease_until_ms", None)
+    """The API shape: target fields plus derived readings, no internal noise."""
+    target = _clean_entity(target)
     target.setdefault("status", "unknown")
     target.setdefault("enabled", True)
     target.setdefault("interval_s", 60)
@@ -392,6 +439,7 @@ def api_create_target():
         "updated_at": engine_lib.now(),
     }
     store.put(target)
+    monitor.invalidate_cache("target")
     monitor.audit("target.created", "target", target_id, f"created {name}",
                   {"kind": kind, "spec": target["spec"]})
     return jsonify(_clean_target(target)), 201
@@ -454,6 +502,7 @@ def api_patch_target(target_id):
         target["last_probe_ms"] = 0
     target["updated_at"] = engine_lib.now()
     store.put(target)
+    monitor.invalidate_cache()
     monitor.audit("target.updated", "target", target_id,
                   "updated " + ", ".join(sorted(body)), {"changes": body})
     return jsonify(_clean_target(target))
@@ -466,6 +515,7 @@ def api_delete_target(target_id):
         return jsonify({"error": "target not found"}), 404
     monitor.resolve_target_incidents(target_id, "target deleted")
     store.delete(target_id)
+    monitor.invalidate_cache()
     monitor.audit("target.deleted", "target", target_id,
                   f"deleted {target.get('name') or target_id}", {})
     return jsonify({"ok": True, "deleted": target_id})
@@ -487,7 +537,9 @@ def api_probe_all():
     targets = [t for t in store.find({"type": "target"}) if t.get("enabled", True)]
     for target in targets:
         target["last_probe_ms"] = 0
-        store.put(target)
+    if targets:
+        store.bulk_put(targets)
+    monitor.invalidate_cache("target")
     thread = threading.Thread(target=monitor.check_once, daemon=True)
     thread.start()
     return jsonify({"ok": True, "queued": len(targets)}), 202
@@ -509,7 +561,7 @@ def api_check_cluster():
     results = monitor.check_nodes(force=True)
     nodes = []
     for node, status, own, detail, stats in results:
-        fresh = store.get(node["id"]) or node
+        fresh = _clean_entity(store.get(node["id"]) or node)
         fresh["series"] = monitor.node_history(node["id"])[-60:]
         nodes.append(fresh)
     posture, counts = node_lib.posture(store.find({"type": "node"}))
@@ -530,16 +582,17 @@ def api_node(node_id):
     node = store.get(node_id)
     if not node or node.get("type") != "node":
         return jsonify({"error": "node not found"}), 404
-    checks = [t for t in store.find({"type": "target"}) if t.get("node") == node_id]
+    checks = [_clean_target(t) for t in store.find({"type": "target"})
+              if t.get("node") == node_id]
     checks.sort(key=lambda t: (t.get("enabled", True) is False, t.get("name") or ""))
     child_ids = {t["id"] for t in checks}
-    incidents = [i for i in store.find({"type": "incident"})
-                 if i.get("target_id") == node_id or i.get("target_id") in child_ids]
+    incidents = [i for i in store.find({"type": "incident",
+                                        "target_id": {"$in": [node_id, *child_ids]}})]
     incidents.sort(key=lambda i: i.get("opened_at") or "", reverse=True)
     audit = [a for a in store.find({"type": "audit", "entity_id": node_id})]
     audit.sort(key=lambda a: a.get("ts") or "", reverse=True)
     return jsonify({
-        **node,
+        **_clean_entity(node),
         "checks": checks,
         "probes": _probes_for(node_id),
         "series": monitor.node_history(node_id),
@@ -569,9 +622,10 @@ def api_patch_node(node_id):
         node["name"] = str(body["name"]).strip()
     node["updated_at"] = engine_lib.now()
     store.put(node)
+    monitor.invalidate_cache("node")
     monitor.audit("node.updated", "node", node_id,
                   "updated " + ", ".join(sorted(body)), {"changes": body})
-    return jsonify(node)
+    return jsonify(_clean_entity(node))
 
 
 @app.route("/api/nodes/<node_id>/check", methods=["POST"])
@@ -580,7 +634,7 @@ def api_check_node(node_id):
     if not node or node.get("type") != "node":
         return jsonify({"error": "node not found"}), 404
     monitor.check_nodes(force=True)
-    refreshed = store.get(node_id) or node
+    refreshed = _clean_entity(store.get(node_id) or node)
     return jsonify({"ok": True, "node": refreshed,
                     "series": monitor.node_history(node_id)})
 
@@ -595,9 +649,8 @@ def api_incidents():
     state = request.args.get("state", "open")
     include_suppressed = request.args.get("include_suppressed", "0") in ("1", "true", "yes")
     unacked = request.args.get("unacked", "0") in ("1", "true", "yes")
-    incidents = store.find({"type": "incident"})
-    if state != "all":
-        incidents = [i for i in incidents if i.get("state") == state]
+    incidents = store.find({"type": "incident"} if state == "all"
+                           else {"type": "incident", "state": state})
     if not include_suppressed:
         incidents = [i for i in incidents if not i.get("suppressed")]
     if unacked:
@@ -616,9 +669,8 @@ def api_ack_incidents():
     """Acknowledge one or more open incidents from the mini app."""
     body = request.get_json(silent=True) or {}
     if body.get("all") is True:
-        ids = [i["id"] for i in store.find({"type": "incident"})
-               if i.get("state") == "open" and not i.get("acked_at")
-               and not i.get("suppressed")]
+        ids = [i["id"] for i in store.find({"type": "incident", "state": "open"})
+               if not i.get("acked_at") and not i.get("suppressed")]
     else:
         raw = body.get("ids")
         if not isinstance(raw, list) or not raw:
@@ -630,9 +682,8 @@ def api_ack_incidents():
     for incident_id in ids:
         if monitor.ack_incident(incident_id):
             acked += 1
-    remaining = sum(1 for i in store.find({"type": "incident"})
-                    if i.get("state") == "open" and not i.get("acked_at")
-                    and not i.get("suppressed"))
+    remaining = sum(1 for i in store.find({"type": "incident", "state": "open"})
+                    if not i.get("acked_at") and not i.get("suppressed"))
     return jsonify({"ok": True, "acked": acked, "unacked": remaining})
 
 
@@ -663,10 +714,10 @@ def api_settings():
 @app.route("/api/settings", methods=["PATCH"])
 def api_patch_settings():
     body = request.get_json(silent=True) or {}
-    for field in ("sample_interval_s", "node_interval_s", "probe_history", "rollup_days"):
+    for field, (lo, hi) in _SETTING_RANGES.items():
         if field in body:
             try:
-                settings[field] = max(5, min(int(body[field]), 86_400))
+                settings[field] = max(lo, min(int(body[field]), hi))
             except (TypeError, ValueError):
                 return jsonify({"error": f"{field} must be an integer"}), 400
     if "disk_paths" in body:

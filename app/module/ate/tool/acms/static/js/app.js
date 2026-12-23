@@ -551,6 +551,7 @@ window.ACMSApp = (() => {
       settingsHost.innerHTML = `<div class="acms-pbody"><div class="acms-facts">
         <div class="acms-fact"><span class="acms-dt">sample</span><span class="acms-dd">every ${state.self?.sample_interval_s ?? '—'}s</span></div>
         <div class="acms-fact"><span class="acms-dt">node check</span><span class="acms-dd">every ${state.self?.node_interval_s ?? '—'}s</span></div>
+        <div class="acms-fact"><span class="acms-dt">log retention</span><span class="acms-dd">${state.self?.log_retention_days ?? '—'} days</span></div>
         <div class="acms-fact"><span class="acms-dt">base url</span><span class="acms-dd acms-mono">${esc(state.self?.base_url || '—')}</span></div>
         <div class="acms-fact"><span class="acms-dt">storage</span><span class="acms-dd acms-mono">${esc(state.self?.storage?.db || '—')} · ${state.self?.storage?.docs ?? '—'} docs</span></div>
         <div class="acms-fact"><span class="acms-dt">collectors</span><span class="acms-dd">${state.self?.collectors?.psutil ? 'psutil' : 'unavailable'}</span></div>

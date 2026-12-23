@@ -228,6 +228,11 @@
                   <input id="ctesRetention" type="number" min="0" max="100000" step="1">
                   <span class="hint">0 = unlimited</span>
                 </div>
+                <div class="field">
+                  <label for="ctesDays">Log retention · days</label>
+                  <input id="ctesDays" type="number" min="1" max="365" step="1">
+                  <span class="hint">Audit entries, terminal tasks and runs older than this are purged. Pending/running tasks, handles, specs and settings are kept.</span>
+                </div>
                 <div class="check-row field-full">
                   <input type="checkbox" id="ctesNetwork">
                   <label for="ctesNetwork">Allow network by default for newly registered handles<span class="hint">the container backend still isolates each run unless the handle opts in</span></label>
@@ -293,11 +298,16 @@
                 </div>
                 <div class="field">
                   <label for="acmsProbes">Probe history · points</label>
-                  <input id="acmsProbes" type="number" min="5" max="86400" step="1">
+                  <input id="acmsProbes" type="number" min="1" max="86400" step="1">
                 </div>
                 <div class="field">
                   <label for="acmsRollup">Rollup retention · days</label>
-                  <input id="acmsRollup" type="number" min="5" max="86400" step="1">
+                  <input id="acmsRollup" type="number" min="1" max="365" step="1">
+                </div>
+                <div class="field">
+                  <label for="acmsDays">Log retention · days</label>
+                  <input id="acmsDays" type="number" min="1" max="365" step="1">
+                  <span class="hint">Audit entries, old rollups, resolved incidents and legacy probes older than this are purged. Open incidents and current entities are kept.</span>
                 </div>
               </div>
               <div class="set-actions">
@@ -519,6 +529,7 @@
         $('ctesBackend').value = s.default_backend || 'auto';
         $('ctesLogLimit').value = s.log_limit != null ? s.log_limit : '';
         $('ctesRetention').value = s.run_retention != null ? s.run_retention : '';
+        $('ctesDays').value = s.retention_days != null ? s.retention_days : '';
         $('ctesNetwork').checked = !!s.allow_network;
       } catch (e) {
         setStatus('ctesStatus', 'Could not load CTES settings: ' + e.message, 'error');
@@ -538,6 +549,7 @@
               default_backend: $('ctesBackend').value,
               log_limit: Number($('ctesLogLimit').value),
               run_retention: Number($('ctesRetention').value),
+              retention_days: Number($('ctesDays').value),
               allow_network: $('ctesNetwork').checked,
             }),
           });
@@ -594,6 +606,7 @@
         $('acmsNode').value = s.node_interval_s != null ? s.node_interval_s : '';
         $('acmsProbes').value = s.probe_history != null ? s.probe_history : '';
         $('acmsRollup').value = s.rollup_days != null ? s.rollup_days : '';
+        $('acmsDays').value = s.log_retention_days != null ? s.log_retention_days : '';
       } catch (e) {
         setStatus('acmsStatus', 'Could not load ACMS settings: ' + e.message, 'error');
       }
@@ -612,6 +625,7 @@
               node_interval_s: Number($('acmsNode').value),
               probe_history: Number($('acmsProbes').value),
               rollup_days: Number($('acmsRollup').value),
+              log_retention_days: Number($('acmsDays').value),
             }),
           });
           saved('acmsStatus', 'Saved');

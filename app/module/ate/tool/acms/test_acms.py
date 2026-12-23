@@ -404,9 +404,15 @@ def test_availability_counter_accumulates():
     store.put(target)
     monitor.record(target, {"ok": True, "latency_ms": 30}, "test")
     monitor.record(target, {"ok": True, "latency_ms": 50}, "test")
+    # Counters accumulate in memory until the batched flush.
+    assert monitor._availability_today() == 100.0
+    assert store.find({"type": "availability"}) == []
+    assert monitor.flush_availability() == 1
     docs = [d for d in store.find({"type": "availability"})]
     assert len(docs) == 1
     assert docs[0]["up"] == 2 and docs[0]["latency_sum_ms"] == 80
+    assert store.find({"type": "availability"})[0]["up"] == 2
+    assert monitor.availability_pending() == []
 
 
 def test_probe_history_is_pruned_per_target():
@@ -416,9 +422,58 @@ def test_probe_history_is_pruned_per_target():
     store.put(target)
     for _ in range(30):
         monitor.record(store.get("TGT-TEST"), {"ok": True}, "test")
-    probes_kept = store.ids_range("PRB-TGT-TEST-", "PRB-TGT-TEST-\uffff")
-    assert len(probes_kept) <= 30
-    assert monitor._probe_counts["TGT-TEST"] == 30
+    assert store.ids_range("PRB-TGT-TEST-", "PRB-TGT-TEST-\uffff") == []
+    recent = store.get("TGT-TEST")["recent"]
+    assert len(recent) == 3
+    assert all(p["id"].startswith("PRB-TGT-TEST-") for p in recent)
+    assert all(p["status"] == "up" for p in recent)
+
+
+def test_node_recent_history_is_capped_for_node_docs():
+    monitor, store = make_monitor()
+    monitor.settings = {"sample_interval_s": 10, "probe_history": 120}
+    store.put(make_node(id="node-cap", container="app", name="Cap"))
+    for _ in range(30):
+        monitor.record(store.get("node-cap"), {"ok": True}, "test")
+    assert len(store.get("node-cap")["recent"]) == engine_lib.NODE_PROBE_HISTORY
+
+
+def test_log_retention_purges_old_logs_but_keeps_live_state():
+    monitor, store = make_monitor()
+    assert engine_lib.DEFAULTS["log_retention_days"] == 3
+    old = "2020-01-01T00:00:00Z"
+    store.put({"id": "AUD-OLD", "type": "audit", "ts": old})
+    store.put({"id": "MR-OLD", "type": "metric_rollup",
+               "bucket_ts": 1_000_000, "metric": "cpu.percent"})
+    store.put({"id": "INC-OLD", "type": "incident", "state": "resolved",
+               "target_id": "TGT-TEST", "resolved_at": old,
+               "opened_at": old})
+    store.put({"id": "INC-OPEN", "type": "incident", "state": "open",
+               "target_id": "TGT-TEST", "opened_at": old})
+    store.put({"id": "PRB-LEGACY-1", "type": "probe", "target_id": "TGT-TEST",
+               "ts": old, "ts_ms": 1})
+    store.put({"id": "AV-TGT-TEST-2020-01-01", "type": "availability",
+               "target_id": "TGT-TEST", "date": "2020-01-01", "up": 5})
+    target = make_target(status="up")
+    store.put(target)
+    monitor.record(target, {"ok": True}, "test")
+    # A stale embedded probe (e.g. an entity that stopped probing) is trimmed.
+    current = store.get("TGT-TEST")
+    current["recent"].append({"id": "PRB-OLD-REAL", "ts_ms": 1, "ts": old})
+    store.put(current)
+
+    counts = monitor.run_retention()
+
+    assert store.get("AUD-OLD") is None
+    assert store.get("MR-OLD") is None
+    assert store.get("INC-OLD") is None
+    assert store.get("PRB-LEGACY-1") is None
+    assert store.get("AV-TGT-TEST-2020-01-01") is None
+    assert store.get("INC-OPEN") is not None
+    kept = store.get("TGT-TEST")
+    assert kept is not None and len(kept["recent"]) == 1
+    assert counts["audit"] == 1 and counts["probes"] == 1
+    assert counts["incident"] == 1 and counts["recent_trimmed"] == 1
 
 
 # ── rollups ───────────────────────────────────────────────────────────────
@@ -606,7 +661,9 @@ def test_check_nodes_reads_container_and_child_checks():
     assert node["container_state"]["status"] == "running"
     assert node["stats"]["cpu_percent"] == 12.5
     assert monitor.node_history("node-app")
-    assert any(i.startswith("PRB-node-app-") for i in store.docs)
+    assert store.ids_range("PRB-node-app-", "PRB-node-app-\uffff") == []
+    assert node["recent"][0]["id"].startswith("PRB-node-app-")
+    assert node["recent"][0]["entity_type"] == "node"
 
 
 def test_node_incident_suppresses_its_children():
@@ -886,10 +943,39 @@ def test_resources_surface_exposes_disks_and_scopes(client):
 def test_settings_patch_validates_and_audits(client):
     patched = client.patch("/api/settings", json={"probe_history": 90})
     assert patched.status_code == 200 and patched.get_json()["probe_history"] == 90
+    # Global log retention defaults to 3 days and accepts the full 1–365 range.
+    days = client.patch("/api/settings",
+                        json={"rollup_days": 3, "log_retention_days": 3})
+    assert days.status_code == 200
+    body = days.get_json()
+    assert body["rollup_days"] == 3 and body["log_retention_days"] == 3
+    assert client.get("/api/settings").get_json()["log_retention_days"] == 3
+    assert client.patch("/api/settings",
+                        json={"log_retention_days": 0}).get_json()["log_retention_days"] == 1
     assert client.patch("/api/settings",
                         json={"disk_paths": [{"alias": "x", "path": "/nope"}]}).status_code == 400
     assert any(a["action"] == "settings.updated"
                for a in client.get("/api/audit").get_json())
+
+
+@requires_store
+def test_leader_lease_is_exclusive_and_released():
+    from support.lease import LeaderLease
+    name = "test-lease-exclusive"
+    first = LeaderLease(srv.store, name, owner="first", renew_s=1, ttl_s=5)
+    second = LeaderLease(srv.store, name, owner="second", renew_s=1, ttl_s=5)
+    try:
+        assert first.hold() is True
+        assert second.hold() is False
+        first.release()
+        assert second.hold() is True
+    finally:
+        first.release()
+        second.release()
+        try:
+            srv.store.delete(f"SYSLOCK-{name}")
+        except Exception:
+            pass
 
 
 @requires_store

@@ -637,6 +637,56 @@ class TestSettings:
         assert client.put("/api/settings",
                           json={"run_retention": -5}).status_code == 200  # clamped
         assert client.get("/api/settings").get_json()["settings"]["run_retention"] == 0
+        # Global log retention defaults to 3 days; 3 is accepted, out-of-range clamps.
+        initial = client.get("/api/settings").get_json()["settings"]
+        assert initial["retention_days"] == 3
+        res = client.put("/api/settings", json={"retention_days": 5})
+        assert res.status_code == 200
+        assert res.get_json()["retention_days"] == 5
+        res = client.put("/api/settings", json={"retention_days": 0})
+        assert res.get_json()["retention_days"] == 1
+
+    def test_run_retention_purges_old_logs_only(self, client):
+        old = "2020-01-01T00:00:00Z"
+        srv.store.put({"id": "AUD-OLD-R", "type": "audit", "ts": old,
+                       "action": "old"})
+        srv.store.put({"id": "TASK-OLD-DONE", "type": "task",
+                       "state": "completed", "finished_at": old})
+        srv.store.put({"id": "TASK-OLD-PENDING", "type": "task",
+                       "state": "pending", "finished_at": old})
+        srv.store.put({"id": "TASK-OLD-RUNNING", "type": "task",
+                       "state": "running", "finished_at": old})
+        srv.store.put({"id": "RUN-OLD", "type": "run", "status": "completed",
+                       "started_at": old})
+        srv.store.put({"id": "HANDLE-OLD", "type": "handle",
+                       "status": "active", "created_at": old})
+        srv.store.put({"id": "SYSLOCK-KEEP", "type": "lease", "owner": "x"})
+        counts = srv.run_retention()
+        assert srv.store.get("AUD-OLD-R") is None
+        assert srv.store.get("TASK-OLD-DONE") is None
+        assert srv.store.get("RUN-OLD") is None
+        assert srv.store.get("TASK-OLD-PENDING") is not None
+        assert srv.store.get("TASK-OLD-RUNNING") is not None
+        assert srv.store.get("HANDLE-OLD") is not None
+        assert srv.store.get("SYSLOCK-KEEP") is not None
+        assert srv.store.get("settings") is not None
+        assert counts["audit"] >= 1 and counts["tasks"] >= 1 and counts["runs"] >= 1
+
+    def test_store_bulk_get_and_purge(self, client):
+        docs = [{"id": f"STORE-{i}", "type": "meta", "n": i} for i in range(3)]
+        assert srv.store.bulk_put(docs) == 3
+        assert srv.store.bulk_put([{"id": "STORE-1", "type": "meta", "n": 9}]) == 1
+        got = srv.store.get_many([d["id"] for d in docs])
+        assert set(got) == {"STORE-0", "STORE-1", "STORE-2"}
+        assert got["STORE-1"]["n"] == 9
+        assert srv.store.get_many(["missing-id"]) == {}
+        assert srv.store.find_ids({"type": "meta", "n": 9}) == ["STORE-1"]
+        assert srv.store.purge_many(["STORE-0", "STORE-1"]) == 2
+        assert srv.store.get("STORE-0") is None
+        assert srv.store.get("STORE-1") is None
+        assert srv.store.get("STORE-2") is not None
+        assert srv.store.ids_range("STORE-0", "STORE-9", descending=True,
+                                   limit=1) == ["STORE-2"]
 
     def test_run_retention_prunes(self, client):
         client.put("/api/settings", json={"run_retention": 3})

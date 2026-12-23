@@ -88,13 +88,16 @@ SURFACES = [
     ("market-research-ontographia", "/ate/tool/market-research/research/ontographia/index.html"),
     ("market-research-references", "/ate/tool/market-research/references/index.html"),
     ("market-research-docs", "/ate/tool/market-research/main/docs/index.html"),
-    ("market-research-literature", "/ate/tool/market-research/tool/finance/asset-pricing/literature.html"),
+    ("market-research-literature", "/ate/tool/market-research/tool/foundational-technical-toolbox/asset-pricing/literature.html"),
     ("market-research-spectral", "/ate/tool/market-research/tool/spectral/src/fourier.html"),
     ("market-research-smoothing", "/ate/tool/market-research/tool/smoothing-toolbox/src/sma.html"),
     ("market-research-filing", "/ate/tool/market-research/datasets/sec/10-k.html"),
     ("market-research-pattern-hs", "/ate/tool/market-research/tool/technical-analysis-toolbox/patterns/head-shoulders/index.html"),
     ("market-research-pattern-harmonic", "/ate/tool/market-research/tool/technical-analysis-toolbox/patterns/gartley-pattern/index.html"),
     ("market-research-pattern-gap", "/ate/tool/market-research/tool/technical-analysis-toolbox/patterns/gap-patterns/index.html"),
+    ("market-research-simulation", "/ate/tool/market-research/tool/portfolio/market-simulation/index.html"),
+    ("market-research-terminology", "/ate/tool/market-research/main/terminology/index.html"),
+    ("market-research-qa", "/ate/tool/market-research/main/qa/index.html"),
 ]
 
 # Hash views inside a SPA surface. SURFACES only measures the page the server
@@ -952,7 +955,19 @@ def _evaluate(cdp, expression):
 def _wait_for(cdp, selector, timeout_s=15.0):
     """Wait until ``selector`` exists (views render asynchronously)."""
     if not selector:
-        time.sleep(1.2)
+        # Surfaces (plates) have no app-state selector: wait for full document
+        # completion (stylesheets included) and loaded fonts before probing or
+        # running axe, rather than a blind sleep that can measure pre-CSS DOM.
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            try:
+                if _evaluate(cdp, "document.readyState === 'complete'"):
+                    _evaluate(cdp, "document.fonts && document.fonts.ready ? document.fonts.ready.then(()=>true) : true")
+                    time.sleep(0.35)
+                    return
+            except Exception:
+                pass
+            time.sleep(0.15)
         return
     expr = f"!!document.querySelector({json.dumps(selector)})"
     deadline = time.time() + timeout_s

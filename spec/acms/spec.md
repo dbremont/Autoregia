@@ -16,7 +16,8 @@ Status: **implemented — cluster model live.** The declared cluster
 Redlib, and the no-container Market Research mount) is read through a
 read-only Docker socket and probed through each service's own API. Node
 verdicts aggregate container state, child checks and dependencies; one root
-cause opens one incident.
+cause opens one incident. Monitoring is leader-elected through a shared
+CouchDB lease, and operational logs are retained for 3 days by default.
 
 ## Formulation
 
@@ -68,13 +69,14 @@ All state lives in one CouchDB database (`acms`), discriminated by `type`.
 
 | Type | Holds | Lifetime |
 | --- | --- | --- |
-| `node` | declaration (role, container, required, depends_on), last container state, stats, own and reported status | durable |
-| `target` | one check: kind, interval, spec, thresholds, `node`, last verdict | until deleted |
-| `probe` | one reading of a node or check: status, detail, error, trigger | last N per entity |
-| `incident` | node or check incident; `caused_by` when collapsed; ack; duration | durable |
-| `availability` | per-entity, per-day counters and latency sums | `rollup_days` |
-| `metric_rollup` | per metric per hour: each completed minute as `[avg, min, max]` | `rollup_days` |
-| `audit` | node, check, incident and settings mutations | durable |
+| `node` | declaration (role, container, required, depends_on), last container state, stats, own and reported status, bounded `recent` probe history | durable |
+| `target` | one check: kind, interval, spec, thresholds, `node`, last verdict, bounded `recent` probe history | until deleted |
+| `probe` | legacy `PRB-*` per-probe documents; new probes are embedded in the owning entity's `recent` | purged by `log_retention_days` |
+| `incident` | node or check incident; `caused_by` when collapsed; ack; duration | open durable; resolved `log_retention_days` |
+| `availability` | per-entity, per-day counters and latency sums, flushed from memory about every 5 minutes | `rollup_days` |
+| `metric_rollup` | per metric per hour: each completed minute as `[avg, min, max]` | `log_retention_days` |
+| `audit` | node, check, incident and settings mutations | `log_retention_days` (3 days default) |
+| `lease` | shared loop leader (`SYSLOCK-acms-monitor`) | live document; never retention-pruned |
 
 ### Node verdicts
 
@@ -118,12 +120,40 @@ consecutive good readings. A down dependency degrades, never fails.
 Caching: container list 5 s, stats 12 s (one non-streaming stats call costs
 about a second, so the cluster loop samples rather than hammers).
 
+## Coordination and write discipline
+
+The app container, a dev server and a worker process can all import this
+module against the same CouchDB. `support/lease.py` elects one monitor per
+`acms` database through the `SYSLOCK-acms-monitor` document (`owner`,
+`lease_until_ms`, optimistic `_rev` write; a 409 loses the race and the loop
+backs off). A lazy daemon heartbeat renews the lease while it is held, so a
+long retention sweep does not lose leadership mid-work; a failed renewal
+pauses the loop rather than duplicating writes.
+
+The leader caches target/node reads for about 30 seconds, schedules probes with
+an in-memory due map (no per-check lease writes), accumulates availability in
+memory and flushes merged daily counters in a batch, and folds hourly rollups
+by loading existing hour docs in one `_all_docs?keys` read before
+`_bulk_docs`. API payloads strip the internal `recent` array and any lease
+fields. A node writes its status fields only when they change (not on every
+stable cycle), and its embedded `recent` history is capped at 20 probes so the
+frequently rewritten node document stays small.
+
 ## Retention
 
 Fine-grained series live in memory for an hour; each completed minute folds
-into one CouchDB document per metric per hour. Raw probes are pruned per
-entity; incidents are durable. A monitor sharing the disk it watches must not
-be the reason that disk fills.
+into one CouchDB document per metric per hour. New probes live in the owning
+entity's bounded `recent` array (capped by `probe_history` for targets and at
+`NODE_PROBE_HISTORY` = 20 for nodes, and already trimmed by
+`log_retention_days`). The leader runs one batched retention sweep per
+hour, with global default **3 days** (`log_retention_days`, range 1–365,
+editable in `/settings.html`): it purges audit entries, metric rollups and
+resolved incidents older than the cutoff via CouchDB `_purge`, purges legacy
+`PRB-*` probe documents, removes availability counters older than
+`rollup_days`, and trims stale embedded `recent` entries. Open incidents,
+current node/target documents, settings and lease/meta documents are never
+deleted. A monitor sharing the disk it watches must not be the reason that
+disk fills.
 
 ## API
 
@@ -144,7 +174,7 @@ GET    /api/incidents[?state=&include_suppressed=&unacked=]   register
 POST   /api/incidents/<id>/ack         acknowledge one incident
 POST   /api/incidents/ack              acknowledge `{"ids": [...]}` or `{"all": true}`
 GET    /api/audit                      the trail
-GET/PATCH /api/settings                sampling, node cadence, retention, disk paths
+GET/PATCH /api/settings                sampling, node cadence, probe/rollup/availability/retention, disk paths
 ```
 
 ## Boundaries

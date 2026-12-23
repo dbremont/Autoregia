@@ -48,6 +48,7 @@ sys.path.insert(0, os.path.dirname(  # app/ — for support.storage
 sys.path.insert(0, _HERE)  # for `import backends` under any loader
 
 from support.storage import Store, StoreError  # noqa: E402
+from support.lease import LeaderLease  # noqa: E402
 import backends  # noqa: E402
 
 app = Flask(__name__, static_folder=os.path.join(_HERE, "static"))
@@ -60,25 +61,81 @@ BOOTED_AT = time.time()
 
 store = Store("ctes", seed_paths=[SEED_PATH])
 # The audit trail is by far the largest collection. Counting it through a
-# Mango _find transfers tens of thousands of records on every dashboard load;
-# an id-range read transfers only keys, and the short cache keeps a 60-second
-# poll from paying even that.
+# Mango _find transfers thousands of records; the reduce view returns one
+# number from CouchDB's index (with a short cache for polling clients).
 _AUDIT_COUNT = {"n": None, "at": 0.0}
+
+_BY_TYPE_MAP = "function(doc){ if (doc.type) emit(doc.type, 1); }"
+_METRICS_COUNTS_MAP = """
+function(doc) {
+  if (!doc.type) return;
+  if (doc.type === 'task') emit(['task', doc.state || '?'], 1);
+  else if (doc.type === 'run') emit(['run', doc.status || '?'], 1);
+  else if (doc.type === 'handle') emit(['handle', doc.status || '?'], 1);
+  else if (doc.type === 'task_spec') emit(['task_spec', 'all'], 1);
+  else if (doc.type === 'settings') emit(['settings', 'all'], 1);
+}
+"""
+_LANE_QUEUE_MAP = """
+function(doc) {
+  if (doc.type !== 'task') return;
+  var labels = doc.labels || {};
+  var lane = 'heavy';
+  if (labels.job === 'poll' || doc.handle_id === 'wos-poll') lane = 'poll';
+  else if (labels.job === 'ivs' || doc.handle_id === 'wos-ivs') lane = 'ivs';
+  var p = doc.priority === 'high' ? 0 : (doc.priority === 'low' ? 2 : 1);
+  emit([doc.state || 'pending', lane, p, doc.created_at || ''], null);
+}
+"""
+_STATE_QUEUE_MAP = """
+function(doc) {
+  if (doc.type !== 'task') return;
+  var p = doc.priority === 'high' ? 0 : (doc.priority === 'low' ? 2 : 1);
+  emit([doc.state || 'pending', p, doc.created_at || ''], null);
+}
+"""
+store.ensure_view("ctes", "by_type", _BY_TYPE_MAP, "_count")
+store.ensure_view("ctes-metrics", "counts", _METRICS_COUNTS_MAP, "_count")
+store.ensure_view("ctes-queue", "by_lane_queue", _LANE_QUEUE_MAP)
+store.ensure_view("ctes-queue", "by_state_queue", _STATE_QUEUE_MAP)
 
 
 def _audit_count() -> int:
     now = time.time()
     if _AUDIT_COUNT["n"] is None or now - _AUDIT_COUNT["at"] > 60:
-        _AUDIT_COUNT["n"] = len(store.ids_range("AUD-", "AUD."))
+        try:
+            rows = store.query_view("ctes", "by_type", keys=["audit"], reduce=True)
+            _AUDIT_COUNT["n"] = int(rows[0]["value"]) if rows else 0
+        except Exception:
+            _AUDIT_COUNT["n"] = len(store.ids_range("AUD-", "AUD."))
         _AUDIT_COUNT["at"] = now
     return _AUDIT_COUNT["n"]
+
+
+def _metrics_counts():
+    """{ (kind, status): count } from the reduce view, or {} on failure."""
+    try:
+        rows = store.query_view("ctes-metrics", "counts", reduce=True, group=True)
+    except Exception:
+        return {}
+    out = {}
+    for row in rows:
+        key = row.get("key")
+        if isinstance(key, list) and len(key) == 2:
+            out[(key[0], key[1])] = int(row.get("value") or 0)
+    return out
 
 
 store.ensure_indexes([
     {"name": "idx-type", "fields": ["type"]},
     {"name": "idx-runs", "fields": ["type", "handle_id", "started_at"]},
+    {"name": "idx-runs-started", "fields": ["type", "started_at"]},
     {"name": "idx-specs", "fields": ["type", "handler_id"]},
     {"name": "idx-audit", "fields": ["type", "ts"]},
+    {"name": "idx-audit-entity", "fields": ["type", "entity_id", "ts"]},
+    {"name": "idx-tasks-lease", "fields": ["type", "state", "lease_until_ms"]},
+    {"name": "idx-task-finished", "fields": ["type", "state", "finished_at"]},
+    {"name": "idx-idempotency", "fields": ["type", "idempotency_key"]},
 ])
 
 _ID_RE = re.compile(r"^[a-z][a-z0-9-]{1,31}$")
@@ -90,7 +147,13 @@ PRIORITIES = ("low", "normal", "high")
 QUEUE_STATES = ("pending", "running", "completed", "failed", "cancelled")
 QUEUE_ACTIVE = ("pending", "running")
 QUEUE_WORKER_POLL_S = 2.0
+QUEUE_WORKER_MAX_BACKOFF_S = 10.0
 QUEUE_LEASE_EXTRA_S = 60
+REAPER_INTERVAL_S = 60.0
+RETENTION_INTERVAL_S = 3600.0
+RETENTION_PURGE_BATCH = 500
+RETENTION_SLEEP_S = 0.05
+_BACKFILL_VERSION = 1
 
 SKELETON_MAIN = '''"""{hid} — CTES handle.
 
@@ -109,12 +172,14 @@ DEFAULT_SETTINGS = {
     "default_backend": "auto",     # auto | docker | subprocess
     "log_limit": 20_000,           # max stdout/stderr chars per run doc
     "run_retention": 500,          # max run docs kept (0 = unlimited)
+    "retention_days": 3,           # global log/task/run retention window
     "allow_network": False,        # default network policy for new handles
 }
 _SETTINGS_SPEC = {  # key: (python type, min, max)
     "default_timeout_s": (int, 1, TIMEOUT_MAX_S),
     "log_limit": (int, 1_000, 200_000),
     "run_retention": (int, 0, 100_000),
+    "retention_days": (int, 1, 365),
 }
 
 
@@ -124,6 +189,11 @@ def _now():
 
 def _new_id(prefix):
     return f"{prefix}-{uuid.uuid4().hex[:8].upper()}"
+
+
+def _new_audit_id():
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    return f"AUD-{stamp}-{uuid.uuid4().hex[:6].upper()}"
 
 
 def _trunc(text, limit):
@@ -140,9 +210,9 @@ def _pkg_dir(handle_id):
 # ── audit ────────────────────────────────────────────────────────────────────
 
 def _audit(action, entity_type, entity_id, summary, details=None):
-    """Append one audit record. Called on every mutation; never deleted."""
+    """Append one audit record, retained for the configured retention window."""
     store.put({
-        "id": _new_id("AUD"),
+        "id": _new_audit_id(),
         "type": "audit",
         "ts": _now(),
         "action": action,
@@ -187,9 +257,19 @@ def _validate_settings(body):
 
 
 def _ensure_settings_doc():
-    if not store.exists("settings"):
+    doc = store.get("settings")
+    if not doc:
         store.put({"id": "settings", "type": "settings",
                    "created_at": _now(), **DEFAULT_SETTINGS})
+        return
+    changed = False
+    for key, default in DEFAULT_SETTINGS.items():
+        if key not in doc:
+            doc[key] = default
+            changed = True
+    if changed:
+        doc["updated_at"] = _now()
+        store.put(doc)
 
 
 # ── the register: manifest helpers ───────────────────────────────────────────
@@ -361,7 +441,10 @@ def _run_doc(handle, payload, outcome, timeout_s, started_at, spec=None, meta=No
 
 
 def _prune_runs():
-    """Enforce the run-retention setting; returns the number pruned."""
+    """Enforce the run-retention setting; returns the number pruned.
+
+    Only ids/timestamps are fetched, not the run bodies with stdout/stderr.
+    """
     retention = int(get_settings().get("run_retention") or 0)
     if retention <= 0:
         return 0
@@ -966,7 +1049,7 @@ def _task_doc(body: dict):
 def _active_task_for_key(key):
     if not key:
         return None
-    for task in store.find({"type": "task"}):
+    for task in store.find({"type": "task", "idempotency_key": key}):
         if task.get("idempotency_key") == key and task.get("state") in QUEUE_ACTIVE:
             return task
     return None
@@ -1029,11 +1112,18 @@ def get_queue_task(task_id):
     if task.get("run_id"):
         ids.add(task["run_id"])
     audit = []
-    for e in store.find({"type": "audit"}):
-        details = e.get("details") or {}
-        if (e.get("entity_id") in ids or details.get("task_id") in ids
-                or details.get("run_id") in ids):
-            audit.append(e)
+    seen = set()
+    for entity_id in ids:
+        selector = {"type": "audit", "entity_id": entity_id}
+        try:
+            entries = store.find(selector, sort=[{"ts": "desc"}], limit=80)
+        except Exception:
+            entries = store.find(selector, limit=400)
+            entries.sort(key=lambda e: e.get("ts", ""), reverse=True)
+        for entry in entries:
+            if entry.get("id") not in seen:
+                seen.add(entry.get("id"))
+                audit.append(entry)
     audit.sort(key=lambda e: e.get("ts", ""), reverse=True)
     return jsonify({**task, "run": run, "audit": audit[:40],
                     "links": _task_links(task_id),
@@ -1090,24 +1180,59 @@ def get_queue_result(task_id):
     return jsonify(payload)
 
 
+def _raw_doc(doc_id):
+    if hasattr(store, "db"):
+        return store.db.get(doc_id)
+    return store.get(doc_id)
+
+
+def _clean_doc(doc):
+    return store._clean(doc) if hasattr(store, "_clean") else dict(doc)
+
+
+def _cas_write(raw):
+    """Revision-checked write (CouchDB rejects stale ``_rev`` with 409)."""
+    if not raw or not raw.get("_id") and not raw.get("id"):
+        return False
+    doc_id = raw.get("_id") or raw.get("id")
+    try:
+        if hasattr(store, "db"):
+            raw["_id"] = doc_id
+            store.db[doc_id] = raw
+        else:
+            stored = dict(raw)
+            stored["id"] = doc_id
+            store.put(stored)
+        return True
+    except Exception:
+        return False
+
+
 def _reap_expired_tasks():
+    """Return expired ``running`` leases to ``pending`` (bounded query)."""
     now = _now_ms()
     reaped = 0
-    for task in store.find({"type": "task", "state": "running"}):
-        if not task.get("lease_until_ms") or task["lease_until_ms"] >= now:
+    try:
+        expired = store.find({"type": "task", "state": "running",
+                              "lease_until_ms": {"$lt": now}}, limit=100)
+    except Exception:
+        return 0
+    for candidate in expired:
+        task_id = candidate.get("id")
+        if not task_id:
             continue
-        task = store.get(task["id"])
-        if not task or task.get("state") != "running":
+        raw = _raw_doc(task_id)
+        if not raw or raw.get("state") != "running":
             continue
-        task["state"] = "pending"
-        task["updated_at"] = _now()
-        task["last_error"] = "lease expired — worker may have stopped"
-        _task_event(task, "Pending", "lease expired; returned to queue")
-        try:
-            store.put(task)
+        lease = raw.get("lease_until_ms")
+        if not lease or int(lease) >= now:
+            continue
+        raw["state"] = "pending"
+        raw["updated_at"] = _now()
+        raw["last_error"] = "lease expired — worker may have stopped"
+        _task_event(raw, "Pending", "lease expired; returned to queue")
+        if _cas_write(raw):
             reaped += 1
-        except StoreError:
-            continue
     return reaped
 
 
@@ -1121,38 +1246,47 @@ def _is_ivs_task(task):
             or task.get("handle_id") == "wos-ivs")
 
 
+def _claim_candidate_ids(lane, limit=32):
+    if lane in ("heavy", "poll", "ivs"):
+        rows = store.query_view(
+            "ctes-queue", "by_lane_queue",
+            startkey=["pending", lane, 0, ""],
+            endkey=["pending", lane, 2, "\uffff"], limit=limit)
+    else:
+        rows = store.query_view(
+            "ctes-queue", "by_state_queue",
+            startkey=["pending", 0, ""],
+            endkey=["pending", 2, "\uffff"], limit=limit)
+    return [row["id"] for row in rows if row.get("id")]
+
+
 def _claim_next_task(lane=None):
-    _reap_expired_tasks()
-    priority = {"high": 0, "normal": 1, "low": 2}
-    pending = [t for t in store.find({"type": "task"})
-               if t.get("state") == "pending"]
-    if lane == "poll":
-        pending = [t for t in pending if _is_poll_task(t)]
-    elif lane == "ivs":
-        pending = [t for t in pending if _is_ivs_task(t)]
-    elif lane == "heavy":
-        pending = [t for t in pending
-                   if not _is_poll_task(t) and not _is_ivs_task(t)]
-    pending.sort(key=lambda t: (priority.get(t.get("priority"), 1),
-                                t.get("created_at", "")))
-    for candidate in pending:
-        task = store.get(candidate["id"])
-        if not task or task.get("state") != "pending":
+    """Claim one pending task using the lane-aware view and a CAS write."""
+    worker_id = os.environ.get("CTES_WORKER_ID", "ctes-worker")
+    try:
+        candidates = _claim_candidate_ids(lane)
+    except Exception:
+        return None
+    for task_id in candidates:
+        raw = _raw_doc(task_id)
+        if not raw or raw.get("state") != "pending":
+            continue
+        if lane == "poll" and not _is_poll_task(raw):
+            continue
+        if lane == "ivs" and not _is_ivs_task(raw):
+            continue
+        if lane == "heavy" and (_is_poll_task(raw) or _is_ivs_task(raw)):
             continue
         now = _now_ms()
-        worker_id = os.environ.get("CTES_WORKER_ID", "ctes-worker")
-        task["state"] = "running"
-        task["worker_id"] = worker_id
-        task["started_at"] = _now()
-        task["updated_at"] = task["started_at"]
-        task["attempts"] = int(task.get("attempts") or 0) + 1
-        task["lease_until_ms"] = now + (int(task.get("timeout_s") or 60) + QUEUE_LEASE_EXTRA_S) * 1000
-        _task_event(task, "Running", f"claimed by {worker_id}")
-        try:
-            store.put(task)
-            return task
-        except StoreError:
-            continue
+        raw["state"] = "running"
+        raw["worker_id"] = worker_id
+        raw["started_at"] = _now()
+        raw["updated_at"] = raw["started_at"]
+        raw["attempts"] = int(raw.get("attempts") or 0) + 1
+        raw["lease_until_ms"] = now + (int(raw.get("timeout_s") or 60) + QUEUE_LEASE_EXTRA_S) * 1000
+        _task_event(raw, "Running", f"claimed by {worker_id}")
+        if _cas_write(raw):
+            return _clean_doc(raw)
     return None
 
 
@@ -1251,6 +1385,139 @@ def _backfill_task_durations():
     return changed
 
 
+def _run_startup_backfills():
+    """Run the one-time legacy backfills once per DB (persisted marker).
+
+    Every server/worker process imports this module; before this marker each
+    import scanned all runs and tasks. Now only the retention leader runs the
+    migration, and only when the DB's schema marker is behind.
+    """
+    marker = None
+    try:
+        marker = store.get("META-backfill")
+    except Exception:
+        marker = None
+    if marker and int(marker.get("version") or 0) >= _BACKFILL_VERSION:
+        return False
+    _backfill_legacy_tasks()
+    _backfill_task_durations()
+    try:
+        store.put({"id": "META-backfill", "type": "meta",
+                   "version": _BACKFILL_VERSION, "updated_at": _now()})
+    except Exception as exc:
+        print(f"[ctes] backfill marker write failed: {type(exc).__name__}: {exc}",
+              file=sys.stderr, flush=True)
+    return True
+
+
+# ── global retention ────────────────────────────────────────────────────────
+
+def _purge_selector(selector, batch=RETENTION_PURGE_BATCH,
+                    sleep_s=RETENTION_SLEEP_S, renew=None):
+    """Purge matching docs in batches using CouchDB ``_purge``.
+
+    Batched and throttled so a large legacy backlog drains without flooding
+    CouchDB; ``renew`` (a lease callback) is checked between batches so a
+    process that lost leadership stops purging.
+    """
+    purged = 0
+    for _ in range(100_000):
+        if renew is not None and not renew():
+            break
+        try:
+            ids = store.find_ids(selector, limit=batch)
+        except Exception as exc:
+            print(f"[ctes] retention query failed: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            break
+        if not ids:
+            break
+        try:
+            n = store.purge_many(ids)
+        except Exception as exc:
+            print(f"[ctes] retention purge failed: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            break
+        purged += n
+        if n <= 0:
+            break
+        if sleep_s:
+            time.sleep(sleep_s)
+        if len(ids) < batch:
+            break
+    return purged
+
+
+def run_retention(stamp_ms=None, *, batch=RETENTION_PURGE_BATCH,
+                  sleep_s=RETENTION_SLEEP_S, renew=None):
+    """Delete terminal logs older than ``retention_days`` (default 3 days).
+
+    Purges audit entries, terminal tasks (``completed|failed|cancelled`` with
+    ``finished_at`` before the cutoff), and runs started before the cutoff.
+    Pending/running tasks, handles, task specs, settings and queue lease/meta
+    documents are never touched.
+    """
+    days = max(1, min(int(get_settings().get("retention_days") or 3), 365))
+    cutoff_ms = int(stamp_ms or _now_ms()) - days * 86400000
+    cutoff_iso = datetime.fromtimestamp(
+        cutoff_ms / 1000, timezone.utc).isoformat(
+            timespec="seconds").replace("+00:00", "Z")
+    counts = {"audit": 0, "tasks": 0, "runs": 0}
+    counts["audit"] = _purge_selector(
+        {"type": "audit", "ts": {"$lt": cutoff_iso}},
+        batch=batch, sleep_s=sleep_s, renew=renew)
+    for state in ("completed", "failed", "cancelled"):
+        counts["tasks"] += _purge_selector(
+            {"type": "task", "state": state,
+             "finished_at": {"$lt": cutoff_iso}},
+            batch=batch, sleep_s=sleep_s, renew=renew)
+    counts["runs"] = _purge_selector(
+        {"type": "run", "started_at": {"$lt": cutoff_iso}},
+        batch=batch, sleep_s=sleep_s, renew=renew)
+    return counts
+
+
+_RETENTION_THREAD = None
+
+
+def _retention_loop(stop=None):
+    lease = LeaderLease(store, "ctes-retention")
+    while not (stop and stop.is_set()):
+        try:
+            if not lease.hold():
+                _sleep(stop, lease.retry_s)
+                continue
+            _run_startup_backfills()
+            counts = run_retention(renew=lease.hold)
+            if any(counts.values()):
+                print(f"[ctes] retention: purged {counts}", file=sys.stderr, flush=True)
+            # Keep the lease alive while waiting for the next sweep.
+            deadline = time.monotonic() + RETENTION_INTERVAL_S
+            while not (stop and stop.is_set()):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                if not lease.hold():
+                    break
+                _sleep(stop, min(10.0, remaining))
+        except Exception as exc:
+            print(f"[ctes] retention loop: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+            _sleep(stop, 10.0)
+
+
+def _ensure_retention_worker():
+    if "pytest" in sys.modules:
+        return None
+    global _RETENTION_THREAD
+    if _RETENTION_THREAD and _RETENTION_THREAD.is_alive():
+        return _RETENTION_THREAD
+    _RETENTION_THREAD = threading.Thread(
+        target=_retention_loop, name="ctes-retention", daemon=True)
+    _RETENTION_THREAD.start()
+    return _RETENTION_THREAD
+
+
 def _run_queued_task(task):
     run, err, code = _perform_run(
         direct=task["handle_id"], payload=task.get("payload") or {},
@@ -1274,6 +1541,27 @@ def _drain_once(lane=None):
 
 _QUEUE_THREADS = {}
 _QUEUE_LOCK = threading.Lock()
+_LANE_LEASES = {}
+_LANE_LEASE_LOCK = threading.Lock()
+_WORKER_OWNER = (f"{os.environ.get('CTES_WORKER_ID', 'ctes-worker')}:"
+                 f"{os.getpid()}:{uuid.uuid4().hex[:6]}")
+
+
+def _lane_lease(lane):
+    key = lane or "any"
+    with _LANE_LEASE_LOCK:
+        lease = _LANE_LEASES.get(key)
+        if lease is None:
+            lease = LeaderLease(store, f"ctes-lane-{key}", owner=_WORKER_OWNER)
+            _LANE_LEASES[key] = lease
+        return lease
+
+
+def _sleep(stop, seconds):
+    if stop:
+        stop.wait(seconds)
+    else:
+        time.sleep(seconds)
 
 
 def _ensure_worker():
@@ -1293,20 +1581,36 @@ def _ensure_worker():
 
 
 def _worker_loop(lane=None, stop=None):
+    """Drain one lane, optionally only while this process holds its lease.
+
+    Idle polling backs off 2s → 5s → 10s and resets on work, so an idle
+    deployment is not hammering CouchDB every two seconds. The bounded
+    expired-lease reaper runs on its own throttle rather than in every claim.
+    """
+    lease = _lane_lease(lane)
+    delay = QUEUE_WORKER_POLL_S
+    next_reap_ms = 0
     while not (stop and stop.is_set()):
+        if not lease.hold():
+            _sleep(stop, lease.retry_s)
+            continue
         try:
-            if not _drain_once(lane=lane):
-                if stop:
-                    stop.wait(QUEUE_WORKER_POLL_S)
-                else:
-                    time.sleep(QUEUE_WORKER_POLL_S)
+            now = _now_ms()
+            if now >= next_reap_ms:
+                _reap_expired_tasks()
+                next_reap_ms = now + int(REAPER_INTERVAL_S * 1000)
+            if _drain_once(lane=lane):
+                delay = QUEUE_WORKER_POLL_S
+                continue
+            _sleep(stop, delay)
+            if delay < 5.0:
+                delay = 5.0
+            elif delay < QUEUE_WORKER_MAX_BACKOFF_S:
+                delay = min(QUEUE_WORKER_MAX_BACKOFF_S, delay * 2)
         except Exception as exc:  # keep the worker alive; log to stderr
             print(f"[ctes] {lane or 'queue'} worker: {type(exc).__name__}: {exc}",
                   file=sys.stderr, flush=True)
-            if stop:
-                stop.wait(QUEUE_WORKER_POLL_S)
-            else:
-                time.sleep(QUEUE_WORKER_POLL_S)
+            _sleep(stop, delay)
 
 
 # ── runs ─────────────────────────────────────────────────────────────────────
@@ -1448,14 +1752,18 @@ def list_audit():
     action = request.args.get("action")
     entity_type = request.args.get("entity_type")
     entity_id = request.args.get("entity_id")
-    entries = store.find({"type": "audit"})
+    selector = {"type": "audit"}
     if action:
-        entries = [e for e in entries if e.get("action") == action]
+        selector["action"] = action
     if entity_type:
-        entries = [e for e in entries if e.get("entity_type") == entity_type]
+        selector["entity_type"] = entity_type
     if entity_id:
-        entries = [e for e in entries if e.get("entity_id") == entity_id]
-    entries.sort(key=lambda e: e.get("ts", ""), reverse=True)
+        selector["entity_id"] = entity_id
+    try:
+        entries = store.find(selector, sort=[{"ts": "desc"}], limit=300)
+    except Exception:
+        entries = store.find(selector, limit=3000)
+        entries.sort(key=lambda e: e.get("ts", ""), reverse=True)
     return jsonify(entries[:300])
 
 
@@ -1505,21 +1813,55 @@ def write_settings():
 
 @app.route("/api/self", methods=["GET"])
 def self_monitor():
+    # Counts come from reduce views (single small rows), never by downloading
+    # the audit/task/run corpora. Field projection keeps run queries tiny.
+    counts = _metrics_counts()
     docs = store.find({"type": "handle"})
     active = [d for d in docs if d.get("status") == "active"]
     code_missing = [d for d in docs if not os.path.isdir(_pkg_dir(d["id"]))]
-    runs = store.find({"type": "run"})
-    tasks = store.find({"type": "task"})
     queue = {}
-    for t in tasks:
-        queue[t.get("state", "?")] = queue.get(t.get("state", "?"), 0) + 1
     by_status = {}
-    for r in runs:
-        by_status[r.get("status", "?")] = by_status.get(r.get("status", "?"), 0) + 1
+    task_total = 0
+    run_total = 0
+    task_specs_total = 0
+    settings_total = 0
+    for (kind, key), n in counts.items():
+        if kind == "task":
+            queue[key] = queue.get(key, 0) + n
+            task_total += n
+        elif kind == "run":
+            by_status[key] = by_status.get(key, 0) + n
+            run_total += n
+        elif kind == "task_spec":
+            task_specs_total += n
+        elif kind == "settings":
+            settings_total += n
+    if not counts:
+        tasks = store.find({"type": "task"}, fields=["id", "state"])
+        for t in tasks:
+            queue[t.get("state", "?")] = queue.get(t.get("state", "?"), 0) + 1
+        task_total = len(tasks)
+        runs = store.find({"type": "run"}, fields=["id", "status"])
+        for r in runs:
+            by_status[r.get("status", "?")] = by_status.get(r.get("status", "?"), 0) + 1
+        run_total = len(runs)
+        task_specs_total = len(store.find({"type": "task_spec"}, fields=["id"]))
+        settings_total = 1 if store.exists("settings") else 0
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat().replace("+00:00", "Z")
-    recent = [r for r in runs if r.get("started_at", "") >= cutoff]
+    try:
+        recent = store.find({"type": "run", "started_at": {"$gte": cutoff}},
+                            fields=["id", "status", "started_at"], limit=10_000)
+    except Exception:
+        recent = store.find({"type": "run", "started_at": {"$gte": cutoff}},
+                            fields=["id", "status", "started_at"])
     recent_ok = [r for r in recent if r.get("status") == "completed"]
-    failures = [r for r in runs if r.get("status") in ("failed", "timed_out")]
+    try:
+        failures = store.find({"type": "run",
+                               "status": {"$in": ["failed", "timed_out"]}},
+                              fields=["id", "handle_id", "status", "error",
+                                      "started_at"], limit=500)
+    except Exception:
+        failures = []
     failures.sort(key=lambda r: r.get("started_at", ""), reverse=True)
     last_fail = failures[0] if failures else None
     disk = 0
@@ -1529,14 +1871,13 @@ def self_monitor():
                 disk += os.path.getsize(os.path.join(dirpath, fn))
             except OSError:
                 pass
-    # Reuse the scans above instead of repeating them for the type ledger.
     type_counts = {
         "handle": len(docs),
-        "task_spec": len(store.find({"type": "task_spec"})),
-        "task": len(tasks),
-        "run": len(runs),
+        "task_spec": task_specs_total,
+        "task": task_total,
+        "run": run_total,
         "audit": _audit_count(),
-        "settings": len(store.find({"type": "settings"})),
+        "settings": settings_total,
     }
     return jsonify({
         "generated_at": _now(),
@@ -1547,8 +1888,8 @@ def self_monitor():
                      "code_missing": len(code_missing),
                      "code_missing_ids": [d["id"] for d in code_missing]},
         "task_specs": type_counts.get("task_spec", 0),
-        "queue": {"total": len(tasks), **queue},
-        "runs": {"total": len(runs), "by_status": by_status,
+        "queue": {"total": task_total, **queue},
+        "runs": {"total": run_total, "by_status": by_status,
                  "last_24h": len(recent),
                  "success_rate_24h": round(len(recent_ok) / len(recent), 3)
                                      if recent else None,
@@ -1591,8 +1932,7 @@ def static_files(path):
 
 
 if "pytest" not in sys.modules:
-    _backfill_legacy_tasks()
-    _backfill_task_durations()
+    _ensure_retention_worker()
     _ensure_worker()
 
 

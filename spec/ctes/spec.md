@@ -13,7 +13,9 @@ Status: **phase 3 async queue live.** The register of handles (full lifecycle),
 task specs, synchronous runs, audit, settings, self monitoring and a durable
 CouchDB-backed queue are implemented at `/ate/tool/ctes/`. A submit/claim/
 lease/worker path executes queued tasks through the same runner; retries and
-dead-letter policy remain future work.
+dead-letter policy remain future work. Lane workers and retention coordinate
+through shared CouchDB leader leases, and operational logs default to a
+3-day retention window.
 
 ## Formulation
 
@@ -230,13 +232,24 @@ phase 1 shell", "CTES phase 2 app shell"). What exists:
   (timeout, deadline), dependencies. *Emitting* a sync spec resolves the
   handler and dispatches synchronously.
 - **Async queue** — `POST /api/queue` creates a durable task (`type: task`)
-  with emitter, labels and idempotency key; a worker claims with a lease,
-  executes through the normal runner, and writes the run plus task state.
-  `GET /api/queue` and `GET /api/queue/<id>` expose the queue to emitters and
-  the dashboard. WOS emits `wos-cluster`, `wos-semantic`, `wos-rollup` and
-  `wos-poll` tasks; its web process does not fetch sources or run the heavy
-  jobs. A poll task may write observations back to WOS and notify it through a
-  signed callback.
+  with emitter, labels and idempotency key. `GET /api/queue` and
+  `GET /api/queue/<id>` expose the queue to emitters and the dashboard; the
+  queue surface is indexed for `.by_type`, `.by_lane_queue` and
+  `.by_state_queue` views in separate design documents (`_design/ctes`
+  `by_type` is preserved; `_design/ctes-queue` carries the queue views).
+  A worker claims the next pending task through the lane-aware view
+  (`heavy`, `poll` for `labels.job == poll` / `wos-poll`, `ivs` for
+  `labels.job == ivs` / `wos-ivs`), ordered by priority then `created_at`,
+  with a revision-checked write (`_rev` conflict loses the race); it executes
+  through the normal runner and writes the run plus task state. Idle workers
+  back off from 2s to 5s to 10s and reset on work; a bounded reaper returns
+  expired running leases to pending without scanning the whole task corpus.
+  Each worker lane holds a shared `LeaderLease` (`SYSLOCK-ctes-lane-<lane>`
+  in the `ctes` DB) with a lazy heartbeat, so the app, a dev server and the
+  dedicated worker never claim the same lane redundantly. WOS emits
+  `wos-cluster`, `wos-semantic`, `wos-rollup` and `wos-poll` tasks; its web
+  process does not fetch sources or run the heavy jobs. A poll task may write
+  observations back to WOS and notify it through a signed callback.
 - **Task following and results** — `GET /api/queue/<id>` returns the full task
   snapshot, `GET /api/queue/<id>/events?after_seq=N` returns incremental
   lifecycle events, and `GET /api/queue/<id>/result` returns the terminal
@@ -252,14 +265,35 @@ phase 1 shell", "CTES phase 2 app shell"). What exists:
   sha256 snapshot of the exact code that ran. A synchronous dispatch also
   creates a task envelope (state `running` then `completed`/`failed`) so the
   Execution Queue remains the single execution surface. Legacy runs without
-  a task are backfilled once into deterministic `QTASK-LEGACY-*` envelopes.
-  Run retention is enforced from settings.
+  a task and legacy task durations are backfilled once per DB by the
+  retention leader, gated by the `META-backfill` version marker; legacy run
+  task ids are deterministic `QTASK-LEGACY-*` envelopes. The run count cap
+  (`run_retention`) is enforced from settings.
 - **Audit** — every mutation of the register, specs, and settings is
-  recorded (typed docs in the same DB) with actor, action, and change
-  details; the trail is never pruned.
-- **Settings** — persisted, editable defaults (timeout, backend, log
-  limit, retention, network policy) consulted by the run path; env-derived
-  values display read-only.
+  recorded (typed docs in the same DB, time-ordered `AUD-YYYYMMDDHHMMSS-*`
+  ids) with actor, action, and change details. The trail is retained for
+  `retention_days` (default 3 days); `/api/audit` and task-scoped audit read
+  the newest entries through the `type`/`entity_id`/`ts` indexes with a
+  descending sort and bound.
+- **Settings** — persisted, editable defaults (timeout, backend, log limit,
+  run-count retention, global `retention_days` default 3 / range 1–365,
+  network policy) consulted by the run path; env-derived values display
+  read-only. Existing settings docs are migrated with missing defaults on
+  load.
+- **Log retention** — a single shared lease (`SYSLOCK-ctes-retention`) elects
+  one hourly retention leader (which also owns the one-time startup
+  backfills). It purges audit entries older than `retention_days`, terminal
+  tasks (`completed | failed | cancelled` with `finished_at` older) and runs
+  started before the cutoff in throttled 500-document CouchDB `_purge`
+  batches, renewing/aborting if leadership is lost. Pending/running tasks,
+  handles, task specs, settings and lease/meta documents are never touched;
+  `run_retention` remains a separate count cap.
+- **Read efficiency & monitoring** — `/api/self` counts come from the
+  `ctes-metrics/counts` reduce view with field-projected, bounded 24-hour and
+  failure queries instead of scanning whole corpora; `/api/audit` uses the
+  audit index; queue claims use the `ctes-queue` views. Shared `Store`
+  helpers batch reads and writes (`get_many`, `bulk_put`, `purge_many`,
+  `find_ids`) and support ranged/descending `_all_docs` queries.
 - **WOS projections** — `wos-cluster`, `wos-semantic`, `wos-rollup`,
   `wos-ivs` and `wos-enrich` are handles that keep heavy derivation outside
   the WOS web process. WOS ingest sends `wos-ivs` the exact observation IDs
@@ -295,9 +329,11 @@ phase 1 shell", "CTES phase 2 app shell"). What exists:
   Flask. The light path keeps workers in-process (`CTES_QUEUE_WORKER=1`);
   the worker profile disables them in the app and runs the same image as a
   separate service. Both share CouchDB and the handle packages directory.
-- **Not yet** (future phases): scheduled/future execution, retries/backoff,
-  dead-letter policy, dependency (DAG) execution, isolated per-run runner,
-  and worker heartbeats beyond the current lease expiry.
+- **Not yet** (future phases): scheduled/future execution, per-task
+  retries/backoff, dead-letter policy, dependency (DAG) execution, isolated
+  per-run runner, and task-runner heartbeats beyond the current task lease
+  expiry (the shared leader heartbeat covers lane and retention leadership,
+  not an individual running task's lease).
 
 Design-plate content lives in the spec and the
 [decision log](../../log.md); the tool plate is the working app.

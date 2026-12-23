@@ -57,7 +57,8 @@ The task writes per-observation `ENRICH-<OBS-id>` sidecars plus a metadata-only
 - due schedules are leased before execution;
 - failures back off exponentially up to one hour;
 - schedule runs are retained (latest 200);
-- audit is retained.
+- audit entries are retained for `CSS_RETENTION_DAYS` (default 3 days, 1–365),
+  purged hourly by a `css-retention` leader in `_purge` batches.
 
 The scheduler starts in the Flask reloader child (or when
 `CSS_SCHEDULER_ALWAYS=1`). Set `CSS_SCHEDULER=0` to disable it.

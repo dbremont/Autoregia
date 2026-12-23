@@ -130,6 +130,15 @@ def test_interrupted_run_is_reaped():
     assert "restart" in srv.store.get("JRUN-STALE")["error"]
 
 
+def test_retention_purges_old_audit_only(client):
+    srv.store.put({"id": "AUD-OLD", "type": "audit", "ts": "2020-01-01T00:00:00Z"})
+    srv.store.put({"id": "AUD-NEW", "type": "audit", "ts": srv._now()})
+    counts = srv.run_retention(days=3, batch=10, sleep_s=0)
+    assert counts["audit"] >= 1
+    assert srv.store.get("AUD-OLD") is None
+    assert srv.store.get("AUD-NEW") is not None
+
+
 def test_run_history_is_the_ledger_and_audit_lives_on_the_run():
     js = (HERE / "static" / "js" / "app.js").read_text(encoding="utf-8")
     assert "['Run', 'Status', 'Started', 'Duration', 'Audit']" in js

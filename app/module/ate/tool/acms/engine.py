@@ -44,7 +44,14 @@ DEFAULTS = {
     "probe_history": 120,
     "rollup_days": 7,
     "series_minutes": 60,
+    "log_retention_days": 3,
 }
+
+AVAILABILITY_FLUSH_S = 300
+RETENTION_SWEEP_S = 3600
+# Node documents are rewritten every node cycle, so keep their embedded
+# recent-probe history compact (targets stay at the configurable limit).
+NODE_PROBE_HISTORY = 20
 
 
 def now():
@@ -57,6 +64,12 @@ def now_ms():
 
 def new_id(prefix):
     return f"{prefix}-{uuid.uuid4().hex[:10].upper()}"
+
+
+def new_audit_id(stamp_ms=None):
+    """Time-ordered audit id so a time-range scan sorts by primary key."""
+    stamp = datetime.fromtimestamp((stamp_ms or now_ms()) / 1000, timezone.utc)
+    return f"AUD-{stamp.strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6].upper()}"
 
 
 def utc_date(ts_ms=None):
@@ -87,23 +100,34 @@ def _issues(probe_doc):
 
 
 class Monitor:
-    def __init__(self, store, settings, *, context, logger=None, docker=None):
+    def __init__(self, store, settings, *, context, logger=None, docker=None,
+                 lease=None):
         self.store = store
         self.settings = settings or {}
         self.context = context or {}
         self.log = logger or (lambda msg: print(f"[acms] {msg}", file=sys.stderr, flush=True))
         self.docker = docker
+        self.lease = lease
 
         self.series = {}
         self.latest = {}
         self.node_series = {}
         self._minute = {"key": None, "values": {}}
-        self._probe_counts = {}
         self._inflight = set()
+        self._scheduled_until = {}
+        self._cache = {}
+        self._cache_lock = threading.Lock()
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._threads = []
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="acms-probe")
+
+        self._availability_pending = {}
+        self._availability_lock = threading.Lock()
+        self._availability_last_flush_ms = 0
+        self._retention_hour = None
+        self._retention_lock = threading.Lock()
+        self._legacy_probes_checked = False
 
         self.last_sample_ms = 0
         self.last_check_ms = 0
@@ -112,7 +136,6 @@ class Monitor:
         self.check_count = 0
         self.node_check_count = 0
         self.last_error = None
-        self._rollup_pruned_hour = None
 
     # ── lifecycle ──────────────────────────────────────────────────────────
     def start(self):
@@ -148,12 +171,76 @@ class Monitor:
         # spurious "connection refused" at startup).
         self._stop.wait(2.5)
         while not self._stop.is_set():
+            if self.lease is not None and not self.lease.hold():
+                self._stop.wait(self.lease.retry_s)
+                continue
             try:
                 step()
             except Exception as exc:  # the monitor survives its own faults
                 self.last_error = f"{name}: {type(exc).__name__}: {exc}"
                 self.log(self.last_error)
+            if name == "sampler":
+                self._housekeeping()
             self._stop.wait(1.0)
+
+    # ── entity cache ───────────────────────────────────────────────────────
+    def _cached_find(self, doc_type, ttl_s=30.0):
+        """Short-lived read cache; writes update it via ``_cache_update``.
+
+        The monitor loops tick every second, so a 5s TTL turned every idle
+        second into a Mango query and a wave of index updates. API mutations
+        invalidate the matching cache explicitly (``invalidate_cache``).
+        """
+        now = now_ms()
+        with self._cache_lock:
+            entry = self._cache.get(doc_type)
+            if entry and now - entry["at"] < ttl_s * 1000:
+                return [dict(d) for d in entry["docs"]]
+        docs = self.store.find({"type": doc_type})
+        with self._cache_lock:
+            self._cache[doc_type] = {"at": now, "docs": docs}
+        return [dict(d) for d in docs]
+
+    def _cache_update(self, doc):
+        if not doc or not doc.get("id"):
+            return
+        doc_type = doc.get("type")
+        with self._cache_lock:
+            entry = self._cache.get(doc_type)
+            if not entry:
+                return
+            docs = entry["docs"]
+            for i, current in enumerate(docs):
+                if current.get("id") == doc["id"]:
+                    docs[i] = dict(doc)
+                    return
+            docs.append(dict(doc))
+
+    def invalidate_cache(self, doc_type=None):
+        with self._cache_lock:
+            if doc_type:
+                self._cache.pop(doc_type, None)
+            else:
+                self._cache.clear()
+        self._scheduled_until.clear()
+
+    def _housekeeping(self):
+        stamp = now_ms()
+        try:
+            self._maybe_flush_availability(stamp)
+        except Exception as exc:
+            self.log(f"availability flush failed: {type(exc).__name__}: {exc}")
+        hour = utc_hour(stamp)
+        if self._retention_hour == hour:
+            return
+        if not self._retention_lock.acquire(blocking=False):
+            return
+        try:
+            if self._retention_hour != hour:
+                self._retention_hour = hour
+                self.run_retention(stamp)
+        finally:
+            self._retention_lock.release()
 
     def setting(self, key):
         try:
@@ -191,8 +278,36 @@ class Monitor:
         self.context["metrics"] = {k: v[1] for k, v in self.latest.items()}
         self._rollup_tick(stamp)
 
+    def _bulk_put(self, docs):
+        if hasattr(self.store, "bulk_put"):
+            return self.store.bulk_put(docs)
+        for doc in docs:
+            self.store.put(doc)
+        return len(docs)
+
+    def _get_many(self, ids):
+        if hasattr(self.store, "get_many"):
+            return self.store.get_many(ids)
+        out = {}
+        for doc_id in ids:
+            doc = self.store.get(doc_id)
+            if doc:
+                out[doc_id] = doc
+        return out
+
+    def _find_ids(self, selector, limit=500):
+        if hasattr(self.store, "find_ids"):
+            return self.store.find_ids(selector, limit=limit)
+        return [d["id"] for d in self.store.find(selector)[:limit]
+                if d.get("id")]
+
+    def _purge_many(self, ids):
+        if hasattr(self.store, "purge_many"):
+            return self.store.purge_many(ids)
+        return sum(1 for doc_id in ids if self.store.delete(doc_id))
+
     def _rollup_tick(self, stamp):
-        """Fold each completed minute into its hourly CouchDB document."""
+        """Fold each completed minute into its hourly CouchDB documents."""
         minute = utc_minute(stamp)
         if self._minute["key"] is None:
             self._minute["key"] = minute
@@ -202,11 +317,12 @@ class Monitor:
         key, values = self._minute["key"], self._minute["values"]
         self._minute = {"key": minute, "values": {}}
         hour = utc_hour(stamp)
+        docs = {}
         for metric, samples in values.items():
             if not samples:
                 continue
             doc_id = f"MR-{metric}-{hour}"
-            doc = self.store.get(doc_id) or {
+            doc = docs.get(doc_id) or {
                 "id": doc_id, "type": "metric_rollup", "metric": metric,
                 "hour": hour, "bucket_ts": stamp - (stamp % 3_600_000),
                 "minutes": {},
@@ -214,30 +330,131 @@ class Monitor:
             doc["minutes"][key] = [round(sum(samples) / len(samples), 2),
                                    round(min(samples), 2), round(max(samples), 2)]
             doc["updated_at"] = now()
-            try:
-                self.store.put(doc)
-            except Exception as exc:
-                self.log(f"rollup write failed: {type(exc).__name__}: {exc}")
-        self._prune_rollups(stamp)
-
-    def _prune_rollups(self, stamp):
-        hour = utc_hour(stamp)
-        if self._rollup_pruned_hour == hour:
+            docs[doc_id] = doc
+        if not docs:
             return
-        self._rollup_pruned_hour = hour
-        cutoff = stamp - int(self.setting("rollup_days") or 7) * 86400000
+        # A minute belongs to an hourly rollup document that may already exist
+        # from earlier minutes in the same hour: load those in one batched read
+        # and merge their minute buckets before the bulk upsert.
+        existing = self._get_many(list(docs))
+        payload = []
+        for doc_id, doc in docs.items():
+            prior = existing.get(doc_id)
+            if prior:
+                merged = dict(prior.get("minutes") or {})
+                merged.update(doc.get("minutes") or {})
+                doc["minutes"] = merged
+                doc["updated_at"] = now()
+            payload.append(doc)
         try:
-            stale = self.store.find({"type": "metric_rollup",
-                                     "bucket_ts": {"$lt": cutoff}})
-            for doc in stale:
-                self.store.delete(doc["id"])
-            availability_cutoff = utc_date(cutoff)
-            stale = self.store.find({"type": "availability",
-                                     "date": {"$lt": availability_cutoff}})
-            for doc in stale:
-                self.store.delete(doc["id"])
+            self._bulk_put(payload)
         except Exception as exc:
-            self.log(f"prune failed: {type(exc).__name__}: {exc}")
+            self.log(f"rollup write failed: {type(exc).__name__}: {exc}")
+
+    def _purge_selector(self, selector, batch=500):
+        purged = 0
+        for _ in range(10_000):
+            try:
+                ids = self._find_ids(selector, limit=batch)
+            except Exception as exc:
+                self.log(f"retention query failed: {type(exc).__name__}: {exc}")
+                break
+            if not ids:
+                break
+            try:
+                purged += self._purge_many(ids) if hasattr(self.store, "purge_many") \
+                    else self._delete_many(ids)
+            except Exception as exc:
+                self.log(f"retention purge failed: {type(exc).__name__}: {exc}")
+                break
+            if len(ids) < batch:
+                break
+        return purged
+
+    def _delete_many(self, ids):
+        return sum(1 for doc_id in ids if self.store.delete(doc_id))
+
+    def _purge_legacy_probes(self, batch=500):
+        if self._legacy_probes_checked:
+            return 0
+        purged = 0
+        for _ in range(10_000):
+            try:
+                ids = self.store.ids_range("PRB-", "PRB-\uffff")
+            except Exception as exc:
+                self.log(f"probe retention query failed: {type(exc).__name__}: {exc}")
+                return purged
+            ids = ids[:batch]
+            if not ids:
+                self._legacy_probes_checked = True
+                break
+            try:
+                if hasattr(self.store, "purge_many"):
+                    purged += self.store.purge_many(ids)
+                else:
+                    purged += self._delete_many(ids)
+            except Exception as exc:
+                self.log(f"probe retention purge failed: {type(exc).__name__}: {exc}")
+                break
+            if len(ids) < batch:
+                self._legacy_probes_checked = True
+                break
+        return purged
+
+    def run_retention(self, stamp=None):
+        """Prune logs older than ``log_retention_days`` (default 3 days).
+
+        Covers audit entries, metric rollups, resolved incidents, legacy
+        ``PRB-*`` probe documents, daily availability counters beyond
+        ``rollup_days``, and embedded ``recent`` probe histories on entities.
+        Open incidents and current entity documents are never touched.
+        """
+        stamp = int(stamp or now_ms())
+        days = max(1, int(self.setting("log_retention_days") or 3))
+        cutoff_ms = stamp - days * 86400000
+        cutoff_iso = datetime.fromtimestamp(
+            cutoff_ms / 1000, timezone.utc).isoformat(timespec="seconds"
+        ).replace("+00:00", "Z")
+        counts = {"audit": 0, "metric_rollup": 0, "incident": 0,
+                  "probes": 0, "availability": 0, "recent_trimmed": 0}
+        steps = [
+            ("audit", {"type": "audit", "ts": {"$lt": cutoff_iso}}),
+            ("metric_rollup", {"type": "metric_rollup",
+                               "bucket_ts": {"$lt": cutoff_ms}}),
+            ("incident", {"type": "incident", "state": "resolved",
+                          "resolved_at": {"$lt": cutoff_iso}}),
+        ]
+        for name, selector in steps:
+            counts[name] = self._purge_selector(selector)
+        counts["probes"] = self._purge_legacy_probes()
+        rollup_days = max(1, int(self.setting("rollup_days") or 7))
+        availability_cutoff = utc_date(stamp - rollup_days * 86400000)
+        counts["availability"] = self._purge_selector(
+            {"type": "availability", "date": {"$lt": availability_cutoff}})
+        # Trim embedded recent probe histories (they are bounded on write;
+        # this catches entities that stopped probing before the cutoff).
+        keep = max(1, int(self.setting("probe_history") or 120))
+        try:
+            entities = (self.store.find({"type": "target"})
+                        + self.store.find({"type": "node"}))
+        except Exception:
+            entities = []
+        changed = []
+        for entity in entities:
+            recent = list(entity.get("recent") or [])
+            kept = [p for p in recent
+                    if int(p.get("ts_ms") or 0) >= cutoff_ms][:keep]
+            if len(kept) != len(recent):
+                counts["recent_trimmed"] += len(recent) - len(kept)
+                entity["recent"] = kept
+                changed.append(entity)
+        if changed:
+            try:
+                self._bulk_put(changed)
+            except Exception as exc:
+                self.log(f"recent trim failed: {type(exc).__name__}: {exc}")
+        self.invalidate_cache()
+        return counts
 
     # ── checks ─────────────────────────────────────────────────────────────
     def check_once(self):
@@ -245,7 +462,7 @@ class Monitor:
         self.last_check_ms = stamp
         self.check_count += 1
         try:
-            targets = [t for t in self.store.find({"type": "target"})
+            targets = [t for t in self._cached_find("target")
                        if t.get("enabled", True)]
         except Exception as exc:
             self.last_error = f"target read failed: {type(exc).__name__}: {exc}"
@@ -255,15 +472,11 @@ class Monitor:
             if not tid or tid in self._inflight:
                 continue
             interval = int(target.get("interval_s") or 60) * 1000
+            if self._scheduled_until.get(tid, 0) > stamp:
+                continue
             if int(target.get("last_probe_ms") or 0) + interval > stamp:
                 continue
-            if int(target.get("lease_until_ms") or 0) > stamp:
-                continue
-            target["lease_until_ms"] = stamp + 60_000
-            try:
-                self.store.put(target)
-            except Exception:
-                continue
+            self._scheduled_until[tid] = stamp + interval
             self._inflight.add(tid)
             try:
                 self._executor.submit(self._probe_target, target)
@@ -291,7 +504,7 @@ class Monitor:
         self.last_node_check_ms = stamp
         self.node_check_count += 1
         try:
-            nodes = [n for n in self.store.find({"type": "node"})
+            nodes = [n for n in self._cached_find("node")
                      if n.get("enabled", True)]
         except Exception as exc:
             self.last_error = f"node read failed: {type(exc).__name__}: {exc}"
@@ -301,7 +514,7 @@ class Monitor:
 
         docker_available = bool(self.docker and self.docker.available())
         containers = self.docker.containers() if docker_available else {}
-        targets = self.store.find({"type": "target"})
+        targets = self._cached_find("target")
         by_node = defaultdict(list)
         for target in targets:
             by_node[target.get("node")].append(target)
@@ -381,18 +594,14 @@ class Monitor:
             "detail": detail,
             "error": "; ".join(errors) or None,
         }
-        stored = dict(self.store.get(node["id"]) or node)
-        stored["stats"] = stats or {}
-        stored["container_state"] = detail.get("container")
-        try:
-            self.store.put(stored)
-        except Exception:
-            pass
-        probe_doc = self.record(stored, result, triggered_by="cluster")
+        probe_doc = self.record(node, result, triggered_by="cluster", extra_fields={
+            "stats": stats or {},
+            "container_state": detail.get("container"),
+        })
         # The persisted status is what the node reports; the incident lifecycle
         # follows the node's *own* health so a failing child check cannot keep
         # its own symptom suppressed forever.
-        self._node_incident_step(stored["id"], own, probe_doc)
+        self._node_incident_step(node["id"], own, probe_doc)
         if stats:
             with self._lock:
                 series = self.node_series.setdefault(node["id"], deque(maxlen=360))
@@ -408,18 +617,23 @@ class Monitor:
         if not node:
             return
         previous = node.get("own_status") or "unknown"
-        ok_count = int(node.get("own_ok") or 0) + 1 if own == "up" else 0
+        raw_ok = int(node.get("own_ok") or 0)
+        ok_count = min(raw_ok + 1, 2) if own == "up" else 0
         effective = own
         if own == "up" and previous in DEGRADED_STATUSES and ok_count < 2:
             effective = previous  # a single good reading is not a recovery
+        changed = (effective != previous or ok_count != raw_ok
+                   or not node.get("own_status"))
         node["own_status"] = effective
         node["own_ok"] = ok_count
         if effective != previous:
             node["own_status_since"] = probe_doc["ts"]
-        try:
-            self.store.put(node)
-        except Exception:
-            pass
+        if changed:
+            try:
+                self.store.put(node)
+                self._cache_update(node)
+            except Exception:
+                pass
 
         if effective in DEGRADED_STATUSES:
             incident = self._open_incident(node, effective, probe_doc, "node")
@@ -443,13 +657,14 @@ class Monitor:
             return list(self.node_series.get(node_id, []))
 
     def cluster_payload(self):
-        nodes = [n for n in self.store.find({"type": "node"})]
-        targets = self.store.find({"type": "target"})
+        nodes = [dict(n) for n in self._cached_find("node")]
+        targets = self._cached_find("target")
         by_node = defaultdict(list)
         for target in targets:
             by_node[target.get("node")].append(target)
         nodes.sort(key=lambda n: ((n.get("role") or ""), (n.get("name") or "")))
         for node in nodes:
+            node.pop("recent", None)
             children = by_node.get(node["id"], [])
             _, counts, failing, degraded = node_lib.service_verdict(children)
             node["checks"] = {"total": len(children),
@@ -458,8 +673,7 @@ class Monitor:
             node["checks_failing"] = failing
             node["checks_degraded"] = degraded
         posture, counts = node_lib.posture(nodes)
-        incidents = [i for i in self.store.find({"type": "incident"})
-                     if i.get("state") == "open"]
+        incidents = [i for i in self.store.find({"type": "incident", "state": "open"})]
         attention = [i for i in incidents if not i.get("suppressed")]
         attention.sort(key=lambda i: (0 if i.get("severity") == "down" else 1,
                                       i.get("opened_at") or ""))
@@ -476,15 +690,19 @@ class Monitor:
             "checked_ms": self.last_node_check_ms,
         }
 
-    def record(self, target, result, triggered_by="manual"):
-        """Persist one probe and advance the entity's status, incidents, audit.
+    def record(self, target, result, triggered_by="manual", extra_fields=None):
+        """Record one probe on the entity and advance status/incidents/audit.
 
         Works for a target and for a node: both are documents with an ``id``,
         a ``name`` and a status history. The difference is only in the audit
-        vocabulary and the probe ``kind``.
+        vocabulary and the probe ``kind``. The probe is embedded in the
+        entity's bounded ``recent`` array (newest first) — one in-place write
+        instead of a per-probe document create/delete cycle.
         """
         stamp = now_ms()
-        target = self.store.get(target["id"]) or target
+        target = self.store.get(target["id"]) or dict(target)
+        if extra_fields:
+            target.update(extra_fields)
         entity_type = "node" if target.get("type") == "node" else "target"
         is_node = entity_type == "node"
         raw = verdict(result)
@@ -508,12 +726,16 @@ class Monitor:
             "error": result.get("error"),
             "detail": result.get("detail") or {},
         }
-        try:
-            self.store.put(probe_doc)
-        except Exception as exc:
-            self.log(f"probe write failed: {type(exc).__name__}: {exc}")
 
         previous = target.get("status") or "unknown"
+        retention_days = max(1, int(self.setting("log_retention_days") or 3))
+        cutoff_ms = stamp - retention_days * 86400000
+        keep = max(1, int(self.setting("probe_history") or 120))
+        if is_node:
+            keep = min(keep, NODE_PROBE_HISTORY)
+        recent = [p for p in (target.get("recent") or [])
+                  if int(p.get("ts_ms") or 0) >= cutoff_ms]
+        recent.insert(0, probe_doc)
         target.update({
             "status": status,
             "raw_status": raw,
@@ -522,9 +744,10 @@ class Monitor:
             "last_latency_ms": result.get("latency_ms"),
             "last_error": result.get("error"),
             "last_detail": result.get("detail") or {},
-            "lease_until_ms": 0,
+            "recent": recent[:keep],
             "updated_at": probe_doc["ts"],
         })
+        target.pop("lease_until_ms", None)
         if status != previous:
             target["status_since"] = probe_doc["ts"]
         try:
@@ -535,13 +758,13 @@ class Monitor:
                 target["consecutive_failures"] = 0
                 target["consecutive_ok"] = int(target.get("consecutive_ok") or 0) + 1
             self.store.put(target)
+            self._cache_update(target)
         except Exception as exc:
             self.log(f"target write failed: {type(exc).__name__}: {exc}")
 
         self._count_availability(target, status, result.get("latency_ms"), stamp)
         if not is_node:
             self._transition(target, previous, status, probe_doc, entity_type)
-        self._maybe_prune_probes(target, stamp)
         return probe_doc
 
     def _stable_status(self, target, raw):
@@ -589,8 +812,8 @@ class Monitor:
     # ── incidents ──────────────────────────────────────────────────────────
     def _open_incidents(self, target_id):
         try:
-            return [i for i in self.store.find({"type": "incident", "target_id": target_id})
-                    if i.get("state") == "open"]
+            return self.store.find({"type": "incident", "target_id": target_id,
+                                    "state": "open"})
         except Exception as exc:
             self.log(f"incident read failed: {type(exc).__name__}: {exc}")
             return []
@@ -740,41 +963,93 @@ class Monitor:
             self._resolve_incident(incident, now(), reason)
 
     def _count_availability(self, target, status, latency_ms, stamp):
+        """Accumulate in memory; flush batched every ~5 minutes.
+
+        Per-probe CouchDB reads/writes for availability were a major part of
+        the monitor's write amplification. The pending counters are merged
+        into the daily ``AV-*`` document on flush (and included in reads).
+        """
         doc_id = f"AV-{target['id']}-{utc_date(stamp)}"
-        try:
-            doc = self.store.get(doc_id) or {
-                "id": doc_id, "type": "availability", "target_id": target["id"],
-                "date": utc_date(stamp), "up": 0, "degraded": 0, "down": 0,
-                "unknown": 0, "latency_sum_ms": 0, "latency_n": 0,
-            }
+        date = utc_date(stamp)
+        with self._availability_lock:
+            doc = self._availability_pending.get(doc_id)
+            if not doc:
+                doc = {
+                    "id": doc_id, "type": "availability",
+                    "target_id": target["id"], "date": date,
+                    "up": 0, "degraded": 0, "down": 0, "unknown": 0,
+                    "latency_sum_ms": 0, "latency_n": 0,
+                }
+                self._availability_pending[doc_id] = doc
             doc[status] = int(doc.get(status) or 0) + 1
             if latency_ms:
                 doc["latency_sum_ms"] = int(doc.get("latency_sum_ms") or 0) + int(latency_ms)
                 doc["latency_n"] = int(doc.get("latency_n") or 0) + 1
             doc["updated_at"] = now()
-            self.store.put(doc)
-        except Exception as exc:
-            self.log(f"availability write failed: {type(exc).__name__}: {exc}")
 
-    def _maybe_prune_probes(self, target, stamp):
-        keep = int(self.setting("probe_history") or 120)
-        count = self._probe_counts.get(target["id"], 0) + 1
-        self._probe_counts[target["id"]] = count
-        if count % 25:
-            return
-        prefix = f"PRB-{target['id']}-"
+    def availability_pending(self):
+        """Snapshot of unflushed availability counters (for API reads)."""
+        with self._availability_lock:
+            return [dict(d) for d in self._availability_pending.values()]
+
+    def _maybe_flush_availability(self, stamp):
+        if not self.availability_pending():
+            return 0
+        if (self._availability_last_flush_ms
+                and stamp - self._availability_last_flush_ms < AVAILABILITY_FLUSH_S * 1000):
+            return 0
+        return self.flush_availability(force=True, stamp=stamp)
+
+    def flush_availability(self, force=False, stamp=None):
+        stamp = int(stamp or now_ms())
+        with self._availability_lock:
+            if not self._availability_pending:
+                self._availability_last_flush_ms = stamp
+                return 0
+            pending = self._availability_pending
+            self._availability_pending = {}
         try:
-            ids = self.store.ids_range(prefix, prefix + "\uffff")
-            for probe_id in ids[:-keep] if keep else []:
-                self.store.delete(probe_id)
+            existing = self._get_many(list(pending))
+            payload = []
+            for doc_id, add in pending.items():
+                doc = dict(existing.get(doc_id) or {})
+                if not doc:
+                    doc = {
+                        "id": doc_id, "type": "availability",
+                        "target_id": add["target_id"], "date": add["date"],
+                        "up": 0, "degraded": 0, "down": 0, "unknown": 0,
+                        "latency_sum_ms": 0, "latency_n": 0,
+                    }
+                for s in STATUSES:
+                    doc[s] = int(doc.get(s) or 0) + int(add.get(s) or 0)
+                doc["latency_sum_ms"] = (int(doc.get("latency_sum_ms") or 0)
+                                         + int(add.get("latency_sum_ms") or 0))
+                doc["latency_n"] = int(doc.get("latency_n") or 0) + int(add.get("latency_n") or 0)
+                doc["updated_at"] = add.get("updated_at") or now()
+                payload.append(doc)
+            self._bulk_put(payload)
+            self._availability_last_flush_ms = stamp
+            return len(payload)
         except Exception as exc:
-            self.log(f"probe prune failed: {type(exc).__name__}: {exc}")
+            self.log(f"availability flush failed: {type(exc).__name__}: {exc}")
+            with self._availability_lock:
+                for doc_id, add in pending.items():
+                    current = self._availability_pending.get(doc_id)
+                    if not current:
+                        self._availability_pending[doc_id] = add
+                    else:
+                        for s in STATUSES:
+                            current[s] = int(current.get(s) or 0) + int(add.get(s) or 0)
+                        current["latency_sum_ms"] = (int(current.get("latency_sum_ms") or 0)
+                                                     + int(add.get("latency_sum_ms") or 0))
+                        current["latency_n"] = int(current.get("latency_n") or 0) + int(add.get("latency_n") or 0)
+            return 0
 
     # ── audit ──────────────────────────────────────────────────────────────
     def audit(self, action, entity_type, entity_id, summary, details=None):
         try:
             self.store.put({
-                "id": new_id("AUD"), "type": "audit", "ts": now(),
+                "id": new_audit_id(), "type": "audit", "ts": now(),
                 "action": action, "entity_type": entity_type,
                 "entity_id": entity_id, "actor": "monitor",
                 "summary": summary, "details": details or {},
@@ -827,8 +1102,8 @@ class Monitor:
         return points[::step][-limit:]
 
     def self_payload(self):
-        targets = self.store.find({"type": "target"})
-        nodes = self.store.find({"type": "node"})
+        targets = self._cached_find("target")
+        nodes = self._cached_find("node")
         counts = {status: 0 for status in STATUSES}
         for target in targets:
             counts[target.get("status") or "unknown"] = counts.get(target.get("status") or "unknown", 0) + 1
@@ -843,6 +1118,9 @@ class Monitor:
             "monitor": self.running(),
             "sample_interval_s": self.setting("sample_interval_s"),
             "node_interval_s": self.setting("node_interval_s"),
+            "probe_history": self.setting("probe_history"),
+            "rollup_days": self.setting("rollup_days"),
+            "log_retention_days": self.setting("log_retention_days"),
             "last_sample_ms": self.last_sample_ms,
             "last_check_ms": self.last_check_ms,
             "last_node_check_ms": self.last_node_check_ms,
@@ -867,10 +1145,10 @@ class Monitor:
     def _availability_today(self):
         """Share of today's probes that were up, across all targets."""
         try:
-            docs = [d for d in self.store.find({"type": "availability"})
-                    if d.get("date") == utc_date()]
+            docs = self.store.find({"type": "availability", "date": utc_date()})
         except Exception:
             return None
+        docs = list(docs) + self.availability_pending()
         up = sum(int(d.get("up") or 0) for d in docs)
         total = sum(int(d.get(s) or 0) for d in docs for s in STATUSES)
         if not total:

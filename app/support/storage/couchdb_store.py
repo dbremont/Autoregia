@@ -139,30 +139,59 @@ class Store:
         return [self._clean(r.doc) for r in rows
                 if r.doc and not r.id.startswith("_")]
 
-    def ids_range(self, start_id, end_id):
+    def ids_range(self, start_id, end_id, *, limit=None, descending=False):
         """Document ids in a key range, without fetching the documents.
 
         Useful for existence/coverage checks over a large corpus: the view
         carries ids only, so 8k observation bodies are never pulled into the
-        process just to ask which ids are missing a projection.
+        process just to ask which ids are missing a projection. Pass
+        ``descending=True`` for the newest tail of a time-ordered range;
+        ``limit`` caps the rows CouchDB returns.
         """
-        rows = self.db.view("_all_docs", startkey=start_id, endkey=end_id)
+        opts = {"startkey": start_id, "endkey": end_id}
+        if descending:
+            opts = {"startkey": end_id, "endkey": start_id, "descending": True}
+        if limit is not None:
+            opts["limit"] = limit
+        rows = self.db.view("_all_docs", **opts)
         return [r.id for r in rows if r.id and not r.id.startswith("_")]
 
-    def docs_range(self, start_id, end_id):
+    def docs_range(self, start_id, end_id, *, limit=None, descending=False):
         """Documents whose id sorts between ``start_id`` and ``end_id``.
 
         Used by the WOS rollups, whose ids are time-ordered prefixes
         (``ROLL-D-2026-12-11``), so one range read replaces N gets.
         """
-        rows = self.db.view("_all_docs", startkey=start_id, endkey=end_id,
-                            include_docs=True)
+        opts = {"startkey": start_id, "endkey": end_id, "include_docs": True}
+        if descending:
+            opts = {"startkey": end_id, "endkey": start_id, "include_docs": True,
+                    "descending": True}
+        if limit is not None:
+            opts["limit"] = limit
+        rows = self.db.view("_all_docs", **opts)
         return [self._clean(r.doc) for r in rows
                 if r.doc and not r.id.startswith("_")]
 
     def get(self, doc_id):
         doc = self.db.get(doc_id)
         return self._clean(doc) if doc else None
+
+    def get_many(self, doc_ids):
+        """Fetch many docs by id via one ``_all_docs?keys=…`` read.
+
+        Returns a ``{id: doc}`` map of the documents that exist. Batched so a
+        large list never becomes one URL with thousands of keys.
+        """
+        ids = [i for i in (doc_ids or []) if i]
+        found = {}
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            rows = self.db.view("_all_docs", keys=chunk, include_docs=True)
+            for row in rows:
+                if row.doc and not row.id.startswith("_"):
+                    doc = self._clean(row.doc)
+                    found[doc.get("id") or row.id] = doc
+        return found
 
     def exists(self, doc_id):
         return doc_id in self.db
@@ -172,7 +201,9 @@ class Store:
 
         The caller's dict is never mutated: the couchdb client attaches
         ``_id``/``_rev`` to the object it receives, so we hand it a copy and
-        return a cleaned view of the stored document.
+        return a cleaned view of the stored document. Two HTTP requests remain
+        (read the current rev, write); the write response already carries the
+        new rev so no re-read is needed.
         """
         if not doc.get("id"):
             raise ValueError("document is missing required 'id' field")
@@ -182,12 +213,12 @@ class Store:
         if existing:
             stored["_rev"] = existing["_rev"]
         self.db[doc_id] = stored
-        return self._clean(self.db[doc_id])
+        return self._clean(stored)
 
     def delete(self, doc_id):
         doc = self.db.get(doc_id)
         if doc:
-            del self.db[doc_id]
+            self.db.delete(doc)
         return doc is not None
 
     def put_attachment(self, doc_id, filename, content, content_type):
@@ -218,13 +249,88 @@ class Store:
         return int(self.db.info().get("doc_count", 0))
 
     def bulk_put(self, docs):
-        """Insert/replace many docs; returns the number written."""
-        n = 0
-        for doc in docs:
-            if isinstance(doc, dict) and doc.get("id"):
-                self.put(doc)
-                n += 1
-        return n
+        """Insert/replace many docs via ``_bulk_docs``; returns the count written.
+
+        Existing revs are fetched in one ``_all_docs?keys=`` read and injected
+        into the payload; a failed bulk item is retried through :meth:`put`
+        (which reads a fresh rev), preserving per-document last-writer-wins
+        semantics without losing the batch speed in the normal case.
+        """
+        valid = [d for d in (docs or []) if isinstance(d, dict) and d.get("id")]
+        written = 0
+        for start in range(0, len(valid), 500):
+            chunk = valid[start:start + 500]
+            ids = [d["id"] for d in chunk]
+            revs = {}
+            try:
+                rows = self.db.view("_all_docs", keys=ids)
+                revs = {r.id: r.value.get("rev") for r in rows
+                        if r.id and r.value and r.value.get("rev")}
+            except Exception:
+                revs = {}
+            payload = []
+            for doc in chunk:
+                body = dict(doc)
+                body["_id"] = doc["id"]
+                rev = revs.get(doc["id"])
+                if rev:
+                    body["_rev"] = rev
+                payload.append(body)
+            try:
+                results = self.db.update(payload)
+            except Exception:
+                results = None
+            if not isinstance(results, list):
+                for doc in chunk:
+                    try:
+                        self.put(doc)
+                        written += 1
+                    except Exception:
+                        pass
+                continue
+            failed = []
+            for index, result in enumerate(results):
+                if isinstance(result, tuple) and result and result[0]:
+                    written += 1
+                else:
+                    if index < len(chunk):
+                        failed.append(chunk[index])
+            for doc in failed:
+                try:
+                    self.put(doc)
+                    written += 1
+                except Exception:
+                    pass
+        return written
+
+    def purge_many(self, doc_ids, batch=500):
+        """Permanently purge docs (and all revisions) with CouchDB ``_purge``.
+
+        Unlike DELETE, ``_purge`` leaves no tombstone or revision history, so
+        repeated cleanup of log/audit documents does not grow ``doc_del_count``
+        indefinitely. Current winning revs are read first via one
+        ``_all_docs?keys=`` request per chunk.
+        """
+        ids = [i for i in (doc_ids or []) if i]
+        purged = 0
+        for start in range(0, len(ids), batch):
+            chunk = ids[start:start + batch]
+            rows = self.db.view("_all_docs", keys=chunk)
+            payload = {}
+            for row in rows:
+                if row.id and row.value and row.value.get("rev"):
+                    payload[row.id] = [row.value["rev"]]
+            if not payload:
+                continue
+            body = self._resource_data(self.db.resource.post("_purge", body=payload)) or {}
+            purged += len(body.get("purged") or {})
+        return purged
+
+    def find_ids(self, selector, *, limit=500):
+        """Mango ``_find`` returning only matching document ids."""
+        res = self.db.find({"selector": selector, "fields": ["_id"],
+                            "limit": limit})
+        return [d.get("_id") for d in res if d.get("_id")]
 
     # ── query layer (views + Mango — queries execute inside CouchDB) ────────
     def ensure_view(self, ddoc, name, map_fun, reduce_fun=None):
@@ -240,12 +346,15 @@ class Store:
         target = {"map": map_fun}
         if reduce_fun:
             target["reduce"] = reduce_fun
-        if views.get(name) == target:
+        if views.get(name) == target and current.get("autoupdate") is False:
             return False
         views[name] = target
         doc = dict(current)
         doc["language"] = "javascript"
         doc["views"] = views
+        # Update view indexes on query, not in the background after every
+        # write. Autoupdate turns each write into a rebuild of every index.
+        doc["autoupdate"] = False
         if current.get("_rev"):
             doc["_rev"] = current["_rev"]
         self.db[doc_id] = doc
@@ -261,7 +370,12 @@ class Store:
         return body
 
     def ensure_indexes(self, indexes):
-        """Idempotently create Mango indexes (``[{"name":…, "fields":[…]}]``)."""
+        """Idempotently create Mango indexes (``[{"name":…, "fields":[…]}]``).
+
+        Mango design documents are pinned to ``autoupdate: false`` so writes
+        do not trigger a background rebuild of every index; each index catches
+        up when a query actually uses it.
+        """
         try:
             existing = {i.get("name"): i.get("def", {}).get("fields")
                         for i in (self._resource_data(
@@ -270,11 +384,21 @@ class Store:
             existing = {}
         for idx in indexes:
             name, fields = idx["name"], idx["fields"]
-            if existing.get(name) == fields:
+            if existing.get(name) != fields:
+                body = {"index": {"fields": fields}, "name": name,
+                        "type": "json", "ddoc": f"idx-{name}"}
+                self.db.resource.post("_index", body=body)
+            ddoc_id = f"_design/idx-{name}"
+            try:
+                ddoc = self.db.get(ddoc_id)
+            except Exception:
                 continue
-            body = {"index": {"fields": fields}, "name": name,
-                    "type": "json", "ddoc": f"idx-{name}"}
-            self.db.resource.post("_index", body=body)
+            if ddoc and ddoc.get("autoupdate") is not False:
+                ddoc["autoupdate"] = False
+                try:
+                    self.db[ddoc_id] = ddoc
+                except Exception:
+                    pass
 
     def query_view(self, ddoc, name, *, startkey=None, endkey=None, keys=None,
                    descending=False, limit=None, include_docs=False,

@@ -114,17 +114,32 @@ No linter is configured.
 `app/app.py` is the only process that the Makefile or Dockerfile start;
 everything else runs out-of-band:
 
+- **Shared leader leases** — `app/support/lease.py` (`LeaderLease`) elects
+  one owner per CouchDB `SYSLOCK-<name>` document with optimistic `_rev`
+  writes and a lazy daemon heartbeat while held. Used by the ACMS monitor
+  (`acms-monitor`), CTES hourly log retention (`ctes-retention`), each CTES
+  queue lane (`ctes-lane-heavy`, `ctes-lane-poll`, `ctes-lane-ivs`), the
+  CSS scheduler (`css-scheduler`) and CSS audit retention (`css-retention`).
+  The app, a dev server and the dedicated
+  worker can share a CouchDB without duplicate loops; a failed renewal pauses
+  the loop.
 - **ACMS monitoring** — a tool-local background trio of threads (sampler +
   checker + cluster) in `app/module/ate/tool/acms/engine.py`, started at
-  import inside the server process. The sampler reads `/proc`/psutil every
+  import inside the server process and run only by the process holding the
+  `acms-monitor` lease. The sampler reads `/proc`/psutil every
   `sample_interval_s`; the checker probes declared checks on their own
   intervals; the cluster loop evaluates each declared node every
   `node_interval_s`. Disable with `ACMS_MONITOR=0`; always off under pytest.
   Checks resolve relative probe URLs against `ACMS_BASE_URL`, else
   `http://127.0.0.1:$AUTOREGIA_PORT` (the container is `--network host`, so
-  the mounts answer on that port). Storage is bounded: an in-memory hour,
-  hourly rollups, and per-entity probe pruning — it must never be the reason
-  the disk fills.
+  the mounts answer on that port). Storage is bounded: probes are embedded in
+  each entity's bounded `recent` array, samples live in an in-memory hour,
+  availability counters flush in a batch every ~5 min, hourly rollups merge
+  existing hour docs, and an hourly retention leader sweep purges audit,
+  metric rollups, resolved incidents, legacy probes and stale `recent` entries
+  older than `log_retention_days` (default 3, 1–365, editable at
+  `/settings.html`). Open incidents/entities, settings and lease/meta docs are
+  never purged — it must never be the reason the disk fills.
 - **ACMS Docker plane** — `docker_view.py` reads container state and stats
   through `ACMS_DOCKER_SOCKET` (default `/var/run/docker.sock`, mounted
   **read-only** by `run_container` in the Makefile). Two invariants: only
@@ -141,17 +156,38 @@ everything else runs out-of-band:
 - **ACMS disk threshold** — seeded at warn 85% / alert 92%; the alert is a
   `down` status by design, so a nearly-full disk is visible as an incident.
 - **WOS polling** — the CSS scheduler (`app/module/ate/tool/css/`) runs
-  the seeded `wos-sweep` job every 60s. It submits due WOS sources directly to
-  CTES as `wos-poll` tasks. There is no host collector in the normal path;
+  the seeded `wos-sweep` job every 60s under the shared `css-scheduler`
+  lease. It submits due WOS sources directly to CTES as `wos-poll` tasks.
+  There is no host collector in the normal path;
   `wos/collector.py` is the scheduler target/sweep logic and can still be run
   standalone for debugging. Intervals come from `config/seed.json`:
   `interval_s: 0` falls through to the per-source-type default in
   `wos/sources/*.py`.
+- **CSS scheduler & retention** — the scheduler (`css-scheduler` lease) ticks
+  every second but reloads the schedule list at most every 10 s (API writes
+  invalidate the cache), keeping Mango `_find` out of the idle loop. A
+  separate `css-retention` leader purges schedule audit entries older than
+  `CSS_RETENTION_DAYS` (default 3, 1–365) hourly in 500-doc `_purge` batches;
+  schedule documents are never purged and run history stays capped at the
+  latest 200.
 - **WOS enrichment** — the seeded `wos-enrich` schedule asks WOS for a bounded
   chunk of observations missing presentation data (`WOS_ENRICH_CHUNK`, default
   200) and submits one CTES batch. The task writes per-observation
   `ENRICH-<OBS-id>` sidecars plus a metadata-only `ENRICH-index`; WOS joins
   `clean_body`/`links` for the current page. Raw observations are immutable.
+- **CTES queue & retention** — lane worker threads (`heavy`, `poll`, `ivs`;
+  `CTES_QUEUE_WORKER=1` inside `autoregia`, or `ctes-worker` with
+  `CTES_WORKER_LANES`) claim pending tasks through `_design/ctes-queue` views
+  with revision-checked writes, back off 2s → 5s → 10s while idle, and
+  periodically reap expired running leases. A single retention leader
+  (`SYSLOCK-ctes-retention`) runs the one-time startup backfills
+  (gated by the `META-backfill` version marker) and hourly purges audit,
+  terminal tasks and runs older than `retention_days` (default 3, 1–365,
+  editable at `/settings.html`) in 500-doc `_purge` batches; pending/running
+  tasks, handles, task specs, settings and lease/meta docs are never purged.
+  `/api/self` uses the `ctes-metrics/counts` reduce view with bounded
+  projections, `/api/audit` and task audit use the audit indexes, and the
+  original `_design/ctes/by_type` view is preserved.
 - **PKTS/PWTS collectors** — desktop-host only (evdev/pynput/Xlib; the
   Dockerfile deliberately excludes those deps from the image). They POST
   batches to `/pkts/api/ingest` and `/pwts/api/ingest`. Gotcha:
@@ -220,6 +256,14 @@ everything else runs out-of-band:
   name (test suites use `wos_test_`, `gis_test_`).
 - Seeds (`data/*.json`) apply **only when the DB is empty**; `put` upserts by
   the doc's application-level `id` field.
+- `Store` writes stay batched where volume matters: `get_many` reads up to
+  500 ids per `_all_docs?keys` request, `bulk_put` writes via `_bulk_docs`
+  with per-doc fallback, `purge_many` removes docs via CouchDB `_purge`,
+  `find_ids` returns id-only projections, and `ids_range`/`docs_range` accept
+  `limit`/`descending`. Mango `sort` is single-direction (`[{"ts": "desc"}]`).
+  `ensure_indexes`/`ensure_view` pin design documents to `autoupdate: false`
+  so writes do not trigger background rebuilds of every index; each index
+  catches up when a query uses it.
 - DB map (names all subject to `COUCHDB_DB_PREFIX`):
 
   | module | DBs |
@@ -233,8 +277,9 @@ everything else runs out-of-band:
   | pwts | `pwts_raw` + `pwts` |
   | acsms | `acsms` |
   | pks | `pks` (node overlay + legacy notes; the snapshot is a committed JSON file) |
-  | css | `css` |
-  | acms | `acms` (nodes, checks, probes, incidents, availability, hourly metric rollups, audit) |
+  | css | `css` (schedules, runs, audit, settings, lease/meta) |
+  | ctes | `ctes` (handles, task specs, queued/synchronous tasks, runs, audit, settings, lease/meta; views in `_design/ctes`, `_design/ctes-metrics`, `_design/ctes-queue`) |
+  | acms | `acms` (nodes/checks with embedded `recent` probes, incidents, availability, hourly metric rollups, audit, settings, lease) |
 
 - Local-file only (no CouchDB): `loop` (read-only `data/mock_loop.json`),
   `ces` (in-memory sessions + read-only mock environments), and `ags` (the
@@ -482,7 +527,7 @@ Pushing Autoregia means pushing its submodules too. Before pushing `main`:
 
 1. `make run` → all mounts return 200,
    `/api/` lists the expected sub-systems, `0` tracebacks in the log.
-2. `make test` (with the `env/` venv active) → currently **564 passed**
+2. `make test` (with the `env/` venv active) → currently **601 passed**
    (the two host/date-dependent ACMS tests and the ATE static-mount tests are
    skipped only in environments without Docker, the expected host state or
    the fin-research submodule).
@@ -495,6 +540,6 @@ Pushing Autoregia means pushing its submodules too. Before pushing `main`:
    cards, the oxford-tint hero, the gold Highlighted card and Key Insights
    lead, neutral charts, and the Needs attention queue.
 5. For external-project changes, run the market-research browser/axe audit
-   (`AUTOREGIA_AUDIT_URL=http://127.0.0.1:8090 python3 app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440 --only market-research,market-research-toolbox,market-research-research,market-research-systems,market-research-datasets,market-research-firm,market-research-firm-method,market-research-firm-analysis,market-research-ontographia,market-research-spectral,market-research-smoothing,market-research-filing`);
+   (`AUTOREGIA_AUDIT_URL=http://127.0.0.1:8090 python3 app/support/tools/ui_audit.py --check --axe --widths 320,390,768,1024,1280,1440 --only market-research,market-research-toolbox,market-research-research,market-research-systems,market-research-wprs,market-research-observability,market-research-datasets,market-research-security-space,market-research-ftb,market-research-economics,market-research-ta-toolbox,market-research-firm,market-research-firm-method,market-research-firm-analysis,market-research-ontographia,market-research-references,market-research-docs,market-research-literature,market-research-spectral,market-research-smoothing,market-research-filing,market-research-pattern-hs,market-research-pattern-harmonic,market-research-pattern-gap,market-research-simulation,market-research-terminology,market-research-qa`);
    the submodule must be committed and the parent gitlink updated.
 6. Update `README.md` tree/links if the layout changed.

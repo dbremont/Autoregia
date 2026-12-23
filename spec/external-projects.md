@@ -49,7 +49,12 @@ project's linked stylesheets instead of an inline `<style>` block (`ui.spec`
    `aria-current="page"` where applicable. The page gives its `<main>` a real
    skip target (`<main id="main" tabindex="-1">`, or another documented unique
    id such as `mainContent`, with the skip link's `href` matching it), and
-   ends with the shared `.plate-footer` after `</main>`.
+   ends with the shared `.plate-footer` after `</main>`. On long reading
+   pages keep **only `topnav` sticky**: `placenav` sits in normal flow below it
+   so generic chrome does not stack into two sticky bars. A page's table of
+   contents either occupies a real layout column (never a fixed overlay over
+   charts or headers) or is reachable from the active-section jumper in the
+   sticky header. Never render two `Breadcrumb` landmarks on one page.
 4. **Component ownership.** The project keeps only its notebooks, layout and
    domain controls. It does not load or copy the app-shell catalog
    (`components.css`, `layout.css`, `shell.css`, `views.css`); document
@@ -62,16 +67,33 @@ project's linked stylesheets instead of an inline `<style>` block (`ui.spec`
    vendored css); use tokens or prose-relative em. Breakpoints come from the closed list
    (360, 480, 640, 760, 900, 980, 1100, 1240). Gold is text only as
    `--gold-ink`. Charts use the shared font families: axis labels at least
-   11px in `--ink-4`, and all other chart text at least 10px.
+   11px in `--ink-4`, and all other chart text at least 10px. **Canvas text
+   sizes are measured after layout**: never CSS-shrink or stretch a fixed-pixel
+   `<canvas>` bitmap (`width="920"` scaled to a 318px box renders 11px labels at
+   ~3.8px). Size the backing store from `getBoundingClientRect()` ×
+   `devicePixelRatio`, reset the transform with `setTransform`, and draw in CSS
+   pixels. Reference `var(--token)` names only if they exist in `tokens.css`,
+   `standalone.css` or the project's own stylesheets.
 6. **Accessibility.** Every input has a label; icon-only controls have an
-   accessible name; scrollable tables are keyboard reachable; chart legends
+   accessible name; scrollable tables are keyboard reachable (add `tabindex="0"`
+   when the frame actually overflows, not to every wrapper); chart legends
    are not hidden from assistive tech; `aria-sort` sits on the column header,
-   not the sort button; reduced motion is honored.
+   not the sort button; reduced motion is honored. Interactive canvas series
+   are keyboard-inspectable (for example Left/Right arrows stepping a labelled
+   readout) and never distinguish compared lines by colour alone — use
+   distinct colours **plus** dash patterns and/or direct labels. Series hover
+   rows carry series names and omit non-drawn `NaN` values rather than `—`
+   placeholders.
 7. **Quality gates.** Run `version_assets.py`, `make test`, and
    `ui_audit.py --lint --docs`; then run the browser/axe pass at 320, 390,
    768, 1024, 1280 and 1440 for the project surfaces (see the AGENTS.md
    post-change checklist). Add a project surface entry for every new
-   reviewed page class.
+   reviewed page class. For Market Research (`fin-research`), also run its
+   detector/source and scroll/canvas gates: `make test` and
+   `make audit PYTHON=../../env/bin/python` from `projects/fin-research`
+   (`bin/test-pattern-notebooks.mjs` and `bin/audit-notebooks.py`, which check
+   scrolled TOC overlap, deep-scroll section jump visibility, canvas DPR
+   backing-store sizing, mobile touch overflow and keyboard chips).
 8. **Commit order.** Commit and push the project conversion in the
    submodule, update the parent gitlink to that commit, then commit the
    parent integration (`TOOLS`, audit/version tooling, workflows, docs, log).
