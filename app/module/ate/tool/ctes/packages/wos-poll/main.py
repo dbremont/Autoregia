@@ -25,6 +25,18 @@ def _setup():
     return root
 
 
+def _wos_base(payload):
+    """Ingest base URL reachable from both host and CTES worker containers."""
+    explicit = str((payload or {}).get("wos_base_url") or "").strip()
+    if explicit:
+        return explicit.rstrip("/")
+    env = (os.environ.get("WOS_BASE_URL") or os.environ.get("WOS_SELF_URL") or "").strip()
+    if env:
+        return env.rstrip("/")
+    port = os.environ.get("AUTOREGIA_PORT") or "8088"
+    return f"http://127.0.0.1:{port}/wos"
+
+
 def run(payload):
     _setup()
     from wos.sources import SOURCE_REGISTRY
@@ -45,7 +57,7 @@ def run(payload):
     docs = [o.to_doc() for o in observations]
     written = rejected = 0
     if docs:
-        wos_base = os.environ.get("WOS_BASE_URL", "http://127.0.0.1:8088/wos").rstrip("/")
+        wos_base = _wos_base(payload)
         res = post_json(f"{wos_base}/api/ingest", {"observations": docs}, timeout=120)
         written = int(res.get("written") or 0)
         rejected = int(res.get("rejected") or 0)

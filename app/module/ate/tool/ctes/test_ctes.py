@@ -721,3 +721,89 @@ class TestSelfAndExport:
         assert any(h["id"] == "hello" for h in bundle["handles"])
         assert len(bundle["runs"]) >= 1
         assert "settings" in bundle
+
+
+# ── wos-poll worker package ─────────────────────────────────────────────────
+def _run_wos_poll(monkeypatch, env, payload):
+    """Run packages/wos-poll/main.py against fake source + fake ingest."""
+    mod_path = os.path.join(_HERE, "packages", "wos-poll", "main.py")
+    spec = importlib.util.spec_from_file_location("wos_poll_test_mod", mod_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    import types
+    app_root = os.path.abspath(os.path.join(_HERE, "..", "..", "..", "..", ".."))
+    wos_root = os.path.join(app_root, "app", "module")
+    if wos_root not in sys.path:
+        sys.path.insert(0, wos_root)
+    import wos.sources as wos_sources
+    from wos.sources import http_util
+    from wos.sources.base import Observation
+
+    class FakeSource:
+        def poll(self, query, since_ms):
+            return [Observation(
+                source="fake", source_type="post", native_id="1",
+                native_url="https://example.test/1",
+                observed_at_ms=1750000000123, author="a", title="t")]
+
+    monkeypatch.setattr(wos_sources, "SOURCE_REGISTRY", {"fake": FakeSource()})
+    for key in ("WOS_BASE_URL", "WOS_SELF_URL", "AUTOREGIA_PORT"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    # Never let _setup() load the repo's real .env during unit tests.
+    monkeypatch.setitem(sys.modules, "dotenv", types.SimpleNamespace(
+        load_dotenv=lambda *a, **k: False))
+
+    calls = []
+
+    def fake_post(url, body=None, headers=None, timeout=None):
+        calls.append((url, body))
+        return {"written": 1, "rejected": 0}
+
+    monkeypatch.setattr(http_util, "post_json", fake_post)
+    result = mod.run({"source_id": "fake-1", "source": "fake", "query": "q",
+                      **payload})
+    return calls, result
+
+
+def test_wos_poll_ingest_uses_explicit_base(monkeypatch):
+    calls, result = _run_wos_poll(monkeypatch, {
+        "WOS_BASE_URL": "http://autoregia:8080/wos",
+        "WOS_SELF_URL": "http://ignored.example/wos",
+        "AUTOREGIA_PORT": "9999",
+    }, {})
+    assert calls and calls[0][0] == "http://autoregia:8080/wos/api/ingest"
+    assert result["written"] == 1 and result["fetched"] == 1
+
+
+def test_wos_poll_payload_base_wins(monkeypatch):
+    calls, _ = _run_wos_poll(monkeypatch, {
+        "WOS_BASE_URL": "http://ignored.example/wos",
+    }, {"wos_base_url": "http://payload.example/wos/"})
+    assert calls and calls[0][0] == "http://payload.example/wos/api/ingest"
+
+
+def test_wos_poll_falls_back_to_self_url(monkeypatch):
+    calls, _ = _run_wos_poll(monkeypatch, {
+        "WOS_SELF_URL": "http://autoregia:8080/wos/",
+    }, {})
+    assert calls and calls[0][0] == "http://autoregia:8080/wos/api/ingest"
+
+
+def test_wos_poll_local_fallback_uses_app_port(monkeypatch):
+    calls, _ = _run_wos_poll(monkeypatch, {"AUTOREGIA_PORT": "8080"}, {})
+    assert calls and calls[0][0] == "http://127.0.0.1:8080/wos/api/ingest"
+
+
+def test_compose_gives_worker_wos_network_env():
+    app_root = os.path.abspath(os.path.join(_HERE, "..", "..", "..", "..", ".."))
+    text = open(os.path.join(app_root, "ops", "cluster", "compose.yml"),
+                encoding="utf-8").read()
+    worker = text.split("  ctes-worker:", 1)[1].split("\n  # Heavy profile", 1)[0]
+    for key in ("WOS_BASE_URL", "WOS_SELF_URL", "WOS_NITTER_INSTANCES",
+                "WOS_REDLIB_INSTANCES", "WOS_REDLIB_URL"):
+        assert f"{key}:" in worker, key
+    app_block = text.split("  autoregia:", 1)[1].split("\n  ctes-worker:", 1)[0]
+    assert "WOS_BASE_URL:" in app_block

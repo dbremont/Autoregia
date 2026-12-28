@@ -112,6 +112,17 @@ filter (biorxiv).
   Instances), with uptime at status.d420.de — check them when polls start
   failing. The shipped list is the 2026-09-16 normalized set:
   `nitter.net`, `nitter.click`, `xcancel.com`.
+- Polls execute inside CTES worker subprocesses, which run on the compose
+  network with their own environment. They ingest to
+  `WOS_BASE_URL`/`WOS_SELF_URL` (`http://autoregia:8080/wos` in the cluster)
+  and need `WOS_NITTER_INSTANCES` (plus `WOS_REDLIB_INSTANCES`/`WOS_REDLIB_URL`)
+  on the worker; host-loopback values like `127.0.0.1:8095` only work for
+  host processes, while `http://nitter:8080` is the service address. Nitter is
+  a failover pool: a failed mirror or a `bozo` non-feed body with no entries is
+  skipped if another mirror returns a valid feed. If **all** instances fail,
+  the poll raises (cursor `error_count`/`last_error`, health `failing`) rather
+  than reporting a false `healthy` poll with `fetched: 0`. A valid empty feed
+  remains a successful zero-item poll.
 - Politeness: the nitter source defaults to a 1800 s interval; keep
   `interval_s: 0` unless a source asks otherwise.
 - Tweet `native_url`s are rewritten to `twitter.com/…/status/…`, so stored

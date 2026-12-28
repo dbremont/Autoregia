@@ -9,7 +9,11 @@ try each one and skip any that fail.
 The default instance list is the normalized set of mirrors that serve
 ``/<handle>/rss`` (2026-09: ``nitter.net``, ``nitter.click``, ``xcancel.com``).
 The source is multi-instance by design so a working mirror keeps the sense
-organ operational. The instance order may be seeded from the seed file
+organ operational. If every instance fails (transport error, HTTP error, or a
+non-feed body such as a parking page), ``poll`` raises so the source cursor
+records an error instead of a false ``healthy``/``fetched: 0`` success; a
+valid feed with no entries is still a successful empty poll. The instance
+order may be seeded from the seed file
 (``config/seed.json``, ``settings.nitter_instances`` — see
 ``spec/wos/policy.md``) and is overridden by ``WOS_NITTER_INSTANCES``.
 
@@ -84,13 +88,24 @@ class NitterSource:
             return []
         out: list[Observation] = []
         seen: set[str] = set()          # status_ids already emitted this poll
+        errors: list[str] = []
+        valid_feeds = 0
         for inst in self.instances:
             url = instance_url(inst, handle)
             try:
                 feed = get_feed(url)
-            except Exception:
-                # Instance down / rate-limited / 404 — skip, keep the others.
+            except Exception as exc:
+                # Instance down / rate-limited / HTTP error — skip, keep the others.
+                errors.append(f"{url}: {exc}")
                 continue
+            # A 200 response can still be a parking page, block page or other
+            # non-feed body. feedparser marks that bozo with no entries, while a
+            # genuinely empty RSS/Atom channel has bozo False. Do not report
+            # junk as a successful empty poll.
+            if getattr(feed, "bozo", False) and not (getattr(feed, "entries", None) or []):
+                errors.append(f"{url}: invalid feed ({getattr(feed, 'bozo_exception', 'parse error')})")
+                continue
+            valid_feeds += 1
             for entry in getattr(feed, "entries", []) or []:
                 # Prefer the <guid> (bare tweet id) over the link (which may
                 # carry an RT-original handle and a ``#m`` fragment).
@@ -132,4 +147,7 @@ class NitterSource:
                          "status_id": status_id,
                          "watched_handle": handle},
                 ))
+        if not valid_feeds:
+            detail = "; ".join(errors[:4]) or "no instances configured"
+            raise RuntimeError(f"all nitter instances failed for @{handle}: {detail}")
         return out

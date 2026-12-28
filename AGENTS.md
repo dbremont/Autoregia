@@ -162,7 +162,13 @@ everything else runs out-of-band:
   `wos/collector.py` is the scheduler target/sweep logic and can still be run
   standalone for debugging. Intervals come from `config/seed.json`:
   `interval_s: 0` falls through to the per-source-type default in
-  `wos/sources/*.py`.
+  `wos/sources/*.py`. Worker subprocesses run inside the compose network, so
+  `wos-poll` ingests via `WOS_BASE_URL`/`WOS_SELF_URL`
+  (`http://autoregia:8080/wos`) and `ctes-worker` carries the WOS source
+  mirrors (`http://nitter:8080`, `http://redlib:8080`); host-loopback values
+  like `127.0.0.1:8095` only work for host processes. Nitter treats
+  all-mirrors-failed (or a `bozo` non-feed page) as a task error — never a
+  silent `fetched: 0` success — so cursor health reports `failing`.
 - **CSS scheduler & retention** — the scheduler (`css-scheduler` lease) ticks
   every second but reloads the schedule list at most every 10 s (API writes
   invalidate the cache), keeping Mango `_find` out of the idle loop. A

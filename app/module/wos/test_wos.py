@@ -1507,6 +1507,70 @@ def test_state_endpoint_reads_one_document(client):
     assert {r["source_id"] for r in all_rows} == {"nitter-x"}
 
 
+def test_nitter_all_instances_fail_raises(monkeypatch):
+    calls = []
+
+    def fake(url, *a, **k):
+        calls.append(url)
+        raise RuntimeError("mirror down")
+
+    monkeypatch.setattr(nitter, "get_feed", fake)
+    src = nitter.NitterSource()
+    src.set_instances(["nitter.net", "xcancel.com"])
+    with pytest.raises(RuntimeError, match="all nitter instances failed"):
+        src.poll("karpathy", None)
+    assert len(calls) == 2
+
+
+def test_nitter_bozo_non_feed_page_is_failure_not_empty(monkeypatch):
+    class _Junk:
+        bozo = True
+        entries = []
+        bozo_exception = ValueError("not an RSS feed")
+
+    monkeypatch.setattr(nitter, "get_feed", lambda *a, **k: _Junk())
+    src = nitter.NitterSource()
+    src.set_instances(["nitter.click"])
+    with pytest.raises(RuntimeError, match="invalid feed"):
+        src.poll("karpathy", None)
+
+
+def test_nitter_valid_empty_feed_is_success(monkeypatch):
+    class _Empty:
+        bozo = False
+        entries = []
+
+    monkeypatch.setattr(nitter, "get_feed", lambda *a, **k: _Empty())
+    src = nitter.NitterSource()
+    src.set_instances(["nitter.net"])
+    assert src.poll("karpathy", None) == []
+
+
+def test_nitter_bozo_primary_fails_over_to_valid_instance(monkeypatch):
+    class _Junk:
+        bozo = True
+        entries = []
+        bozo_exception = ValueError("junk page")
+
+    class _Good:
+        bozo = False
+        entries = [{
+            "id": "42",
+            "link": "https://nitter.net/karpathy/status/42",
+            "title": "karpathy: hello",
+            "published_parsed": (2026, 7, 19, 12, 0, 0, 0, 0, 0),
+        }]
+
+    def fake(url, *a, **k):
+        return _Junk() if "nitter.click" in url else _Good()
+
+    monkeypatch.setattr(nitter, "get_feed", fake)
+    src = nitter.NitterSource()
+    src.set_instances(["nitter.click", "nitter.net"])
+    obs = src.poll("karpathy", None)
+    assert [o.native_id for o in obs] == ["42"]
+
+
 def test_analytics_reports_its_coverage(client):
     client.post("/api/ingest", json={"observations": [_obs(1, observed_at_ms=1750000050000)]})
     a = client.get("/api/analytics").get_json()

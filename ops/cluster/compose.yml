@@ -46,6 +46,7 @@ services:
       WOS_REDLIB_URL: http://redlib:8080
       WOS_CTES_URL: http://autoregia:8080/ate/tool/ctes
       WOS_SELF_URL: http://autoregia:8080/wos
+      WOS_BASE_URL: http://autoregia:8080/wos
       CTES_CALLBACK_ALLOWED_HOSTS: 127.0.0.1,localhost,::1,autoregia
       CTES_CALLBACK_SECRET: ${CTES_CALLBACK_SECRET:-}
       CTES_QUEUE_WORKER: ${CTES_QUEUE_WORKER:-1}
@@ -230,6 +231,13 @@ services:
       CTES_DEFAULT_RUNTIME: light
       CTES_RUNTIME_PROFILES: ${CTES_RUNTIME_PROFILES:-}
       CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
+      # Worker subprocesses run on the compose network: resolve WOS via the app
+      # service DNS (not host loopback) and prefer the local source mirrors.
+      WOS_BASE_URL: http://autoregia:8080/wos
+      WOS_SELF_URL: http://autoregia:8080/wos
+      WOS_NITTER_INSTANCES: http://nitter:8080,nitter.net,nitter.click,xcancel.com
+      WOS_REDLIB_INSTANCES: http://redlib:8080
+      WOS_REDLIB_URL: http://redlib:8080
       ACMS_MONITOR: "0"
     volumes:
       - ../../app/module/ate/tool/ctes/packages:/srv/app/module/ate/tool/ctes/packages
