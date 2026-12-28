@@ -100,6 +100,20 @@ SURFACES = [
     ("market-research-qa", "/ate/tool/market-research/main/qa/index.html"),
 ]
 
+
+def _available_surfaces():
+    """SURFACES minus external-project pages whose submodule is absent.
+
+    projects/fin-research is private and intentionally not checked out in
+    CI/deploy, so its market-research surfaces are skipped there.
+    """
+    site = ROOT / "projects" / "fin-research" / "public" / "index.html"
+    if site.is_file():
+        return SURFACES
+    return [(sid, path) for sid, path in SURFACES
+            if not sid.startswith("market-research")]
+
+
 # Hash views inside a SPA surface. SURFACES only measures the page the server
 # sends; the tool never touched location.hash, so per-view audits (e.g.
 # #self-monitoring) were impossible. `--views` drives these instead: the
@@ -1043,7 +1057,7 @@ def browser_check(base_url, widths, capture_dir, only=None, views=False, axe_js=
 
         # SURFACES are server-rendered pages; VIEWS are hash routes inside one.
         items = ([(vid, path, wait) for vid, path, wait in VIEWS] if views
-                 else [(sid, path, None) for sid, path in SURFACES])
+                 else [(sid, path, None) for sid, path in _available_surfaces()])
 
         print("\n── browser check" +
               (" (views)" if views else "") + " ────────────────────────────")

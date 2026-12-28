@@ -736,7 +736,7 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
   color: var(--color-text-secondary);
   font-family: var(--font-sans);
   font-size: var(--text-2sm);
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   white-space: nowrap;
 }
 .share-pill gss-icon { display: inline-flex; flex-shrink: 0; }

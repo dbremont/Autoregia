@@ -196,6 +196,14 @@ TOOLS = [
     },
 ]
 
+# External project entries appear only when their submodule is checked out;
+# CI/deploy clones omit projects/fin-research, so the registry must not
+# advertise a mount that is not there.
+TOOLS = [
+    t for t in TOOLS
+    if not t.get("project") or _static_project_dir(t["project"])
+]
+
 app = Flask(__name__, static_folder=None)
 
 

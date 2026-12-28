@@ -414,10 +414,12 @@ everything else runs out-of-band:
   `token.json` live there and must never be staged or committed.
 - Push to `main` → GitHub Actions builds and pushes the image to GHCR
   (`<sha>` + `latest`). **CI runs no tests** — testing is local only
-  (`make test`). Both workflows checkout with `submodules: recursive`; set
-  the `SUBMODULE_TOKEN` repository secret (repo scope) so CI can read the
-  private `fin-research` submodule. The submodule commit must be pushed
-  to its remote before the parent gitlink can be built — see
+  (`make test`). The workflows deliberately **do not check out submodules**:
+  the private `fin-research` submodule is excluded from CI/deploy and from
+  the Docker image (`.dockerignore`); the ATE registry hides that project
+  and `ui_audit.py` skips its surfaces when it is absent. The submodule
+  commit must still be pushed to its remote before the parent gitlink can
+  be built — see
   [Pushing — push and handle submodules](#pushing--push-and-handle-submodules).
 - Deploy the whole cluster with `make deploy-cluster` (local app + heavy
   images) or `make deploy-server` (GHCR app image — production). The cluster

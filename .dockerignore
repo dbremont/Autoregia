@@ -7,5 +7,6 @@ env/
 *.log
 .env
 Makefile
+projects/fin-research
 # Downloaded in the heavy image's own layer before COPY app.
 app/module/wos/data/ivs-model/

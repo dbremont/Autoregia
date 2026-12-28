@@ -15,11 +15,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          # projects/market-research is a private git submodule; set the
-          # SUBMODULE_TOKEN repository secret (repo scope) for CI access.
-          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
-          submodules: recursive
+        # projects/fin-research is a private submodule and is deliberately not
+        # checked out in CI; the market-research surfaces are skipped when the
+        # submodule is absent.
 
       - name: Set up Python
         uses: actions/setup-python@v5
