@@ -330,7 +330,15 @@ MAD.record.editorForm = function(rec) {
       <div class="form-group"><label for="edType">Type</label><select id="edType">
         ${['Idea','Goal','Decision','Task','Project','Event','Observation','Hypothesis','Question','Principle','Reference','Lesson','Meeting','Procedure','Commitment','Constraint','Resource','Opportunity','Action','Reading','Writing','Listening','Watching','Learning','None'].map(t=>`<option${rec?.record_type===t?' selected':''}>${t}</option>`).join('')}
       </select></div>
-      <div class="form-group"><label for="edDomain">Domain</label><input type="text" id="edDomain" value="${rec?this.esc(rec.domain||''):'Software Engineering'}"></div>
+      <div class="form-group"><label for="edDomain">Domain</label>
+        <div class="domain-input-container">
+          <input type="text" id="edDomain" value="${rec?this.esc(rec.domain||''):'Software Engineering'}" autocomplete="off"
+                 role="combobox" aria-autocomplete="list" aria-controls="domainSuggestions" aria-expanded="false"
+                 data-ui-input="MAD.record.domainQuery" data-ui-focus="MAD.record.domainQuery"
+                 data-ui-keydown="MAD.record.domainKey" data-ui-blur="MAD.record.domainBlur">
+          <ul class="tag-suggestions domain-suggestions" id="domainSuggestions" role="listbox" aria-label="Existing domains" hidden></ul>
+        </div>
+      </div>
       <div class="form-group"><label for="edConfidence">Confidence</label><select id="edConfidence">
         ${['Very Low','Low','Medium','High','Very High'].map(c=>`<option${rec?.confidence===c?' selected':''}>${c}</option>`).join('')}
       </select></div>
@@ -353,6 +361,118 @@ MAD.record.editorForm = function(rec) {
 
 MAD.record.tagChipHTML = function(t) {
   return `<span class="tag-chip" data-tag="${this.esc(t)}">@${this.esc(t)}<button type="button" class="remove-tag" aria-label="Remove tag ${this.esc(t)}" data-ui-remove-parent><mad-icon name="x" size="12"></mad-icon></button></span>`;
+};
+
+/* ── Domain autocomplete ───────────────────────────────
+   Free text stays the source of truth — existing domains are
+   offered as suggestions while typing, never forced. */
+MAD.record.domainRegistry = function() {
+  const counts = {};
+  MAD.Store.getAll().forEach(r => {
+    const v = String(r.domain || '').trim();
+    if (v) counts[v] = (counts[v] || 0) + 1;
+  });
+  return counts;
+};
+
+MAD.record.domainSuggestions = function(query) {
+  const counts = this.domainRegistry();
+  const q = String(query || '').trim().toLowerCase();
+  return Object.entries(counts)
+    .filter(([d]) => !q || d.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (q) {
+        const ap = a[0].toLowerCase().startsWith(q) ? 0 : 1;
+        const bp = b[0].toLowerCase().startsWith(q) ? 0 : 1;
+        if (ap !== bp) return ap - bp;
+      }
+      return b[1] - a[1] || a[0].localeCompare(b[0]);
+    })
+    .slice(0, 8);
+};
+
+MAD.record.domainList = function(input) {
+  return input.parentElement ? input.parentElement.querySelector('.domain-suggestions') : null;
+};
+
+MAD.record.domainQuery = function(input) {
+  const list = this.domainList(input);
+  if (!list) return;
+  const rows = this.domainSuggestions(input.value);
+  this._domainRows = rows;
+  if (!rows.length) { this.domainClose(input); return; }
+  list.innerHTML = rows.map(([d, n], i) => `
+    <li class="tag-suggestion domain-suggestion" role="option" id="domainOpt${i}" aria-selected="false" data-domain="${this.esc(d)}"
+        data-ui-mousedown="MAD.record.domainPickOption">
+      <span class="domain-name">${this.esc(d)}</span>
+      <span class="tag-count">${n} record${n === 1 ? '' : 's'}</span>
+    </li>`).join('');
+  list.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  list.classList.remove('opens-up');
+  const rect = input.getBoundingClientRect();
+  if (window.innerHeight - rect.bottom < Math.min(220, rows.length * 34) + 12) list.classList.add('opens-up');
+  this.domainSetActive(input, -1);
+};
+
+MAD.record.domainSetActive = function(input, i) {
+  const list = this.domainList(input);
+  if (!list) return;
+  const opts = [...list.querySelectorAll('.domain-suggestion')];
+  if (!opts.length) { this._domainActive = -1; return; }
+  this._domainActive = Math.max(-1, Math.min(i, opts.length - 1));
+  opts.forEach((o, idx) => {
+    const on = idx === this._domainActive;
+    o.classList.toggle('active', on);
+    o.setAttribute('aria-selected', String(on));
+  });
+  if (this._domainActive >= 0) {
+    input.setAttribute('aria-activedescendant', opts[this._domainActive].id);
+    opts[this._domainActive].scrollIntoView({ block: 'nearest' });
+  } else {
+    input.removeAttribute('aria-activedescendant');
+  }
+};
+
+MAD.record.domainKey = function(event, input) {
+  const list = this.domainList(input);
+  const open = list && !list.hidden;
+  const rows = this._domainRows || [];
+  if (open) {
+    if (event.key === 'ArrowDown') { event.preventDefault(); this.domainSetActive(input, this._domainActive < 0 ? 0 : this._domainActive + 1); return; }
+    if (event.key === 'ArrowUp') { event.preventDefault(); this.domainSetActive(input, this._domainActive <= 0 ? rows.length - 1 : this._domainActive - 1); return; }
+    if (event.key === 'Escape') { event.preventDefault(); this.domainClose(input); return; }
+    if ((event.key === 'Enter' || event.key === 'Tab') && this._domainActive >= 0 && rows[this._domainActive]) {
+      event.preventDefault();
+      this.domainPick(input, rows[this._domainActive][0]);
+      return;
+    }
+  }
+};
+
+MAD.record.domainPick = function(input, domain) {
+  input.value = domain;
+  this.domainClose(input);
+  input.focus();
+};
+
+MAD.record.domainPickOption = function(event, option) {
+  event.preventDefault();
+  const input = option.closest('.domain-input-container')?.querySelector('input');
+  if (input) this.domainPick(input, option.dataset.domain);
+};
+
+MAD.record.domainBlur = function(input) {
+  setTimeout(() => this.domainClose(input), 120);
+};
+
+MAD.record.domainClose = function(input) {
+  const list = this.domainList(input);
+  if (list) list.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  this._domainActive = -1;
+  this._domainRows = [];
 };
 
 /* ── Tag mentions (@) and autocomplete ─────────────────

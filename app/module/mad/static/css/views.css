@@ -1165,8 +1165,9 @@ color: var(--ink-3);
   .app-header .header-brand { flex: 0 1 auto; }
 }
 
-/* ── Tag mentions (@) ────────────────────────────────── */
-.tag-input-container { position: relative; }
+/* ── Tag mentions (@) and domain autocomplete ────────── */
+.tag-input-container, .domain-input-container { position: relative; }
+.domain-name { font-size: var(--text-xs); color: var(--color-text); }
 .tag-suggestions {
   position: absolute; z-index: 7; left: 0; right: 0; top: calc(100% + 4px);
   margin: 0; padding: var(--space-1); list-style: none;
