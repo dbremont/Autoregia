@@ -11,7 +11,7 @@ GCAL.SelfMonitoring = (() => {
 
   function render() {
     return `
-      ${v.header('Self monitoring')}
+      ${v.header('Health', 'Self monitoring')}
       <p class="text-sm text-muted animate-in measure"><strong>Is the manager itself sound?</strong> The store, the shape of the connection set, execution outcomes, the registry, and the effective policy.</p>
       <div class="stat-row animate-in" id="smStats"></div>
       <div class="duo-grid animate-in">

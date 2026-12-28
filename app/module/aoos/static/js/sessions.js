@@ -72,43 +72,95 @@ AO.Session._dow = function (iso) {
 
 /* ── Sessions view (editorial timesheet) ─────────────────── */
 AO.SessionsView = function () {
-  return '<div class="filter-bar rep-panel-bar">' +
-    '<p class="content-sub">A log of focused work — what you did, and for how long.</p>' +
-    '<button class="btn btn-ghost btn-sm" data-ui-click="AO.Session.openEditor"><ao-icon name="plus" size="12"></ao-icon> Add manually</button></div>' +
+  return '<div class="rep-chapter" id="repChapter">' +
+      '<div class="rep-reading" id="repReading">' +
+        '<div class="rep-reading-main">' +
+          '<span class="rep-reading-eye">Reading</span>' +
+          '<p class="rep-reading-lead" id="sessionReadingLead">Reading work sessions…</p>' +
+          '<p class="rep-reading-sub" id="sessionReadingSub"></p>' +
+        '</div>' +
+        '<div class="rep-reading-side"><div class="rep-reading-tools">' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-ui-click="AO.Session.openEditor" data-ui-arg1="">' +
+            '<ao-icon name="plus" size="16"></ao-icon> Add manually</button>' +
+        '</div></div>' +
+      '</div>' +
+    '</div>' +
     '<div id="sessionOverview"></div>' +
-    '<div class="filter-bar" id="sessionFilters"></div>' +
+    '<div class="sessions-tools" id="sessionFilters" aria-label="Session filters"></div>' +
     '<div id="sessionList"></div>';
 };
 AO.bindSessions = function () { AO.renderSessions(); };
 
 AO.renderSessions = async function () {
   await AO.Store.refreshFromAPI();
+  AO.Session._renderReading();
   AO.Session._renderOverview();
   AO.Session._renderFilters();
   AO.renderSessionList();
 };
 
-AO.Session._renderOverview = function () {
-  const el = document.getElementById('sessionOverview');
-  if (!el) return;
+AO.Session._renderReading = function () {
+  const lead = document.getElementById('sessionReadingLead');
+  const sub = document.getElementById('sessionReadingSub');
+  if (!lead || !sub) return;
+  const sessions = AO.Store.getSessions();
+  if (!sessions.length) {
+    lead.textContent = 'No sessions have been logged yet.';
+    sub.textContent = 'Start one from the Work Session mini app or add one manually.';
+    return;
+  }
   const today = AO.Session._todayMinutes();
   const seven = AO.Session._sevenDay();
   const weekMin = seven.minutes.reduce(function (a, b) { return a + b; }, 0);
-  const count = AO.Store.getSessions().filter(function (s) { return s.status === 'completed'; }).length;
+  const count = sessions.filter(function (s) { return s.status === 'completed'; }).length;
+  if (!today && !weekMin) {
+    lead.textContent = 'No time is logged today or over the last seven days.';
+  } else if (!today) {
+    lead.innerHTML = 'Nothing is logged today; <strong>' + AO.esc(AO.Session._fmtShort(weekMin * 60000)) +
+      '</strong> over the last seven days.';
+  } else {
+    lead.innerHTML = 'You logged <strong>' + AO.esc(AO.Session._fmtShort(today * 60000)) +
+      '</strong> today and <strong>' + AO.esc(AO.Session._fmtShort(weekMin * 60000)) +
+      '</strong> over the last seven days.';
+  }
+  sub.textContent = sessions.length + ' session' + (sessions.length === 1 ? '' : 's') +
+    ' on record · ' + count + ' completed';
+};
+
+AO.Session._renderOverview = function () {
+  const el = document.getElementById('sessionOverview');
+  if (!el) return;
+  const seven = AO.Session._sevenDay();
+  const weekMin = seven.minutes.reduce(function (a, b) { return a + b; }, 0);
   el.innerHTML = '<div class="sessions-overview">' +
-    '<div class="so-card so-today"><div class="so-label">Tracked today</div>' +
-      '<div class="so-value">' + AO.Session._fmtShort(today * 60000) + '</div>' +
-      '<div class="so-sub">' + count + ' completed session' + (count === 1 ? '' : 's') + '</div></div>' +
     '<div class="so-card so-chart-card"><div class="so-chart-head"><div class="so-label">Last 7 days</div>' +
       '<div class="so-chart-meta">' + AO.Session._fmtShort(weekMin * 60000) + ' total</div></div>' +
       '<div id="soChart"></div></div>' +
     '</div>';
   AO.Session._renderChart(seven);
 };
+AO.Session._teardown = function () {
+  window.removeEventListener('resize', AO.Session._resize);
+  if (AO.Session._chart) {
+    try { AO.Session._chart.dispose(); } catch (e) {}
+    AO.Session._chart = null;
+  }
+};
+AO.Session._resize = function () {
+  if (AO.Session._chart) AO.Session._chart.resize();
+};
 AO.Session._renderChart = function (seven) {
   const el = document.getElementById('soChart');
   if (!el || !window.echarts) return;
+  AO.Session._teardown();
+  const total = seven.minutes.reduce(function (a, b) { return a + b; }, 0);
+  if (!total) {
+    el.innerHTML = '<div class="so-chart-empty">No sessions in the last 7 days.</div>';
+    return;
+  }
   const ch = echarts.init(el);
+  AO.Session._chart = ch;
+  window.addEventListener('resize', AO.Session._resize);
   ch.setOption({
     grid: { left: 10, right: 10, top: 14, bottom: 20 },
     xAxis: { type: 'category', data: seven.labels, axisLine: { show: false }, axisTick: { show: false },
@@ -174,26 +226,213 @@ AO.Session._row = function (s) {
   const badge = s.status === 'active' ? '<span class="sess-badge active">active</span>'
     : (s.status === 'paused' ? '<span class="sess-badge paused">paused</span>'
     : (s.status === 'abandoned' ? '<span class="sess-badge abandoned">abandoned</span>' : ''));
-  return '<div class="sess-row' + (live ? ' is-active' : '') + '">' +
+  const sid = AO.esc(s.id);
+  return '<div class="sess-row' + (live ? ' is-active' : '') + '" data-ui-click="AO.Session.openView" data-ui-arg1="' + sid + '">' +
     '<div class="sess-time">' + start + '–' + end + '</div>' +
     '<div class="sess-dur">' + dur + '</div>' +
-    '<div class="sess-main"><div class="sess-title">' + AO.Session._title(s) + '</div>' +
+    '<div class="sess-main"><div class="sess-title"><button type="button" class="sess-title-link" data-ui-click="AO.Session.openView" data-ui-arg1="' + sid + '">' + AO.Session._title(s) + '</button></div>' +
       '<div class="sess-sub">' + AO.Session._actionChip((s.action_ids && s.action_ids.length) ? s.action_ids : s.action_id) +
-        '<span class="sess-src"><ao-icon name="' + srcIcon + '" size="12"></ao-icon>' + s.source + '</span></div></div>' +
+        '<span class="sess-src"><ao-icon name="' + srcIcon + '" size="12"></ao-icon>' + AO.esc(s.source || 'manual') + '</span></div></div>' +
     '<div class="sess-act">' + badge +
-      '<button class="btn-icon-inline" title="Edit" aria-label="Edit session" data-ui-click="AO.Session.openEditor" data-ui-arg1="' + s.id + '"><ao-icon name="pencil-line" size="12"></ao-icon></button>' +
-      '<button class="btn-icon-inline" title="Delete" aria-label="Delete session" data-ui-click="AO.Session.confirmDelete" data-ui-arg1="' + s.id + '"><ao-icon name="trash-2" size="12"></ao-icon></button></div>' +
+      '<button type="button" class="btn-icon-inline" title="View session" aria-label="View session" data-ui-click="AO.Session.openView" data-ui-arg1="' + sid + '"><ao-icon name="eye" size="12"></ao-icon></button>' +
+      '<button type="button" class="btn-icon-inline" title="Edit session" aria-label="Edit session" data-ui-click="AO.Session.openEditor" data-ui-arg1="' + sid + '"><ao-icon name="pencil-line" size="12"></ao-icon></button>' +
+      '<button type="button" class="btn-icon-inline" title="Delete session" aria-label="Delete session" data-ui-click="AO.Session.confirmDelete" data-ui-arg1="' + sid + '"><ao-icon name="trash-2" size="12"></ao-icon></button></div>' +
   '</div>';
+};
+
+AO.Session.openView = function (id) {
+  if (!id) return;
+  const hash = '#representation/sessions/' + encodeURIComponent(id);
+  if (location.hash === hash) { AO.applyRoute(); return; }
+  location.hash = hash;
+};
+AO.Session.backToList = function () {
+  const hash = '#representation/sessions';
+  if (location.hash === hash) { AO.applyRoute(); return; }
+  location.hash = hash;
+};
+
+/* ── Session detail page (read-only view) ───────────────── */
+AO.Session._fmtDateTime = function (iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' · ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+};
+AO.Session._factHTML = function (label, value, code, fallback) {
+  const empty = !value;
+  return '<div class="action-fact">' +
+    '<dt>' + AO.esc(label) + '</dt>' +
+    '<dd' + (empty ? ' class="is-empty"' : (code ? ' class="is-code"' : '')) + '>' +
+    AO.esc(value || fallback || '—') + '</dd></div>';
+};
+AO.Session._viewTitle = function (s) {
+  const title = ((s && (s.description || s.title)) || '').trim();
+  return title || 'Untitled session';
+};
+AO.Session._linkedWorkHTML = function (s) {
+  const ids = Array.isArray(s.action_ids) && s.action_ids.length ? s.action_ids : (s.action_id ? [s.action_id] : []);
+  const blocks = AO.Store.getBlocks ? AO.Store.getBlocks() : [];
+  const block = s.block_id ? blocks.find(function (b) { return b.id === s.block_id; }) : null;
+  let html = '';
+
+  if (ids.length) {
+    html += '<div class="sess-link-section"><span class="sess-link-eyebrow">Subject action</span>' +
+      '<div class="sess-link-list">' + ids.map(function (id) {
+        const a = AO.Store.getById(id);
+        if (a) {
+          return '<div class="sess-link-item">' +
+            '<button type="button" class="sess-link-btn" data-ui-click="AO.Action.openView" data-ui-arg1="' + AO.esc(a.id) + '">' +
+              '<span class="sess-link-name">' + AO.esc(AO._actionLabel(a)) + '</span>' +
+              '<span class="sess-link-meta">' + AO.esc(a.record_id || a.id) + ' · ' + AO.esc(a.kind || 'Action') + '</span>' +
+            '</button></div>';
+        }
+        return '<div class="sess-link-item"><div class="sess-link-static">' +
+          '<span class="sess-link-name mono">' + AO.esc(id) + '</span>' +
+          '<span class="sess-link-meta">Linked action not in the register</span>' +
+        '</div></div>';
+      }).join('') + '</div></div>';
+  }
+
+  if (s.block_id) {
+    const blockName = block ? (block.title || block.id) : s.block_id;
+    const blockMeta = block
+      ? [block.id, AO.prettyEnum(block.status || 'scheduled'), block.starts_at ? AO.Session._fmtDateTime(block.starts_at) : ''].filter(Boolean).join(' · ')
+      : 'Block not in the register';
+    html += '<div class="sess-link-section"><span class="sess-link-eyebrow">Planned block</span>' +
+      '<div class="sess-link-list"><div class="sess-link-item"><div class="sess-link-static">' +
+        '<span class="sess-link-name">' + AO.esc(blockName) + '</span>' +
+        '<span class="sess-link-meta">' + AO.esc(blockMeta) + '</span>' +
+      '</div></div></div></div>';
+  }
+
+  if (!html) return '<p class="action-empty-note">No action or block linked to this session.</p>';
+  return html;
+};
+AO.Session._bitacoraHTML = function (s) {
+  const entries = Array.isArray(s.bitacora) ? s.bitacora.slice() : [];
+  if (!entries.length) return '<p class="action-empty-note">No lifecycle events recorded for this session.</p>';
+  entries.sort(function (a, b) {
+    return String((a && a.at) || '').localeCompare(String((b && b.at) || ''));
+  });
+  return '<ol class="sess-timeline">' + entries.map(function (e) {
+    const details = [];
+    if (e.fields) {
+      const fields = Array.isArray(e.fields) ? e.fields : [e.fields];
+      details.push('Changed ' + fields.map(function (f) { return AO.prettyEnum(f); }).join(', '));
+    }
+    if (e.from) details.push('Restarted from ' + e.from);
+    if (e.note) details.push(e.note);
+    if (e.detail) details.push(e.detail);
+    return '<li class="sess-timeline-item">' +
+      '<span class="sess-timeline-dot" aria-hidden="true"></span>' +
+      '<div class="sess-timeline-body">' +
+        '<div class="sess-timeline-head">' +
+          '<span class="sess-timeline-event">' + AO.esc(AO.prettyEnum(e.event || 'event')) + '</span>' +
+          (e.at ? '<time class="sess-timeline-time" datetime="' + AO.esc(e.at) + '">' + AO.esc(AO.Session._fmtDateTime(e.at)) + '</time>' : '') +
+        '</div>' +
+        (details.length ? '<p class="sess-timeline-detail">' + AO.esc(details.join(' · ')) + '</p>' : '') +
+      '</div></li>';
+  }).join('') + '</ol>';
+};
+
+AO.SessionView = {
+  render(s) {
+    const sid = AO.esc(s.id);
+    const title = AO.Session._viewTitle(s);
+    const desc = (s.description || s.title || '').trim();
+    const status = s.status || 'completed';
+    const live = status === 'active' || status === 'paused';
+    const statusBadgeClass = live ? 'badge badge-warn' : 'badge badge-neutral';
+    const sourceLabel = AO.prettyEnum(s.source || 'manual');
+    const srcIcon = s.source === 'timer' ? 'timer' : 'pencil-line';
+    const started = AO.Session._fmtDateTime(s.started_at);
+    const ended = s.ended_at ? AO.Session._fmtDateTime(s.ended_at)
+      : (status === 'paused' ? 'Paused' : (status === 'active' ? 'In progress' : '—'));
+    const duration = status === 'abandoned' ? '—' : AO.Session._fmtShort(AO.Session._duration(s));
+    const cap = s.capacity || {};
+    const capacityText = [cap.resource ? AO.prettyEnum(cap.resource) : '', cap.band ? AO.prettyEnum(cap.band) : '']
+      .filter(Boolean).join(' · ');
+    const pausedMs = Number(s.paused_ms || 0);
+
+    return '<div class="content-header action-page-head">' +
+      '<div class="action-page-heading">' +
+        '<nav class="action-crumbs" aria-label="Breadcrumb">' +
+          '<button type="button" class="action-crumb-link" data-ui-click="AO.Session.backToList">Sessions</button>' +
+          '<ao-icon name="chevron-right" size="12"></ao-icon>' +
+          '<span class="action-crumb-current" aria-current="page">' + sid + '</span>' +
+        '</nav>' +
+        '<span class="eyebrow">Representation · Work session</span>' +
+        '<h1>' + AO.esc(title) + '</h1>' +
+        '<div class="action-page-meta">' +
+          '<span class="' + statusBadgeClass + '">' + AO.esc(AO.prettyEnum(status)) + '</span>' +
+          '<span class="sess-src"><ao-icon name="' + srcIcon + '" size="12"></ao-icon> ' + AO.esc(sourceLabel) + '</span>' +
+          '<span class="action-page-id"><span class="mono">' + sid + '</span></span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-ui-click="AO.Session.backToList">' +
+          '<ao-icon name="arrow-left" size="16"></ao-icon> All sessions</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="action-page-body">' +
+      '<main class="action-page-main">' +
+        '<section class="action-page-section">' +
+          '<div class="action-section-head"><span class="action-section-eyebrow">Session</span><h2>What was done</h2></div>' +
+          (desc ? '<p class="sess-view-note">' + AO.esc(desc) + '</p>'
+            : '<p class="action-empty-note">No description recorded for this session.</p>') +
+        '</section>' +
+        '<section class="action-page-section">' +
+          '<div class="action-section-head"><span class="action-section-eyebrow">Context</span><h2>Linked work</h2></div>' +
+          AO.Session._linkedWorkHTML(s) +
+        '</section>' +
+        '<section class="action-page-section">' +
+          '<div class="action-section-head"><span class="action-section-eyebrow">Bitácora</span><h2>Lifecycle</h2></div>' +
+          AO.Session._bitacoraHTML(s) +
+        '</section>' +
+      '</main>' +
+      '<aside class="action-page-rail" aria-label="Session details">' +
+        '<section class="action-rail-block">' +
+          '<div class="action-section-head"><span class="action-section-eyebrow">Timing</span><h2>When it ran</h2></div>' +
+          '<dl class="action-fact-list">' +
+            AO.Session._factHTML('Status', AO.prettyEnum(status)) +
+            AO.Session._factHTML('Started', started, false, '—') +
+            AO.Session._factHTML('Ended', ended, false, '—') +
+            AO.Session._factHTML('Duration', duration, false, '—') +
+            (pausedMs > 0 ? AO.Session._factHTML('Paused for', AO.Session._fmtShort(pausedMs)) : '') +
+            AO.Session._factHTML('Source', sourceLabel) +
+            AO.Session._factHTML('Capacity', capacityText, false, 'Not set') +
+          '</dl>' +
+        '</section>' +
+        '<section class="action-rail-block">' +
+          '<div class="action-section-head"><span class="action-section-eyebrow">Record</span><h2>Identifiers &amp; record</h2></div>' +
+          '<dl class="action-fact-list">' +
+            AO.Session._factHTML('Session ID', s.id, true, '—') +
+            (s.block_id ? AO.Session._factHTML('Block ID', s.block_id, true, '—') : '') +
+            AO.Session._factHTML('Created', AO.Session._fmtDateTime(s.created_at)) +
+            AO.Session._factHTML('Updated', AO.Session._fmtDateTime(s.updated_at)) +
+          '</dl>' +
+        '</section>' +
+      '</aside>' +
+    '</div>';
+  },
 };
 
 /* ── Editor (manual entry / edit) ────────────────────────── */
 AO.Session.openEditor = function (existing) {
+  let rec = existing;
+  if (typeof rec === 'string') {
+    rec = AO.Store.getSessions().find(function (s) { return s.id === rec; }) || null;
+  } else if (rec && !rec.id) {
+    rec = null;
+  }
   const modal = document.getElementById('sessionModal');
   const title = document.getElementById('sessionModalTitle');
   const body = document.getElementById('sessionModalBody');
-  AO._editingSession = existing || null;
-  const s = existing || {};
-  title.textContent = existing ? 'Edit session' : 'New session';
+  AO._editingSession = rec;
+  const s = rec || {};
+  title.textContent = rec ? 'Edit session' : 'New session';
   const opts = function (arr, sel) { return arr.map(function (v) { return '<option value="' + v + '"' + (sel === v ? ' selected' : '') + '>' + AO.prettyEnum(v) + '</option>'; }).join(''); };
   const actionOpts = '<option value="">No linked action</option>' + AO.Store.getActions().map(function (a) {
     return '<option value="' + a.id + '"' + (s.action_id === a.id ? ' selected' : '') + '>' + AO.esc(a.record_id) + ' · ' + a.kind + '</option>';
@@ -208,7 +447,7 @@ AO.Session.openEditor = function (existing) {
     '<label class="form-field"><span>Source</span><select class="select" id="sf_source">' + opts(['manual', 'timer'], s.source || 'manual') + '</select></label>' +
     '</div>';
   modal.classList.remove('hidden');
-  AO._sessionDlg = AO.openDialog('sessionModal', 'Edit session');
+  AO._sessionDlg = AO.openDialog('sessionModal', rec ? 'Edit session' : 'New session');
 };
 AO.Session.closeEditor = function () { AO._sessionDlg = AO.closeDialog(AO._sessionDlg, 'sessionModal'); AO._editingSession = null; };
 AO.Session._toLocal = function (iso) {

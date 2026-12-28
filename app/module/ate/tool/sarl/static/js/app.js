@@ -137,7 +137,7 @@ SARL.exportData = async function () {
 // Documentation — a page (rendered in appContent), not a modal.
 SARL.Documentation = {
   render() {
-    return `<div class="animate-in">${SARL.view.header('Documentation')}<div class="docs-page">${SARL.docsHTML()}</div></div>`;
+    return `<div class="animate-in">${SARL.view.header('Reference', 'Documentation')}<div class="docs-page">${SARL.docsHTML()}</div></div>`;
   },
   afterRender() {},
 };
@@ -145,7 +145,7 @@ SARL.Documentation = {
 // About — what SARL is (the system, not the shell).
 SARL.About = {
   render() {
-    return `<div class="animate-in">${SARL.view.header('About')}<div class="docs-page">${SARL.aboutHTML()}</div></div>`;
+    return `<div class="animate-in">${SARL.view.header('About', 'About')}<div class="docs-page">${SARL.aboutHTML()}</div></div>`;
   },
   afterRender() {},
 };

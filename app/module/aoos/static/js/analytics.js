@@ -48,44 +48,54 @@ AO._anBase = function (extra) {
 
 /* ── View scaffold + filter state ────────────────────────────── */
 AO.AnalyticsView = function () {
-  return '<div class="filter-bar an-toolbar">' + AO.Analytics._toolbar() + '</div>' +
-    '<div class="an-nav" id="anNav"></div>' +
+  return '<div class="rep-chapter" id="repChapter">' +
+      '<div class="rep-reading" id="repReading">' +
+        '<div class="rep-reading-main"><span class="rep-reading-eye">Reading</span>' +
+          '<p class="rep-reading-lead">Reading the action system…</p>' +
+          '<p class="rep-reading-sub">Loading analytics for this view.</p>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
     '<div id="anBody"><div class="an-skeleton-grid">' +
-      Array(8).fill('<div class="an-skeleton"></div>').join('') + '</div></div>';
+      Array(6).fill('<div class="an-skeleton"></div>').join('') + '</div></div>';
 };
 AO.Analytics = AO.Analytics || {};
 AO.Analytics._window = 30;
 AO.Analytics._project = '';
-AO.Analytics._SECTIONS = [
-  ['overview', 'Overview'], ['flow', 'Flow & Funnel'], ['temporal', 'Temporal'],
-  ['health', 'Health & Risk'], ['dynamics', 'State dynamics'], ['projects', 'Projects & Activity'], ['compare', 'Compare & Insight'],
-];
-AO.Analytics._filters = function () {
-  const wins = [[7, '7d'], [30, '30d'], [90, '90d'], [365, '1y']];
-  return '<div class="view-switch">' + wins.map(w =>
-    '<button class="view-switch-btn' + (AO.Analytics._window === w[0] ? ' is-active' : '') +
-    '" data-ui-click="AO.Analytics.setWindow" data-ui-num1="' + w[0] + '">' + w[1] + '</button>').join('') + '</div>' +
-    '<select class="select an-select" id="anProject" aria-label="Filter by project" data-ui-change="AO.Analytics.onProjectChange">' +
-    '<option value="">All projects</option></select>';
-};
-AO.Analytics._toolbar = function () {
-  return AO.Analytics._filters() +
-    '<button class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
-    '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON"><ao-icon name="download" size="16"></ao-icon> Export</a>';
-};
-AO.Analytics.setWindow = function (w) { AO.Analytics._window = w; AO.Analytics.render(); };
+AO.Analytics._cache = null;
+AO.Analytics._cacheKey = '';
+AO.Analytics._epoch = 0;
+AO.Analytics.setWindow = function (w) { AO.Analytics._window = Number(w); AO.Analytics.render(); };
 AO.Analytics.onProjectChange = function (el) { AO.Analytics.setProject(el.value || ''); };
 AO.Analytics.setProject = function (p) { AO.Analytics._project = p; AO.Analytics.render(); };
-AO.Analytics.bind = function () { AO.Analytics.render(); AO.Analytics._wireHeader(); };
+AO.Analytics.bind = function () { AO.Analytics.render(); };
 AO.Analytics._teardown = function () {
+  AO.Analytics._epoch++;
   AO._anDispose();
   window.removeEventListener('resize', AO.Analytics._resize);
 };
 AO.Analytics._wireHeader = function () {
   const r = document.getElementById('btnAnRefresh');
-  if (r) r.onclick = () => AO.Analytics.render();
+  if (r) r.onclick = () => AO.Analytics.render(true);
   const e = document.getElementById('btnAnExport');
   if (e) e.href = '/aoos/api/analytics/export?window=' + AO.Analytics._window;
+};
+AO.Analytics._syncWindowButtons = function () {
+  document.querySelectorAll('.rep-window-btn').forEach(function (b) {
+    const on = Number(b.getAttribute('data-num1') || b.getAttribute('data-ui-num1')) === AO.Analytics._window;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+};
+AO.Analytics._populateProject = function (D) {
+  const sel = document.getElementById('anProject');
+  if (!sel) return;
+  const cur = AO.Analytics._project;
+  sel.innerHTML = '<option value="">All projects</option>' +
+    ((D.projIntel && D.projIntel.projects) || []).map(function (p) {
+      return '<option value="' + AO.esc(p.project_id) + '"' + (p.project_id === cur ? ' selected' : '') + '>' +
+        AO.esc(p.name) + '</option>';
+    }).join('');
 };
 
 /* ── Fetch helpers ───────────────────────────────────────────── */
@@ -101,20 +111,31 @@ AO._anQuery = function (extra) {
 };
 
 /* ── Main render ─────────────────────────────────────────────── */
-AO.Analytics.render = async function () {
-  AO._theme = AO._echartsTheme();
-  const tb = document.querySelector('.an-toolbar');
-  if (tb) { tb.innerHTML = AO.Analytics._toolbar(); AO.Analytics._wireHeader(); }
-  const nav = document.getElementById('anNav');
-  if (nav) nav.innerHTML = AO.Analytics._SECTIONS.map(s =>
-    '<a class="an-nav-chip" data-target="sec-' + s[0] + '" data-ui-click="AO.Analytics._jump" data-ui-arg1="sec-' + s[0] + '">' +
-    s[1] + '</a>').join('');
+AO.Analytics.render = async function (force) {
   const body = document.getElementById('anBody');
   if (!body) return;
+  AO._theme = AO._echartsTheme();
+  AO.Analytics._syncWindowButtons();
+  const q = AO._anQuery();
+  if (!force && AO.Analytics._cache && AO.Analytics._cacheKey === q) {
+    AO.Analytics._populateProject(AO.Analytics._cache);
+    AO.Analytics._paint(AO.Analytics._cache);
+    return;
+  }
+
+  const epoch = ++AO.Analytics._epoch;
   AO._anDispose();
+  window.removeEventListener('resize', AO.Analytics._resize);
+  const chapter = document.getElementById('repChapter');
+  const box = document.getElementById('repReading');
+  if (chapter) chapter.hidden = false;
+  if (box) {
+    box.innerHTML = '<div class="rep-reading-main"><span class="rep-reading-eye">Reading</span>' +
+      '<p class="rep-reading-lead">Reading the action system…</p>' +
+      '<p class="rep-reading-sub">Loading analytics for this view.</p></div>';
+  }
   body.innerHTML = AUTOREGIA.stateHTML('loading', { title: 'Loading analytics…', skeleton: true });
   try {
-    const q = AO._anQuery();
     const data = await Promise.all([
       AO._anGet('/aoos/api/analytics/performance?' + q),
       AO._anGet('/aoos/api/analytics/indices?' + q),
@@ -138,37 +159,26 @@ AO.Analytics.render = async function () {
       AO._anGet('/aoos/api/analytics/markov?' + q),
       AO._anGet('/aoos/api/analytics/markov-evolution?months=6' + (AO.Analytics._project ? '&project=' + AO.Analytics._project : '')),
     ]);
+    if (epoch !== AO.Analytics._epoch) return;
     const D = {};
     [D.performance, D.indices, D.summary, D.throughput, D.trajectory, D.funnel, D.rhythm, D.hourly,
      D.monthly, D.cycletime, D.priorityDebt, D.projIntel, D.labels, D.habits,
      D.activity, D.radar, D.insights, D.reliability, D.aging, D.markov, D.markovEvo] = data;
     D.heatmap = await AO._anGet('/aoos/api/analytics/heatmap?year=' + new Date(D.summary.today).getFullYear());
-
-    // populate project filter
-    const sel = document.getElementById('anProject');
-    if (sel) {
-      const cur = AO.Analytics._project;
-      sel.innerHTML = '<option value="">All projects</option>' +
-        (D.projIntel.projects || []).map(p =>
-          '<option value="' + p.project_id + '"' + (p.project_id === cur ? ' selected' : '') + '>' +
-          AO.esc(p.name) + '</option>').join('');
-    }
+    if (epoch !== AO.Analytics._epoch) return;
+    AO.Analytics._cache = D;
+    AO.Analytics._cacheKey = q;
+    AO.Analytics._populateProject(D);
     AO.Analytics._paint(D);
   } catch (e) {
+    if (epoch !== AO.Analytics._epoch) return;
+    if (chapter) chapter.hidden = true;
     AUTOREGIA.renderState(body, 'error', {
       title: 'Could not load analytics',
       description: e.message + ' The analytics service may be starting up; retry in a moment.',
-      onRetry: AO.Analytics.render,
+      onRetry: () => AO.Analytics.render(true),
     });
   }
-};
-
-AO.Analytics._jump = function (id) {
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  document.querySelectorAll('.an-nav-chip').forEach(c => c.classList.remove('is-active'));
-  const chip = document.querySelector('.an-nav-chip[data-target="' + id + '"]');
-  if (chip) chip.classList.add('is-active');
 };
 
 /* ── Section header helper ───────────────────────────────────── */
@@ -188,79 +198,254 @@ AO._anCard = function (id, title, sub, reading, span) {
     '</div></div>';
 };
 
-/* ── Paint: build all sections, then render charts ───────────── */
-AO.Analytics._paint = function (D) {
-  const body = document.getElementById('anBody');
-  const t = AO._theme;
-  const win = D.summary.window_days >= 365 ? '12 months' : (D.summary.window_days + ' days');
-  const k = D.summary.kpi;
+/* ── Paint: active tab reading, evidence, and charts ─────────── */
+AO.Analytics._readingControls = function () {
+  return '<div class="rep-reading-tools">' +
+    '<button type="button" class="btn btn-ghost btn-sm" id="btnAnRefresh" title="Recompute">' +
+      '<ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
+    '<a class="btn btn-ghost btn-sm" id="btnAnExport" href="#" title="Export JSON">' +
+      '<ao-icon name="download" size="16"></ao-icon> Export</a>' +
+  '</div>';
+};
 
-  body.innerHTML =
-    AO.Analytics._performanceSection(D.performance) +
-    AO._anSection('overview', 'Composite health', 'Overview',
-      'single-number readings · decomposable', AO.Analytics._overviewCards(D)) +
-    AO._anSection('flow', 'Execution', 'Flow & Funnel',
+AO.Analytics._setReading = function (tab, D) {
+  const chapter = document.getElementById('repChapter');
+  const box = document.getElementById('repReading');
+  if (!chapter || !box) return;
+  const r = AO.Analytics._readingFor(tab, D);
+  if (!r) { chapter.hidden = true; return; }
+  chapter.hidden = false;
+  box.innerHTML = '<div class="rep-reading-main">' +
+      '<span class="rep-reading-eye">Reading</span>' +
+      '<p class="rep-reading-lead">' + r.lead + '</p>' +
+      (r.sub ? '<p class="rep-reading-sub">' + r.sub + '</p>' : '') +
+    '</div>' +
+    '<div class="rep-reading-side">' + AO.Analytics._readingControls() + '</div>';
+  AO.Analytics._wireHeader();
+};
+
+AO.Analytics._readingFor = function (tab, D) {
+  const win = D.summary.window_days >= 365 ? '12 months' : (D.summary.window_days + ' days');
+  const k = D.summary.kpi || {};
+  const esc = AO.esc;
+
+  if (tab === 'overview') {
+    const perf = D.performance || {};
+    const goals = perf.goals || [];
+    const worst = goals.slice().sort(function (a, b) { return a.progress - b.progress; })[0];
+    const lead = 'Overall progress is <strong>' + Math.round(perf.overall_progress || 0) +
+      '%</strong> and the system is <strong>' + esc(AO.prettyEnum(perf.verdict)) + '</strong>.';
+    const parts = [
+      (perf.goals_on_track || 0) + ' of ' + (perf.goals_total || 0) + ' goals on track',
+      (k.completed || 0) + ' completed in the last ' + win,
+      (k.overdue || 0) + ' overdue',
+    ];
+    if (worst && worst.status !== 'on-track') parts.push('weakest front: ' + esc(worst.name) + ' (' + worst.progress + '%)');
+    return { lead: lead, sub: parts.join(' · ') };
+  }
+
+  if (tab === 'flow') {
+    const series = (D.trajectory && D.trajectory.series) || [];
+    let direction = 'The open backlog held steady over the last ' + win;
+    if (series.length) {
+      const delta = series[series.length - 1].cumulative - series[0].cumulative;
+      if (delta > 0) direction = 'The open backlog grew by <strong>' + delta + '</strong> over the last ' + win;
+      else if (delta < 0) direction = 'The open backlog shrank by <strong>' + Math.abs(delta) + '</strong> over the last ' + win;
+      else direction = 'The open backlog held steady over the last ' + win;
+    }
+    return {
+      lead: direction + '.',
+      sub: (k.completed || 0) + ' completed · ' + (k.open || 0) + ' open · ' + (k.overdue || 0) +
+        ' overdue · completion rate ' + (k.completion_rate || 0) + '%',
+    };
+  }
+
+  if (tab === 'patterns') {
+    const peakDay = D.rhythm && D.rhythm.peak_day;
+    const peakHourRaw = D.hourly && D.hourly.peak && D.hourly.peak.label;
+    let peakHour = peakHourRaw || '';
+    if (peakDay && peakHour.toLowerCase().indexOf(peakDay.toLowerCase() + ' ') === 0) {
+      peakHour = peakHour.slice(peakDay.length + 1);
+    }
+    const lead = peakDay && peakHour
+      ? 'Work concentrates on <strong>' + esc(peakDay) + '</strong> around <strong>' + esc(peakHour) + '</strong>.'
+      : 'The weekly and hourly rhythms show when work gets done.';
+    return {
+      lead: lead,
+      sub: 'Completion rhythm across the last ' + win + ' · ' + (k.completed || 0) + ' completed',
+    };
+  }
+
+  if (tab === 'risk') {
+    const b = (D.reliability && D.reliability.overdue_buckets) || {};
+    const totalOverdue = ['0-7d', '7-30d', '30-90d', '90+d'].reduce(function (s, key) { return s + (b[key] || 0); }, 0);
+    const adherence = D.reliability ? D.reliability.deadline_adherence : 0;
+    const priorities = (D.cycletime && D.cycletime.by_priority) || [];
+    const p1 = priorities.find(function (p) { return p.priority === 1; });
+    const p4 = priorities.find(function (p) { return p.priority === 4; });
+    const parts = [
+      (D.priorityDebt && D.priorityDebt.current != null ? D.priorityDebt.current : 0) + ' high-priority items open',
+      p1 && p4 ? 'P1 median cycle ' + p1.p50 + 'd · P4 ' + p4.p50 + 'd' : '',
+    ].filter(Boolean);
+    return {
+      lead: '<strong>' + totalOverdue + '</strong> items are overdue and deadline adherence is <strong>' +
+        adherence + '%</strong>.',
+      sub: parts.join(' · '),
+    };
+  }
+
+  if (tab === 'dynamics') {
+    const markov = D.markov || {};
+    const states = markov.states || [];
+    const idx = {};
+    states.forEach(function (s, i) { idx[s.id] = i; });
+    const m = markov.matrix || [];
+    const slip = m[idx.active] ? m[idx.active][idx.overdue] : null;
+    const stale = m[idx.stale] ? m[idx.stale][idx.stale] : null;
+    const bits = [];
+    if (slip != null) bits.push('<strong>' + Math.round(slip * 100) + '%</strong> of active items slip to overdue');
+    if (stale != null) bits.push('stale is a <strong>' + Math.round(stale * 100) + '%</strong> trap');
+    return {
+      lead: bits.length ? bits.join(' · ') + '.' : 'State transitions show where work flows and where it gets trapped.',
+      sub: 'Lifecycle transitions over the last ' + win,
+    };
+  }
+
+  if (tab === 'projects') {
+    const projects = (D.projIntel && D.projIntel.projects) || [];
+    const top = projects[0];
+    const heating = projects.filter(function (p) { return p.verdict === 'heating'; }).length;
+    const habits = D.habits || {};
+    return {
+      lead: top
+        ? '<strong>' + esc(top.name) + '</strong> leads project activity with ' + top.recent_completed +
+          ' completed in the last ' + win + '.'
+        : 'No project activity was recorded in this window.',
+      sub: projects.length + ' projects tracked · ' + heating + ' heating · current streak ' +
+        (habits.current_streak || 0) + 'd',
+    };
+  }
+
+  if (tab === 'insight') {
+    const findings = (D.insights && D.insights.findings) || [];
+    const first = findings[0];
+    return {
+      lead: first ? esc(first.text) : 'No automatic findings were raised for this window.',
+      sub: findings.length + ' findings from the S3* auditor · this period vs previous',
+    };
+  }
+
+  return null;
+};
+
+AO.Analytics._tabHTML = function (tab, D) {
+  const win = D.summary.window_days >= 365 ? '12 months' : (D.summary.window_days + ' days');
+
+  if (tab === 'flow') {
+    return AO._anSection('flow', 'Execution', 'Flow & funnel',
       'how work moves from created to done · last ' + win,
       AO._anCard('anThroughput', 'Throughput', 'created vs completed + 7-day velocity', null, 2) +
-      AO._anCard('anTrajectory', 'Backlog trajectory', 'cumulative created − completed',
+      AO._anCard('anTrajectory', 'Backlog trajectory', 'created − completed',
         AO._trajReading(D.trajectory)) +
-      AO._anCard('anFunnel', 'Completion funnel', 'where tasks drop off', AO._funnelReading(D.funnel), 2)) +
-    AO._anSection('temporal', 'Behaviour', 'Temporal patterns',
+      AO._anCard('anFunnel', 'Completion funnel', 'where tasks drop off', AO._funnelReading(D.funnel), 3));
+  }
+
+  if (tab === 'patterns') {
+    return AO._anSection('temporal', 'Behaviour', 'Temporal patterns',
       'when work actually happens',
       AO._anCard('anRhythm', 'Weekly rhythm', 'mean completions per weekday', AO._rhythmReading(D.rhythm)) +
       AO._anCard('anHourly', 'Hourly productivity', 'completion density · hour × weekday', AO._hourlyReading(D.hourly), 2) +
-      AO._anCard('anMonthly', 'Monthly comparison', 'last 6 months · trajectory verdicts', null, 3)) +
-    AO._anSection('health', 'Risk', 'Health & Risk',
+      AO._anCard('anMonthly', 'Monthly comparison', 'last 6 months · trajectory verdicts', null, 3) +
+      AO._anCard('anHeatmap', 'Activity heatmap', '365-day completion intensity', null, 3));
+  }
+
+  if (tab === 'risk') {
+    return AO._anSection('health', 'Risk', 'Health & risk',
       'estimate realism · debt accumulation · reliability',
-      AO._anCard('anCycletime', 'Cycle-time by priority', 'p50 / p90 created → completed', AO._cycletimeReading(D.cycletime)) +
+      AO._anCard('anCycletime', 'Cycle-time', 'p50 / p90 by priority', AO._cycletimeReading(D.cycletime)) +
       AO._anCard('anPriorityDebt', 'Priority debt', 'cumulative P1+P2 open', AO._priorityDebtReading(D.priorityDebt), 2) +
       AO._anCard('anOverdue', 'Overdue distribution', 'how far past due', AO._overdueReading(D.reliability)) +
-      AO._anCard('anAging', 'Backlog aging', 'open items by age', null)) +
-    AO._anSection('dynamics', 'Markov', 'State dynamics',
+      AO._anCard('anAging', 'Backlog aging', 'open items by age', null, 2));
+  }
+
+  if (tab === 'dynamics') {
+    return AO._anSection('dynamics', 'Markov', 'State dynamics',
       'where work flows, where it gets trapped',
       AO._anCard('anMarkovMatrix', 'Transition matrix', 'P[next state | current state]', AO._markovMatrixReading(D.markov), 2) +
-      AO._anCard('anMarkovFate', 'Empirical fate', 'from each state — % ending on-time', null, 1) +
+      AO._anCard('anMarkovFate', 'Empirical fate', 'ending on-time (%)', null, 1) +
       AO._anCard('anMarkovGraph', 'State flow diagram', 'directed Markov graph · edge = P(next | current) · node badge = dwell', null, 3) +
-      AO._anCard('anMarkovEvo', 'Evolution', 'key transition probabilities over time', null, 3)) +
-    AO._anSection('projects', 'Momentum', 'Projects & Activity',
+      AO._anCard('anMarkovEvo', 'Evolution', 'key transition probabilities over time', null, 3));
+  }
+
+  if (tab === 'projects') {
+    return AO._anSection('projects', 'Momentum', 'Projects & activity',
       'where energy flows · what just happened',
       AO._anCard('anProjIntel', 'Project intelligence', 'recent velocity vs baseline', null, 2) +
       AO._anCard('anLabels', 'Top labels', 'items touched', null) +
-      AO._anCard('anHabits', 'Streak & Habits', 'consistency of recurring work', AO._habitsReading(D.habits)) +
-      AO._anCard('anActivity', 'Recent activity stream', 'timeline · session-detected', null, 2)) +
-    AO._anSection('compare', 'S3* voice', 'Compare & Insight',
+      AO._anCard('anHabits', 'Streak & habits', 'habit consistency', AO._habitsReading(D.habits)) +
+      AO._anCard('anActivity', 'Recent activity stream', 'timeline · session-detected', null, 2));
+  }
+
+  if (tab === 'insight') {
+    return AO._anSection('compare', 'S3* voice', 'Compare & insight',
       'this vs last · auto-generated findings',
       AO._anCard('anRadar', 'Radar comparison', 'this period vs previous', null) +
-      AO._anInsightsCard(D.insights) +
-      AO._anCard('anHeatmap', 'Activity heatmap', '365-day completion intensity', null, 3)) +
-    AO._anSection('eval', 'Audit', 'Evaluation mapping',
-      'AOOS criteria → indicator',
-      '<div class="card an-chart-card an-span-3"><div class="card-body">' +
-      An_EvalTable(D.summary, D.throughput, D.reliability, D.indices) + '</div></div>');
+      AO._anInsightsCard(D.insights)) +
+      AO._anSection('eval', 'Audit', 'Evaluation mapping',
+        'AOOS criteria → indicator',
+        '<div class="card an-chart-card an-span-3"><div class="card-body">' +
+        An_EvalTable(D.summary, D.throughput, D.reliability, D.indices) + '</div></div>');
+  }
 
-  // render charts after layout
-  requestAnimationFrame(() => {
-    AO.Analytics._renderGauges(D.indices);
+  return AO.Analytics._performanceSection(D.performance) +
+    AO._anSection('overview', 'Composite health', 'Health indices',
+      'single-number readings · decomposable', AO.Analytics._overviewCards(D));
+};
+
+AO.Analytics._renderCharts = function (tab, D) {
+  if (tab === 'flow') {
     AO.Analytics._chartThroughput(D.throughput);
     AO.Analytics._chartTrajectory(D.trajectory);
     AO.Analytics._chartFunnel(D.funnel);
+  } else if (tab === 'patterns') {
     AO.Analytics._chartRhythm(D.rhythm);
     AO.Analytics._chartHourly(D.hourly);
     AO.Analytics._chartMonthly(D.monthly);
+    AO.Analytics._renderHeatmap(D.heatmap);
+  } else if (tab === 'risk') {
     AO.Analytics._chartCycletime(D.cycletime);
     AO.Analytics._chartPriorityDebt(D.priorityDebt);
     AO.Analytics._chartOverdue(D.reliability);
     AO.Analytics._chartAging(D.aging);
+  } else if (tab === 'dynamics') {
     AO.Analytics._chartMarkovMatrix(D.markov);
-    AO.Analytics._chartMarkovGraph(D.markov);
     AO.Analytics._renderMarkovFate(D.markov);
+    AO.Analytics._chartMarkovGraph(D.markov);
     AO.Analytics._chartMarkovEvolution(D.markovEvo);
+  } else if (tab === 'projects') {
     AO.Analytics._chartProjIntel(D.projIntel);
     AO.Analytics._chartLabels(D.labels);
     AO.Analytics._renderHabits(D.habits);
     AO.Analytics._renderActivity(D.activity);
+  } else if (tab === 'insight') {
     AO.Analytics._chartRadar(D.radar);
-    AO.Analytics._renderHeatmap(D.heatmap);
+  } else {
+    AO.Analytics._renderGauges(D.indices);
+  }
+};
+
+AO.Analytics._paint = function (D) {
+  const body = document.getElementById('anBody');
+  if (!body) return;
+  const tab = (AO.Representation && AO.Representation._tab) || 'overview';
+  AO._theme = AO._echartsTheme();
+  AO.Analytics._setReading(tab, D);
+  body.innerHTML = AO.Analytics._tabHTML(tab, D);
+  const epoch = ++AO.Analytics._epoch;
+  requestAnimationFrame(function () {
+    if (epoch !== AO.Analytics._epoch) return;
+    AO.Analytics._renderCharts(tab, D);
+    window.removeEventListener('resize', AO.Analytics._resize);
     window.addEventListener('resize', AO.Analytics._resize);
   });
 };
@@ -312,7 +497,7 @@ AO.Analytics._performanceSection = function (perf) {
       '<div class="an-perf-krs">' + krs + '</div></div></div>';
   }).join('');
   return AO._anSection('performance', 'S4/S5 intention · S3* evidence',
-    'My performance', 'operational health scorecard',
+    'Performance', 'operational health scorecard',
     '<div class="an-perf-hero">' + heroRing +
     '<div class="an-perf-narrative">' + narrative + '</div></div>' +
     '<div class="an-perf-goals">' + goalCards + '</div>');
@@ -875,8 +1060,8 @@ AO.Analytics._chartRadar = function (data) {
     legend: { data: ['This period', 'Previous'], top: 0, right: 8,
       textStyle: { color: t.muted, fontSize: 11 }, itemWidth: 10, itemHeight: 8 },
     radar: { indicator: dims.map(d => ({ name: d, max: 100 })),
-      radius: '62%', center: ['50%', '56%'],
-      axisName: { color: t.ink, fontSize: 11, fontFamily: t.body },
+      radius: '44%', center: ['50%', '56%'],
+      axisName: { color: t.ink, fontSize: 10, fontFamily: t.body },
       splitLine: { lineStyle: { color: t.border } },
       splitArea: { areaStyle: { color: [t.surface, t.surface2] } },
       axisLine: { lineStyle: { color: t.border } } },

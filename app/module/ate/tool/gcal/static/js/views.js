@@ -3,8 +3,8 @@
    ════════════════════════════════════════════════════════════ */
 window.GCAL = window.GCAL || {};
 GCAL.view = {
-  header(title, actionsHtml = '') {
-    return `<div class="content-header"><div><h1>${title}</h1></div><div class="actions">${actionsHtml}</div></div>`;
+  header(eyebrow, title, actionsHtml = '') {
+    return `<div class="content-header"><div>${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h1>${title}</h1></div><div class="actions">${actionsHtml}</div></div>`;
   },
   statCard(value, label, color = '') {
     return `<div class="stat-card animate-in"><div class="stat-value" ${color ? `style="color:${color}"` : ''}>${value}</div><div class="stat-label">${label}</div></div>`;

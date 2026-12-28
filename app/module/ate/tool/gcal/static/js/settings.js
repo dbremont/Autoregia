@@ -9,7 +9,7 @@ GCAL.Settings = (() => {
 
   function render() {
     return `
-      ${v.header('Settings')}
+      ${v.header('System', 'Settings')}
       <p class="text-sm text-muted animate-in measure">Defaults for the execution gateway and the health engine. Every change is recorded in the audit trail. Environment-derived values are read-only.</p>
       <div class="duo-grid animate-in">
         <div class="chart-card">

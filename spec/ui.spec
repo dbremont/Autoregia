@@ -653,7 +653,10 @@ Inputs/selects: `--color-surface` background, `--color-border-control` border (�
   640px the title drops to `--text-2xl` and actions stack. Shared views use
   `.content-header`; tool-local mastheads (`.ov-masthead`, `.acms-masthead`,
   `.css-masthead`) mirror the same rule rather than inventing a second
-  grammar (dense `.is-compact` variants may omit the closing rule).
+  grammar (dense `.is-compact` variants may omit the closing rule). When present,
+  the eyebrow names the page's context or section in plain language — never
+  internal architecture codes (such as "Component A") — and does not merely
+  repeat the H1; pages within a module use a consistent set of context labels.
 - **KPI ledger.** A page's headline numbers are a ruled row, not a wall of
   cards: value in `--font-display` (`--text-3xl`), tight leading and display
   tracking, tabular; label at `--text-xs` in `--font-body`, weight 600,

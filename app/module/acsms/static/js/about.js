@@ -7,7 +7,7 @@ ACSMS.Documentation = {
   render() {
     const binds = ACSMS.VIEWS.filter(v => !v.action).map(v =>
       `<div class="kbd-row"><span>${v.label} — <em class="text-muted">${v.desc}</em></span><span><a href="#${v.id}" class="text-mono text-xs">#${v.id}</a></span></div>`).join('');
-    return `<div class="animate-in">${ACSMS.view.header('Documentation')}<div class="docs-page"><div class="docs-prose">
+    return `<div class="animate-in">${ACSMS.view.header('Documentation', '', 'Reference')}<div class="docs-page"><div class="docs-prose">
       <h4>Purpose</h4>
       <p>A tracking system for the agent's deliberate growth: <strong>skills are defined</strong> in a catalog, <strong>practice is self-reported</strong> against them, and the tracking layer closes the loop — flagging the skills that never receive practice or whose practice went stale.</p>
       <h4>The two document kinds</h4>
@@ -35,7 +35,7 @@ ACSMS.Documentation = {
 
 ACSMS.About = {
   render() {
-    return `<div class="animate-in">${ACSMS.view.header('About')}<div class="docs-page"><div class="docs-prose">
+    return `<div class="animate-in">${ACSMS.view.header('About', '', 'About')}<div class="docs-page"><div class="docs-prose">
       <h4>What it is</h4>
       <p><strong>ACSMS — the Agent Capability Self Management System</strong> — is Autoregia's <em>substrate</em> sub-system (VSM System 4, directed inward). Where WOS points System 4 at the external world, ACSMS points it at the agent itself: it manages the deliberate growth of the agent's own capabilities.</p>
       <h4>The analogy</h4>

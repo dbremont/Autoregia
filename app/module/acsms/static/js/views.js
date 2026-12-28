@@ -3,10 +3,8 @@
    ════════════════════════════════════════════════════════════ */
 window.ACSMS = window.ACSMS || {};
 ACSMS.view = {
-  // No eyebrow above the H1: the section name already lives in the
-  // sidebar; repeating it in appContent is noise (design decision).
-  header(title, actionsHtml = '') {
-    return `<div class="content-header"><div><h1>${title}</h1></div><div class="actions">${actionsHtml}</div></div>`;
+  header(title, actionsHtml = '', eyebrow = '') {
+    return `<div class="content-header"><div>${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h1>${title}</h1></div><div class="actions">${actionsHtml}</div></div>`;
   },
   card(eyebrow, title, bodyHtml, sub = '', actionsHtml = '') {
     return `<div class="chart-card animate-in">

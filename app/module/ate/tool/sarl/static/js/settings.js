@@ -10,7 +10,7 @@ SARL.Settings = (() => {
 
   function render() {
     return `
-      ${v.header('Settings')}
+      ${v.header('System', 'Settings')}
       <p class="text-sm text-muted animate-in measure">Defaults for the review path — each submission may override language, register, glossaries, and dimensions. Every change is recorded in the audit trail. Environment-derived values are read-only. <strong>The LanguageTool URL wakes the dormant external engine</strong>; leave it empty and the live path stays purely deterministic.</p>
       <div class="duo-grid animate-in">
         <div class="chart-card">

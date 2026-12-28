@@ -137,7 +137,7 @@ GCAL.exportData = async function () {
 // Documentation — a page (rendered in appContent), not a modal.
 GCAL.Documentation = {
   render() {
-    return `<div class="animate-in">${GCAL.view.header('Documentation')}<div class="docs-page">${GCAL.docsHTML()}</div></div>`;
+    return `<div class="animate-in">${GCAL.view.header('Reference', 'Documentation')}<div class="docs-page">${GCAL.docsHTML()}</div></div>`;
   },
   afterRender() {},
 };
@@ -145,7 +145,7 @@ GCAL.Documentation = {
 // About — what GCAL is (the system, not the shell).
 GCAL.About = {
   render() {
-    return `<div class="animate-in">${GCAL.view.header('About')}<div class="docs-page">${GCAL.aboutHTML()}</div></div>`;
+    return `<div class="animate-in">${GCAL.view.header('About', 'About')}<div class="docs-page">${GCAL.aboutHTML()}</div></div>`;
   },
   afterRender() {},
 };

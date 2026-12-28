@@ -20,7 +20,7 @@ GCAL.Connections = (() => {
   function renderList() {
     const cs = GCAL.Store.connections();
     return `
-      ${v.header('Connections', `<button class="btn btn-primary btn-sm" id="conNew">${GCAL.icon('plus', 12)} New connection</button>`)}
+      ${v.header('Gateway', 'Connections', `<button class="btn btn-primary btn-sm" id="conNew">${GCAL.icon('plus', 12)} New connection</button>`)}
       ${!cs.length ? '<div class="empty-state">no connections — connect the first app from the registry</div>' : `
       <div class="conn-grid animate-in">${cs.map(c => `
         <div class="conn-card st-${GCAL.esc(c.state)}" data-id="${GCAL.esc(c.id)}" role="button" tabindex="0">

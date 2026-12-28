@@ -11,7 +11,7 @@ GCAL.Dashboard = (() => {
   function render() {
     const loading = (title) => AUTOREGIA.stateHTML('loading', { inline: true, title: title });
     return `
-      ${v.header('Dashboard')}
+      ${v.header('Overview', 'Dashboard')}
       <div class="stat-row animate-in" id="dashStats"></div>
       <div class="duo-grid animate-in">
         <div class="chart-card">

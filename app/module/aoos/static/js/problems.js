@@ -18,8 +18,8 @@ AO.Problems._severityBadge = {
 };
 
 AO.ProblemsView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Problematization · Problem register</span>' +
-    '<h1>Problems</h1></div><div class="actions">' +
+  return '<div class="content-header"><div><span class="eyebrow">Problematization</span><h1>Problem</h1>' +
+    '<p class="content-sub">Declared problems — what is wrong, where it shows up, and what it costs.</p></div><div class="actions">' +
     '<button class="btn btn-ghost btn-sm" id="btnProblemsRefresh"><ao-icon name="refresh-cw" size="16"></ao-icon> Refresh</button>' +
     '<button class="btn btn-primary btn-sm" id="btnProblemNew"><ao-icon name="plus" size="16"></ao-icon> Declare problem</button>' +
     '</div></div>' +
@@ -112,7 +112,7 @@ AO.Problems._actionChips = function (ids) {
   return '<div class="prob-actions-links">' + list.map(function (id) {
     const a = AO.Store.getById(id);
     const label = a ? a.record_id : id;
-    return '<button type="button" class="btn btn-ghost btn-sm" data-ui-click="AO.Action.showDetail" data-ui-arg1="' +
+    return '<button type="button" class="btn btn-ghost btn-sm" data-ui-click="AO.Action.openView" data-ui-arg1="' +
       AO.esc(id) + '"><ao-icon name="link" size="12"></ao-icon> ' + AO.esc(label) + '</button>';
   }).join('') + '</div>';
 };

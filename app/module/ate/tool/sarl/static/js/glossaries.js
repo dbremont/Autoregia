@@ -12,7 +12,7 @@ SARL.Glossaries = (() => {
   function render() {
     const gs = SARL.Store.glossaries();
     return `
-      ${v.header('Glossaries', `<button class="btn btn-primary btn-sm" id="gloNew">${SARL.icon('plus', 12)} New glossary</button>`)}
+      ${v.header('Authorities', 'Glossaries', `<button class="btn btn-primary btn-sm" id="gloNew">${SARL.icon('plus', 12)} New glossary</button>`)}
       <p class="text-sm text-muted animate-in measure">A glossary is a terminological authority: forbidden terms raise <em>errors</em>, unpreferred aliases <em>warnings</em>, and terminology drift across one text is flagged. Attach glossaries when submitting a task.</p>
       ${!gs.length ? '<div class="empty-state">no glossaries — create the first authority</div>' : gs.map(g => `
         <div class="chart-card animate-in mb-4">

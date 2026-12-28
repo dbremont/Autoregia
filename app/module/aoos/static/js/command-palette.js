@@ -51,13 +51,12 @@ AO.CommandPalette._commands = function () {
   return [
     { label: 'Go to dashboard', icon: 'gauge', run: () => AO.navigate('dashboard') },
     { label: 'Go to representation', icon: 'bar-chart-3', run: () => AO.navigate('representation', 'analytics') },
-    { label: 'Go to actions', icon: 'list-checks', run: () => AO.navigate('actions') },
-    { label: 'Go to hierarchy', icon: 'git-fork', run: () => AO.navigate('hierarchy') },
-    { label: 'Go to problems', icon: 'alert-triangle', run: () => AO.navigate('problems') },
+    { label: 'Go to action', icon: 'list-checks', run: () => AO.navigate('actions') },
+    { label: 'Go to problem', icon: 'alert-triangle', run: () => AO.navigate('problems') },
     { label: 'Go to calendar', icon: 'calendar', run: () => AO.navigate('calendar') },
-    { label: 'Go to sessions', icon: 'timer', run: () => AO.navigate('representation', 'sessions') },
+    { label: 'Go to work session', icon: 'timer', run: () => AO.navigate('representation', 'sessions') },
     { label: 'Go to about', icon: 'info', run: () => AO.navigate('about') },
-    { label: 'New action', icon: 'plus', run: () => AO.Action.openEditor() },
+    { label: 'New action', icon: 'plus', run: () => { AO.CommandPalette.close(); AO.Action.newAction(); } },
     { label: 'Open help (F1)', icon: 'help-circle', run: () => AO.Help.open() },
   ];
 };
@@ -71,7 +70,7 @@ AO.CommandPalette.render = function (query) {
   if (q) {
     actions = AO.Store.searchActions(query).slice(0, 6).map(a =>
       ({ label: a.record_id + ' · ' + a.kind, icon: AO.KIND_ICONS[a.kind] || 'circle',
-         run: () => { AO.CommandPalette.close(); AO.navigate('actions'); setTimeout(() => AO.Action.showDetail(a.id), 50); } }));
+         run: () => { AO.CommandPalette.close(); AO.Action.openView(a.id); } }));
   }
   const all = cmds.concat(actions);
   AO.CommandPalette._active = -1;

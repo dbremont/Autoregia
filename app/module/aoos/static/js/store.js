@@ -11,14 +11,39 @@ AO.Store = (function () {
 
   function notify() { listeners.forEach(function (fn) { fn(); }); }
 
+  function normalizeAction(a) {
+    if (!a || typeof a !== 'object') return a;
+    const out = Object.assign({}, a);
+    if (out.kind === 'Objective') out.kind = 'Initiative';
+    else if (out.kind === 'Commitment') out.kind = 'Task';
+    if (out.strategic && typeof out.strategic === 'object') {
+      const st = Object.assign({}, out.strategic);
+      if (st.objective !== undefined && st.problem === undefined) st.problem = st.objective;
+      delete st.objective;
+      out.strategic = st;
+    }
+    if (Array.isArray(out.dependencies)) {
+      out.dependencies = out.dependencies.map(function (d) {
+        if (!d) return d;
+        if (d.kind === 'implements-objective') return Object.assign({}, d, { kind: 'addresses-problem' });
+        if (d.kind === 'fulfills-commitment') return Object.assign({}, d, { kind: 'fulfills' });
+        return d;
+      });
+    }
+    return out;
+  }
+
+  function normalizeActions(list) { return (Array.isArray(list) ? list : []).map(normalizeAction); }
+
   async function load() {
     const sa = localStorage.getItem('aoos_actions');
     const sb = localStorage.getItem('aoos_blocks');
     const ss = localStorage.getItem('aoos_sessions');
-    if (sa) { try { actions = JSON.parse(sa); } catch { actions = []; } }
+    if (sa) { try { actions = normalizeActions(JSON.parse(sa)); } catch { actions = []; } }
     if (sb) { try { blocks = JSON.parse(sb); } catch { blocks = []; } }
     if (ss) { try { sessions = JSON.parse(ss); } catch { sessions = []; } }
     if (!actions.length && !blocks.length && !sessions.length) { await fetchFromAPI(); }
+    else saveLocal();
     await refreshStats();
     notify();
     return { actions: actions, blocks: blocks, sessions: sessions };
@@ -27,7 +52,7 @@ AO.Store = (function () {
   async function fetchFromAPI() {
     try {
       const [ra, rb, rs] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions')]);
-      if (ra.ok) actions = await ra.json();
+      if (ra.ok) actions = normalizeActions(await ra.json());
       if (rb.ok) blocks = await rb.json();
       if (rs.ok) sessions = await rs.json();
       saveLocal();
@@ -37,7 +62,7 @@ AO.Store = (function () {
   async function refreshFromAPI() {
     try {
       const [ra, rb, rs] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions')]);
-      if (ra.ok) actions = await ra.json();
+      if (ra.ok) actions = normalizeActions(await ra.json());
       if (rb.ok) blocks = await rb.json();
       if (rs.ok) sessions = await rs.json();
       saveLocal(); await refreshStats(); notify();
@@ -157,8 +182,9 @@ AO.Store = (function () {
     if (!query) return actions;
     const q = query.toLowerCase();
     return actions.filter(function (a) {
-      const hay = [a.id, a.record_id, a.kind, (a.strategic || {}).project || '',
-                   (a.strategic || {}).objective || ''].join(' ').toLowerCase();
+      const st = a.strategic || {};
+      const hay = [a.id, a.record_id, a.title || '', a.kind, st.project || '',
+                   st.problem || st.objective || ''].join(' ').toLowerCase();
       return hay.indexOf(q) !== -1;
     });
   }

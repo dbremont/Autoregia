@@ -12,7 +12,7 @@ GCAL.Runner = (() => {
   function render() {
     const cs = GCAL.Store.connections().filter(c => c.state === 'connected');
     return `
-      ${v.header('Runner')}
+      ${v.header('Use', 'Runner')}
       <p class="text-sm text-muted animate-in measure">Use drives the lifecycle: every run is gated on the connection's state, logged as evidence, and feeds its health. Disconnected or errored connections answer with the reconnect path, not a bare failure.</p>
       <div class="duo-grid animate-in">
         <div class="chart-card">

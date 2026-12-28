@@ -16,7 +16,7 @@ ACSMS.Settings = (() => {
 
   function render() {
     return `<div class="animate-in">
-      ${ACSMS.view.header('Settings')}
+      ${ACSMS.view.header('Settings', '', 'System')}
       <div class="docs-page"><div class="docs-prose">
         <h4>Training</h4>
         <p>Session controls — kind, duration or length, punctuation, key sounds — live in the practice surface itself, where they persist. The trainer keeps its own session ledger in the browser.</p>

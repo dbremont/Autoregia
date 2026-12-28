@@ -106,8 +106,8 @@ const WOS_VIEW = (() => {
   }
 
   // ── legacy helpers (kept for dead/aliased modules) ─────────
-  function header(title, actionsHtml = '', sub = '') {
-    return `<div class="content-header"><div><h1>${title}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div><div class="actions">${actionsHtml}</div></div>`;
+  function header(eyebrow, title, actionsHtml = '', sub = '') {
+    return `<div class="content-header"><div>${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h1>${title}</h1>${sub ? `<p class="page-sub">${sub}</p>` : ''}</div><div class="actions">${actionsHtml}</div></div>`;
   }
 
   function chartCard(id, eyebrow, title, sub = '') {

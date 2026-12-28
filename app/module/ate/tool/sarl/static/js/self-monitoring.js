@@ -10,7 +10,7 @@ SARL.SelfMonitoring = (() => {
 
   function render() {
     return `
-      ${v.header('Self monitoring')}
+      ${v.header('Health', 'Self monitoring')}
       <p class="text-sm text-muted animate-in measure"><strong>Is SARL itself sound?</strong> The store, the shape of the task journal, the engine's packs, and the effective policy.</p>
       <div class="stat-row animate-in" id="smStats"></div>
       <div class="duo-grid animate-in">

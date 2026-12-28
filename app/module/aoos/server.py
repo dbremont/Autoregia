@@ -126,7 +126,7 @@ def _filter_actions(actions, args):
     kind = args.get("kind")
     sched = args.get("scheduling_state")
     project = args.get("project")
-    objective = args.get("objective")
+    problem = args.get("problem") or args.get("objective")
     pinned = args.get("pinned")
     q = args.get("q", "").lower().strip()
     out = actions
@@ -136,14 +136,17 @@ def _filter_actions(actions, args):
         out = [a for a in out if a.get("scheduling_state") == sched]
     if project:
         out = [a for a in out if (a.get("strategic") or {}).get("project") == project]
-    if objective:
-        out = [a for a in out if (a.get("strategic") or {}).get("objective") == objective]
+    if problem:
+        out = [a for a in out if ((a.get("strategic") or {}).get("problem")
+                                  or (a.get("strategic") or {}).get("objective")) == problem]
     if pinned == "true":
         out = [a for a in out if a.get("pinned")]
     if q:
         def hit(a):
-            hay = " ".join([str(a.get(k, "")) for k in ("id", "record_id", "kind")]
-                           + [(a.get("strategic") or {}).get("project", "")]).lower()
+            st = a.get("strategic") or {}
+            hay = " ".join([str(a.get(k, "")) for k in ("id", "record_id", "title", "kind")]
+                           + [str(st.get("project", "")), str(st.get("problem") or st.get("objective", "")),
+                              str(st.get("initiative", ""))]).lower()
             return q in hay
         out = [a for a in out if hit(a)]
     return out
@@ -168,6 +171,7 @@ def create_action():
     a = {
         "id": data.get("id", f"ACT-{now[:4]}-{uuid.uuid4().hex[:5].upper()}"),
         "record_id": data.get("record_id", f"REC-{now[:4]}-{uuid.uuid4().hex[:5].upper()}"),
+        "title": data.get("title", ""),
         "kind": data.get("kind", "Task"),
         "scheduling_state": data.get("scheduling_state", "unscheduled"),
         "effort_estimate": data.get("effort_estimate"),
@@ -191,7 +195,7 @@ def update_action(action_id):
     if not a:
         return jsonify({"error": "Action not found"}), 404
     data = request.get_json()
-    for k in ("kind", "scheduling_state", "effort_estimate", "capacity_profile",
+    for k in ("title", "record_id", "kind", "scheduling_state", "effort_estimate", "capacity_profile",
               "dependencies", "pinned", "strategic"):
         if k in data:
             a[k] = data[k]
@@ -504,46 +508,6 @@ def calendar_year():
     total_blocks = sum(m["block_count"] for m in months)
     return jsonify({"year": year, "scheduled_minutes": total_minutes,
                     "block_count": total_blocks, "months": months})
-
-
-@app.route("/api/hierarchy", methods=["GET"])
-def hierarchy():
-    """Objective -> Initiative -> Project -> Task/Routine tree (Component A view)."""
-    actions = load(ACTIONS_PATH)
-    by_kind = {}
-    for a in actions:
-        by_kind.setdefault(a["kind"], []).append(a)
-    objectives = by_kind.get("Objective", [])
-    initiatives = by_kind.get("Initiative", [])
-    projects = by_kind.get("Project", [])
-    leaves = (by_kind.get("Task", []) + by_kind.get("Routine", [])
-              + by_kind.get("Commitment", []))
-
-    def children_of(items, kind_key, parent_val):
-        return [i for i in items if (i.get("strategic") or {}).get(kind_key) == parent_val]
-
-    tree = []
-    for o in objectives:
-        okey = (o.get("strategic") or {}).get("objective", o["id"])
-        o_node = {"action": o, "initiatives": []}
-        for ini in children_of(initiatives, "objective", okey):
-            ikey = (ini.get("strategic") or {}).get("initiative", ini["id"])
-            ini_node = {"action": ini, "projects": []}
-            for p in children_of(projects, "initiative", ikey):
-                pkey = (p.get("strategic") or {}).get("project", p["id"])
-                p_node = {"action": p, "tasks": [t for t in leaves
-                         if (t.get("strategic") or {}).get("project") == pkey]}
-                ini_node["projects"].append(p_node)
-            o_node["initiatives"].append(ini_node)
-        tree.append(o_node)
-    assigned = set()
-    for o in tree:
-        for ini in o["initiatives"]:
-            for p in ini["projects"]:
-                assigned.add(p["action"]["id"])
-    orphan_projects = [p for p in projects if p["id"] not in assigned]
-    return jsonify({"objectives": tree, "orphan_projects": orphan_projects,
-                    "orphan_tasks": [t for t in leaves if not (t.get("strategic") or {}).get("project")]})
 
 
 # ============================================================================

@@ -9,7 +9,7 @@ window.ACSMS = window.ACSMS || {};
 ACSMS.Paths = {
   render() {
     const actions = `<button class="btn btn-primary btn-sm" id="definePathBtn">${ACSMS.icon('plus', 16)} Define path</button>`;
-    return `<div class="animate-in">${ACSMS.view.header('Skill paths', actions)}
+    return `<div class="animate-in">${ACSMS.view.header('Skill paths', actions, 'Catalog')}
       <p class="catalog-lede">Ordered curricula: sequence skills into programs, follow the current step, and let progress emerge from the practice stream.</p>
       </div>
       <div class="path-grid" id="pathGrid"></div>`;

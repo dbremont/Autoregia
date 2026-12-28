@@ -4,7 +4,7 @@ window.AO = window.AO || {};
 /* ── Header: view switch, navigation, today, label, schedule ── */
 AO.CalendarView = function () {
   return '<div class="content-header">' +
-    '<div><span class="eyebrow">Component B · Work calendarization</span><h1>Calendar</h1></div>' +
+    '<div><span class="eyebrow">Scheduling</span><h1>Calendar</h1></div>' +
     '<div class="actions cal-toolbar">' +
       AO.Calendar._viewSwitch() +
       '<span class="cal-nav">' +
@@ -328,12 +328,12 @@ AO.Calendar.deleteBlock = async function (id) {
 };
 
 AO.Calendar.openBlockEditor = function () {
-  const actions = AO.Store.getActions().filter(a => a.kind === 'Task' || a.kind === 'Routine' || a.kind === 'Commitment');
-  document.getElementById('actionModalTitle').textContent = 'Schedule block';
-  document.getElementById('actionModalBody').innerHTML =
+  const actions = AO.Store.getActions().filter(a => a.kind === 'Task' || a.kind === 'Routine');
+  document.getElementById('blockModalTitle').textContent = 'Schedule block';
+  document.getElementById('blockModalBody').innerHTML =
     '<div class="form-grid">' +
     '<label class="form-field form-field-wide"><span>Action</span><select class="select" id="bf_action">' +
-    actions.map(a => '<option value="' + a.id + '">' + a.id + ' (' + a.kind + ')</option>').join('') +
+    actions.map(a => '<option value="' + a.id + '">' + AO.esc(AO._actionLabel(a)) + ' (' + AO.esc(a.kind) + ')</option>').join('') +
     '</select></label>' +
     '<label class="form-field"><span>Starts at</span><input class="input" id="bf_start" type="datetime-local"></label>' +
     '<label class="form-field"><span>Ends at</span><input class="input" id="bf_end" type="datetime-local"></label>' +
@@ -342,11 +342,17 @@ AO.Calendar.openBlockEditor = function () {
     '<label class="form-field"><span>Status</span><select class="select" id="bf_status"><option value="confirmed">confirmed</option><option value="tentative">tentative</option></select></label>' +
     '</div>';
   AO._blockEditing = true;
-  AO._editorDlg = AO.openDialog('actionModal', 'Schedule block');
+  AO._editorDlg = AO.openDialog('blockModal', 'Schedule block');
+};
+
+AO.Calendar.closeBlockEditor = function () {
+  AO._editorDlg = AO.closeDialog(AO._editorDlg, 'blockModal');
+  AO._blockEditing = false;
 };
 
 AO.Calendar.saveBlock = async function () {
-  const val = id => document.getElementById(id).value;
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  if (!val('bf_start') || !val('bf_end')) { AO.toast('Starts at and Ends at are required'); return; }
   const data = {
     action_id: val('bf_action'),
     starts_at: new Date(val('bf_start')).toISOString(),
@@ -356,8 +362,7 @@ AO.Calendar.saveBlock = async function () {
     status: val('bf_status'),
   };
   await AO.Store.addBlock(data);
-  AO._editorDlg = AO.closeDialog(AO._editorDlg, 'actionModal');
-  AO._blockEditing = false;
+  AO.Calendar.closeBlockEditor();
   AO.Calendar.render();
   AO.toast('Block scheduled');
 };

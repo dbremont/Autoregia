@@ -2,7 +2,7 @@
 window.AO = window.AO || {};
 
 AO.DashboardView = function () {
-  return '<div class="content-header"><div><span class="eyebrow">Component A/B · Overview</span><h1>Dashboard</h1></div></div>' +
+  return '<div class="content-header"><div><span class="eyebrow">Overview</span><h1>Dashboard</h1></div></div>' +
     '<div id="dashGrid"></div>';
 };
 

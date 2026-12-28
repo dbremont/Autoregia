@@ -16,7 +16,7 @@ GCAL.Audit = (() => {
 
   function render() {
     return `
-      ${v.header('Audit')}
+      ${v.header('Audit', 'Audit')}
       <div class="filter-bar animate-in">
         <select id="audAction" class="src-select audit-select" aria-label="Filter by action">
           <option value="all">all actions</option>

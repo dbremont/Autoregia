@@ -12,7 +12,7 @@ SARL.Phrases = (() => {
   function render() {
     const ps = SARL.Store.phrases();
     return `
-      ${v.header('Phrase catalog', `<button class="btn btn-primary btn-sm" id="phrNew">${SARL.icon('plus', 12)} New collection</button>`)}
+      ${v.header('Authorities', 'Phrase catalog', `<button class="btn btn-primary btn-sm" id="phrNew">${SARL.icon('plus', 12)} New collection</button>`)}
       <p class="text-sm text-muted animate-in measure">The engine's phrase lists, made editable: enabled collections feed the <span class="dim-tag">estilística</span> muletilla rule at review time — disable a collection and its phrases stop firing on the next task.</p>
       ${!ps.length ? '<div class="empty-state">no phrase collections — create the first list</div>' : ps.map(p => `
         <div class="chart-card animate-in mb-4">

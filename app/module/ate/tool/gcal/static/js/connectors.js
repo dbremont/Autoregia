@@ -114,7 +114,7 @@ GCAL.Connectors = (() => {
   function render() {
     const reg = GCAL.Store.registry();
     return `
-      ${v.header('Connectors')}
+      ${v.header('Registry', 'Connectors')}
       <p class="text-sm text-muted animate-in measure">The catalog of doors: each connector declares its connection model — settings and credential shapes, action schemas, health contract — and carries a playground for every connected app. Adding a connector is adding one module; the manager dispatches into it.</p>
       ${!reg.length ? '<div class="empty-state">no connectors registered</div>' : reg.map(c => `
         <div class="chart-card animate-in mb-4">

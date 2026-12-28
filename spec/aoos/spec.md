@@ -18,8 +18,9 @@
 Fundamentally, a AOOS exists to maintain persistent, executable representations of
 the **action** relevant for effective agency. These include:
 
-- **Action Constructs** — tasks, projects, routines, commitments, initiatives, and
-  objectives: the structured units of work the agent is (or may be) performing.
+- **Action Constructs** — tasks, projects, routines, and initiatives: the
+  structured units of work the agent is (or may be) performing, each optionally
+  linked to a problem.
 - **Operational Dependencies** — the graph of blocking, ordering, and enabling
   relations between action constructs and between constructs and resources.
 - **Temporal Commitments** — the concrete placement of work in time: scheduled
@@ -48,8 +49,8 @@ reliable, capacity-aware, policy-compliant execution.
 AOOS — Agent Operation Organization System  (VSM System 1 – Operations)
  |
  +-- [A] Work Organization & Registration
- |     \_ Action Constructs (tasks, projects, routines, commitments,
- |        initiatives, objectives) + dependency graph + effort/capacity
+ |     \_ Action Constructs (tasks, projects, routines, initiatives)
+ |        + problem links + dependency graph + effort/capacity
  |        Operates OVER MAD records (single source of truth) + a thin
  |        operational extension (dependencies, estimates, scheduling).
  |
@@ -141,12 +142,10 @@ Conversely, a construct should generally not be registered when it is:
 | **Routine** | `Procedure` / recurring `Task` | A repeating operational process with a cadence. | Weekly review; daily standup note; nightly backup. |
 | **Task** | `Task` | The atomic unit of actionable work — a single discrete step. | "Implement search index"; "Reply to reviewer." |
 | **Project** | `Project` | A coordinated collection of tasks with a shared outcome. | Memory Aid System (MAD); AOOS itself. |
-| **Commitment** | `Commitment` | A promise or obligation to an external party — carries a deadline. | "Deliver draft by Friday." |
-| **Initiative** | `Goal` (with `strategicMetadata.initiative`) | A multi-project effort advancing an objective. | "Build the Autoregia operational core." |
-| **Objective** | `Goal` (with `strategicMetadata.objective`) | The strategic outcome the work serves. | "Achieve a viable personal operating system." |
+| **Initiative** | `Goal` (with `strategicMetadata.initiative`) | A multi-project effort addressing a problem. | "Build the Autoregia operational core." |
 
 > The **action hierarchy** falls out of the existing `strategicMetadata` block
-> (Objective → Initiative → Project → Task / Routine), so AOOS renders a hierarchy
+> (Problem → Initiative → Project → Task / Routine), so AOOS renders a hierarchy
 > that MAD already stores but does not steer.
 
 ### What should be the structure of such **action construct**?
@@ -162,10 +161,10 @@ Conversely, a construct should generally not be registered when it is:
 | --- | --- | --- |
 | **Record Id** | Globally unique identifier (the MAD record id). | `REC-2026-00042`. |
 | **Content / Detail** | What the work is. | "Implement search index." |
-| **Record Type** | Determines the action-construct kind (see taxonomy). | `Task`, `Project`, `Commitment`. |
+| **Record Type** | Determines the action-construct kind (see taxonomy). | `Task`, `Project`, `Initiative`. |
 | **Operational Metadata** | `status` (Draft/Active/Pending/Blocked/Completed/Archived/Scheduled/Cancelled), `priority` (Critical/High/Medium/Low), `owner`, `project`, `workflow_state` (Planned/In Progress/Under Review/Approved/Deprecated). | `status: Active`, `priority: High`. |
 | **Temporal Metadata** | `deadline`, `horizon` (Immediate/Short-term/Medium-term/Long-term), `relevance`, `recurrence` (None/Daily/Weekly/Monthly/Yearly/Custom), `validity`. | `deadline`, `recurrence: Weekly`. |
-| **Strategic Metadata** | `goal`, `objective`, `initiative`, `capability` — places the construct in the action hierarchy. | `objective: O-1`, `project: P-MAD`. |
+| **Strategic Metadata** | `problem`, `initiative`, `project`, `capability` — places the construct in the action hierarchy. | `problem: PRB-1`, `project: P-MAD`. |
 | **Classification** | `domain`, `subject`, `tags`, `state_class`. | `domain: Software Engineering`. |
 | **Relational (links)** | `[{target, type}]` — general graph links to other records. | `[{REC-104, depends-on}]`. |
 | **Annotation Log** | Append-only commentary without mutating content. | Reflections, progress notes. |
@@ -201,13 +200,13 @@ Conversely, a construct should generally not be registered when it is:
 | --- | --- | --- |
 | **Structural** | `part-of` | Construct belongs to a larger aggregate (task → project). |
 | **Structural** | `contains` | Construct structurally includes subordinate constructs. |
-| **Structural** | `implements-objective` | Realizes an objective, initiative, or goal. |
+| **Structural** | `addresses-problem` | Addresses a declared problem, initiative, or goal. |
 | **Dependency** | `depends-on` | Requires another construct or resource to be available first. |
 | **Dependency** | `blocked-by` | Cannot progress until another construct or condition is resolved. |
 | **Dependency** | `required-by` | Another construct depends on this one. |
 | **Dependency** | `enables` | Completing this unlocks another construct. |
 | **Capability** | `uses-capability` | Consumes a capability cataloged in **PTOCS** (→ `OBJ-*`). |
-| **Capability** | `fulfills-commitment` | Discharges a `Commitment` record. |
+| **Capability** | `fulfills` | Discharges an obligation or commitment. |
 | **Governance** | `governed-by` | Subject to a **AGS** policy or constraint (→ `pp-*`). |
 | **Scheduling** | `scheduled-in` | Placed in a calendar block (component [B]); maps to a calendar item. |
 | **Scheduling** | `recurs-from` | This occurrence repeats according to a prior one. |
@@ -224,7 +223,7 @@ Conversely, a construct should generally not be registered when it is:
 | --- | --- | --- |
 | **Kind** | What class of action is this? | Kind (derived from `record_type` + `strategicMetadata`). |
 | **Operational** | How is this action managed or executed? | Status, Priority, Owner, Workflow State, Scheduling State. |
-| **Strategic** | Where does this sit in the action hierarchy? | Objective, Initiative, Project, Capability, Theme. |
+| **Strategic** | Where does this sit in the action hierarchy? | Problem, Initiative, Project, Capability, Theme. |
 | **Temporal** | How is this situated in time? | Deadline, Horizon, Recurrence, Validity, Scheduled Occurrences. |
 | **Capacity** | What does this action cost? | Effort Estimate, Capacity Profile (resource, band). |
 | **Domain** | What domain of life does this belong to? | Domain, Subject, Tags. |
@@ -233,12 +232,12 @@ Conversely, a construct should generally not be registered when it is:
 
 | Dimension | Field | Allowed Value Set |
 | --- | --- | --- |
-| **Kind** | Kind | Routine, Task, Project, Commitment, Initiative, Objective |
+| **Kind** | Kind | Routine, Task, Project, Initiative |
 | **Operational** | Status *(from MAD)* | Draft, Active, Pending, Blocked, Completed, Archived, Scheduled, Cancelled |
 | | Priority *(from MAD)* | Critical, High, Medium, Low |
 | | Workflow State *(from MAD)* | Planned, In Progress, Under Review, Approved, Deprecated |
 | | Scheduling State *(AOOS)* | unscheduled, scheduled, deferred, in-progress, done |
-| **Strategic** | Objective *(from MAD `strategicMetadata`)* | Objective identifier |
+| **Strategic** | Problem *(from MAD `strategicMetadata`)* | Problem identifier |
 | | Initiative *(from MAD `strategicMetadata`)* | Initiative identifier |
 | | Project *(from MAD)* | Project identifier |
 | **Temporal** | Horizon *(from MAD)* | Immediate, Short-term, Medium-term, Long-term |
@@ -415,11 +414,11 @@ objects, normalize to AOOS terms, push local changes, pull remote changes*.
 
 ## Goal Tracking (Component G)
 
-> Component [G] is the **objective-tracking system** inside AOOS. It takes the
-> apex of the action hierarchy — the **Objective** — and binds it to a measurable
-> **target** (the declared end) and a measured **present** (the current value),
-> decomposed into **Key Results**. Where [A] organizes *what to do*, [G] tracks
-> *what I am committing to become or achieve, and how close I am*.
+> Component [G] is the **goal-tracking system** inside AOOS. It takes an
+> **Initiative** action and binds it to a measurable **target** (the declared end)
+> and a measured **present** (the current value), decomposed into **Key Results**.
+> Where [A] organizes *what to do*, [G] tracks *what I am committing to become or
+> achieve, and how close I am*.
 
 > A goal is the **intention** against which AOOS measures **reality** (progress,
 > momentum). It is the apex set-point of the operations system: the initiatives,
@@ -427,20 +426,19 @@ objects, normalize to AOOS terms, push local changes, pull remote changes*.
 
 ### Principle
 
-> A goal is an Objective action carrying a `goal` extension. The extension binds a
+> A goal is an Initiative action carrying a `goal` extension. The extension binds a
 > declared target to a measured present and decomposes the gap into Key Results.
 > Progress and momentum are derived; status is assigned from progress against the
 > target and the deadline.
 
-Conversely, a plain Objective without a `goal` extension is an untracked objective
+Conversely, a plain Initiative without a `goal` extension is an untracked effort
 — a direction with no measurable commitment. Attaching the extension is what turns
 a declared end into a tracked goal.
 
 ### Model
 
-The `goal` extension is an optional field on an action construct (present on
-Objectives; permitted on Initiatives). See [`schema.json`](schema.json)
-§`goalExtension`.
+The `goal` extension is an optional field on an Initiative action construct.
+See [`schema.json`](schema.json) §`goalExtension`.
 
 | Field | Description | Example |
 | --- | --- | --- |
@@ -472,7 +470,7 @@ behind*.
 ### Roll-up
 
 A goal may also roll up from the action hierarchy beneath it: the initiatives,
-projects, and tasks whose `strategic.objective` matches the goal. Their completion
+projects, and tasks whose `strategic.problem` matches the goal. Their completion
 provides an alternative ground-truth for progress (mean completion of realized
 children). When both KRs and child-roll-up are available, the agent chooses which
 governs `progress_pct`; the other is shown as corroboration.
@@ -517,7 +515,7 @@ is the *measured pursuit* of it.
 | Policy Compliance | Constraint Visibility | Visibility of operational, temporal, and cognitive constraints |
 | Operational Continuity | Restart Latency | Time to resume an interrupted action using its context |
 | Resumption | Context Availability | Availability of context needed to resume a construct |
-| Strategic Alignment | Objective Backing | Share of active objectives backed by scheduled action |
+| Strategic Alignment | Problem Backing | Share of active problems backed by scheduled action |
 | Auditability | Execution Traceability | Ability to reconstruct what was done, when, and why |
 | Usability | Capture Friction | Effort to register and schedule action without disrupting work |
 | Viability Contribution | Operating Stability | Overall contribution to sustainable personal execution |
@@ -528,7 +526,7 @@ is the *measured pursuit* of it.
 
 - **Work Organization & Registration ([A])**
   - Action Construct: register, edit, annotate, search, pin/unpin.
-  - Action Hierarchy: render and navigate Objective → Initiative → Project → Task / Routine.
+  - Action Hierarchy: render and navigate Problem → Initiative → Project → Task / Routine.
   - Dependency Graph: add/remove edges; compute blockers, critical path, "what's unblocked now."
   - Capacity: set effort estimate and capacity profile; compare to measured capacity.
   - Derivative: JSON export & import (merge-by-id); append-only annotation log.
@@ -539,6 +537,7 @@ is the *measured pursuit* of it.
   - Block lifecycle: tentative → confirmed → completed.
 - **Execution & Actuals ([D])**
   - Work sessions: one live timer at a time over one or more linked **Subject Actions** (`action_ids`, primary `action_id` for compatibility) — start, pause/resume, stop, restart and manual entry (`paused_at` + `paused_ms` freeze the worked duration; timer endpoints `/api/sessions/start`, `/stop`, `/<id>/pause`, `/<id>/resume`). Each session carries its own `bitacora` lifecycle log (started, paused, resumed, stopped, restarted, edited).
+  - Session detail: a full read-only page at `#representation/sessions/<id>` (legacy `#sessions/<id>`) showing the description, linked Subject Actions and block, lifecycle bitácora, timing, capacity and record facts. Registry Edit/Delete actions remain explicit and separate from the view.
   - Actuals vs estimates per action; totals by day / action / project.
   - Block↔session deviation (the feedback signal to S3\* / AGS).
   - Focus bar (live timer) in the header; session log grouped by day.

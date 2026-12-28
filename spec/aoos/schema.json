@@ -5,7 +5,7 @@
   "description": "JSON Schemas for the Agent Operation Organization System (AOOS). AOOS extends MAD action-bearing records with an operational layer: Action Constructs (effort estimates, scheduling state, external mappings), Calendar Blocks (concrete temporal placements), Dependency edges, Work Sessions (execution actuals). snake_case naming. Enums match spec/aoos/spec.md.",
 
   "$defs": {
-    "actionKindEnum": { "type": "string", "enum": ["Routine", "Task", "Project", "Commitment", "Initiative", "Objective"] },
+    "actionKindEnum": { "type": "string", "enum": ["Routine", "Task", "Project", "Initiative"] },
     "schedulingStateEnum": { "type": "string", "enum": ["unscheduled", "scheduled", "deferred", "in-progress", "done"] },
     "confidenceEnum": { "type": "string", "enum": ["Low", "Medium", "High"] },
     "effortUnitEnum": { "type": "string", "enum": ["hours", "points", "sessions"] },
@@ -21,7 +21,7 @@
     "iso8601Timestamp": { "type": "string", "format": "date-time" },
     "dependencyKindEnum": {
       "type": "string",
-      "enum": ["part-of", "contains", "implements-objective", "depends-on", "blocked-by", "required-by", "enables", "uses-capability", "fulfills-commitment", "governed-by", "scheduled-in", "recurs-from", "spawned-from", "mirrors-external"]
+      "enum": ["part-of", "contains", "addresses-problem", "depends-on", "blocked-by", "required-by", "enables", "uses-capability", "fulfills", "governed-by", "scheduled-in", "recurs-from", "spawned-from", "mirrors-external"]
     },
 
     "effortEstimate": {
@@ -97,11 +97,11 @@
       }
     },
     "goalExtension": {
-      "$comment": "Component G — Goal Tracking. An optional extension on an Objective action that binds a declared end (target) to a measured present (current), decomposed into Key Results. The objective's own action_id is the goal identity.",
+      "$comment": "Component G — Goal Tracking. An optional extension on an Initiative action that binds a declared end (target) to a measured present (current), decomposed into Key Results. The initiative's own action_id is the goal identity.",
       "type": "object", "additionalProperties": false,
       "required": ["target", "current", "progress_pct", "status"],
       "properties": {
-        "objective_id": { "type": ["string", "null"], "description": "The strategic objective identifier this goal realizes (mirrors strategic.objective)." },
+        "problem_id": { "type": ["string", "null"], "description": "The problem identifier this goal addresses (mirrors strategic.problem)." },
         "target": {
           "type": "object", "required": ["value", "direction"], "additionalProperties": false,
           "properties": {
@@ -144,14 +144,14 @@
         "strategic": {
           "type": "object", "additionalProperties": false,
           "properties": {
-            "objective": { "type": ["string", "null"] },
+            "problem": { "type": ["string", "null"] },
             "initiative": { "type": ["string", "null"] },
             "project": { "type": ["string", "null"] },
             "capability": { "type": ["string", "null"] }
           }
         },
         "annotations": { "type": "array", "default": [], "items": { "$ref": "#/$defs/annotation" } },
-        "goal": { "oneOf": [{ "$ref": "#/$defs/goalExtension" }, { "type": "null" }], "description": "Component G — Goal Tracking extension. Present only on Objective (and optionally Initiative) actions." },
+        "goal": { "oneOf": [{ "$ref": "#/$defs/goalExtension" }, { "type": "null" }], "description": "Component G — Goal Tracking extension. Present on Initiative actions." },
         "created_at": { "$ref": "#/$defs/iso8601Timestamp" },
         "updated_at": { "$ref": "#/$defs/iso8601Timestamp" }
       }

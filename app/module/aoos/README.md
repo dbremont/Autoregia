@@ -13,14 +13,13 @@ A Flask mock-API server plus a vanilla HTML/CSS/JS client that conforms to the
 Autoregia UI specification ([`../spec/ui.spec`](../spec/ui.spec)). It implements
 the AOOS components:
 
-- **[A] Work Organization & Registration** — action constructs (CRUD, filters,
-  hierarchy tree), dependency graph edges.
+- **Work Organization & Registration** — actions (CRUD, search, filters,
+  pagination), dependency graph edges.
 - **[B] Work Calendarization** — calendar blocks, multi-view calendar
   (Day / Week / Month / Year), conflict detection, workload aggregation.
 - **[C] Platforms Integration** — Google Calendar OAuth 2.0 two-way sync, with
   graceful **mock mode** when credentials are absent.
-- **[G] Goal Tracking** — measurable objectives (the apex of the action
-  hierarchy) bound to a declared target and a measured present, decomposed into
+- **Goal Tracking** — measurable goals bound to a declared target and a measured present, decomposed into
   Key Results, with status, derived momentum, and a **check-in** to update
   reality (`/api/goals`, `/api/analytics/goals`, the Goals view, and goal
   analytics in the Dashboard + Analytics).
@@ -82,7 +81,6 @@ Scope: `https://www.googleapis.com/auth/calendar` (read/write) for two-way sync.
 | `GET/POST /api/actions` | A | List (filterable) / create action constructs |
 | `GET/PUT/DELETE /api/actions/<id>` | A | Retrieve / update / delete an action |
 | `POST /api/actions/<id>/pin` | A | Toggle pin |
-| `GET /api/hierarchy` | A | Objective → Initiative → Project → Task tree |
 | `GET/POST /api/blocks` | B | List (filterable) / create calendar blocks (with conflict detection) |
 | `GET/PUT/DELETE /api/blocks/<id>` | B | Retrieve / update / delete a block |
 | `GET /api/calendar/day?start=` | B | Blocks for a single day (day view) |
@@ -134,7 +132,7 @@ Lucide icons (`<ao-icon>`), a command palette (`Ctrl/Cmd+K`), keyboard shortcuts
 
 ```
 aoos/
-├── server.py              # Flask API: actions, blocks, hierarchy, Google Calendar, analytics
+├── server.py              # Flask API: actions, blocks, Google Calendar, analytics
 ├── requirements.txt       # flask, flask-cors, google-auth-oauthlib, google-api-python-client
 ├── README.md              # this document
 ├── data/
@@ -153,13 +151,13 @@ aoos/
         ├── vendor/
         │   └── echarts.min.js  # Apache ECharts (self-hosted, offline-first)
         ├── app.js         # router, view switching, keyboard, shared helpers
-        ├── actions.js     # action list, filters, editor & detail modals
-        ├── hierarchy.js   # objective tree (Component A)
-        ├── calendar.js    # multi-view calendar (day/week/month/year) + block scheduling (Component B)
+        ├── actions.js     # action list, search, filters, pagination, read-only view, editor & quick-view modal
+        ├── calendar.js    # multi-view calendar (day/week/month/year) + block scheduling
         ├── google.js      # Google Calendar status/auth/sync (Component C)
         ├── dashboard.js   # at-a-glance statistics
-        ├── analytics.js   # S3* analytics dashboard (KPIs, ECharts, heatmap)
-        ├── sessions.js    # work sessions / focus timer (Component D)
+        ├── representation.js # Representation shell: masthead, grouped tabstrip, deep links
+        ├── analytics.js   # S3* tab evidence + readings (KPIs, ECharts, heatmap)
+        ├── sessions.js    # Sessions tab / work sessions editor (Component D)
         └── command-palette.js  # Ctrl/Cmd+K universal command interface
 ```
 

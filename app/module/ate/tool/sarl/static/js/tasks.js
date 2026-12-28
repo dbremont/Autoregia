@@ -57,7 +57,7 @@ SARL.Tasks = (() => {
       ? '<div class="empty-state">no tasks in this slice of the set — define the first one</div>'
       : `<table class="src-table"><thead><tr><th>Task</th><th>State</th><th>Language</th><th>Defined</th></tr></thead><tbody>${rows.map(taskRow).join('')}</tbody></table>${pager}`;
     return `
-      ${v.header('Tasks', `<button class="btn btn-primary btn-sm" id="tkNew">${SARL.icon('plus', 12)} New task</button>`)}
+      ${v.header('Review', 'Tasks', `<button class="btn btn-primary btn-sm" id="tkNew">${SARL.icon('plus', 12)} New task</button>`)}
       <form class="search-bar animate-in" id="tasksForm">
         <div class="search-field search-input-wrap">
           <span class="search-icon">${SARL.icon('search', 16)}</span>
@@ -83,7 +83,7 @@ SARL.Tasks = (() => {
   // ── definition face (#tasks/new) — the first process step ──
   function renderDefine() {
     return `
-      ${v.header('New task', `<a href="#tasks" class="back-link">← all tasks</a>`)}
+      ${v.header('Review', 'New task', `<a href="#tasks" class="back-link">← all tasks</a>`)}
       <p class="text-sm text-muted animate-in measure">The first step of the documented review process: write the <strong>markdown document</strong>, then declare the set of checks it must face. Defining journals the task in <em>created</em> — the review itself runs from the task detail.</p>
       <form id="defineForm" class="define-grid animate-in">
         <div class="chart-card">

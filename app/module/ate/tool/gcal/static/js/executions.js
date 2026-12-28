@@ -47,7 +47,7 @@ GCAL.Executions = (() => {
       ? '<div class="empty-state">no executions in this slice of the log</div>'
       : `<table class="src-table"><thead><tr><th>Run</th><th>Status</th><th>Duration</th><th>Ran</th></tr></thead><tbody>${rows.map(execRow).join('')}</tbody></table>${pager}`;
     return `
-      ${v.header('Executions')}
+      ${v.header('Journal', 'Executions')}
       ${selected ? renderDetail(selected) : ''}
       <form class="search-bar animate-in" id="execForm">
         <div class="search-field search-input-wrap">

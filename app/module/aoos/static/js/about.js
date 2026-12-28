@@ -10,7 +10,7 @@ AO.About = {
 
   sections: [
     ['about-what', 'What this is'],
-    ['about-components', 'The operating components'],
+    ['about-areas', 'What AOOS covers'],
     ['about-not', 'What it deliberately does not do'],
     ['about-data', 'Where the data lives'],
     ['about-reading', 'Further reading']
@@ -37,15 +37,15 @@ AO.About = {
           <p>Within the Autoregia <strong>Personal Viable System Model</strong>, AOOS is the <strong>Operations System</strong> (VSM System 1): the layer that <em>does things</em>. By making action explicit, ordered and accountable, it turns implicit, scattered work into an intelligible, navigable structure — and gives the higher regulatory systems (Control S3, Audit S3*, Policy S5) a concrete object to regulate.</p>
         </section>
 
-        <section class="doc-section" id="about-components" tabindex="-1" aria-labelledby="about-components-h">
-          <h2 id="about-components-h">The operating components</h2>
-          <p>AOOS is one System 1 composite of three cooperating components. The conceptual separation is real; the deployment boundary is one project.</p>
+        <section class="doc-section" id="about-areas" tabindex="-1" aria-labelledby="about-areas-h">
+          <h2 id="about-areas-h">What AOOS covers</h2>
+          <p>AOOS brings three kinds of work together in one place: what to do, when to do it, and what actually happened.</p>
           <div class="doc-rows">
-            <div class="doc-row"><span class="doc-row-k">[A] Work organization</span><span class="doc-row-v"><b>What to do</b> Action constructs (Objective, Initiative, Project, Task, Routine, Commitment), the dependency graph, effort estimates, capacity profiles and scheduling state — over MAD records plus a thin operational extension.</span></div>
-            <div class="doc-row"><span class="doc-row-k">[B] Calendarization</span><span class="doc-row-v"><b>When, against the real calendar</b> Concrete calendar blocks, recurrence expansion, deadline projection, conflict detection, workload against capacity, and the block lifecycle <code class="text-mono text-xs">tentative → confirmed → completed</code>.</span></div>
-            <div class="doc-row"><span class="doc-row-k">[D] Execution &amp; actuals</span><span class="doc-row-v"><b>What really happened</b> Work sessions: the minimap’s Work Session mini app runs the timer; Sessions is the actuals register tab under Representation, with day-grouped entries and manual editing. Planned block versus actual session is the deviation signal that closes the loop.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Action</span><span class="doc-row-v"><b>What to do</b> Initiatives, projects, tasks, and routines with problem links, dependencies, effort estimates, capacity profiles, and scheduling state — over MAD records plus a thin operational extension.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Calendar</span><span class="doc-row-v"><b>When, against the real calendar</b> Concrete calendar blocks, recurrence expansion, deadline projection, conflict detection, workload against capacity, and the block lifecycle <code class="text-mono text-xs">tentative → confirmed → completed</code>.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Work Session</span><span class="doc-row-v"><b>What really happened</b> Work sessions: the minimap’s Work Session mini app runs the timer; Work Session links to the actuals register tab under Representation, with day-grouped entries, a read-only detail view and manual editing. Planned block versus actual session is the deviation signal that closes the loop.</span></div>
           </div>
-          <p>The sidebar is organized by system function: <strong>Main</strong> (Dashboard), <strong>Problematization</strong> (Problems — declared problems with status, severity, context, impact, root cause and linked actions), <strong>Action Organization</strong> (Actions, Action hierarchy), <strong>Representation</strong> (Analytics and Sessions tabs), <strong>Toolbox</strong> (Calendar), and <strong>About</strong> (About, Help).</p>
+          <p>The sidebar is organized by function: <strong>Main</strong> (Dashboard), <strong>Problematization</strong> (Problem — declared problems with status, severity, context, impact, root cause and linked actions), <strong>Action Organization</strong> (Action, Work Session), <strong>Representation</strong> (System tabs — Overview, Flow, Patterns, Risk, Dynamics — and Practice tabs — Projects, Insight, Sessions), <strong>Toolbox</strong> (Calendar), and <strong>About</strong> (About, Help).</p>
         </section>
 
         <section class="doc-section" id="about-not" tabindex="-1" aria-labelledby="about-not-h">
@@ -54,8 +54,8 @@ AO.About = {
             <div class="doc-row"><span class="doc-row-k">Record store</span><span class="doc-row-v">MAD is the single source of truth for records. AOOS holds only the thin operational extension — dependencies, estimates, scheduling state, blocks, sessions.</span></div>
             <div class="doc-row"><span class="doc-row-k">External calendar</span><span class="doc-row-v">AOOS holds only local calendar blocks and reasons over them; external platforms stay outside this system.</span></div>
             <div class="doc-row"><span class="doc-row-k">Execution trace</span><span class="doc-row-v">The durable event stream stays MAD-backed. AOOS holds the operational session object the agent records.</span></div>
-            <div class="doc-row"><span class="doc-row-k">Problematization</span><span class="doc-row-v">Problems are declared and tracked in AOOS as <code class="text-mono text-xs">PRB-*</code> records; linking them to actions does not replace the action hierarchy.</span></div>
-            <div class="doc-row"><span class="doc-row-k">Analytics</span><span class="doc-row-v">Read-only view over the analytics dataset. It never writes to actions, blocks or sessions.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Problematization</span><span class="doc-row-v">Problems are declared and tracked in AOOS as <code class="text-mono text-xs">PRB-*</code> records; linking them to actions does not replace the action register.</span></div>
+            <div class="doc-row"><span class="doc-row-k">Analytics readings</span><span class="doc-row-v">Read-only readings over the analytics dataset. They never write to actions, blocks or sessions; Sessions is the editable actuals register inside Representation.</span></div>
           </div>
         </section>
 

@@ -2,7 +2,7 @@
   {
     "id": "ACT-2026-00001",
     "record_id": "REC-2026-00001",
-    "kind": "Objective",
+    "kind": "Initiative",
     "scheduling_state": "in-progress",
     "effort_estimate": null,
     "capacity_profile": {
@@ -13,13 +13,12 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-1"
+      "problem": "PRB-1"
     },
     "annotations": [],
     "created_at": "2026-06-19T01:00:00Z",
     "updated_at": "2026-06-28T23:00:00Z",
     "goal": {
-      "objective_id": "O-1",
       "target": {
         "metric": "Autoregia subsystems in production use",
         "value": 5,
@@ -92,13 +91,14 @@
           "date": "2026-06-28",
           "pct": 68
         }
-      ]
+      ],
+      "problem_id": "PRB-1"
     }
   },
   {
     "id": "ACT-2026-00014",
     "record_id": "REC-2026-00060",
-    "kind": "Objective",
+    "kind": "Initiative",
     "scheduling_state": "in-progress",
     "effort_estimate": null,
     "capacity_profile": {
@@ -109,7 +109,7 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-2"
+      "problem": "PRB-2"
     },
     "annotations": [],
     "created_at": "2026-06-19T14:00:00Z",
@@ -122,7 +122,6 @@
       "id": "ACT-2026-00014",
       "key_results": [],
       "momentum": "advancing",
-      "objective_id": "O-2",
       "owner": "Self",
       "progress_history": [],
       "progress_pct": 100,
@@ -136,13 +135,14 @@
         "value": 15
       },
       "title": "Sustained deep-work cadence",
-      "updated_at": "2026-06-28T10:00:00Z"
+      "updated_at": "2026-06-28T10:00:00Z",
+      "problem_id": "PRB-2"
     }
   },
   {
     "id": "ACT-2026-00015",
     "record_id": "REC-2026-00061",
-    "kind": "Objective",
+    "kind": "Initiative",
     "scheduling_state": "in-progress",
     "effort_estimate": null,
     "capacity_profile": {
@@ -153,13 +153,12 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-3"
+      "problem": "PRB-3"
     },
     "annotations": [],
     "created_at": "2026-06-19T15:00:00Z",
     "updated_at": "2026-06-28T09:00:00Z",
     "goal": {
-      "objective_id": "O-3",
       "target": {
         "metric": "Ship the Autoregia analytical dashboard",
         "value": 1,
@@ -219,13 +218,14 @@
           "date": "2026-06-28",
           "pct": 90
         }
-      ]
+      ],
+      "problem_id": "PRB-3"
     }
   },
   {
     "id": "ACT-2026-00016",
     "record_id": "REC-2026-00062",
-    "kind": "Objective",
+    "kind": "Initiative",
     "scheduling_state": "in-progress",
     "effort_estimate": null,
     "capacity_profile": {
@@ -236,13 +236,12 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-4"
+      "problem": "PRB-4"
     },
     "annotations": [],
     "created_at": "2026-06-19T16:00:00Z",
     "updated_at": "2026-06-28T08:00:00Z",
     "goal": {
-      "objective_id": "O-4",
       "target": {
         "metric": "Restore sleep & energy baseline",
         "value": 7.5,
@@ -297,13 +296,14 @@
           "date": "2026-06-28",
           "pct": 30
         }
-      ]
+      ],
+      "problem_id": "PRB-4"
     }
   },
   {
     "id": "ACT-2026-00017",
     "record_id": "REC-2026-00063",
-    "kind": "Objective",
+    "kind": "Initiative",
     "scheduling_state": "in-progress",
     "effort_estimate": null,
     "capacity_profile": {
@@ -314,13 +314,12 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-5"
+      "problem": "PRB-5"
     },
     "annotations": [],
     "created_at": "2026-06-19T17:00:00Z",
     "updated_at": "2026-06-28T07:00:00Z",
     "goal": {
-      "objective_id": "O-5",
       "target": {
         "metric": "Close the year financially solvent",
         "value": 3,
@@ -375,13 +374,14 @@
           "date": "2026-06-28",
           "pct": 55
         }
-      ]
+      ],
+      "problem_id": "PRB-5"
     }
   },
   {
     "id": "ACT-2026-00018",
     "record_id": "REC-2026-00064",
-    "kind": "Objective",
+    "kind": "Initiative",
     "scheduling_state": "unscheduled",
     "effort_estimate": null,
     "capacity_profile": {
@@ -392,13 +392,12 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-6"
+      "problem": "PRB-6"
     },
     "annotations": [],
     "created_at": "2026-06-19T18:00:00Z",
     "updated_at": "2026-06-28T06:00:00Z",
     "goal": {
-      "objective_id": "O-6",
       "target": {
         "metric": "Read 24 books this year",
         "value": 24,
@@ -444,7 +443,8 @@
           "date": "2026-06-28",
           "pct": 20
         }
-      ]
+      ],
+      "problem_id": "PRB-6"
     }
   },
   {
@@ -460,14 +460,14 @@
     "dependencies": [
       {
         "target": "ACT-2026-00001",
-        "kind": "implements-objective"
+        "kind": "addresses-problem"
       }
     ],
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-1",
-      "initiative": "I-1"
+      "initiative": "I-1",
+      "problem": "PRB-1"
     },
     "annotations": [],
     "created_at": "2026-06-19T02:00:00Z",
@@ -496,9 +496,9 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-1",
       "initiative": "I-1",
-      "project": "P-PBS"
+      "project": "P-PBS",
+      "problem": "PRB-1"
     },
     "annotations": [],
     "created_at": "2026-06-19T03:00:00Z",
@@ -527,9 +527,9 @@
     "external_mappings": [],
     "pinned": false,
     "strategic": {
-      "objective": "O-1",
       "initiative": "I-1",
-      "project": "P-AOOS"
+      "project": "P-AOOS",
+      "problem": "PRB-1"
     },
     "annotations": [],
     "created_at": "2026-06-19T04:00:00Z",
@@ -724,7 +724,7 @@
   {
     "id": "ACT-2026-00011",
     "record_id": "REC-2026-00030",
-    "kind": "Commitment",
+    "kind": "Task",
     "scheduling_state": "scheduled",
     "effort_estimate": {
       "value": 4,
@@ -738,7 +738,7 @@
     "dependencies": [
       {
         "target": "ACT-2026-00007",
-        "kind": "fulfills-commitment"
+        "kind": "fulfills"
       }
     ],
     "external_mappings": [],

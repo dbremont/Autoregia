@@ -44,7 +44,7 @@ ACSMS.Skills = {
     const actions = `<button class="btn btn-primary btn-sm" id="defineSkillBtn">${ACSMS.icon('plus', 16)} Define skill</button>`;
     return `<div class="catalog-layout">
       <div class="catalog-main">
-        <div class="animate-in">${ACSMS.view.header('Skill catalog', actions)}
+        <div class="animate-in">${ACSMS.view.header('Skill catalog', actions, 'Catalog')}
           <p class="catalog-lede">A curated collection of skills, organized by domain, with practice status, progress and performance history.</p>
         </div>
         <div class="chip-row animate-in delay-1" id="domainChips"></div>
@@ -346,7 +346,7 @@ ACSMS.Skills = {
   // ══ Skill detail (#skills/<id>) ══════════════════════════
   renderDetail(skillId) {
     const s = ACSMS.Store.skillById(skillId);
-    if (!s) return `<div class="animate-in">${ACSMS.view.header('Skill')}
+    if (!s) return `<div class="animate-in">${ACSMS.view.header('Skill', '', 'Catalog')}
       <div class="empty-state"><h3>Skill not found</h3><p><a href="#skills">← Back to the catalog</a></p></div></div>`;
     const retired = (s.status || 'active') === 'retired';
     return `<div class="animate-in">
@@ -512,7 +512,7 @@ ACSMS.Skills = {
 
   renderPractice(skillId) {
     const s = ACSMS.Store.skillById(skillId);
-    if (!s) return `<div class="animate-in">${ACSMS.view.header('Practice')}
+    if (!s) return `<div class="animate-in">${ACSMS.view.header('Practice', '', 'Catalog')}
       <div class="empty-state"><h3>Skill not found</h3><p><a href="#skills">← Back to the catalog</a></p></div></div>`;
     const tabs = `<div class="training-tabs" role="tablist" aria-label="Training views">
       <button class="training-tab on" data-tview="practice" role="tab" aria-selected="true">Practice</button>
@@ -520,7 +520,7 @@ ACSMS.Skills = {
     </div>`;
     return `<div class="animate-in">
       <a class="back-link" href="#skills/${skillId}">← ${ACSMS.esc(s.name)}</a>
-      ${ACSMS.view.header(`${ACSMS.esc(s.name)} | Practice`, tabs)}
+      ${ACSMS.view.header(`${ACSMS.esc(s.name)} | Practice`, tabs, 'Catalog')}
       <iframe class="training-frame" src="./training/typing/index.html" title="${ACSMS.esc(s.name)} training camp"></iframe>
     </div>`;
   },
