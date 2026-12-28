@@ -154,7 +154,7 @@ aoos/
         ├── actions.js     # action list, search, filters, pagination, read-only view, editor & quick-view modal
         ├── calendar.js    # multi-view calendar (day/week/month/year) + block scheduling
         ├── google.js      # Google Calendar status/auth/sync (Component C)
-        ├── dashboard.js   # at-a-glance statistics
+        ├── dashboard.js   # overview: attention queue, working set, actuals, focus, register
         ├── representation.js # Representation shell: masthead, grouped tabstrip, deep links
         ├── analytics.js   # S3* tab evidence + readings (KPIs, ECharts, heatmap)
         ├── sessions.js    # Sessions tab / work sessions editor (Component D)
