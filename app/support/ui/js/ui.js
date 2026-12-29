@@ -114,12 +114,15 @@ AUTOREGIA.confirmDialog = function (opts) {
       '<div class="modal-footer"><button class="btn btn-secondary btn-sm" data-x="no">Cancel</button>' +
       '<button class="btn btn-primary btn-sm btn-danger" data-x="yes">' +
       AUTOREGIA.esc(opts.confirmText || 'Confirm') + '</button></div></div>';
+    let d = null;
     ov.addEventListener('click', function (e) {
       const b = e.target.closest('[data-x]');
-      if (b) done(b.getAttribute('data-x') === 'yes');
+      if (!b) return;
+      done(b.getAttribute('data-x') === 'yes');
+      if (d) d.close();
     });
     document.body.appendChild(ov);
-    const d = AUTOREGIA.dialog(ov, {
+    d = AUTOREGIA.dialog(ov, {
       label: opts.title,
       onClose: function () { done(false); ov.remove(); },
       autofocus: false

@@ -924,3 +924,137 @@ body.share-page { --share-gutter: clamp(24px, 5vw, 72px); background: var(--pape
 
 /* Full Preview uses the whole pane; Split keeps the reading measure. */
 .ed-area:not(.is-split) #previewPane .scratch-doc { max-width: none; width: 100%; }
+
+/* ── Manual named checkpoints modal ──────────────────────── */
+.chk-modal {
+  max-width: 920px;
+  height: 80vh;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.chk-modal .modal-header h2 { display: inline-flex; align-items: center; gap: var(--space-2); }
+.chk-modal .modal-body { flex: 1; min-height: 0; padding: 0; display: flex; flex-direction: column; }
+.chk-create {
+  flex-shrink: 0;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--hairline) solid var(--color-border-light);
+  background: var(--color-surface-warm);
+}
+.chk-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-2sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.chk-create-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.chk-create-row input { flex: 1; min-width: 200px; }
+.chk-create .form-hint { margin: var(--space-2) 0 0; }
+
+.chk-layout { flex: 1; min-height: 0; display: flex; }
+.chk-list-col {
+  width: 270px;
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: var(--hairline) solid var(--color-border);
+}
+.chk-col-label {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.chk-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.chk-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-0-5);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.chk-item:hover { background: var(--color-surface-2); }
+.chk-item:focus-visible { outline: 2px solid var(--oxford); outline-offset: -2px; }
+.chk-item.active { background: var(--oxford-bg); }
+.chk-item-name {
+  font-size: var(--text-2sm);
+  font-weight: 600;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+.chk-item.active .chk-item-name { color: var(--oxford); }
+.chk-item-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+}
+.chk-empty {
+  padding: var(--space-4);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.chk-preview { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chk-preview-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: var(--hairline) solid var(--color-border-light);
+}
+.chk-preview-meta { min-width: 0; }
+.chk-preview-name {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+.chk-preview-sub {
+  margin-top: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+}
+.chk-preview-actions { display: flex; gap: var(--space-2); flex-shrink: 0; }
+.chk-preview-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-5); }
+.chk-preview-body .scratch-doc { max-width: none; }
+
+@media (max-width: 760px) {
+  .chk-modal { height: 88dvh; max-height: 92dvh; }
+  .chk-create { padding: var(--space-3) var(--space-4); }
+  .chk-layout { flex-direction: column; }
+  .chk-list-col {
+    width: auto;
+    max-height: 32%;
+    border-right: 0;
+    border-bottom: var(--hairline) solid var(--color-border);
+  }
+  .chk-preview-head { flex-wrap: wrap; padding: var(--space-3) var(--space-4); }
+  .chk-preview-body { padding: var(--space-4); }
+}

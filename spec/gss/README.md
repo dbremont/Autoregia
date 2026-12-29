@@ -30,10 +30,10 @@ the scratch surfaces and the operations system owns operations.
     /ate/tool/gss/
 
 A document list (drag to reorder), a title, and a Markdown + LaTeX editor
-with **Write / Split / Preview**, document metrics, and per-document share
-links (view / edit). Editing is live: the body is a Yjs CRDT replicated across
-open tabs and share pages over SSE + HTTP. CouchDB-backed (`gss` DB), seeded
-from `data/pads.json`.
+with **Write / Split / Preview**, document metrics, manual named checkpoints,
+and per-document share links (view / edit). Editing is live: the body is a
+Yjs CRDT replicated across open tabs and share pages over SSE + HTTP.
+CouchDB-backed (`gss` DB), seeded from `data/pads.json`.
 
 ## Model
 
@@ -71,6 +71,20 @@ still supported and is diffed into a Yjs update.
 first boot GSS moves it to `PAD-SCRATCHPAD` (body, shares, and timestamps
 intact) and deletes the old id.
 
+**Checkpoints.** A checkpoint is an explicitly named, immutable snapshot of
+one page's `title` and Markdown `body`. Checkpoints are **manual only**:
+creating/editing a page, saving it, sharing it, or restoring a checkpoint
+never creates one; only an explicit *Save checkpoint* does. Each checkpoint
+is a plain side document in the same `gss` DB
+(`GSSCHK-<pad-id>-<seq:06d>`) with `pad_id`, `seq`, `name`, `title`, `body`,
+`words`, and `created_at` — no CRDT state and no dependency on the op log,
+rooms, or open clients. The database is the only source of truth: list, read,
+restore, and delete are CouchDB reads/writes. Restoring replaces the current
+title and body through the existing write path (so the live room and open
+clients stay consistent) and leaves the checkpoint untouched; it does not
+snapshot the replaced content first. Deleting a checkpoint removes that side
+document; deleting the page cascades all of its checkpoints.
+
 ## Functionality
 
 - **Guide** — `docs.html` explains documents, drag-reordering, the editor,
@@ -93,6 +107,10 @@ intact) and deletes the old id.
   Vim undo/redo uses `Y.UndoManager` so it only reverses local edits.
 - **Metrics** — words, characters, lines, and reading time (220 wpm), created
   and updated stamps.
+- **Checkpoints** — the bookmark action in the header opens a dialog to save
+  the current saved page under a name, preview a saved checkpoint, restore it
+  (with an explicit warning that the current page is not saved automatically),
+  or delete it. The list shows name, save time, and word count.
 - **Share by link** — permissioned URLs scoped to one page: a **view** link
   renders read-only and follows live updates, an **edit** link may update the
   body and collaborates live. Links are token-scoped (unguessable), listable,
@@ -125,6 +143,11 @@ Canonical paths below are shown relative to the mount
 | `PUT /api/gss/notes/order` | Persist the sidebar order (`{ids: [...]}`, every pad once). |
 | `GET /api/gss/notes/<id>/events` | SSE session: `sync` snapshot, `update`, metadata/pad-list events. |
 | `POST /api/gss/notes/<id>/ops` | Submit a Yjs update (`{update: base64}`); merges and broadcasts it. |
+| `GET /api/gss/notes/<id>/checkpoints` | List manual checkpoints, newest first (id, seq, name, title, words, created_at; snapshots omitted). |
+| `POST /api/gss/notes/<id>/checkpoints` | Save a named snapshot of the current persisted title/body (`{name}` required). |
+| `GET /api/gss/notes/<id>/checkpoints/<seq>` | Retrieve one checkpoint with its full `title` and `body`. |
+| `DELETE /api/gss/notes/<id>/checkpoints/<seq>` | Delete one checkpoint. |
+| `POST /api/gss/notes/<id>/checkpoints/<seq>/restore` | Replace the current title/body with the checkpoint; checkpoints are not modified. |
 | `POST /api/gss/notes/<id>/share` | Create a share link (`{permission: view\|edit}`). |
 | `GET /api/gss/notes/<id>/shares` | List that document's active grants. |
 | `DELETE /api/gss/notes/<id>/share/<token>` | Revoke a share link (broadcasts `revoked`). |
@@ -138,17 +161,17 @@ Canonical paths below are shown relative to the mount
 ## Implementation
 
     app/module/ate/tool/gss/
-    ├── server.py          # Flask app: notes, CRDT rooms, SSE/ops, shares
+    ├── server.py          # Flask app: notes, CRDT rooms, SSE/ops, checkpoints, shares
     ├── sync.py            # pycrdt Room, SSE Broker, update encoding
     ├── data/pads.json     # seed documents
     ├── static/index.html  # workspace: list, title, editor, rail
-    ├── static/docs.html   # the in-tool guide (reordering, shortcuts, shares)
+    ├── static/docs.html   # the in-tool guide (reordering, shortcuts, checkpoints, shares)
     ├── static/share.html  # public share page (live view/edit)
-    ├── static/css/gss.css # workspace layout + editor + share page
-    ├── static/js/gss.js   # list, drag-reorder, editor, metrics, shares
+    ├── static/css/gss.css # workspace layout + editor + checkpoint modal + share page
+    ├── static/js/gss.js   # list, drag-reorder, editor, metrics, checkpoints, shares
     ├── static/js/live.js  # browser Yjs session: SSE down, ops up
     ├── static/js/icons.js # thin alias over /ui/js/icons.js
-    └── test_gss.py        # API, CRDT merge, persistence and share tests
+    └── test_gss.py        # API, CRDT merge, checkpoints, persistence and share tests
 
 Shared layer: `/ui/js/md.js` (renderer), `/ui/vendor/katex/` (math),
 `/ui/vendor/yjs/yjs.min.js` (CRDT client), `/ui/js/ui.js` (toast, confirm),

@@ -4,6 +4,7 @@ Requires a running CouchDB on localhost:5984 (the project default). Uses an
 isolated ``gss_test_`` DB prefix — dropped at import for a clean slate.
 
 Covers the document list (list/create/get/update/delete), title derivation,
+manual named checkpoints (save/list/get/delete/restore, cascade delete),
 per-document share links (create/list/revoke, public read/edit, view-only
 403, revoked 404), the legacy singleton aliases, the migration of the old
 ``GSS-SCRATCHPAD`` document, and the static plates.
@@ -55,7 +56,8 @@ def _reset():
     srv._PRESENCE.clear()
     for doc in srv.store.all():
         doc_id = str(doc.get("id", ""))
-        if doc_id.startswith(srv.PAD_PREFIX) or doc_id.startswith(srv.OP_PREFIX):
+        if (doc_id.startswith(srv.PAD_PREFIX) or doc_id.startswith(srv.OP_PREFIX)
+                or doc_id.startswith(srv.CHECKPOINT_PREFIX)):
             srv.store.delete(doc_id)
     srv._default_pad()
 
@@ -210,6 +212,135 @@ def test_unknown_or_revoked_token_is_404(client):
     grant = client.post("/api/pads/" + doc["id"] + "/share", json={"permission": "edit"}).get_json()
     client.delete("/api/pads/" + doc["id"] + "/share/" + grant["token"])
     assert client.get("/api/shared/" + grant["token"]).status_code == 404
+
+
+# ── Manual named checkpoints ───────────────────────────────────────────────
+def test_checkpoints_are_manual_named_and_persisted(client):
+    _reset()
+    doc = _create(client, title="Draft", body="first body")
+
+    # Editing never creates a checkpoint — only an explicit named save does.
+    client.put("/api/pads/" + doc["id"], json={"body": "second body", "title": "Draft 2"})
+    assert client.get("/api/gss/notes/" + doc["id"] + "/checkpoints").get_json()["checkpoints"] == []
+
+    r = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints",
+                    json={"name": "  before rewrite  "})
+    assert r.status_code == 201
+    cp = r.get_json()
+    assert cp["id"] == srv.CHECKPOINT_PREFIX + doc["id"] + "-000001"
+    assert cp["pad_id"] == doc["id"] and cp["seq"] == 1
+    assert cp["name"] == "before rewrite"
+    assert cp["title"] == "Draft 2" and cp["body"] == "second body"
+    assert cp["words"] == 2 and cp["created_at"]
+
+    stored = srv.store.get(cp["id"])
+    assert stored["name"] == "before rewrite" and stored["body"] == "second body"
+    assert stored["id"].startswith(srv.CHECKPOINT_PREFIX)
+    assert "crdt_state" not in stored
+
+    client.put("/api/pads/" + doc["id"], json={"body": "third body", "title": "Draft 3"})
+    r = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints",
+                    json={"name": "after rewrite"})
+    assert r.status_code == 201 and r.get_json()["seq"] == 2
+
+    listed = client.get("/api/gss/notes/" + doc["id"] + "/checkpoints").get_json()["checkpoints"]
+    assert [c["seq"] for c in listed] == [2, 1]
+    assert all("body" not in c for c in listed)
+    full = client.get("/api/gss/notes/" + doc["id"] + "/checkpoints/1").get_json()
+    assert full["body"] == "second body" and full["name"] == "before rewrite"
+
+    # The checkpoint survives a room/process reset and later note edits.
+    srv._ROOMS.clear()
+    client.put("/api/pads/" + doc["id"], json={"body": "fourth body"})
+    assert client.get("/api/gss/notes/" + doc["id"] + "/checkpoints/1").get_json()["body"] == "second body"
+
+    # Deleting a checkpoint removes only that side document.
+    assert client.delete("/api/gss/notes/" + doc["id"] + "/checkpoints/1").status_code == 200
+    assert client.get("/api/gss/notes/" + doc["id"] + "/checkpoints/1").status_code == 404
+    assert [c["seq"] for c in client.get(
+        "/api/gss/notes/" + doc["id"] + "/checkpoints").get_json()["checkpoints"]] == [2]
+    assert client.get("/api/pads/" + doc["id"]).get_json()["body"] == "fourth body"
+
+
+def test_checkpoint_name_and_lookup_validation(client):
+    _reset()
+    doc = _create(client, body="x")
+    for payload in ({}, {"name": ""}, {"name": "   "}, {"name": None}):
+        assert client.post("/api/gss/notes/" + doc["id"] + "/checkpoints",
+                           json=payload).status_code == 400
+    assert client.post("/api/gss/notes/PAD-NOPE/checkpoints",
+                       json={"name": "x"}).status_code == 404
+    assert client.get("/api/gss/notes/PAD-NOPE/checkpoints").status_code == 404
+    assert client.get("/api/gss/notes/" + doc["id"] + "/checkpoints/99").status_code == 404
+    assert client.delete("/api/gss/notes/" + doc["id"] + "/checkpoints/99").status_code == 404
+    assert client.post("/api/gss/notes/" + doc["id"] + "/checkpoints/99/restore").status_code == 404
+    # Scope checkpoints to their own note.
+    other = _create(client, title="Other", body="other body")
+    cp = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints",
+                     json={"name": "only mine"}).get_json()
+    assert client.get("/api/gss/notes/" + other["id"] + "/checkpoints/" + str(cp["seq"])).status_code == 404
+
+
+def test_checkpoint_restore_is_persisted_and_does_not_create_versions(client):
+    _reset()
+    doc = _create(client, title="Original", body="alpha\nbeta\n")
+    cp = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints",
+                     json={"name": "known good"}).get_json()
+
+    client.put("/api/pads/" + doc["id"], json={"body": "broken", "title": "Broken"})
+    r = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints/1/restore")
+    assert r.status_code == 200
+    restored = r.get_json()
+    assert restored["title"] == "Original" and restored["body"] == "alpha\nbeta\n"
+
+    # Persisted in CouchDB and in the live room, so later live edits build on it.
+    assert srv.store.get(doc["id"])["body"] == "alpha\nbeta\n"
+    with srv._LOCK:
+        assert srv._room_locked(doc["id"]).value == "alpha\nbeta\n"
+    assert client.get("/api/pads/" + doc["id"]).get_json()["body"] == "alpha\nbeta\n"
+
+    # Restoring never creates or rewrites checkpoints.
+    listed = client.get("/api/gss/notes/" + doc["id"] + "/checkpoints").get_json()["checkpoints"]
+    assert len(listed) == 1 and listed[0]["seq"] == cp["seq"]
+    assert client.get("/api/gss/notes/" + doc["id"] + "/checkpoints/1").get_json() == cp
+
+    # Restore works after a process restart, purely from the stored snapshot.
+    srv._ROOMS.clear()
+    client.put("/api/pads/" + doc["id"], json={"body": "later edit"})
+    r = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints/1/restore")
+    assert r.status_code == 200 and r.get_json()["body"] == "alpha\nbeta\n"
+
+
+def test_checkpoints_ui_is_wired():
+    root = os.path.join(_HERE, "static")
+    index = open(os.path.join(root, "index.html"), encoding="utf-8").read()
+    gss = open(os.path.join(root, "js", "gss.js"), encoding="utf-8").read()
+    css = open(os.path.join(root, "css", "gss.css"), encoding="utf-8").read()
+    docs = open(os.path.join(root, "docs.html"), encoding="utf-8").read()
+    assert 'id="btnCheckpoints"' in index
+    assert 'js/gss.js?v=20261229a' in index
+    assert 'css/gss.css?v=20261229a' in index
+    assert "GSS.Checkpoints" in gss and "'/checkpoints'" in gss
+    assert "/restore" in gss
+    assert ".chk-modal" in css and ".chk-item" in css
+    assert 'id="checkpoints"' in docs and "Manual only" in docs
+
+
+def test_checkpoint_title_only_restore_and_cascade_delete(client):
+    _reset()
+    doc = _create(client, title="Old title", body="same body")
+    client.post("/api/gss/notes/" + doc["id"] + "/checkpoints", json={"name": "titled"})
+    client.put("/api/pads/" + doc["id"], json={"title": "New title"})
+    r = client.post("/api/gss/notes/" + doc["id"] + "/checkpoints/1/restore")
+    assert r.status_code == 200
+    assert r.get_json()["title"] == "Old title"
+    assert r.get_json()["body"] == "same body"
+    assert srv.store.get(doc["id"])["title"] == "Old title"
+
+    cp_id = srv._checkpoint_id(doc["id"], 1)
+    assert srv.store.get(cp_id) is not None
+    assert client.delete("/api/gss/notes/" + doc["id"]).status_code == 200
+    assert srv.store.get(cp_id) is None
 
 
 # ── Legacy singleton ───────────────────────────────────────────────────────
@@ -742,7 +873,7 @@ def test_share_page_has_contents_rail():
     assert "IntersectionObserver" in share
     assert "aria-current" in share and "scroll-margin-top" in css
     assert ".share-layout.has-toc" in css and ".share-toc a.is-current" in css
-    assert "/ate/tool/gss/css/gss.css?v=20261219b" in share
+    assert "/ate/tool/gss/css/gss.css?v=20261229a" in share
 
 
 def test_share_meta_uses_unified_pills():

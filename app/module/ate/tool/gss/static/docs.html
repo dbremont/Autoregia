@@ -305,14 +305,31 @@
         the title. Live edits use a CRDT, so simultaneous changes merge without overwriting one another.</p>
     </section>
 
+    <section id="checkpoints">
+      <h2>Checkpoints</h2>
+      <p class="body">A checkpoint is a manually named snapshot of the whole page — its title and Markdown body —
+        stored in the database so you can preview and restore it later.</p>
+      <ul class="plain">
+        <li><b>Save</b> — open the bookmark button beside Share, name the current page, and choose
+          <em>Save checkpoint</em>. Pending edits are saved first.</li>
+        <li><b>Manual only</b> — typing, saving, sharing, and restoring never create checkpoints automatically. The
+          list changes only when you save or delete one.</li>
+        <li><b>Preview &amp; restore</b> — select a checkpoint to read it. Restore replaces the current title and body
+          with the checkpoint's content; the checkpoint stays in the list. The replaced content is not snapshotted
+          automatically, so save it as a checkpoint first if you want to keep it.</li>
+        <li><b>Delete</b> — deleting a checkpoint is permanent; deleting the page removes all of its checkpoints.</li>
+      </ul>
+    </section>
+
     <section id="storage">
       <h2>Storage &amp; limits</h2>
       <ul class="plain">
-        <li><b>Store</b> — CouchDB, database <code>gss</code>, one document per page; the body is a Yjs CRDT
-          snapshot plus a compacted update log.</li>
+        <li><b>Store</b> — CouchDB, database <code>gss</code>, one document per page plus manual checkpoint side
+          documents; the body is a Yjs CRDT snapshot plus a compacted update log.</li>
         <li><b>Format</b> — GitHub-flavored Markdown with LaTeX math, rendered by the shared Autoregia renderer.</li>
         <li><b>No filing</b> — no folders, tags, or hierarchy; the manual order is the only structure.</li>
-        <li><b>No history</b> — deleting a page is permanent; there is no archive.</li>
+        <li><b>No automatic history</b> — only named checkpoints are kept; deleting a page is permanent and there is no
+          archive.</li>
       </ul>
     </section>
 

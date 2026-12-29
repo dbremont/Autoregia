@@ -6,7 +6,8 @@
    Preview, metrics, per-document share links, and Markdown export.
 
    Server: ../../server.py — /api/gss/notes (list, create, get, put, delete),
-   /api/gss/notes/<id>/events|ops (live Yjs CRDT sync), and share links.
+   /api/gss/notes/<id>/events|ops (live Yjs CRDT sync), manual named
+   checkpoints (/api/gss/notes/<id>/checkpoints), and share links.
    Rendering: AUTOREGIA.Markdown + KaTeX.
    ════════════════════════════════════════════════════════════ */
 window.GSS = window.GSS || {};
@@ -106,6 +107,7 @@ GSS.init = async function () {
   GSS.state.mode = GSS.defaultMode();
 
   GSS.el('navNew').onclick = GSS.newPad;
+  GSS.el('btnCheckpoints').onclick = function () { GSS.Checkpoints.open(); };
   GSS.el('btnShare').onclick = GSS.toggleShare;
   GSS.el('btnDelete').onclick = GSS.deletePad;
   GSS.railInit();
@@ -1471,6 +1473,278 @@ GSS.copyUrl = async function (url) {
     catch (_) { AUTOREGIA.toast('Copy failed'); }
     document.body.removeChild(ta);
   }
+};
+
+/* ── Manual named checkpoints ────────────────────────────────────────── */
+/* Checkpoints are explicit persisted snapshots in CouchDB. Editing or
+   saving the page never creates one; restoring replaces the current page
+   and leaves every checkpoint untouched. */
+GSS.Checkpoints = {
+  dialog: null,
+  docId: null,
+  list: [],
+  current: null,
+  selectedSeq: null,
+  _listToken: 0,
+  _previewToken: 0,
+
+  fmtWhen: function (iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+  },
+
+  open: function () {
+    const doc = GSS.state.doc;
+    if (!doc) return;
+    if (this.dialog) this.close();
+    this.docId = doc.id;
+    this.list = [];
+    this.current = null;
+    this.selectedSeq = null;
+    const ov = document.createElement('div');
+    ov.className = 'modal-overlay';
+    ov.innerHTML =
+      '<div class="modal chk-modal" role="dialog" aria-modal="true" aria-labelledby="chkTitle">' +
+        '<div class="modal-header">' +
+          '<h2 id="chkTitle">' + GSS.icon('bookmark', 16) + ' Checkpoints — ' +
+            GSS.esc(doc.title || 'Untitled') + '</h2>' +
+          '<button class="btn-icon" type="button" aria-label="Close" data-x="close">' +
+            GSS.icon('x', 16) + '</button>' +
+        '</div>' +
+        '<div class="modal-body">' +
+          '<form class="chk-create" id="chkCreateForm">' +
+            '<label class="chk-label" for="chkName">Save the current page as a named checkpoint</label>' +
+            '<div class="chk-create-row">' +
+              '<input type="text" id="chkName" maxlength="120" autocomplete="off" ' +
+                'placeholder="e.g. before restructuring" aria-label="Checkpoint name" data-autofocus>' +
+              '<button class="btn btn-primary btn-sm" type="submit" id="chkSaveBtn">' +
+                GSS.icon('bookmark', 12) + ' Save checkpoint</button>' +
+            '</div>' +
+            '<p class="form-hint">Manual only — editing or saving the page never creates checkpoints. ' +
+              'Restoring replaces the current page and does not save it first.</p>' +
+          '</form>' +
+          '<div class="chk-layout">' +
+            '<div class="chk-list-col">' +
+              '<div class="chk-col-label">Saved checkpoints</div>' +
+              '<div class="chk-list" id="chkList" aria-live="polite">' +
+                '<div class="chk-empty">Loading…</div></div>' +
+            '</div>' +
+            '<div class="chk-preview" id="chkPreview">' +
+              '<div class="chk-empty">Select a checkpoint to preview it.</div></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    this.dialog = AUTOREGIA.dialog(ov, {
+      label: 'Checkpoints',
+      onClose: function () {
+        ov.remove();
+        GSS.Checkpoints.dialog = null;
+        GSS.Checkpoints.docId = null;
+        GSS.Checkpoints.list = [];
+        GSS.Checkpoints.current = null;
+        GSS.Checkpoints.selectedSeq = null;
+        GSS.Checkpoints._listToken++;
+        GSS.Checkpoints._previewToken++;
+      },
+    });
+    ov.querySelector('[data-x="close"]').onclick = function () { GSS.Checkpoints.close(); };
+    ov.querySelector('#chkCreateForm').onsubmit = function (e) { GSS.Checkpoints.create(e); };
+    this.load();
+  },
+
+  close: function () {
+    if (this.dialog) this.dialog.close();
+  },
+
+  load: async function (selectSeq) {
+    const docId = this.docId;
+    const token = ++this._listToken;
+    const listEl = GSS.el('chkList');
+    if (!docId || !listEl) return;
+    try {
+      const data = await GSS.api('notes/' + encodeURIComponent(docId) + '/checkpoints');
+      if (token !== this._listToken || docId !== this.docId || !this.dialog) return;
+      this.list = data.checkpoints || [];
+      this.renderList();
+      if (!this.list.length) {
+        this.selectedSeq = null;
+        this.current = null;
+        this.renderEmptyPreview('No checkpoints yet. Name the current page above and save it to keep a restore point.');
+        return;
+      }
+      const seqs = this.list.map(function (c) { return c.seq; });
+      let wanted = this.selectedSeq;
+      if (selectSeq != null && seqs.indexOf(selectSeq) !== -1) wanted = selectSeq;
+      if (wanted == null || seqs.indexOf(wanted) === -1) wanted = this.list[0].seq;
+      await this.select(wanted);
+    } catch (err) {
+      if (token !== this._listToken || docId !== this.docId) return;
+      this.list = [];
+      this.selectedSeq = null;
+      this.current = null;
+      const el = GSS.el('chkList');
+      if (el) el.innerHTML = '<div class="chk-empty">' + GSS.esc(err.message || 'Could not load checkpoints') + '</div>';
+      this.renderEmptyPreview('Checkpoints could not be loaded.');
+    }
+  },
+
+  renderList: function () {
+    const el = GSS.el('chkList');
+    if (!el) return;
+    if (!this.list.length) {
+      el.innerHTML = '<div class="chk-empty">No checkpoints yet.</div>';
+      return;
+    }
+    el.innerHTML = this.list.map(function (c) {
+      const active = GSS.Checkpoints.selectedSeq === c.seq;
+      return '<button type="button" class="chk-item' + (active ? ' active' : '') + '" data-seq="' + c.seq +
+        '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+        '<span class="chk-item-name">' + GSS.esc(c.name) + '</span>' +
+        '<span class="chk-item-meta">' + GSS.esc(GSS.Checkpoints.fmtWhen(c.created_at)) + ' · ' +
+          (c.words || 0) + ' word' + (c.words === 1 ? '' : 's') + '</span>' +
+        '</button>';
+    }).join('');
+    el.querySelectorAll('.chk-item').forEach(function (b) {
+      b.onclick = function () { GSS.Checkpoints.select(parseInt(b.dataset.seq, 10)); };
+    });
+  },
+
+  select: async function (seq) {
+    this.selectedSeq = seq;
+    this.renderList();
+    const docId = this.docId;
+    const token = ++this._previewToken;
+    const el = GSS.el('chkPreview');
+    if (!docId || !el) return;
+    el.innerHTML = '<div class="chk-empty">Loading checkpoint…</div>';
+    try {
+      const cp = await GSS.api('notes/' + encodeURIComponent(docId) + '/checkpoints/' + seq);
+      if (token !== this._previewToken || docId !== this.docId || !this.dialog) return;
+      this.current = cp;
+      this.renderPreview(cp);
+    } catch (err) {
+      if (token !== this._previewToken || docId !== this.docId) return;
+      this.current = null;
+      this.renderEmptyPreview(err.message || 'Could not load that checkpoint.');
+    }
+  },
+
+  renderEmptyPreview: function (message) {
+    const el = GSS.el('chkPreview');
+    if (el) el.innerHTML = '<div class="chk-empty">' + GSS.esc(message) + '</div>';
+  },
+
+  renderPreview: function (cp) {
+    const el = GSS.el('chkPreview');
+    if (!el) return;
+    const words = cp.words || 0;
+    const body = cp.body
+      ? AUTOREGIA.Markdown.render(cp.body)
+      : '<p class="chk-empty">This checkpoint has an empty body.</p>';
+    el.innerHTML =
+      '<div class="chk-preview-head">' +
+        '<div class="chk-preview-meta">' +
+          '<div class="chk-preview-name">' + GSS.esc(cp.name) + '</div>' +
+          '<div class="chk-preview-sub">' + GSS.esc(this.fmtWhen(cp.created_at)) + ' · ' +
+            words + ' word' + (words === 1 ? '' : 's') + ' · title “' +
+            GSS.esc(cp.title || 'Untitled') + '”</div>' +
+        '</div>' +
+        '<div class="chk-preview-actions">' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="chkDeleteBtn">' +
+            GSS.icon('trash-2', 12) + ' Delete</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="chkRestoreBtn">' +
+            GSS.icon('history', 12) + ' Restore</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="chk-preview-body"><div class="scratch-doc">' + body + '</div></div>';
+    el.querySelector('#chkRestoreBtn').onclick = function () { GSS.Checkpoints.restore(cp); };
+    el.querySelector('#chkDeleteBtn').onclick = function () { GSS.Checkpoints.remove(cp); };
+  },
+
+  create: async function (e) {
+    e.preventDefault();
+    const docId = this.docId;
+    const input = GSS.el('chkName');
+    if (!docId || !input) return;
+    const name = input.value.trim();
+    if (!name) {
+      input.focus();
+      AUTOREGIA.toast('Name the checkpoint first');
+      return;
+    }
+    const btn = GSS.el('chkSaveBtn');
+    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+    try {
+      await GSS.save();  // flush pending edits so the snapshot is the visible page
+      if (!this.dialog || docId !== this.docId) return;
+      const cp = await GSS.api('notes/' + encodeURIComponent(docId) + '/checkpoints', {
+        method: 'POST', body: { name: name },
+      });
+      if (!this.dialog || docId !== this.docId) return;
+      input.value = '';
+      await this.load(cp.seq);
+      AUTOREGIA.toast('Checkpoint saved');
+    } catch (err) {
+      AUTOREGIA.toast(err.message || 'Could not save checkpoint');
+    } finally {
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+    }
+  },
+
+  remove: async function (cp) {
+    const docId = this.docId;
+    if (!docId || !cp) return;
+    const ok = await AUTOREGIA.confirmDialog({
+      title: 'Delete checkpoint',
+      message: 'Delete checkpoint “' + cp.name + '”? The current page is not affected.',
+      confirmText: 'Delete',
+    });
+    if (!ok || docId !== this.docId) return;
+    try {
+      await GSS.api('notes/' + encodeURIComponent(docId) + '/checkpoints/' + cp.seq, { method: 'DELETE' });
+      if (!this.dialog || docId !== this.docId) return;
+      if (this.selectedSeq === cp.seq) this.selectedSeq = null;
+      this.current = null;
+      await this.load();
+      const first = document.querySelector('#chkList .chk-item');
+      if (first) first.focus();
+      AUTOREGIA.toast('Checkpoint deleted');
+    } catch (err) {
+      AUTOREGIA.toast(err.message || 'Could not delete checkpoint');
+    }
+  },
+
+  restore: async function (cp) {
+    const docId = this.docId;
+    if (!docId || !cp) return;
+    const ok = await AUTOREGIA.confirmDialog({
+      title: 'Restore checkpoint',
+      message: 'Replace the current title and body with checkpoint “' + cp.name +
+        '”? The current content is not saved automatically — save it as a checkpoint first if you want to keep it.',
+      confirmText: 'Restore',
+    });
+    if (!ok || docId !== this.docId) return;
+    try {
+      await GSS.save();  // flush pending edits before the restore lands
+      if (!this.dialog || docId !== this.docId) return;
+      const saved = await GSS.api('notes/' + encodeURIComponent(docId) + '/checkpoints/' + cp.seq + '/restore', {
+        method: 'POST',
+      });
+      this.close();
+      if (GSS.state.doc && GSS.state.doc.id === saved.id) {
+        GSS.updateSummary(saved);
+        await GSS.openPad(saved.id);
+      }
+      AUTOREGIA.toast('Restored checkpoint “' + cp.name + '”');
+    } catch (err) {
+      AUTOREGIA.toast(err.message || 'Could not restore checkpoint');
+    }
+  },
 };
 
 /* ── Keyboard ────────────────────────────────────────────────────────── */

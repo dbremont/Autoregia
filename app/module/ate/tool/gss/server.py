@@ -14,6 +14,7 @@ elsewhere (MAD holds records, PKS holds knowledge, AOOS holds action).
     /ate/tool/gss/api/gss/notes/<id>/events SSE live session (sync + updates)
     /ate/tool/gss/api/gss/notes/<id>/state  GET one-shot sync snapshot fallback
     /ate/tool/gss/api/gss/notes/<id>/ops    POST a Yjs CRDT update
+    /ate/tool/gss/api/gss/notes/<id>/checkpoints  manual named checkpoints
     /ate/tool/gss/api/gss/notes/<id>/share[s]
     /ate/tool/gss/api/gss/shared/<token>    public read/edit by share token
     /ate/tool/gss/api/gss/shared/<token>/events|state|ops  live share session
@@ -24,6 +25,8 @@ The old ``/api/pads…``, ``/api/shared/…`` and ``/api/scratch…`` routes rem
 as aliases for existing clients and links.
 
 Store DB: ``gss``, documents ``PAD-*``, seeded from data/pads.json.
+Manual named checkpoints are ``GSSCHK-*`` side documents in the same DB;
+they hold plain title/body snapshots and are independent of the CRDT log.
 The legacy singleton ``GSS-SCRATCHPAD`` is migrated to ``PAD-SCRATCHPAD``
 on first touch, so existing bodies and share tokens survive.
 
@@ -69,6 +72,7 @@ app = Flask(__name__, static_folder=os.path.join(_HERE, "static"))
 
 SEED_PATH = os.path.join(_HERE, "data", "pads.json")
 PAD_PREFIX = "PAD-"
+CHECKPOINT_PREFIX = "GSSCHK-"
 FIRST_ID = "PAD-SCRATCHPAD"
 LEGACY_ID = "GSS-SCRATCHPAD"
 SHARE_PERMISSIONS = ("view", "edit")
@@ -189,6 +193,50 @@ def _find_by_token(token):
             if grant.get("token") == token:
                 return doc, grant
     return None, None
+
+
+# ── Manual named checkpoints (persistent side documents) ──────────────────
+def _checkpoint_id(pad_id, seq):
+    return f"{CHECKPOINT_PREFIX}{pad_id}-{int(seq):06d}"
+
+
+def _checkpoints(pad_id):
+    """All checkpoint docs for one pad, oldest first, read from the store."""
+    start = f"{CHECKPOINT_PREFIX}{pad_id}-"
+    docs = [d for d in store.docs_range(start, start + "~")
+            if d.get("pad_id") == pad_id]
+    return sorted(docs, key=lambda d: int(d.get("seq") or 0))
+
+
+def _checkpoint_or_none(pad_id, seq):
+    cp = store.get(_checkpoint_id(pad_id, seq))
+    if (cp and cp.get("pad_id") == pad_id
+            and int(cp.get("seq") or 0) == int(seq)
+            and str(cp.get("id", "")).startswith(CHECKPOINT_PREFIX)):
+        return cp
+    return None
+
+
+def _checkpoint_summary(cp):
+    return {k: cp.get(k) for k in (
+        "id", "pad_id", "seq", "name", "title", "words", "created_at")}
+
+
+def _clean_checkpoint_name(name):
+    text = name.strip() if isinstance(name, str) else ""
+    if not text:
+        raise ValueError("a checkpoint name is required")
+    return text[:120]
+
+
+def _next_checkpoint_seq(pad_id):
+    existing = _checkpoints(pad_id)
+    return (int(existing[-1].get("seq") or 0) + 1) if existing else 1
+
+
+def _delete_checkpoints(pad_id):
+    for cp in _checkpoints(pad_id):
+        store.delete(cp["id"])
 
 
 # ── CRDT rooms, persistence, live events ──────────────────────────────────
@@ -604,6 +652,7 @@ def delete_pad(pad_id):
         shares = doc.get("shares") or []
         store.delete(pad_id)
         _delete_ops_upto(pad_id, 10 ** 9)
+        _delete_checkpoints(pad_id)
         _ROOMS.pop(pad_id, None)
         _PRESENCE.pop(pad_id, None)
         remaining = _pads()
@@ -739,6 +788,97 @@ def revoke_share(pad_id, token):
             broker.publish(f"share:{token}", "revoked", {})
             return jsonify({"revoked": token})
         return jsonify({"revoked": None}), 404
+
+
+# ── Manual named checkpoints ──────────────────────────────────────────────
+# Only explicit user actions create, restore, or delete checkpoints. A
+# checkpoint is a plain persisted snapshot (title + Markdown body) in the
+# gss DB, independent of the CRDT room and op log; saving or editing the
+# pad never creates one.
+@app.route("/api/gss/notes/<pad_id>/checkpoints", methods=["GET"])
+def list_checkpoints(pad_id):
+    with _LOCK:
+        if not _get_pad(pad_id):
+            return jsonify({"error": "no such scratchpad"}), 404
+        checkpoints = [_checkpoint_summary(cp)
+                       for cp in reversed(_checkpoints(pad_id))]
+        return jsonify({"checkpoints": checkpoints})
+
+
+@app.route("/api/gss/notes/<pad_id>/checkpoints", methods=["POST"])
+def create_checkpoint(pad_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        name = _clean_checkpoint_name(data.get("name"))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        seq = _next_checkpoint_seq(pad_id)
+        body = doc.get("body") or ""
+        cp = {
+            "id": _checkpoint_id(pad_id, seq),
+            "pad_id": pad_id,
+            "seq": seq,
+            "name": name,
+            "title": doc.get("title") or "Untitled",
+            "body": body,
+            "words": len(body.split()),
+            "created_at": now_iso(),
+        }
+        store.put(cp)
+        return jsonify(cp), 201
+
+
+@app.route("/api/gss/notes/<pad_id>/checkpoints/<int:seq>", methods=["GET"])
+def get_checkpoint(pad_id, seq):
+    with _LOCK:
+        if not _get_pad(pad_id):
+            return jsonify({"error": "no such scratchpad"}), 404
+        cp = _checkpoint_or_none(pad_id, seq)
+        if not cp:
+            return jsonify({"error": "no such checkpoint"}), 404
+        return jsonify(cp)
+
+
+@app.route("/api/gss/notes/<pad_id>/checkpoints/<int:seq>", methods=["DELETE"])
+def delete_checkpoint(pad_id, seq):
+    with _LOCK:
+        if not _get_pad(pad_id):
+            return jsonify({"error": "no such scratchpad"}), 404
+        cp = _checkpoint_or_none(pad_id, seq)
+        if not cp:
+            return jsonify({"error": "no such checkpoint"}), 404
+        store.delete(cp["id"])
+        return jsonify({"deleted": cp["id"]})
+
+
+@app.route("/api/gss/notes/<pad_id>/checkpoints/<int:seq>/restore",
+           methods=["POST"])
+def restore_checkpoint(pad_id, seq):
+    """Replace the current note with a checkpoint; checkpoints are immutable."""
+    with _LOCK:
+        doc = _get_pad(pad_id)
+        if not doc:
+            return jsonify({"error": "no such scratchpad"}), 404
+        cp = _checkpoint_or_none(pad_id, seq)
+        if not cp:
+            return jsonify({"error": "no such checkpoint"}), 404
+        title = cp.get("title") or "Untitled"
+        body = cp.get("body") or ""
+        room = _room_locked(pad_id, doc)
+        update = room.replace_text(body)
+        if update:
+            event = _apply_update_locked(doc, room, update, title=title)
+            _publish_update(doc, event)
+        elif (doc.get("title") or "Untitled") != title:
+            doc["title"] = title
+            doc["updated_at"] = now_iso()
+            store.put(doc)
+            _publish_meta(doc)
+        return jsonify(_public_doc(doc))
 
 
 # ── Public share surface ───────────────────────────────────────────────────
