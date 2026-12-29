@@ -83,16 +83,34 @@
 }
 .ao-header-action.btn-secondary { color: var(--oxford); }
 .ao-header-action.btn-secondary:hover { color: var(--oxford-deep); border-color: var(--oxford); }
-.ao-header-icon-wrap {
+
+/* Classical printer's-mark monogram: a ruled seal, serif initial, and a
+   shared small plus sign for the new/declare action. */
+.ao-letter-mark {
   position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: var(--space-6); height: var(--space-6);
+  border: var(--hairline) solid currentColor; border-radius: var(--radius-pill);
+  color: inherit;
 }
-.ao-header-plus {
-  position: absolute; right: -6px; bottom: -5px;
-  width: var(--space-4); height: var(--space-4);
+.ao-letter-mark::before {
+  content: ""; position: absolute; inset: var(--space-0-5); pointer-events: none;
+  border: var(--hairline) solid currentColor; border-radius: var(--radius-pill); opacity: 0.28;
+}
+.ao-letter-glyph {
+  position: relative; z-index: 0;
+  font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600;
+  line-height: 1; letter-spacing: 0;
+}
+.ao-letter-plus {
+  position: absolute; z-index: 1; right: calc(var(--space-1) * -1); bottom: calc(var(--space-1) * -1);
   display: inline-flex; align-items: center; justify-content: center;
-  border: var(--hairline) solid var(--color-border); border-radius: var(--radius-pill);
+  width: var(--space-3); height: var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display); font-size: var(--text-2xs); font-weight: 600; line-height: 1;
   background: var(--color-surface); color: var(--oxford);
 }
+.btn-primary .ao-letter-plus { background: var(--paper-on-accent); color: var(--oxford-deep); }
+.btn-secondary .ao-letter-plus { background: var(--oxford); color: var(--paper-on-accent); }
 
 @media (max-width: 760px) {
   .shortcut-grid,
