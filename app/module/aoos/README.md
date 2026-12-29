@@ -146,7 +146,7 @@ aoos/
     ├── index.html         # app-shell: header, sidebar, views, modals, command palette
     ├── css/               # design tokens & components (mirrors MAD/PTOCS)
     └── js/
-        ├── store.js       # data layer (localStorage + API)
+        ├── store.js       # data layer (CouchDB via API)
         ├── icons.js       # self-hosted Lucide icon set (<ao-icon>)
         ├── vendor/
         │   └── echarts.min.js  # Apache ECharts (self-hosted, offline-first)

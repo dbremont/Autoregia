@@ -1,5 +1,5 @@
 /* ============================================================
-   AOOS Store - Data Layer (localStorage + API)
+   AOOS Store - Data Layer (CouchDB via API)
    ============================================================ */
 window.AO = window.AO || {};
 AO.Store = (function () {
@@ -8,6 +8,8 @@ AO.Store = (function () {
   let sessions = [];
   let stats = {};
   let listeners = [];
+
+  const LEGACY_CACHE_KEYS = ['aoos_actions', 'aoos_blocks', 'aoos_sessions'];
 
   function notify() { listeners.forEach(function (fn) { fn(); }); }
 
@@ -35,51 +37,61 @@ AO.Store = (function () {
 
   function normalizeActions(list) { return (Array.isArray(list) ? list : []).map(normalizeAction); }
 
+  function clearLegacyCache() {
+    try {
+      LEGACY_CACHE_KEYS.forEach(function (key) { localStorage.removeItem(key); });
+    } catch (e) { /* localStorage unavailable */ }
+  }
+
+  async function apiJSON(path, options) {
+    const res = await fetch(path, options);
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* empty body */ }
+    if (!res.ok) {
+      const detail = body && (body.error || body.message);
+      throw new Error(detail || ('HTTP ' + res.status));
+    }
+    return body;
+  }
+
+  async function fetchFromAPI() {
+    const [ra, rb, rs] = await Promise.all([
+      apiJSON('/aoos/api/actions'),
+      apiJSON('/aoos/api/blocks'),
+      apiJSON('/aoos/api/sessions'),
+    ]);
+    actions = normalizeActions(ra);
+    blocks = Array.isArray(rb) ? rb : [];
+    sessions = Array.isArray(rs) ? rs : [];
+  }
+
   async function load() {
-    const sa = localStorage.getItem('aoos_actions');
-    const sb = localStorage.getItem('aoos_blocks');
-    const ss = localStorage.getItem('aoos_sessions');
-    if (sa) { try { actions = normalizeActions(JSON.parse(sa)); } catch { actions = []; } }
-    if (sb) { try { blocks = JSON.parse(sb); } catch { blocks = []; } }
-    if (ss) { try { sessions = JSON.parse(ss); } catch { sessions = []; } }
-    if (!actions.length && !blocks.length && !sessions.length) { await fetchFromAPI(); }
-    else saveLocal();
+    clearLegacyCache();
+    try {
+      await fetchFromAPI();
+    } catch (e) {
+      console.error('[aoos] database unavailable', e);
+      actions = [];
+      blocks = [];
+      sessions = [];
+      stats = {};
+      if (AO.toast) AO.toast('AOOS database unavailable');
+    }
     await refreshStats();
     notify();
     return { actions: actions, blocks: blocks, sessions: sessions };
   }
 
-  async function fetchFromAPI() {
-    try {
-      const [ra, rb, rs] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions')]);
-      if (ra.ok) actions = normalizeActions(await ra.json());
-      if (rb.ok) blocks = await rb.json();
-      if (rs.ok) sessions = await rs.json();
-      saveLocal();
-    } catch (e) { console.warn('API unavailable, using local storage only'); }
-  }
-
   async function refreshFromAPI() {
-    try {
-      const [ra, rb, rs] = await Promise.all([fetch('/aoos/api/actions'), fetch('/aoos/api/blocks'), fetch('/aoos/api/sessions')]);
-      if (ra.ok) actions = normalizeActions(await ra.json());
-      if (rb.ok) blocks = await rb.json();
-      if (rs.ok) sessions = await rs.json();
-      saveLocal(); await refreshStats(); notify();
-    } catch (e) { /* keep local */ }
+    await fetchFromAPI();
+    await refreshStats();
+    notify();
   }
 
   async function refreshStats() {
     try {
-      const res = await fetch('/aoos/api/dashboard/stats');
-      if (res.ok) stats = await res.json();
-    } catch (e) { /* ignore */ }
-  }
-
-  function saveLocal() {
-    localStorage.setItem('aoos_actions', JSON.stringify(actions));
-    localStorage.setItem('aoos_blocks', JSON.stringify(blocks));
-    localStorage.setItem('aoos_sessions', JSON.stringify(sessions));
+      stats = await apiJSON('/aoos/api/dashboard/stats');
+    } catch (e) { /* keep last stats */ }
   }
 
   function getActions() { return [...actions]; }
@@ -91,87 +103,73 @@ AO.Store = (function () {
   function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (f) { return f !== fn; }); }; }
 
   async function addAction(data) {
-    try {
-      const res = await fetch('/aoos/api/actions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      await res.json(); await refreshFromAPI();
-    } catch (e) {
-      const now = new Date().toISOString();
-      const a = Object.assign({ id: genId('ACT'), record_id: genId('REC'), kind: 'Task',
-        scheduling_state: 'unscheduled', dependencies: [], external_mappings: [],
-        pinned: false, strategic: {}, annotations: [], created_at: now, updated_at: now }, data);
-      actions.unshift(a); saveLocal(); await refreshStats(); notify();
-    }
+    await apiJSON('/aoos/api/actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    await refreshFromAPI();
   }
 
   async function updateAction(id, updates) {
-    try {
-      const res = await fetch('/aoos/api/actions/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
-      await res.json(); await refreshFromAPI();
-    } catch (e) {
-      const idx = actions.findIndex(function (a) { return a.id === id; });
-      if (idx === -1) return;
-      actions[idx] = Object.assign({}, actions[idx], updates, { updated_at: new Date().toISOString() });
-      saveLocal(); notify();
-    }
+    await apiJSON('/aoos/api/actions/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    });
+    await refreshFromAPI();
   }
 
   async function removeAction(id) {
-    try { await fetch('/aoos/api/actions/' + id, { method: 'DELETE' }); await refreshFromAPI(); }
-    catch (e) { actions = actions.filter(function (a) { return a.id !== id; }); saveLocal(); notify(); }
+    await apiJSON('/aoos/api/actions/' + id, { method: 'DELETE' });
+    await refreshFromAPI();
   }
 
   async function togglePin(id) {
-    try { await fetch('/aoos/api/actions/' + id + '/pin', { method: 'POST' }); await refreshFromAPI(); }
-    catch (e) {
-      const a = getById(id); if (!a) return;
-      a.pinned = !a.pinned; a.updated_at = new Date().toISOString(); saveLocal(); notify();
-    }
+    await apiJSON('/aoos/api/actions/' + id + '/pin', { method: 'POST' });
+    await refreshFromAPI();
   }
 
   async function addBlock(data) {
-    try {
-      const res = await fetch('/aoos/api/blocks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      const b = await res.json();
-      if (b.conflict_flags && b.conflict_flags.length) AO.toast(b.conflict_flags.length + ' conflict(s) detected on this block');
-      await refreshFromAPI();
-      return b;
-    } catch (e) { return null; }
+    const b = await apiJSON('/aoos/api/blocks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (b && b.conflict_flags && b.conflict_flags.length) {
+      if (AO.toast) AO.toast(b.conflict_flags.length + ' conflict(s) detected on this block');
+    }
+    await refreshFromAPI();
+    return b;
   }
 
   async function removeBlock(id) {
-    try { await fetch('/aoos/api/blocks/' + id, { method: 'DELETE' }); await refreshFromAPI(); }
-    catch (e) { blocks = blocks.filter(function (b) { return b.id !== id; }); saveLocal(); notify(); }
+    await apiJSON('/aoos/api/blocks/' + id, { method: 'DELETE' });
+    await refreshFromAPI();
   }
 
   /* ── Work Sessions (Component D — Execution & Actuals) ─────── */
   async function addSession(data) {
-    try {
-      const res = await fetch('/aoos/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      await res.json(); await refreshFromAPI();
-    } catch (e) {
-      const now = new Date().toISOString();
-      const s = Object.assign({ id: genId('SES'), action_id: null, block_id: null, description: '',
-        started_at: now, ended_at: now, status: 'completed', capacity: null, source: 'manual',
-        created_at: now, updated_at: now }, data);
-      sessions.unshift(s); saveLocal(); notify();
-    }
+    await apiJSON('/aoos/api/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    await refreshFromAPI();
   }
 
   async function updateSession(id, updates) {
-    try {
-      await fetch('/aoos/api/sessions/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
-      await refreshFromAPI();
-    } catch (e) {
-      const idx = sessions.findIndex(function (s) { return s.id === id; });
-      if (idx === -1) return;
-      sessions[idx] = Object.assign({}, sessions[idx], updates, { updated_at: new Date().toISOString() });
-      saveLocal(); notify();
-    }
+    await apiJSON('/aoos/api/sessions/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    });
+    await refreshFromAPI();
   }
 
   async function removeSession(id) {
-    try { await fetch('/aoos/api/sessions/' + id, { method: 'DELETE' }); await refreshFromAPI(); }
-    catch (e) { sessions = sessions.filter(function (s) { return s.id !== id; }); saveLocal(); notify(); }
+    await apiJSON('/aoos/api/sessions/' + id, { method: 'DELETE' });
+    await refreshFromAPI();
   }
 
   function genId(prefix) {

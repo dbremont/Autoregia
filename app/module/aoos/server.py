@@ -219,6 +219,7 @@ def toggle_pin(action_id):
     a["pinned"] = not a.get("pinned", False)
     a["updated_at"] = now_iso()
     save(ACTIONS_PATH, actions)
+    return jsonify(a)
 
 
 # ════════════════════════════════════════════════════════════════════════════
