@@ -3,7 +3,7 @@
 > Entry point to the Autoregia design-system specification. This page maps
 > the normative documents; it summarizes intent and contains no token values;
 > `spec/ui.spec` remains normative.
-> **Reconciliation stamp.** 2026-12-22 · `spec/ui.spec` revision 2026-12-22.
+> **Reconciliation stamp.** 2026-12-29 · `spec/ui.spec` revision 2026-12-29.
 
 **Normative specification:** [`spec/ui.spec`](spec/ui.spec) — foundations,
 components, interaction, accessibility, governance, policy register, voice.
@@ -106,10 +106,10 @@ no local token or component fork, and passes the four enforcement tiers of
 4. **Review** — criteria marked `review` in `spec/ui.spec` §10.0, checked at
    PR time.
 
-CI runs the three machine tiers — lint, docs reconciliation, and browser —
-on every push to `main` and every pull request (`.github/workflows/ui.yml`);
-the review tier is applied at PR time. A change to a rule ships the specification and its implementation in
-one diff.
+The three machine tiers — lint, docs reconciliation, and browser — are run
+locally (`make audit-ui`); GitHub Actions only builds and pushes the container
+image. The review tier is applied at PR time. A change to a rule ships the
+specification and its implementation in one diff.
 
 ---
 

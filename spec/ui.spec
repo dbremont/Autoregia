@@ -12,7 +12,7 @@
 
 > **Normative language.** MUST / MUST NOT / SHOULD / MAY follow the RFC 2119-style convention: MUST marks a conformance requirement, SHOULD a reviewed default whose deviation needs a recorded reason (§11.4), and MAY an option.
 
-> **Revision.** 2026-12-22.
+> **Revision.** 2026-12-29.
 
 ---
 
@@ -1443,10 +1443,10 @@ one human review:
 | browser | overflow, console errors, failed fetches at 320–1440, axe-core | `ui_audit.py --check --axe [--views]` |
 | review | everything marked `review` in §10.0 — semantics, keyboard, states, print | human, at PR time |
 
-`make audit-ui` runs lint + docs + browser. CI runs the same three machine
-tiers on every push to `main` and every pull request
-(`.github/workflows/ui.yml`), plus axe-core. The tiers
-are enforced, not aspirational: a lint failure blocks the merge.
+`make audit-ui` runs lint + docs + browser. The three machine tiers are run
+locally before shipping, not in GitHub Actions — CI only builds and pushes
+the container image. The tiers are enforced, not aspirational: a lint failure
+blocks shipping.
 
 ---
 
