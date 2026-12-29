@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="/aoos/css/layout.css?v=20261212j">
   <link rel="stylesheet" href="/ui/css/components.css?v=6d0cfefe">
   <link rel="stylesheet" href="/ui/css/views.css?v=925fd30e">
-  <link rel="stylesheet" href="/aoos/css/components.css?v=20261228e">
-  <link rel="stylesheet" href="/aoos/css/views.css?v=20261228n">
+  <link rel="stylesheet" href="/aoos/css/components.css?v=20261229a">
+  <link rel="stylesheet" href="/aoos/css/views.css?v=20261229a">
   <link rel="stylesheet" href="/ui/css/command-palette.css?v=60472911">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
   <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
@@ -44,7 +44,8 @@
         <input type="search" id="globalSearch" placeholder="Search actions…" aria-label="Search actions" autocomplete="off">
       </div>
       <div class="header-actions">
-        <button class="btn btn-primary btn-sm" id="btnNewAction" title="New action (N)"><ao-icon name="plus" size="16"></ao-icon> New action</button>
+        <button type="button" class="btn btn-primary btn-sm ao-header-action" id="btnNewAction" title="New action (N)" aria-label="New action"><ao-icon name="plus" size="16"></ao-icon></button>
+        <button type="button" class="btn btn-secondary btn-sm ao-header-action" id="btnNewProblem" title="Declare problem" aria-label="Declare problem"><span class="ao-header-icon-wrap"><ao-icon name="alert-triangle" size="16"></ao-icon><span class="ao-header-plus" aria-hidden="true"><ao-icon name="plus" size="12"></ao-icon></span></span></button>
       </div>
     </div>
   </header>
@@ -245,8 +246,8 @@
 <script src="/ui/js/charts.js?v=18045a95"></script>
 <script src="/ui/js/ui.js?v=7ecd9cef"></script>
 
-<script src="/aoos/js/app.js?v=20261228n"></script>
-<script src="/aoos/js/problems.js?v=20261228n"></script>
+<script src="/aoos/js/app.js?v=20261229a"></script>
+<script src="/aoos/js/problems.js?v=20261229a"></script>
 <script src="/aoos/js/actions.js?v=20261228n"></script>
 <script src="/aoos/js/calendar.js?v=20261228e"></script>
 <script src="/aoos/js/dashboard.js?v=20261228o"></script>
@@ -254,7 +255,7 @@
 <script src="/aoos/js/sessions.js?v=20261228j"></script>
 <script src="/aoos/js/representation.js?v=20261228g"></script>
 <script src="/aoos/js/about.js?v=20261228n"></script>
-<script src="/aoos/js/command-palette.js?v=20261228n"></script>
+<script src="/aoos/js/command-palette.js?v=20261229a"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => { AO.init(); });
 </script>

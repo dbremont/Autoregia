@@ -276,6 +276,7 @@ function isInteractive(el) {
 
 AO.setupHeaderButtons = function () {
   const na = document.getElementById('btnNewAction'); if (na) na.addEventListener('click', () => AO.Action.newAction());
+  const np = document.getElementById('btnNewProblem'); if (np) np.addEventListener('click', () => AO.Problems.openNew());
   const hp = document.getElementById('btnHelp'); if (hp) hp.addEventListener('click', e => { e.preventDefault(); AO.Help.toggle(); });
 };
 

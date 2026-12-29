@@ -75,6 +75,25 @@
   font-size: var(--text-xs); color: var(--color-text-muted);
 }
 
+/* ── Header icon-only actions ─────────────────────────── */
+.ao-header-action {
+  flex: 0 0 auto; position: relative; justify-content: center;
+  width: var(--control-h-md); height: var(--control-h-md);
+  min-height: var(--control-h-md); padding: 0;
+}
+.ao-header-action.btn-secondary { color: var(--oxford); }
+.ao-header-action.btn-secondary:hover { color: var(--oxford-deep); border-color: var(--oxford); }
+.ao-header-icon-wrap {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+}
+.ao-header-plus {
+  position: absolute; right: -6px; bottom: -5px;
+  width: var(--space-4); height: var(--space-4);
+  display: inline-flex; align-items: center; justify-content: center;
+  border: var(--hairline) solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--oxford);
+}
+
 @media (max-width: 760px) {
   .shortcut-grid,
   .view-help-grid { grid-template-columns: 1fr; }

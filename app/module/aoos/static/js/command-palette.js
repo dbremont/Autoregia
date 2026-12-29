@@ -57,6 +57,7 @@ AO.CommandPalette._commands = function () {
     { label: 'Go to work session', icon: 'timer', run: () => AO.navigate('representation', 'sessions') },
     { label: 'Go to about', icon: 'info', run: () => AO.navigate('about') },
     { label: 'New action', icon: 'plus', run: () => { AO.CommandPalette.close(); AO.Action.newAction(); } },
+    { label: 'Declare problem', icon: 'alert-triangle', run: () => { AO.CommandPalette.close(); AO.Problems.openNew(); } },
     { label: 'Open help (F1)', icon: 'help-circle', run: () => AO.Help.open() },
   ];
 };
