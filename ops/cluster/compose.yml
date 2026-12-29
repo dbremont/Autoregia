@@ -58,6 +58,9 @@ services:
       CTES_RUNTIME_TOKEN: ${CTES_RUNTIME_TOKEN:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      # fin-research is a private submodule omitted from CI images; serve the
+      # host checkout read-only. ATE hides the tool when the submodule is absent.
+      - ../../projects/fin-research/public:/srv/projects/fin-research/public:ro
       # Shared handle packages. The app writes registrations here and a worker
       # or heavy runtime reads the same directory. No source change is needed
       # to expose a newly registered handle to them.
