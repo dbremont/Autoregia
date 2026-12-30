@@ -32,7 +32,7 @@ python app/app.py`) and no process-supervision change is desired.
 ```
 server.py (startup)
   └─ feeder thread (daemon)
-       every WOS_SWEEP_S (60 s):
+       every 60 s (CSS schedule interval):
          specs ← enabled sources (in-process, no HTTP self-call)
          for spec in due(spec, state_cursor):        # max ~10 per sweep
              poll_one(spec)                           # existing code path
@@ -58,7 +58,7 @@ Effort estimate: ~100 lines + tests; no Dockerfile or infra changes.
 
 Only if/when Phase 2's single thread becomes the bottleneck:
 
-- **Standalone scheduler** (the `collector.py` pattern, kept): a separate
+- **Standalone scheduler** (the `poll_gen.py` pattern, kept): a separate
   process driving the server over HTTP — survives server restarts, can live
   on another host, and makes "automation down" observable as a distinct
   failure mode.

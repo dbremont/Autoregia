@@ -135,7 +135,7 @@ VIEWS = [
     ("wos#source-detail", "/wos/#sources/arxiv-cat-cs-ai", ".src-detail-page .ov-masthead h1"),
     ("css", "/ate/tool/css/", "#cssStats"),
     ("css#schedule", "/ate/tool/css/#schedule", "#cssSchedules"),
-    ("css#schedule-detail", "/ate/tool/css/#schedule/wos-sweep", "#cssDetail"),
+    ("css#schedule-detail", "/ate/tool/css/#schedule/wos-poll-gen", "#cssDetail"),
     ("css#documentation", "/ate/tool/css/#documentation", ".css-doc"),
     ("ctes#dashboard", "/ate/tool/ctes/#dashboard", '#appContent[data-ui-state="ready"]'),
     ("ctes#handlers", "/ate/tool/ctes/#handlers", "#handlerTableHost"),

@@ -316,7 +316,7 @@ def semantic_window(doc: dict, hours: float = 0) -> dict:
     ``hours = 0`` means all time. Growth compares the window with the equally
     long window immediately before it, so the percentages mean the same thing
     at every range. The anchor is the newest observation, not the wall clock:
-    a quiet collector must not make the whole map look empty.
+    a quiet polling window must not make the whole map look empty.
     """
     points = doc.get("points") or []
     meta = {"k": 0, "backend": "none", "projection": "none", **(doc.get("meta") or {})}

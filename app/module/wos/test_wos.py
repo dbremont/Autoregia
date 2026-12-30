@@ -532,7 +532,7 @@ def test_job_and_self_monitoring_project_ctes(client, monkeypatch):
 
 
 def test_duplicate_rejection_is_logged(client):
-    """The collector's decision must be visible in the container log."""
+    """The ingest decision must be visible in the container log."""
     import logging
 
     seen = []
@@ -728,7 +728,22 @@ def test_poll_endpoint_enqueues_a_ctes_task(client, monkeypatch):
     assert res.get_json()["task"]["id"] == "QTASK-TEST"
     assert calls and calls[0][0] == "wos-poll"
     assert calls[0][1]["source_id"] == "hackernews-qq"
+    assert calls[0][2]["emitter"] == "wos"
+    assert calls[0][2]["labels"]["trigger"] == "manual"
     assert calls[0][2]["callback"]["events"] == ["completed", "failed"]
+
+
+def test_poll_gen_submission_uses_wos_emitter():
+    from wos import poll_task
+    body = poll_task.submission(
+        {"id": "src-1", "source": "hackernews", "query": "q"},
+        {"last_fetched_ms": 10, "last_observed_ms": 5},
+        trigger="poll-gen", now_ms=20,
+    )
+    assert body["handle_id"] == "wos-poll"
+    assert body["emitter"] == "wos"
+    assert body["labels"]["trigger"] == "poll-gen"
+    assert body["payload"]["since_ms"] == 5
 
 
 def test_poll_unknown_spec_404(client):

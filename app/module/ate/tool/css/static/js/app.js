@@ -25,7 +25,7 @@ window.CSSApp = (() => {
     const dot = status === 'completed' ? 'ok' : status === 'failed' ? 'bad' : status === 'running' ? 'warn' : '';
     return `<span class="css-pill"><span class="css-dot ${dot}"></span>${esc(status || 'never')}</span>`;
   };
-  const NAME = { 'wos-sweep': 'WosSweep', 'wos-ivs': 'WosIvs', 'wos-enrich': 'WosEnrich', 'wos-poll': 'WosPoll' };
+  const NAME = { 'wos-poll-gen': 'WosPollGen', 'wos-sweep': 'WosPollGen', 'wos-ivs': 'WosIvs', 'wos-enrich': 'WosEnrich', 'wos-poll': 'WosPoll' };
   const displayName = (s) => NAME[s.id] || NAME[s.target] || s.name || s.id;
   const icon = (name, size = 16) => (window.AUTOREGIA && AUTOREGIA.icon)
     ? AUTOREGIA.icon(name, size, 'css-icon') : '';
@@ -134,7 +134,7 @@ window.CSSApp = (() => {
       <div class="css-doc">
         <h2>What this is</h2><p>CSS schedules recurring work. It does not execute the work: it submits a target, records the run, and links the result. Execution jobs run in CTES.</p>
         <h2>Schedule</h2><p>A schedule is a target plus an interval. Each schedule is enabled or paused and has one next-run timestamp. A run is recorded for every execution; audit records every schedule mutation and every run.</p>
-        <h2>WOS schedules</h2><p><strong>WosSweep</strong> submits due WOS sources as <code>wos-poll</code> tasks in CTES. <strong>WosIvs</strong> feeds unscored observation IDs to CTES in bounded chunks. <strong>WosEnrich</strong> feeds pending observation IDs for whitespace massage and link extraction into per-observation sidecars. One active projection at a time.</p>
+        <h2>WOS schedules</h2><p><strong>WosPollGen</strong> generates a <code>wos-poll</code> CTES task for every due WOS source. <strong>WosIvs</strong> feeds unscored observation IDs to CTES in bounded chunks. <strong>WosEnrich</strong> feeds pending observation IDs for whitespace massage and link extraction into per-observation sidecars. One active projection at a time.</p>
         <h2>Runner</h2><p>The scheduler leases due schedules, runs one at a time, backs off failures, and retains the latest 200 runs. The CSS DB is <code>css</code>.</p>
         <h2>Visibility</h2><p>The dashboard is the live reading. <a href="#schedule">Schedule</a> is the register; open a schedule for its overview and run history, then open a run for its audit.</p>
       </div></div>`;

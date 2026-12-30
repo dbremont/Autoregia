@@ -8,15 +8,15 @@ import os
 import sys
 
 
-def wos_sweep(schedule: dict) -> dict:
-    """Run the WOS due-source sweep; it submits wos-poll tasks to CTES."""
+def wos_poll_gen(schedule: dict) -> dict:
+    """Generate poll tasks for due WOS sources (emitted to CTES as wos-poll)."""
     root = os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.dirname(os.path.abspath(__file__)))))
     module_root = os.path.join(root, "app", "module")
     if module_root not in sys.path:
         sys.path.insert(0, module_root)
-    from wos import collector
-    return collector.sweep() or {"ok": True}
+    from wos import poll_gen
+    return poll_gen.generate() or {"ok": True}
 
 
 def wos_ivs(_schedule: dict) -> dict:
@@ -83,7 +83,7 @@ def ping(_schedule: dict) -> dict:
 
 
 TARGETS = {
-    "WosSweep": wos_sweep,
+    "WosPollGen": wos_poll_gen,
     "WosIvs": wos_ivs,
     "WosEnrich": wos_enrich,
     "Ping": ping,

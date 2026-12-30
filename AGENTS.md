@@ -156,11 +156,13 @@ everything else runs out-of-band:
 - **ACMS disk threshold** — seeded at warn 85% / alert 92%; the alert is a
   `down` status by design, so a nearly-full disk is visible as an incident.
 - **WOS polling** — the CSS scheduler (`app/module/ate/tool/css/`) runs
-  the seeded `wos-sweep` job every 60s under the shared `css-scheduler`
-  lease. It submits due WOS sources directly to CTES as `wos-poll` tasks.
-  There is no host collector in the normal path;
-  `wos/collector.py` is the scheduler target/sweep logic and can still be run
-  standalone for debugging. Intervals come from `config/seed.json`:
+  the seeded `wos-poll-gen` job (`WosPollGen`) every 60s under the shared
+  `css-scheduler` lease. It generates one `wos-poll` task in CTES per due WOS
+  source. There is no host collector in the normal path;
+  `wos/poll_gen.py` is the scheduler target/generator logic and can still be run
+  once standalone for debugging. Every poll task carries emitter `wos`
+  (`wos/poll_task.py` builds it for both generation and manual triggers).
+  Intervals come from `config/seed.json`:
   `interval_s: 0` falls through to the per-source-type default in
   `wos/sources/*.py`. Worker subprocesses run inside the compose network, so
   `wos-poll` ingests via `WOS_BASE_URL`/`WOS_SELF_URL`

@@ -87,7 +87,7 @@ filter (biorxiv).
 ## Semantics
 
 - The file is **actual configuration**, not desired state to reconcile: the
-  collector sweeps `GET /api/sources?enabled=true` and polls by `id`.
+  poll generator scans `GET /api/sources?enabled=true` and polls by `id`.
 - `enabled: false` specs stay listed but are not swept (paused, not forgotten).
 - The nitter instance list under `settings` feeds `WOS_NITTER_INSTANCES`
   (env wins) so mirror ordering is data, not code.

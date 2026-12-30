@@ -359,7 +359,7 @@ CTES.docsHTML = function () {
     {
       id: 'doc-wos', title: 'WOS as an emitter',
       body: `<p>WOS submits corpus-wide tasks: <code>wos-cluster</code> for topic clusters, <code>wos-semantic</code> for the semantic atlas, <code>wos-rollup</code> when analytics buckets need rebuilding, and <code>wos-poll</code> for every source read. All carry emitter <code>wos</code>; their journals identify the computation and the observations read.</p>
-      <p>The WOS collector schedules source reads; manual Poll buttons enqueue the same <code>wos-poll</code> task. CTES fetches, parses and posts observations back to WOS; there is no inline WOS fetch path. Tasks can notify the emitter through a signed callback or be followed through the task, event and result APIs. WOS remains the source and the interactive reader.</p>`,
+      <p>WOS's <code>WosPollGen</code> schedule generates a <code>wos-poll</code> CTES task for every due source; manual Poll buttons enqueue the same task, also with emitter <code>wos</code>. CTES fetches, parses and posts observations back to WOS; there is no inline WOS fetch path. Tasks can notify the emitter through a signed callback or be followed through the task, event and result APIs. WOS remains the source and the interactive reader.</p>`,
     },
     {
       id: 'doc-audit', title: 'Audit and retention',

@@ -32,7 +32,7 @@ def get_json(url, params=None, headers=None, timeout=20):
 
 
 def post_json(url, json_body=None, headers=None, timeout=90):
-    """POST JSON and return the parsed response (used by the collector daemon)."""
+    """POST JSON and return the parsed response (used by the poll generator)."""
     h = {"User-Agent": USER_AGENT}
     if headers:
         h.update(headers)

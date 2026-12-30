@@ -484,7 +484,7 @@ def cluster_volume_series(obs: list[dict], assignments: dict,
 def cluster_regions(obs: list[dict], assignments: dict, n: int = 12) -> list[dict]:
     """Cluster × origin-region contingency — the spatiotemporal view.
 
-    Regions come from the collector (GDELT items carry one); most other
+    Regions come from the source payload (GDELT items carry one); most other
     sources report ``Unknown``, so expect a mostly-empty matrix.
     """
     by: dict[str, Counter] = defaultdict(Counter)
