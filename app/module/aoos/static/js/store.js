@@ -32,6 +32,7 @@ AO.Store = (function () {
         return d;
       });
     }
+    if (!Array.isArray(out.document_ids)) out.document_ids = [];
     return out;
   }
 

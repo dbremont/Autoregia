@@ -61,6 +61,7 @@ SURFACES = [
     ("loop", "/loop/"),
     ("acsms", "/acsms/"),
     ("gss", "/ate/tool/gss/"),
+    ("gds", "/ate/tool/gds/"),
     ("pks", "/pks/"),
     ("ags", "/ags/"),
     ("gwob", "/gwob/"),

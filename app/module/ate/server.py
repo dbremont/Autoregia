@@ -152,6 +152,18 @@ TOOLS = [
         "href": "/ate/tool/gss/",
     },
     {
+        "id": "gds",
+        "name": "General Document System",
+        "summary": ("A small Markdown + LaTeX document editor for work-item "
+                    "documents: a flat document list, Write/Split/Preview, "
+                    "autosave, and AOOS action links. No rail, shares, or "
+                    "checkpoints — working documents, not scratchpads."),
+        "vsm": "Toolbox — Working Documents",
+        "icon": "file-text",
+        "category": "Surface",
+        "href": "/ate/tool/gds/",
+    },
+    {
         "id": "gcal",
         "name": "General Connector Abstraction Layer",
         "summary": ("The connector manager: a registry of connector "

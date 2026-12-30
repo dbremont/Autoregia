@@ -181,6 +181,7 @@ Conversely, a construct should generally not be registered when it is:
 | **Capacity Profile** | The resource the construct consumes (time, focus, energy band) — used for workload checks. | `{resource: focus, band: deep}`. |
 | **External Mappings** | Links to platform objects maintained by component [C] (e.g., a Google Calendar event id). | `[{platform: google-calendar, external_id: "evt_123", sync_state: synced}]`. |
 | **Execution Log** | A stream of execution events. Each event is itself a MAD record (`Event`/`Observation`) linked back to the construct; AOOS does not duplicate it. | `→ REC-2026-00099 (started)`. |
+| **document_ids** | Ordered references to GDS working documents (`DOC-*`). AOOS owns the link; GDS owns title and content. Missing or unavailable documents stay visible as references and can be unlinked. | `["DOC-7BB5735B"]`. |
 
 > The execution log is *not* a AOOS-owned store. It is the set of MAD records that
 > reference the action construct. AOOS reads them; Audit (S3*) reasons over them.
@@ -257,6 +258,15 @@ Conversely, a construct should generally not be registered when it is:
 > `/ate/tool/gss/` (spec: [`../gss/`](../gss/)). A scratch surface is toolbox
 > furniture, not operations logic; AOOS keeps action — the hierarchy, the
 > calendar, and the actuals.
+
+## Documents — General Document System (GDS)
+
+> Work-item working documents are owned by the **General Document System
+> (GDS)** in the Agent Toolbox Ecosystem at `/ate/tool/gds/`
+> (spec: [`../gds/`](../gds/)). AOOS keeps only the reference on the action
+> (`document_ids`); the document list and editor live in GDS. An action's
+> detail page can create a new GDS document or link an existing one, and
+> opens attached documents in GDS.
 
 ## Work Calendarization (Component B)
 

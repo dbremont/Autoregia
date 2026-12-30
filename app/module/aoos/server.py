@@ -119,6 +119,18 @@ def parse_ts(s):
     return datetime.fromisoformat((s or "").replace("Z", "+00:00"))
 
 
+def _normalize_document_ids(value):
+    """Unique, non-empty GDS document ids linked to an action."""
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        doc_id = str(item or "").strip()
+        if doc_id and doc_id not in out:
+            out.append(doc_id)
+    return out
+
+
 # ════════════════════════════════════════════════════════════════════════════
 # Component A — Work Organization & Registration
 # ════════════════════════════════════════════════════════════════════════════
@@ -181,6 +193,7 @@ def create_action():
         "pinned": data.get("pinned", False),
         "strategic": data.get("strategic", {}),
         "annotations": [],
+        "document_ids": _normalize_document_ids(data.get("document_ids")),
         "created_at": now, "updated_at": now,
     }
     actions.append(a)
@@ -199,6 +212,8 @@ def update_action(action_id):
               "dependencies", "pinned", "strategic"):
         if k in data:
             a[k] = data[k]
+    if "document_ids" in data:
+        a["document_ids"] = _normalize_document_ids(data.get("document_ids"))
     a["updated_at"] = now_iso()
     save(ACTIONS_PATH, actions)
     return jsonify(a)

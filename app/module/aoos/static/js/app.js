@@ -150,6 +150,7 @@ AO._renderActionView = function (route) {
   this._highlightNav('actions');
   const c = document.getElementById('appContent');
   c.innerHTML = AO.ActionView.render(existing);
+  if (AO.Documents) AO.Documents.hydrate(existing);
 };
 
 AO._renderSessionView = function (route) {

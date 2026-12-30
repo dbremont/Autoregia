@@ -26,6 +26,10 @@ the AOOS components:
 > The scratchpad (formerly Component [S]) has moved to the toolbox:
 > **[General Scratchpad System (GSS)](/ate/tool/gss/)** — see
 > [`spec/gss/`](../../spec/gss/). AOOS keeps action.
+>
+> Work-item documents live in the **[General Document System (GDS)](/ate/tool/gds/)**
+> — see [`spec/gds/`](../../spec/gds/). Actions reference them through
+> `document_ids` and can create or link documents from the action detail page.
 
 - **Analytics Dashboard** — an S3\* (Audit) read-only surface over a synthetic
   `app.todoist` dataset: a **Personal Performance scorecard** (generic,

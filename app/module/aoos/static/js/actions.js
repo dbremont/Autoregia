@@ -536,6 +536,7 @@ AO.ActionView = {
           '</div>' +
           AO._actionDependencyRowsHTML(a) +
         '</section>' +
+        AO.Documents.sectionHTML(a) +
       '</main>' +
       '<aside class="action-page-rail" aria-label="Action details">' +
         '<section class="action-rail-block">' +

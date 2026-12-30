@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#FAFAF6">
+  <title>GDS — General Document System</title>
+  <link rel="stylesheet" href="/ui/css/tokens.css?v=1cf86305">
+  <link rel="preload" href="/ui/fonts/spectral-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/ui/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/ui/css/fonts.css?v=3d0e1166">
+  <link rel="stylesheet" href="/ui/css/base.css?v=70e517a9">
+  <link rel="stylesheet" href="/ui/css/aside.css?v=c58ccfde">
+  <link rel="stylesheet" href="/ui/css/command-palette.css?v=60472911">
+  <link rel="stylesheet" href="/ui/css/layout.css?v=615c4e4f">
+  <link rel="stylesheet" href="/ui/css/components.css?v=6d0cfefe">
+  <link rel="stylesheet" href="/ui/css/views.css?v=925fd30e">
+  <link rel="stylesheet" href="/ui/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/gds.css?v=20261229a">
+  <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
+  <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+</head>
+
+<body>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app-shell">
+
+    <!-- ═══ Header ═══ -->
+    <header class="app-header">
+      <a class="header-brand" href="/index.html" title="Autoregia — all systems">
+        <span class="header-monogram" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 3h10l4 4v14H5z" />
+            <path d="M15 3v5h4" />
+            <path d="M8 12h8M8 16h6" />
+          </svg></span>
+        <span class="brand-wordmark">
+          <span class="brand-name">General <em>Docu</em>ment</span>
+          <span class="brand-kind">System</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span class="save-state" id="saveState"><i class="dot"></i><span id="saveStateText">Saved</span></span>
+      </div>
+    </header>
+
+    <!-- ═══ Sidebar ═══ -->
+    <aside class="app-sidebar">
+      <nav class="sidebar-section">
+        <div class="sidebar-label">Documents</div>
+        <div class="doc-list" id="docList" aria-live="polite"></div>
+        <button class="doc-new" id="navNew" type="button"><gds-icon name="plus" size="16"></gds-icon> New document</button>
+      </nav>
+
+      <div class="sidebar-colophon">
+        <div class="colophon-rule"></div>
+        <div class="colophon-title">General Document System</div>
+      </div>
+    </aside>
+
+    <!-- ═══ Main ═══ -->
+    <main class="app-main gds-main" id="main" tabindex="-1">
+
+      <section class="gds-empty" id="emptyState" hidden>
+        <div class="gds-empty-inner">
+          <span class="gds-empty-icon" aria-hidden="true"><gds-icon name="file-text" size="32"></gds-icon></span>
+          <h1>No documents yet</h1>
+          <p>Documents are Markdown + LaTeX working files. Create one here, or attach one to an AOOS action.</p>
+          <button class="btn btn-primary" id="emptyNew" type="button"><gds-icon name="plus" size="16"></gds-icon> New document</button>
+        </div>
+      </section>
+
+      <div class="gds-workspace" id="workspace">
+        <div class="head-top">
+          <div class="breadcrumb">GDS&nbsp; / &nbsp;<b id="crumbTitle">DOCUMENT</b></div>
+          <div class="doc-actions">
+            <button class="btn-icon-inline" id="btnDelete" type="button"
+              aria-label="Delete this document" title="Delete this document">
+              <gds-icon name="trash-2" size="16"></gds-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="gds-editor-col">
+          <div class="workspace-head">
+            <div class="title-row">
+              <div class="title-wrap">
+                <input id="docTitle" class="doc-title" aria-label="Document title" placeholder="Untitled"
+                  autocomplete="off" spellcheck="false">
+                <p class="content-sub">A working document for the work it belongs to.</p>
+              </div>
+            </div>
+            <div class="doc-meta">
+              <span id="metaWords">0 words</span><i class="sep"></i>
+              <span>Markdown + LaTeX</span><i class="sep"></i>
+              <span id="metaUpdated">—</span>
+            </div>
+          </div>
+
+          <section class="ed-card">
+            <div class="ed-toolbar">
+              <div class="tool-group" role="toolbar" aria-label="Formatting">
+                <button class="tool" type="button" data-wrap="**" title="Bold (Ctrl/Cmd+B)" aria-label="Bold"><b aria-hidden="true">B</b></button>
+                <button class="tool" type="button" data-wrap="*" title="Italic (Ctrl/Cmd+I)" aria-label="Italic"><i aria-hidden="true">I</i></button>
+                <button class="tool" type="button" data-wrap="`" title="Inline code" aria-label="Inline code"><span aria-hidden="true">‹›</span></button>
+                <span class="tool-divider"></span>
+                <button class="tool" type="button" data-prefix="# " title="Heading" aria-label="H₁ heading"><span aria-hidden="true">H₁</span></button>
+                <button class="tool" type="button" data-prefix="## " title="Subheading" aria-label="H₂ subheading"><span aria-hidden="true">H₂</span></button>
+                <button class="tool" type="button" data-prefix="- " title="List" aria-label="List"><span aria-hidden="true">☷</span></button>
+                <button class="tool" type="button" data-prefix="&gt; " title="Quote" aria-label="Quote"><span aria-hidden="true">❞</span></button>
+                <span class="tool-divider"></span>
+                <button class="tool" type="button" data-insert="[text](url)" title="Insert link" aria-label="Insert link"><span aria-hidden="true">↗</span></button>
+                <button class="tool" type="button" data-insert="$$\n\n$$" title="Insert equation" aria-label="Insert equation"><span aria-hidden="true">∑</span></button>
+              </div>
+              <div class="ed-modes">
+                <div class="mode-switch" id="modeSwitch" role="group" aria-label="View mode">
+                  <button type="button" data-mode="write">Write</button>
+                  <button type="button" data-mode="split">Split</button>
+                  <button type="button" data-mode="preview">Preview</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ed-area" id="edArea">
+              <div class="ed-pane" id="writePane">
+                <span class="pane-label">Markdown source</span>
+                <textarea id="editor" spellcheck="false" aria-label="Document markdown editor"
+                  placeholder="Begin with a heading or a thought…"></textarea>
+              </div>
+              <div class="ed-pane" id="previewPane" hidden>
+                <span class="pane-label">Rendered</span>
+                <div class="preview gds-doc" id="preview" tabindex="0" role="region" aria-label="Document preview"></div>
+              </div>
+            </div>
+
+            <div class="ed-foot">
+              <span><strong id="footState">Ready to write.</strong></span>
+              <span><span id="charCount">0</span> characters&nbsp;&nbsp;·&nbsp;&nbsp; <span id="lineCount">1</span>
+                lines</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- ═══ Footer ═══ -->
+    <footer class="app-footer">
+      <div class="footer-rule"></div>
+      <nav class="footer-links" aria-label="GDS footer">
+        <a href="/about.html">About</a>
+        <a href="/ate/tool/gds/">Documents</a>
+      </nav>
+    </footer>
+
+  </div>
+
+  <div id="toast" class="wm-toast" role="status" aria-live="polite"></div>
+
+  <script src="/ui/js/icons.js?v=2d2e3921"></script>
+  <script src="/ui/js/md.js?v=58bff4b3"></script>
+  <script src="/ui/js/ui.js?v=486ecb72"></script>
+  <script src="/ui/vendor/katex/katex.min.js"></script>
+  <script src="js/icons.js?v=20261229a"></script>
+  <script src="js/gds.js?v=20261229a"></script>
+  <script src="js/command-palette.js?v=20261229a"></script>
+
+  <aside class="minimap" data-minimap aria-label="Minimap"></aside>
+  <script src="/ui/js/aside.js?v=894932ba"></script>
+</body>
+
+</html>

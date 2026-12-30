@@ -151,6 +151,7 @@
           }
         },
         "annotations": { "type": "array", "default": [], "items": { "$ref": "#/$defs/annotation" } },
+        "document_ids": { "type": "array", "default": [], "uniqueItems": true, "items": { "type": "string" }, "description": "GDS document ids (DOC-*) attached to this work item; references only, content stays in GDS." },
         "goal": { "oneOf": [{ "$ref": "#/$defs/goalExtension" }, { "type": "null" }], "description": "Component G — Goal Tracking extension. Present on Initiative actions." },
         "created_at": { "$ref": "#/$defs/iso8601Timestamp" },
         "updated_at": { "$ref": "#/$defs/iso8601Timestamp" }

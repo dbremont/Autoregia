@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/ui/css/components.css?v=6d0cfefe">
   <link rel="stylesheet" href="/ui/css/views.css?v=925fd30e">
   <link rel="stylesheet" href="/aoos/css/components.css?v=20261229c">
-  <link rel="stylesheet" href="/aoos/css/views.css?v=20261229a">
+  <link rel="stylesheet" href="/aoos/css/views.css?v=20261229b">
   <link rel="stylesheet" href="/ui/css/command-palette.css?v=60472911">
   <link rel="stylesheet" href="/ui/css/responsive.css?v=fd42a1e3">
   <link rel="stylesheet" href="/ui/css/shell.css?v=1ce3d3a0">
@@ -44,8 +44,8 @@
         <input type="search" id="globalSearch" placeholder="Search actions…" aria-label="Search actions" autocomplete="off">
       </div>
       <div class="header-actions">
-        <button type="button" class="btn btn-primary btn-sm ao-header-action" id="btnNewAction" title="New action (N)" aria-label="New action"><span class="ao-letter-mark" aria-hidden="true"><span class="ao-letter-glyph">A</span><span class="ao-letter-plus">+</span></span></button>
-        <button type="button" class="btn btn-secondary btn-sm ao-header-action" id="btnNewProblem" title="Declare problem" aria-label="Declare problem"><span class="ao-letter-mark" aria-hidden="true"><span class="ao-letter-glyph">P</span><span class="ao-letter-plus">+</span></span></button>
+        <button type="button" class="btn btn-primary btn-sm ao-header-action" id="btnNewAction" title="New action (N)" aria-label="New action (A+)"><span class="ao-letter-mark" aria-hidden="true"><span class="ao-letter-glyph">A</span><span class="ao-letter-plus">+</span></span></button>
+        <button type="button" class="btn btn-secondary btn-sm ao-header-action" id="btnNewProblem" title="Declare problem" aria-label="Declare problem (P+)"><span class="ao-letter-mark" aria-hidden="true"><span class="ao-letter-glyph">P</span><span class="ao-letter-plus">+</span></span></button>
       </div>
     </div>
   </header>
@@ -157,6 +157,21 @@
   </div>
 </div>
 
+<!-- ═══ Link GDS Document Modal ═══ -->
+<div class="modal-overlay hidden" id="docPickerModal">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="docPickerTitle">
+    <div class="modal-header">
+      <h2 id="docPickerTitle">Link a document</h2>
+      <button class="btn-icon" aria-label="Close document picker" data-ui-click="AO.Documents.closePicker"><ao-icon name="x" size="16"></ao-icon></button>
+    </div>
+    <div class="modal-body">
+      <label class="sr-only" for="docPickerSearch">Search GDS documents</label>
+      <input type="search" class="input doc-picker-search" id="docPickerSearch" placeholder="Search documents…" autocomplete="off" data-autofocus>
+      <div class="doc-picker-list" id="docPickerList"></div>
+    </div>
+  </div>
+</div>
+
 <!-- ═══ Problem Editor Modal ═══ -->
 <div class="modal-overlay hidden" id="problemModal">
   <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="problemModalTitle">
@@ -238,7 +253,7 @@
 
 <aside class="minimap" data-minimap aria-label="Minimap"></aside>
 
-<script src="/aoos/js/store.js?v=20261229a"></script>
+<script src="/aoos/js/store.js?v=20261229b"></script>
 <script src="/ui/js/icons.js?v=2d2e3921"></script>
 
 <script src="/aoos/js/icons.js"></script>
@@ -246,9 +261,10 @@
 <script src="/ui/js/charts.js?v=18045a95"></script>
 <script src="/ui/js/ui.js?v=486ecb72"></script>
 
-<script src="/aoos/js/app.js?v=20261229a"></script>
+<script src="/aoos/js/app.js?v=20261229b"></script>
 <script src="/aoos/js/problems.js?v=20261229a"></script>
-<script src="/aoos/js/actions.js?v=20261228n"></script>
+<script src="/aoos/js/documents.js?v=20261229a"></script>
+<script src="/aoos/js/actions.js?v=20261229a"></script>
 <script src="/aoos/js/calendar.js?v=20261228e"></script>
 <script src="/aoos/js/dashboard.js?v=20261228o"></script>
 <script src="/aoos/js/analytics.js?v=20261228i"></script>

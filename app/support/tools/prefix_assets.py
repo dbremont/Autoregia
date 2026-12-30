@@ -28,6 +28,7 @@ TOOLS = {
     "ags": ["module/ags/static"],
     "aoos": ["module/aoos/static"],
     "ate/tool/gss": ["module/ate/tool/gss/static"],
+    "ate/tool/gds": ["module/ate/tool/gds/static"],
     "pks": ["module/pks/static"],
 }
 
