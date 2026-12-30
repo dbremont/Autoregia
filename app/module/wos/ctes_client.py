@@ -47,7 +47,8 @@ def submit(handle_id: str, payload: dict | None = None, *, objective: str = "",
            emitter: str = "wos", labels: dict | None = None,
            idempotency_key: str | None = None,
            timeout_s: int | None = None,
-           callback: dict | None = None) -> dict:
+           callback: dict | None = None,
+           priority: str | None = None) -> dict:
     body = {
         "handle_id": handle_id,
         "payload": payload or {},
@@ -56,6 +57,8 @@ def submit(handle_id: str, payload: dict | None = None, *, objective: str = "",
         "labels": labels or {},
         "idempotency_key": idempotency_key,
     }
+    if priority:
+        body["priority"] = priority
     if timeout_s:
         body["timeout_s"] = timeout_s
     if callback:

@@ -70,7 +70,7 @@ Autoregia/
     │   ├── wos/        # World Observation System
     │   │   ├── README.md
     │   │   ├── server.py    # Flask API + CouchDB persistence
-    │   │   ├── collector.py # poller daemon
+    │   │   ├── poll_gen.py  # poll-task generator (CSS WosPollGen)
     │   │   ├── analytics.py # sense-making aggregations
     │   │   ├── clustering.py# semantic clustering (embeddings / lexical)
     │   │   ├── config/seed.json  # the watched sources (poll specs)

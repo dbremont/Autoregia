@@ -9,7 +9,7 @@ request:
     cd app/module && ../../env/bin/python -m wos.rollup_cli --stats    # what is stored
 
 It needs the same environment as the server (``.env`` for CouchDB); the
-collector is not involved.
+poll generation is not involved.
 """
 from __future__ import annotations
 

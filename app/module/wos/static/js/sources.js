@@ -145,7 +145,7 @@ WOS.Sources = (() => {
     </aside>`;
   }
 
-  // Newest arrivals, live: the last few items the collector wrote.
+  // Newest arrivals, live: the last few items a poll task wrote.
   function drawFeed(items) {
     const host = document.getElementById('srcFeed');
     if (!host) return;

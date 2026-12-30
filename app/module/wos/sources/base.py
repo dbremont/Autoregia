@@ -64,7 +64,7 @@ class Observation:
 @runtime_checkable
 class Source(Protocol):
     """A pluggable feed. ``poll`` must be defensive: raise on transport errors
-    (the collector records ``last_error`` and backs off), never return partial
+    (the poll result records ``last_error`` and backs off), never return partial
     junk. ``query`` semantics are source-specific:
 
     * hackernews / lobsters / gdelt / crossref / openalex — free-text search string

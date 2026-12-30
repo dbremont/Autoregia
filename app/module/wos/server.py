@@ -15,13 +15,13 @@ The watched sources are plain poll specs (``source`` + ``query``) loaded at
 startup from ``config/seed.json`` — topic assignment does **not** happen at
 collection time; it belongs to the downstream processing pipeline.
 
-The :mod:`wos.collector` daemon is a separate process that drives polling via
-this HTTP API, so only the server process touches CouchDB.
+Polling is triggered by CSS (the seeded ``wos-poll-gen`` schedule), which calls
+:mod:`wos.poll_gen`; it only uses this HTTP API, so the server process remains
+the sole writer to CouchDB. Manual poll endpoints submit the same task shape.
 
 Mounted under ``/wos/`` by the unified dispatcher (``app.py``).
 
 Run:   python3 app.py                       (unified dispatcher, port 8080)
-       python3 wos/collector.py            (poller daemon — second terminal)
 Open:  http://localhost:8080/wos/
 """
 import json
@@ -40,7 +40,7 @@ from support.storage import Store, StoreError
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wos import analytics, brief as brief_mod, clustering, embedding
-from wos import ctes_client, enrich_projection, ivs_projection, rollup
+from wos import ctes_client, enrich_projection, ivs_projection, poll_task, rollup
 from wos.ivs_const import BAND_BY_SLUG
 from wos.links import open_url
 from wos.sources import SOURCE_META, SOURCE_REGISTRY
@@ -48,7 +48,7 @@ from wos.sources.base import now_ms, obs_id
 
 app = Flask(__name__, static_folder="static")
 
-# A scoped logger writing straight to stdout, so the collector's actions are
+# A scoped logger writing straight to stdout, so the poll actions are
 # visible in `docker logs autoregia`. It deliberately does not propagate: the
 # root logger is configured by another tool with its own prefix format, and
 # inheriting it would print WOS lines under a foreign name.
@@ -967,28 +967,10 @@ def delete_source(source_id):
 
 def _enqueue_poll(spec: dict, *, force: bool = False) -> dict:
     """Submit one source read to CTES; WOS never fetches inline."""
-    source_id = spec["id"]
-    state = store.get(_state_doc_id(source_id)) or {}
-    since_ms = None if force else state.get("last_observed_ms")
-    last = state.get("last_fetched_ms") or 0
-    key = (f"wos:poll:{source_id}:manual:{now_ms() // 60000}" if force
-           else f"wos:poll:{source_id}:{last}")
-    self_url = os.environ.get(
-        "WOS_SELF_URL",
-        f"http://127.0.0.1:{os.environ.get('AUTOREGIA_PORT', '8088')}/wos",
-    ).rstrip("/")
-    return ctes_client.submit(
-        "wos-poll",
-        {"source_id": source_id, "source": spec.get("source"),
-         "query": spec.get("query"), "since_ms": since_ms, "force": force},
-        objective=f"Poll {source_id}",
-        emitter="wos",
-        labels={"job": "poll", "source_id": source_id, "source": spec.get("source")},
-        idempotency_key=key,
-        timeout_s=300,
-        callback={"url": f"{self_url}/api/poll/result",
-                  "events": ["completed", "failed"], "timeout_s": 10},
-    )
+    state = store.get(_state_doc_id(spec["id"])) or {}
+    body = poll_task.submission(spec, state, force=force, trigger="manual",
+                                now_ms=now_ms())
+    return ctes_client.submit(**body)
 
 
 @app.route("/api/sources/<source_id>/poll", methods=["POST"])
@@ -1610,7 +1592,7 @@ def get_highlights():
     return jsonify({"items": items, "total": len(items)})
 
 
-# ── observations: write (collector -> store) ─────────────────────────────────
+# ── observations: write (poll task -> store) ─────────────────────────────────
 @app.route("/api/ingest", methods=["POST"])
 def ingest():
     data = request.get_json(silent=True) or {}
@@ -1627,12 +1609,12 @@ def ingest():
 # ── poll cursors ─────────────────────────────────────────────────────────────
 @app.route("/api/state", methods=["GET"])
 def get_state():
-    """Poll cursors. One document, one read — this is the collector's hot path.
+    """Poll cursors. One document, one read — this is poll generation's hot path.
 
     ``/api/state?source_id=X`` used to scan the whole corpus (11.5 s at 6k
-    documents) to return one small doc that has a deterministic id; the
-    collector calls it once per spec per sweep, so that scan was what made a
-    sweep take half an hour.
+    documents) to return one small doc that has a deterministic id; the poll
+    generator calls it once per spec per run, so that scan was what made a
+    run take half an hour.
     """
     source_id = request.args.get("source_id")
     if source_id:

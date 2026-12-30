@@ -11,8 +11,8 @@ A **schedule** is an allowlisted target plus an interval schedule:
 
 ```json
 {
-  "id": "wos-sweep",
-  "target": "wos-sweep",
+  "id": "wos-poll-gen",
+  "target": "WosPollGen",
   "schedule": {"kind": "interval", "every_s": 60},
   "enabled": true
 }
@@ -35,11 +35,11 @@ Current seeded schedule:
 
 | Schedule | Target | Interval |
 |---|---|---|
-| `WosSweep` | `WosSweep` | 60s |
+| `WosPollGen` | `WosPollGen` | 60s |
 | `WosIvs` | `WosIvs` | 30s |
 | `WosEnrich` | `WosEnrich` | 60s |
 
-`WosSweep` submits due WOS sources to CTES as `wos-poll` tasks. WOS does the
+`WosPollGen` generates a `wos-poll` CTES task for every due WOS source. WOS does the
 ingest and cursor update via CTES callbacks. IVS is event-driven: ingest sends
 the exact new observation IDs to the `wos-ivs` task. `WosIvs` is a chunk feeder
 for backlog/repair: it asks WOS for a bounded set of missing IDs and submits one

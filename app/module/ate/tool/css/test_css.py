@@ -39,7 +39,7 @@ def client():
 
 def test_seed_schedule_and_self(client):
     schedules = client.get("/api/schedules").get_json()
-    assert [j["id"] for j in schedules] == ["wos-enrich", "wos-ivs", "wos-sweep"]
+    assert [j["id"] for j in schedules] == ["wos-enrich", "wos-ivs", "wos-poll-gen"]
     blob = client.get("/api/self").get_json()
     assert blob["schedules"] == 3 and blob["enabled"] == 3
     assert blob["scheduler"] is False
@@ -85,11 +85,11 @@ def test_patch_pause_and_manual_run(client, monkeypatch):
 def test_seed_names_are_camel_singular():
     schedules = srv.store.find({"type": "schedule"})
     names = {s["id"]: s.get("name") for s in schedules}
-    assert names["wos-sweep"] == "WosSweep"
+    assert names["wos-poll-gen"] == "WosPollGen"
     assert names["wos-ivs"] == "WosIvs"
     assert names["wos-enrich"] == "WosEnrich"
     targets = {s["id"]: s.get("target") for s in schedules}
-    assert targets["wos-sweep"] == "WosSweep"
+    assert targets["wos-poll-gen"] == "WosPollGen"
     assert targets["wos-ivs"] == "WosIvs"
     assert targets["wos-enrich"] == "WosEnrich"
 
@@ -121,9 +121,26 @@ def test_self_reports_tick():
     assert "last_tick_ms" in blob and "tick_count" in blob
 
 
+def test_legacy_wos_sweep_schedule_is_migrated():
+    for d in srv.store.all():
+        srv.store.delete(d["id"])
+    srv.store.put({
+        "id": "wos-sweep", "type": "schedule", "name": "WosSweep",
+        "target": "WosSweep", "enabled": False, "last_run_ms": 12345,
+        "schedule": {"kind": "interval", "every_s": 60},
+    })
+    srv._ensure_seed_schedules()
+    assert srv.store.get("wos-sweep") is None
+    migrated = srv.store.get("wos-poll-gen")
+    assert migrated["target"] == "WosPollGen"
+    assert migrated["name"] == "WosPollGen"
+    assert migrated["enabled"] is False
+    assert migrated["last_run_ms"] == 12345
+
+
 def test_interrupted_run_is_reaped():
     run = {"id": "JRUN-STALE", "type": "run", "status": "running",
-           "schedule_id": "wos-sweep", "started_ms": srv._now_ms() - 5000}
+           "schedule_id": "wos-poll-gen", "started_ms": srv._now_ms() - 5000}
     srv.store.put(run)
     srv._reap_running_runs()
     assert srv.store.get("JRUN-STALE")["status"] == "failed"

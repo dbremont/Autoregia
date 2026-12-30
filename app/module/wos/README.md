@@ -118,7 +118,8 @@ responses. The modal never cleans or parses text itself.
 ```
 wos/
 ├── server.py          Flask API + CouchDB persistence (owns the `wos` db)
-├── collector.py       due-source sweep target (called by CSS)
+├── poll_gen.py        poll-task generator (CSS schedule WosPollGen)
+├── poll_task.py       canonical wos-poll CTES submission body (emitter wos)
 ├── analytics.py       pure sense-making aggregations over the corpus
 ├── links.py           read-time reader click-through policy (Nitter, not X)
 ├── ctes_client.py    submit/read heavy WOS jobs through the CTES queue
@@ -152,10 +153,10 @@ The watched sources are **not** documents: the server reads them from
 `config/seed.json` (re-read on every `/api/sources` call).
 
 Only the server process touches CouchDB. The CSS scheduler runs the
-`wos-sweep` job; it submits due sources as `wos-poll` tasks to CTES. CTES
-fetches, writes observations back via `/api/ingest`, and posts the
-cursor/result via `/api/poll/result`. Manual Poll buttons use the same queue
-path.
+`wos-poll-gen` job (`WosPollGen`); it emits one `wos-poll` task per due source
+to CTES. CTES fetches, writes observations back via `/api/ingest`, and posts
+the cursor/result via `/api/poll/result`. Manual Poll buttons build the same
+task through `poll_task.py` (emitter `wos`, label `trigger=manual`).
 
 ## Run
 
@@ -207,14 +208,13 @@ defaults `http://localhost:5984` / `admin` / `admin`).
 |---|---|---|
 | `COUCHDB_URL` / `COUCHDB_USER` / `COUCHDB_PASSWORD` | `localhost:5984` / `admin` / `admin` | shared store |
 | `COUCHDB_DB_PREFIX` | `""` | prepend to every db name (e.g. `dev_`) |
-| `WOS_BASE_URL` | `http://localhost:8080/wos` | collector → server |
-| `WOS_SWEEP_S` | `60` | seconds between collector sweeps |
+| `WOS_BASE_URL` | `http://localhost:8080/wos` | poll generator → server |
 | `WOS_MASTODON_INSTANCES` | `mastodon.social,fosstodon.org,hachyderm.io` | comma list |
 | `WOS_MASTODON_ACCESS_TOKEN` | _(empty)_ | optional, for instances that require auth |
 | `WOS_NITTER_INSTANCES` | `nitter.net,nitter.click,xcancel.com` | comma list; `config/seed.json` `settings.nitter_instances` seeds it, env wins |
 | `WOS_REDLIB_URL` | `http://127.0.0.1:8096` | local Redlib RSS base (`ops/redlib`) |
 | `WOS_REDLIB_INSTANCES` | local + `https://redlib.hbubli.cc` | comma list; local first, public fallback |
-| `WOS_CTES_URL` | `http://127.0.0.1:8088/ate/tool/ctes` | collector target for poll tasks |
+| `WOS_CTES_URL` | `http://127.0.0.1:8088/ate/tool/ctes` | CTES target for poll tasks |
 | `WOS_SELF_URL` | `http://127.0.0.1:8088/wos` | callback base for poll results |
 | `CTES_CALLBACK_SECRET` | _(empty)_ | optional shared HMAC secret for CTES callbacks |
 | `WOS_SOURCES_FILE` | `app/module/wos/config/seed.json` | seed file override (poll specs); see `spec/wos/policy.md` |

@@ -30,6 +30,9 @@ store.ensure_indexes([
 ])
 
 
+LEGACY_SCHEDULE_IDS = {"wos-poll-gen": "wos-sweep"}
+
+
 def _ensure_seed_schedules():
     """Add newly seeded schedules to an existing store without touching user edits."""
     try:
@@ -41,23 +44,51 @@ def _ensure_seed_schedules():
         if not jid:
             continue
         existing = store.get(jid)
+        legacy_id = LEGACY_SCHEDULE_IDS.get(jid)
+        legacy = store.get(legacy_id) if legacy_id else None
+        if legacy:
+            if not existing:
+                existing = {
+                    **legacy,
+                    "id": jid,
+                    "type": schedule.get("type", "schedule"),
+                    "name": schedule.get("name"),
+                    "description": schedule.get("description"),
+                    "target": schedule.get("target"),
+                    "next_run_ms": _now_ms(),
+                    "updated_at": _now(),
+                }
+                store.put(existing)
+                _audit("schedule.migrate", jid,
+                       f"migrated {legacy_id} → {jid}",
+                       {"from": legacy_id, "to": jid})
+            else:
+                _audit("schedule.migrate.cleanup", jid,
+                       f"removed stale {legacy_id}", {"from": legacy_id})
+            store.delete(legacy_id)
         if not existing:
             store.put({**schedule, "next_run_ms": _now_ms()})
             _audit("schedule.seed", jid, "added seeded schedule " + str(schedule.get("name")))
             continue
         # Normalize the display name of a seeded schedule without overwriting
         # an operator's own label. The target/id is the stable identity.
-        target_aliases = {"wos-sweep": "WosSweep", "wos-ivs": "WosIvs"}
+        target_aliases = {"wos-sweep": "WosPollGen", "WosSweep": "WosPollGen",
+                          "wos-ivs": "WosIvs"}
+        changed = False
         if existing.get("target") in target_aliases:
             existing["target"] = target_aliases[existing["target"]]
-        old_names = {"WOS source sweep", "WOS information value", "wos-sweep", "wos-ivs"}
+            changed = True
+        old_names = {"WOS source sweep", "WOS information value",
+                     "wos-sweep", "WosSweep", "wos-ivs"}
         if existing.get("name") in old_names:
             existing["name"] = schedule.get("name")
+            changed = True
         if existing.get("target") == schedule.get("target"):
             existing["name"] = schedule.get("name")
             existing["updated_at"] = _now()
             store.put(existing)
-            _audit("schedule.seed", jid, "normalized seeded schedule target/name")
+            if changed or legacy is None:
+                _audit("schedule.seed", jid, "normalized seeded schedule target/name")
 
 
 RETENTION_DAYS = max(1, min(int(os.environ.get("CSS_RETENTION_DAYS") or 3), 365))

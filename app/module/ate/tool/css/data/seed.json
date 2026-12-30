@@ -1,10 +1,10 @@
 [
   {
-    "id": "wos-sweep",
+    "id": "wos-poll-gen",
     "type": "schedule",
-    "name": "WosSweep",
-    "description": "Submit every due WOS source as a wos-poll task in CTES.",
-    "target": "WosSweep",
+    "name": "WosPollGen",
+    "description": "Generate a wos-poll task in CTES for every due WOS source.",
+    "target": "WosPollGen",
     "enabled": true,
     "schedule": {
       "kind": "interval",

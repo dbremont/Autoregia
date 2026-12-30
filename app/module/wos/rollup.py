@@ -51,7 +51,7 @@ META_ID = "ROLL-META"
 
 # Ingest and rebuild must not interleave: a rebuild deletes the buckets, and an
 # ingest landing in that window would be overwritten by the snapshot. The lock
-# is per process, so run the CLI with the collector paused (see the module doc).
+# is per process, so run the CLI with poll generation paused (see the module doc).
 _LOCK = threading.Lock()
 
 
