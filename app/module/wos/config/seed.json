@@ -123,6 +123,20 @@
       "enabled": true
     },
     {
+      "id": "nitter-YandexResearch",
+      "source": "nitter",
+      "query": "YandexResearch",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
+      "id": "nitter-rohanpaul_ai",
+      "source": "nitter",
+      "query": "rohanpaul_ai",
+      "interval_s": 0,
+      "enabled": true
+    },
+    {
       "id": "nitter-karpathy",
       "source": "nitter",
       "query": "karpathy",
