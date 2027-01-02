@@ -86,6 +86,9 @@ services:
     environment:
       COUCHDB_USER: ${COUCHDB_USER:-admin}
       COUCHDB_PASSWORD: ${COUCHDB_PASSWORD:?set COUCHDB_PASSWORD in .env}
+      # WOS stores multi-megabyte derived docs in its view-indexed DB; the
+      # default 64 MiB couchjs heap OOMs while rebuilding _design/wos-search.
+      COUCHDB_QUERY_SERVER_JAVASCRIPT: "/opt/couchdb/bin/couchjs -S 536870912 /opt/couchdb/share/server/main.js"
     volumes:
       - couchdb_data:/opt/couchdb/data
     healthcheck:
