@@ -111,14 +111,16 @@ ADAPTATION = "adaptation & improvement cycle"
 
 
 def _section(key, label, source, href, text, detail=None, group=DELIBERATIVE,
-             figure=None):
+             figure=None, metrics=None):
     return {"key": key, "label": label, "source": source, "href": href,
-            "text": text, "detail": detail, "group": group, "figure": figure}
+            "text": text, "detail": detail, "group": group, "figure": figure,
+            "metrics": metrics or {}}
 
 
-def _tension(kind, severity, claim, evidence, href, rule=None):
+def _tension(kind, severity, claim, evidence, href, rule=None, chips=None):
     return {"kind": kind, "severity": severity, "claim": claim,
-            "evidence": evidence, "href": href, "rule": rule}
+            "evidence": evidence, "href": href, "rule": rule,
+            "chips": list(chips or [])}
 
 
 # ── getter over the mounted sub-system apps ─────────────────────────────────
@@ -250,7 +252,8 @@ def compose(get, thresholds=None, now=None):
             "neglect", 2,
             "what you said you would learn is not being practised",
             " · ".join(a.get("name") or "" for a in never[:3]),
-            "/acsms/", "ACSMS · practice targets"))
+            "/acsms/", "ACSMS · practice targets",
+            chips=[a.get("name") or "" for a in never if a.get("name")]))
 
     if world_age_s is not None and world_age_s > operational["world_stale_hours"] * 3600:
         tensions.append(_tension(
@@ -332,6 +335,7 @@ def compose(get, thresholds=None, now=None):
 
     # ── sections: one reading per faculty ──────────────────────────────────
     sections = []
+    never_names = [a.get("name") or "" for a in never if a.get("name")]
 
     noticed_bits = []
     if wos_stats:
@@ -345,7 +349,12 @@ def compose(get, thresholds=None, now=None):
         " · ".join(noticed_bits) if noticed_bits else None,
         ("flagged: " + " · ".join(marks)) if marks else None,
         group=DELIBERATIVE,
-        figure=(_count(wos_stats.get("observations")) if wos_stats else None)))
+        figure=(_count(wos_stats.get("observations")) if wos_stats else None),
+        metrics={
+            "observations": int(wos_stats.get("observations") or 0) if wos_stats else None,
+            "sources": int(wos_stats.get("sources_enabled") or 0) if wos_stats else None,
+            "newest_age_s": round(world_age_s) if world_age_s is not None else None,
+        }))
 
     sections.append(_section(
         "want", "what do you want?",
@@ -357,7 +366,12 @@ def compose(get, thresholds=None, now=None):
          f"{_count((mad_stats or {}).get('total_records') or 0)} records held")
         if (intents is not None or mad_stats is not None) else None,
         group=DELIBERATIVE,
-        figure=(str(active_intents) if (intents is not None) else None)))
+        figure=(str(active_intents) if (intents is not None) else None),
+        metrics={
+            "selected": active_intents if intents is not None else None,
+            "triage": triage_intents if intents is not None else None,
+            "held": int(mad_stats.get("total_records") or 0) if mad_stats else None,
+        }))
 
     sections.append(_section(
         "took-on", "what did you take on?",
@@ -367,7 +381,12 @@ def compose(get, thresholds=None, now=None):
         if aoos_stats else None,
         (f"{conflicts} conflicts" if conflicts else None),
         group=DELIBERATIVE,
-        figure=(str(in_progress) if aoos_stats else None)))
+        figure=(str(in_progress) if aoos_stats else None),
+        metrics={
+            "in_motion": in_progress if aoos_stats else None,
+            "blocked": blocked if aoos_stats else None,
+            "committed_hours": committed_hours if aoos_stats else None,
+        }))
 
     sections.append(_section(
         "did", "what did you do?",
@@ -378,7 +397,14 @@ def compose(get, thresholds=None, now=None):
         (f"last session {_age_words(attention_age_s)} ago"
          if attention_age_s is not None else None),
         group=DELIBERATIVE,
-        figure=(str(done) if aoos_stats else None)))
+        figure=(str(done) if aoos_stats else None),
+        metrics={
+            "completed": done if aoos_stats else None,
+            "sessions": work_sessions if aoos_stats else None,
+            "hours": session_minutes if aoos_stats else None,
+            "last_session_age_s": (round(attention_age_s)
+                                   if attention_age_s is not None else None),
+        }))
 
     attention_bits = []
     if pkts_stats:
@@ -386,14 +412,22 @@ def compose(get, thresholds=None, now=None):
                               f" · mean dwell {pkts_stats.get('mean_dwell_ms')} ms")
     if gaps:
         attention_bits.append(f"{len(gaps)} idle gaps · longest {longest_gap}")
+    stale_attention = (attention_age_s is not None
+                       and attention_age_s > operational["attention_stale_days"] * 86400)
     sections.append(_section(
         "attending", "how are you attending?",
         "GWOB", "/gwob/",
         " · ".join(attention_bits) if attention_bits else None,
-        ("workstation record is stale" if attention_age_s is not None
-         and attention_age_s > operational["attention_stale_days"] * 86400 else None),
+        ("workstation record is stale" if stale_attention else None),
         group=DELIBERATIVE,
-        figure=(_count(pkts_stats.get("total_keystrokes")) if pkts_stats else None)))
+        figure=(_count(pkts_stats.get("total_keystrokes")) if pkts_stats else None),
+        metrics={
+            "keys": int(pkts_stats.get("total_keystrokes") or 0) if pkts_stats else None,
+            "mean_dwell_ms": pkts_stats.get("mean_dwell_ms") if pkts_stats else None,
+            "idle_gaps": len(gaps) if pwts is not None else None,
+            "longest_gap": longest_gap if pwts is not None else None,
+            "stale": stale_attention,
+        }))
 
     sections.append(_section(
         "knowing", "what do you know?",
@@ -406,8 +440,19 @@ def compose(get, thresholds=None, now=None):
          f"edit{'s' if int((pks or {}).get('count') or 0) != 1 else ''}"
          if pks else None),
         group=ADAPTATION,
-        figure=(_count(gis.get("active")) if gis else None)))
+        figure=(_count(gis.get("active")) if gis else None),
+        metrics={
+            "active": int(gis.get("active") or 0) if gis else None,
+            "total": int(gis.get("total") or 0) if gis else None,
+            "critical": int(gis.get("critical") or 0) if gis else None,
+            "pks_edits": (int(pks.get("count") or 0)
+                          if pks is not None else None),
+        }))
 
+    domain_rows = (acsms or {}).get("domains") or []
+    total_domains = sum(int(d.get("total") or 0) for d in domain_rows)
+    if total_domains == 0 and domain_rows:
+        total_domains = len(domain_rows)
     sections.append(_section(
         "becoming", "what are you becoming?",
         "ACSMS", "/acsms/",
@@ -417,7 +462,12 @@ def compose(get, thresholds=None, now=None):
         ("never practised: " + " · ".join(a.get("name") or "" for a in never[:3]))
         if never else None,
         group=ADAPTATION,
-        figure=(str(len(never)) if never else None)))
+        figure=(str(len(never)) if never else None),
+        metrics={
+            "on_track": on_track if acsms else None,
+            "domains": total_domains if acsms else None,
+            "never": never_names if acsms else [],
+        }))
 
     return {
         "as_of": now.astimezone().isoformat(),

@@ -102,70 +102,124 @@
   .sit-modal{position:fixed;inset:0;background:var(--scrim-modal);display:flex;align-items:center;justify-content:center;padding:var(--space-4);z-index:var(--z-modal);opacity:0;pointer-events:none;transition:opacity .16s ease}
   .sit-modal.on{opacity:1;pointer-events:auto}
   .sit-modal[hidden]{display:none}
-  .sit-card{position:relative;display:flex;flex-direction:column;width:min(880px,94vw);max-height:94vh;overflow:hidden;background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:var(--space-6) var(--space-10) var(--space-4);box-shadow:var(--shadow-lg);opacity:0;transform:translateY(6px);transition:opacity .16s cubic-bezier(.2,.7,.2,1),transform .16s cubic-bezier(.2,.7,.2,1)}
+  .sit-card{position:relative;display:flex;flex-direction:column;width:min(840px,94vw);max-height:min(90vh,90dvh);overflow:hidden;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-xl);box-shadow:var(--shadow-xl);opacity:0;transform:translateY(6px);transition:opacity .16s cubic-bezier(.2,.7,.2,1),transform .16s cubic-bezier(.2,.7,.2,1);font-size:var(--text-base)}
   .sit-modal.on .sit-card{opacity:1;transform:none}
   @media(prefers-reduced-motion:reduce){.sit-card{transform:none;transition:opacity .12s linear}}
 
-  .sit-head{flex:0 0 auto;padding-bottom:var(--space-2);border-bottom:1px solid var(--rule-soft)}
-  .sit-headline{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);padding-right:44px}
-  .sit-title{font-family:var(--serif);font-size:var(--text-xl);font-weight:500;line-height:var(--leading-tight);color:var(--ink-0);margin:0;letter-spacing: var(--tracking-tight);text-wrap:balance}
-  .sit-title:focus-visible{outline:2px solid var(--oxford);outline-offset:3px;border-radius:4px}
-  .sit-posture{font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4)}
-  .sit-posture.stretched,.sit-posture.adrift{color:var(--accent)}
-  .sit-sub{max-width:var(--measure);margin:var(--space-2) 0 0;font-family:var(--sans);font-size:var(--text-md);line-height: var(--leading-relaxed);color:var(--ink-3);text-wrap:pretty}
+  .sit-close{position:absolute;top:6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;color:var(--ink-4);border-radius:var(--radius-lg);z-index:1}
+  .sit-close:focus-visible{outline:2px solid var(--oxford);outline-offset:-2px}
+  .sit-close:hover{color:var(--oxford);background:var(--gold-tint)}
 
-  .sit-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:var(--space-1)}
+  .sit-head{flex:0 0 auto;padding:var(--space-6) var(--space-6) var(--space-3);border-bottom:1px solid var(--rule-soft)}
+  .sit-headline{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);padding-right:var(--space-10)}
+  .sit-title{font-family:var(--serif);font-size:var(--text-xl);font-weight:500;line-height:var(--leading-tight);color:var(--ink-0);margin:0;letter-spacing:var(--tracking-tight);text-wrap:balance}
+  .sit-title:focus-visible{outline:2px solid var(--oxford);outline-offset:3px;border-radius:var(--radius-sm)}
+  .sit-quote{max-width:var(--measure);margin:var(--space-3) 0 0;padding:var(--space-1) 0 var(--space-1) var(--space-4);border-left:2px solid var(--gold);font-family:var(--serif);font-style:italic;font-size:var(--text-md);line-height:var(--leading-relaxed);color:var(--ink-2);text-wrap:pretty}
+  .sit-quote p{margin:0}
 
-  /* what needs attention — the focal band (ui.spec §2.4: oxford = now) */
-  .sit-needs{margin:var(--space-3) 0 0;padding:var(--space-3) var(--space-4);background:var(--oxford-bg);border-left:3px solid var(--accent);border-radius:0 12px 12px 0}
-  .sit-needs.calm{background:var(--ink-10);border-left-color:var(--gold-soft)}
-  .sit-needs-title{margin:0;font-family:var(--sans);font-size:var(--text-xs);font-weight:600;letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--ink-4)}
-  .sit-needs.calm .sit-needs-title{color:var(--ink-3)}
-  .sit-needs-calm{margin:var(--space-2) 0 0;font-family:var(--sans);font-size:var(--text-md);line-height:var(--leading-relaxed);color:var(--ink-3)}
-  .sit-need{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:var(--space-3);padding:var(--space-2) 0;border-top:1px solid var(--rule-soft);text-decoration:none;color:inherit;border-radius:6px}
-  .sit-need:first-of-type{border-top:0;margin-top:var(--space-1)}
-  .sit-need:focus-visible{outline:2px solid var(--oxford);outline-offset:3px}
-  .sit-need-claim{font-family:var(--serif);font-size:var(--text-md);line-height: var(--leading-snug);color:var(--ink-0)}
-  .sit-need.minor .sit-need-claim{color:var(--ink-3)}
-  .sit-need:hover .sit-need-claim{color:var(--accent)}
-  .sit-need-meta{display:block;margin-top:3px;font-family:var(--sans);font-size:var(--text-2sm);line-height: var(--leading-normal);color:var(--ink-4)}
-  .sit-need-rule{color:var(--accent)}
-  .sit-open{color:var(--ink-4);text-decoration:none;border-bottom:1px solid transparent;margin-left:4px;white-space:nowrap}
-  .sit-need:hover .sit-open{color:var(--accent);border-bottom-color:currentColor}
+  .sit-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--space-2) var(--space-6) var(--space-5);scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+  .sit-body::-webkit-scrollbar{width:8px}
+  .sit-body::-webkit-scrollbar-thumb{background:var(--rule);border-radius:var(--radius-pill)}
 
-  /* the faculties — a 12-column ledger: question · answer · source */
-  .sit-band{margin-top:var(--space-4)}
-  .sit-band:first-child{margin-top:var(--space-3)}
-  .sit-group{display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-1);font-family:var(--sans);font-size:var(--text-xs);font-weight:600;letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--ink-4)}
-  .sit-group::after{content:"";flex:1;height:1px;background:var(--rule-soft)}
-  .sit-rows{list-style:none;margin:0;padding:0}
-  .sit-item{display:grid;grid-template-columns:216px minmax(0,1fr) 64px;column-gap:var(--space-5);align-items:baseline;padding:4px 0}
-  .sit-q{font-family:var(--serif);font-size:var(--text-md);color:var(--ink-4)}
-  .sit-a{font-family:var(--sans);font-size:var(--text-md);line-height: var(--leading-relaxed);color:var(--ink-2)}
-  .sit-a em{font-style:normal;color:var(--ink-4)}
-  .sit-num{font-weight:600;color:var(--ink-0)}
-  .sit-d{display:block;margin-top:3px;font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4)}
-  .sit-src{justify-self:end;padding:5px 0;font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4);text-decoration:none;white-space:nowrap;border-radius:4px}
-  .sit-src:hover{color:var(--accent)}
+  /* sections */
+  .sit-sec{margin-top:var(--space-5)}
+  .sit-sec:first-child{margin-top:var(--space-3)}
+  .sit-sec-head{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-3)}
+  .sit-sec-num{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;color:var(--oxford)}
+  .sit-sec-label{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;letter-spacing:var(--tracking-widest);text-transform:uppercase;color:var(--ink-2);margin:0}
+  .sit-sec-rule{flex:1;height:1px;background:var(--rule)}
+
+  /* 01 · what needs attention — the focal band (ui.spec §2.1) */
+  .sit-needs{padding:var(--space-3);background:var(--oxford-tint);border-left:3px solid var(--oxford);border-radius:0 var(--radius-lg) var(--radius-lg) 0}
+  .sit-needs.calm{background:var(--color-surface-2);border-left-color:var(--gold-soft)}
+  .sit-alerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--space-3)}
+  .sit-alert{display:flex;flex-direction:column;gap:var(--space-2);min-width:0;padding:var(--space-3);background:var(--color-surface);border:1px solid var(--rule);border-radius:var(--radius-lg);text-decoration:none;color:inherit;transition:border-color .15s ease,box-shadow .15s ease}
+  .sit-alert:hover{border-color:var(--gold);box-shadow:var(--shadow-sm)}
+  .sit-alert:focus-visible{outline:2px solid var(--oxford);outline-offset:2px}
+  .sit-alert-title{font-family:var(--sans);font-size:var(--text-base);font-weight:600;line-height:var(--leading-snug);color:var(--ink-0);margin:0}
+  .sit-chips{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+  .sit-chip{font-family:var(--sans);font-size:var(--text-xs);font-weight:500;padding:var(--space-0-5) var(--space-2);border-radius:var(--radius-sm);background:var(--oxford-bg);border:1px solid var(--rule);color:var(--oxford-deep);line-height:var(--leading-caption);white-space:nowrap}
+  .sit-alert-ev{margin:0;font-family:var(--sans);font-size:var(--text-2sm);line-height:var(--leading-normal);color:var(--ink-2)}
+  .sit-alert-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-top:auto;padding-top:var(--space-1)}
+  .sit-tag{font-family:var(--mono);font-size:var(--text-2xs);color:var(--ink-4)}
+  .sit-open{font-family:var(--sans);font-size:var(--text-2sm);font-weight:500;color:var(--oxford-deep);white-space:nowrap}
+  .sit-needs-calm{margin:0;padding:var(--space-1) var(--space-1);font-family:var(--sans);font-size:var(--text-base);line-height:var(--leading-relaxed);color:var(--ink-3)}
+
+  /* 02 · deliberative cycle — four stages + the instrument */
+  .sit-flow{display:grid;grid-template-columns:minmax(0,1fr) var(--icon-lg) minmax(0,1fr) var(--icon-lg) minmax(0,1fr) var(--icon-lg) minmax(0,1fr);align-items:start;background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4)}
+  .sit-stage{display:flex;flex-direction:column;gap:var(--space-0-5);min-width:0;align-self:stretch}
+  .sit-stage-q{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--ink-4);margin:0}
+  .sit-stage-num{font-family:var(--serif);font-weight:500;font-size:var(--text-2xl);line-height:var(--leading-display);letter-spacing:var(--tracking-snug);color:var(--ink-0);margin-top:var(--space-1);font-variant-numeric:tabular-nums}
+  .sit-stage-num.zero{color:var(--oxford)}
+  .sit-stage-num.missing{color:var(--ink-4)}
+  .sit-stage-unit{font-family:var(--sans);font-size:var(--text-2sm);font-weight:600;color:var(--ink-2);margin-top:var(--space-0-5)}
+  .sit-stage-facts{display:flex;flex-direction:column;gap:var(--space-0-5);margin-top:var(--space-1);margin-bottom:var(--space-2);font-family:var(--sans);font-size:var(--text-2sm);line-height:var(--leading-normal);color:var(--ink-4)}
+  .sit-stage .sit-src{margin-top:auto}
+  .sit-stage-facts .warn{color:var(--warning-ink);font-weight:500}
+  .sit-conn{margin-top:var(--space-8);height:0;border-top:1.5px dashed var(--ink-7);position:relative}
+  .sit-conn::after{content:"";position:absolute;right:0;top:-4px;width:6px;height:6px;border-top:1.5px solid var(--ink-7);border-right:1.5px solid var(--ink-7);transform:rotate(45deg)}
+
+  .sit-src{align-self:flex-start;display:inline-flex;align-items:center;min-height:var(--target-min);margin-top:var(--space-2);font-family:var(--mono);font-size:var(--text-2xs);letter-spacing:var(--tracking-ui);color:var(--ink-4);background:var(--paper);border:1px solid var(--rule);padding:0 var(--space-2);border-radius:var(--radius-sm);text-decoration:none;white-space:nowrap}
+  .sit-src:hover{color:var(--oxford);border-color:var(--gold-soft)}
   .sit-src:focus-visible{outline:2px solid var(--oxford);outline-offset:2px}
 
-  .sit-foot{display:flex;justify-content:space-between;gap:var(--space-3);margin-top:var(--space-4);padding-top:var(--space-2);border-top:1px solid var(--rule-gold);font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4)}
-  .sit-loading{font-family:var(--sans);font-size:var(--text-2sm);color:var(--muted);padding:var(--space-5) 0;margin:0}
-  .sit-card::after{content:"";position:absolute;left:1px;right:1px;bottom:1px;height:22px;border-radius:0 0 15px 15px;background:linear-gradient(to top,var(--surface),transparent);pointer-events:none;opacity:0;transition:opacity .15s}
-  .sit-card.scrolls::after{opacity:1}
+  .sit-instrument{margin-top:var(--space-3);background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4)}
+  .sit-inst-head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2)}
+  .sit-inst-q{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--ink-4);margin:0}
+  .sit-inst-head .sit-src{margin:0 0 0 auto}
+  .sit-badge-warn{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;color:var(--warning-ink);background:var(--color-warning-light);border:1px solid var(--rule);padding:var(--space-0-5) var(--space-2);border-radius:var(--radius-pill)}
+  .sit-inst-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin-top:var(--space-3)}
+  .sit-stat{border-left:1px solid var(--rule-soft);padding-left:var(--space-3);display:flex;flex-direction:column;gap:var(--space-0-5);min-width:0}
+  .sit-stat:first-child{border-left:none;padding-left:0}
+  .sit-stat-num{font-family:var(--serif);font-weight:500;font-size:var(--text-lg);line-height:var(--leading-tight);color:var(--ink-0);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sit-stat-lbl{font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4)}
 
-  @media(max-width:900px){
-    .sit-item{grid-template-columns:1fr auto;column-gap:var(--space-3);row-gap:0;padding:var(--space-2) 0}
-    .sit-q{grid-column:1;grid-row:1}
-    .sit-src{grid-column:2;grid-row:1;justify-self:end}
-    .sit-a{grid-column:1 / -1;grid-row:2}
+  /* 03 · adaptation & improvement — two instrument cards */
+  .sit-adapt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+  .sit-adapt-card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-lg);padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+  .sit-adapt-q{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--ink-4);margin:0}
+  .sit-adapt-main{display:flex;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
+  .sit-adapt-big{font-family:var(--serif);font-weight:500;font-size:var(--text-xl);line-height:var(--leading-display);color:var(--ink-0);font-variant-numeric:tabular-nums}
+  .sit-adapt-big.zero{color:var(--oxford)}
+  .sit-adapt-of{font-family:var(--sans);font-size:var(--text-2sm);font-weight:500;color:var(--ink-2)}
+  .sit-bar{height:5px;border-radius:var(--radius-pill);background:var(--color-surface-2);overflow:hidden}
+  .sit-bar > span{display:block;height:100%;border-radius:var(--radius-pill);background:var(--oxford)}
+  .sit-adapt-facts{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-2)}
+  .sit-pill-crit{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;color:var(--oxford-deep);background:var(--oxford-tint);border:1px solid var(--rule);padding:var(--space-0-5) var(--space-2);border-radius:var(--radius-pill)}
+  .sit-warn-text{color:var(--warning-ink);font-weight:500}
+  .sit-never{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4)}
+  .sit-adapt-card .sit-src{margin-top:auto}
+
+  /* footer — fixed at the bottom of the modal, warm surface */
+  .sit-foot{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;padding:var(--space-3) var(--space-6);border-top:1px solid var(--rule);background:var(--color-surface-warm);font-family:var(--mono);font-size:var(--text-2xs);color:var(--ink-4)}
+  .sit-foot[hidden]{display:none}
+  .sit-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:var(--space-6);background:linear-gradient(to top,var(--surface),transparent);pointer-events:none;opacity:0;transition:opacity .15s ease}
+  .sit-card.scrolls .sit-foot::before{opacity:1}
+  .sit-foot-left{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);min-width:0}
+  .sit-foot-meta{color:var(--ink-4)}
+  .sit-foot-status{font-family:var(--mono);font-size:var(--text-2xs);font-weight:500;color:var(--ink-3);white-space:nowrap}
+  .sit-foot-status.missing{color:var(--warning-ink)}
+  .sit-loading{font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4);padding:var(--space-5) 0;margin:0}
+
+  @media(max-width:760px){
+    .sit-alerts,.sit-adapt{grid-template-columns:1fr}
+    .sit-flow{display:flex;flex-direction:column;padding:var(--space-3)}
+    .sit-conn{width:0;height:var(--space-4);border-top:none;border-left:1.5px dashed var(--ink-7);margin:var(--space-1) 0 var(--space-1) var(--space-2)}
+    .sit-conn::after{display:none}
+    .sit-stage{padding:var(--space-1) 0}
+    .sit-inst-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+    .sit-stat:nth-child(3){border-left:none;padding-left:0}
   }
   @media(max-width:640px){
-    .sit-card{padding:var(--space-4);max-height:94vh}
-    .sit-headline{padding-right:44px}
+    .sit-modal{padding:var(--space-2)}
+    .sit-head{padding:var(--space-4) var(--space-4) var(--space-3)}
+    .sit-body{padding:var(--space-2) var(--space-4) var(--space-4)}
+    .sit-foot{padding:var(--space-3) var(--space-4)}
     .sit-title{font-size:var(--text-lg)}
-    .sit-needs{padding:0 var(--space-3) var(--space-2)}
-    .sit-foot{flex-direction:column;gap:2px}
+  }
+  @media(max-width:480px){
+    .sit-stage-num{font-size:var(--text-xl)}
+    .sit-adapt-big{font-size:var(--text-lg)}
   }
 
   /* ── Footer — shared .plate-footer; main:flex pins it to the viewport bottom ── */
@@ -212,11 +266,8 @@
   .finder .ti{font-family:var(--sans);font-size:var(--text-md);font-weight:500;color:var(--ink-0)}
   .finder .sn{font-family:var(--sans);font-size:var(--text-2sm);color:var(--ink-4);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  .sit-close{position:absolute;top:6px;right:6px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;color:var(--ink-4);border-radius:8px}
-  .sit-close:focus-visible{outline:2px solid var(--oxford);outline-offset:-2px}
-  .sit-close:hover{color:var(--accent);background:var(--gold-tint)}
   @media(prefers-reduced-motion:reduce){
-    .action,.finder,.sit-modal,.sit-card,.sit-close{transition:none}
+    .action,.finder,.sit-modal,.sit-card,.sit-close,.sit-alert{transition:none}
     .action:hover{transform:none}
   }
 </style>
@@ -477,14 +528,14 @@
       <button class="sit-close" id="sitClose" type="button" aria-label="Close"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       <div class="sit-head">
         <div class="sit-headline">
-          <h2 class="sit-title" id="sitTitle" tabindex="-1" data-autofocus>the situation</h2>
-          <span class="sit-posture" id="sitPosture" hidden></span>
+          <h2 class="sit-title" id="sitTitle" tabindex="-1" data-autofocus>The Situation</h2>
         </div>
-        <p class="sit-sub">what you noticed, what you want, what you took on, and what you did — one reading, gathered from the systems that hold each and measured against the rules you wrote for yourself. it shows where they disagree.</p>
+        <blockquote class="sit-quote"><p>what you noticed, what you want, what you took on, and what you did — one reading, gathered from the systems that hold each and measured against the rules you wrote for yourself. it shows where they disagree.</p></blockquote>
       </div>
       <div id="sitBody" class="sit-body">
-        <p class="sit-loading">reading the systems…</p>
+        <p class="sit-loading" role="status">reading the systems…</p>
       </div>
+      <div id="sitFoot" class="sit-foot" hidden></div>
     </div>
   </div>
 
@@ -518,7 +569,7 @@
 (function(){
   var f=document.getElementById('finder'),q=document.getElementById('q'),res=document.getElementById('res');
   var sm=document.getElementById('situation-modal'),sitBtn=document.getElementById('sitBtn'),sitClose=document.getElementById('sitClose');
-  var sitBody=document.getElementById('sitBody'),sitPosture=document.getElementById('sitPosture');
+  var sitBody=document.getElementById('sitBody'),sitFoot=document.getElementById('sitFoot');
   var timer=null;
   var sitDlg=null,sitAt=0,sitBusy=false;
 
@@ -540,12 +591,14 @@
   function loadSit(){
     if(sitBusy)return;
     sitBusy=true;
+    sitBody.setAttribute('aria-busy','true');
     fetch('/api/situation')
       .then(function(r){return r.ok?r.json():Promise.reject(r.status)})
       .then(function(b){sitAt=Date.now();renderSit(b)})
       .catch(function(){
-        sitPosture.hidden=true;
-        sitBody.innerHTML='<p class="sit-loading">the systems did not answer — the brief is unavailable.</p>';
+        sitBody.setAttribute('aria-busy','false');
+        sitFoot.hidden=true;
+        sitBody.innerHTML='<p class="sit-loading" role="status">the systems did not answer — the brief is unavailable.</p>';
       })
       .then(function(){sitBusy=false});
   }
@@ -556,62 +609,194 @@
       return new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).toLowerCase();
     }catch(e){return d.toDateString().toLowerCase()}
   }
-  /* one figure per row carries the claim; everything else stays quiet */
-  function emph(text, figure){
-    var safe=esc(text);
-    if(!figure)return safe;
-    var f=esc(String(figure));
-    var i=safe.indexOf(f);
-    if(i<0)return safe;
-    return safe.slice(0,i)+'<span class="sit-num">'+f+'</span>'+safe.slice(i+f.length);
+  function fmtCount(n){
+    if(n==null||n===''||isNaN(Number(n)))return '—';
+    return Number(n).toLocaleString('en-US');
+  }
+  function ageWords(seconds){
+    if(seconds==null||isNaN(Number(seconds)))return '';
+    var s=Math.max(0,Math.floor(Number(seconds)));
+    if(s<90)return 'just now';
+    var m=Math.floor(s/60);
+    if(m<90)return m+' min';
+    var h=Math.floor(m/60);
+    if(h<36)return h+' h';
+    return Math.floor(h/24)+' days';
+  }
+  function pct(value,total){
+    if(!total||total<=0||value==null)return 0;
+    return Math.max(0,Math.min(100,Math.round((value/total)*1000)/10));
+  }
+  function sectionMap(b){
+    var out={};
+    (b.sections||[]).forEach(function(s){out[s.key]=s});
+    return out;
+  }
+  function srcLink(s){
+    return '<a class="sit-src" href="'+esc(s.href)+'">'+esc(String(s.source||'').toLowerCase())+'</a>';
+  }
+  function secHead(num,label,id){
+    return '<div class="sit-sec-head"><span class="sit-sec-num">'+num+'</span>'+
+      '<h3 class="sit-sec-label" id="'+id+'">'+label+'</h3>'+
+      '<span class="sit-sec-rule"></span></div>';
+  }
+  function renderNeeds(b){
+    var tens=b.tensions||[];
+    var head=secHead('01','what needs attention?','sitNeedsH');
+    if(!tens.length){
+      return '<section class="sit-sec" aria-labelledby="sitNeedsH">'+head+
+        '<div class="sit-needs calm"><p class="sit-needs-calm">nothing is out of line — every declared rule is met.</p></div></section>';
+    }
+    var cards=tens.map(function(t){
+      var chips=(t.chips||[]).length
+        ? '<span class="sit-chips">'+t.chips.map(function(c){return '<span class="sit-chip">'+esc(c)+'</span>'}).join('')+'</span>'
+        : (t.evidence?'<span class="sit-alert-ev">'+esc(t.evidence)+'</span>':'');
+      var rule=t.rule?'<span class="sit-tag">'+esc(t.rule)+'</span>':'<span></span>';
+      return '<a class="sit-alert" href="'+esc(t.href)+'">'+
+        '<h4 class="sit-alert-title">'+esc(t.claim)+'</h4>'+chips+
+        '<span class="sit-alert-foot">'+rule+
+          '<span class="sit-open" aria-hidden="true">open →</span></span></a>';
+    }).join('');
+    return '<section class="sit-sec" aria-labelledby="sitNeedsH">'+head+
+      '<div class="sit-needs"><div class="sit-alerts">'+cards+'</div></div></section>';
+  }
+  function renderStage(key,label,s){
+    var q=esc(s?s.label:label);
+    if(!s||!s.text){
+      return '<article class="sit-stage"><h4 class="sit-stage-q">'+q+'</h4>'+
+        '<div class="sit-stage-num missing">—</div>'+
+        '<div class="sit-stage-unit">no reading</div></article>';
+    }
+    var m=s.metrics||{},unit='',facts=[];
+    if(key==='noticed'){
+      unit='observations';
+      if(m.sources!=null)facts.push('from '+fmtCount(m.sources)+' sources');
+      if(m.newest_age_s!=null)facts.push('newest '+ageWords(m.newest_age_s)+' ago');
+    }else if(key==='want'){
+      unit='selected';
+      if(m.triage!=null)facts.push(fmtCount(m.triage)+' in triage');
+      if(m.held!=null)facts.push(fmtCount(m.held)+' records held');
+    }else if(key==='took-on'){
+      unit='in motion';
+      if(m.blocked!=null)facts.push(fmtCount(m.blocked)+' blocked');
+      if(m.committed_hours!=null)facts.push(fmtCount(m.committed_hours)+' h committed this week');
+    }else if(key==='did'){
+      unit='completed';
+      if(m.sessions!=null)facts.push(fmtCount(m.sessions)+' work sessions');
+      if(m.hours!=null)facts.push(fmtCount(m.hours)+' h logged');
+    }
+    var factsHtml=facts.map(function(f){return '<span>'+esc(f)+'</span>'}).join('');
+    if(s.detail&&key==='did')factsHtml+='<span class="warn">'+esc(s.detail)+'</span>';
+    else if(s.detail)factsHtml+='<span>'+esc(s.detail)+'</span>';
+    var num=s.figure!=null?String(s.figure):'—';
+    return '<article class="sit-stage"><h4 class="sit-stage-q">'+q+'</h4>'+
+      '<div class="sit-stage-num'+(num==='0'?' zero':'')+'">'+esc(num)+'</div>'+
+      '<div class="sit-stage-unit">'+esc(unit)+'</div>'+
+      '<div class="sit-stage-facts">'+factsHtml+'</div>'+
+      srcLink(s)+'</article>';
+  }
+  function renderFlow(byKey){
+    var defs=[['noticed','what did you notice?'],['want','what do you want?'],
+      ['took-on','what did you take on?'],['did','what did you do?']];
+    var parts=[];
+    defs.forEach(function(d,i){
+      if(i)parts.push('<div class="sit-conn" aria-hidden="true"></div>');
+      parts.push(renderStage(d[0],d[1],byKey[d[0]]));
+    });
+    return parts.join('');
+  }
+  function renderInstrument(s){
+    var q=esc(s?s.label:'how are you attending?');
+    if(!s||!s.text){
+      return '<div class="sit-instrument"><div class="sit-inst-head"><h4 class="sit-inst-q">'+q+'</h4>'+
+        (s?srcLink(s):'')+'</div><p class="sit-loading">no reading</p></div>';
+    }
+    var m=s.metrics||{};
+    function stat(value,label){
+      return '<div class="sit-stat"><span class="sit-stat-num">'+esc(value)+'</span>'+
+        '<span class="sit-stat-lbl">'+esc(label)+'</span></div>';
+    }
+    var stats=[
+      stat(m.keys!=null?fmtCount(m.keys):'—','keys'),
+      stat(m.mean_dwell_ms!=null?String(m.mean_dwell_ms)+' ms':'—','mean dwell'),
+      stat(m.idle_gaps!=null?fmtCount(m.idle_gaps):'—','idle gaps'),
+      stat(m.longest_gap!=null?String(m.longest_gap):'—','longest')
+    ].join('');
+    var badge=s.detail?'<span class="sit-badge-warn">'+esc(s.detail)+'</span>':'';
+    return '<div class="sit-instrument"><div class="sit-inst-head"><h4 class="sit-inst-q">'+q+'</h4>'+
+      badge+srcLink(s)+'</div><div class="sit-inst-stats">'+stats+'</div></div>';
+  }
+  function renderKnowing(s){
+    var q='what do you know?';
+    if(!s||!s.text){
+      return '<article class="sit-adapt-card"><h4 class="sit-adapt-q">'+q+'</h4>'+
+        '<p class="sit-loading">no reading</p>'+(s?srcLink(s):'')+'</article>';
+    }
+    var m=s.metrics||{};
+    var active=m.active,total=m.total,critical=m.critical;
+    var bar=pct(active,total);
+    var pks=m.pks_edits!=null?'<span>PKS overlay: '+esc(fmtCount(m.pks_edits))+' local edit'+(Number(m.pks_edits)===1?'':'s')+'</span>':'';
+    return '<article class="sit-adapt-card">'+
+      '<h4 class="sit-adapt-q">'+q+'</h4>'+
+      '<div class="sit-adapt-main"><span class="sit-adapt-big'+(Number(active)===0?' zero':'')+'">'+esc(fmtCount(active))+'</span>'+
+        '<span class="sit-adapt-of">active of '+esc(fmtCount(total))+' entries</span></div>'+
+      '<div class="sit-bar" role="progressbar" aria-label="Active entries" aria-valuemin="0" aria-valuemax="'+esc(String(total||0))+'" aria-valuenow="'+esc(String(active||0))+'" aria-valuetext="'+esc(fmtCount(active)+' of '+fmtCount(total)+' active')+'"><span style="width:'+bar+'%"></span></div>'+
+      '<div class="sit-adapt-facts"><span class="sit-pill-crit">'+esc(fmtCount(critical))+' critical</span>'+pks+'</div>'+
+      srcLink(s)+'</article>';
+  }
+  function renderBecoming(s){
+    var q='what are you becoming?';
+    if(!s||!s.text){
+      return '<article class="sit-adapt-card"><h4 class="sit-adapt-q">'+q+'</h4>'+
+        '<p class="sit-loading">no reading</p>'+(s?srcLink(s):'')+'</article>';
+    }
+    var m=s.metrics||{};
+    var onTrack=Number(m.on_track)||0;
+    var domains=Number(m.domains)||0;
+    var never=Array.isArray(m.never)?m.never:[];
+    var bar=pct(onTrack,domains);
+    var neverFacts=never.length
+      ? '<span class="sit-warn-text">'+esc(fmtCount(never.length))+' skill'+(never.length===1?'':'s')+' never practised</span>'
+      : '<span>all named skills are practised</span>';
+    var neverBlock=never.length
+      ? '<div class="sit-never"><span>never practised:</span><span class="sit-chips">'+
+          never.map(function(n){return '<span class="sit-chip">'+esc(n)+'</span>'}).join('')+'</span></div>'
+      : '';
+    return '<article class="sit-adapt-card">'+
+      '<h4 class="sit-adapt-q">'+q+'</h4>'+
+      '<div class="sit-adapt-main"><span class="sit-adapt-big'+(onTrack===0?' zero':'')+'">'+esc(fmtCount(onTrack))+'</span>'+
+        '<span class="sit-adapt-of">domain'+(onTrack===1?'':'s')+' on track</span></div>'+
+      '<div class="sit-bar" role="progressbar" aria-label="Domains on track" aria-valuemin="0" aria-valuemax="'+esc(String(domains))+'" aria-valuenow="'+esc(String(onTrack))+'" aria-valuetext="'+esc(fmtCount(onTrack)+' of '+fmtCount(domains)+' domains on track')+'"><span style="width:'+bar+'%"></span></div>'+
+      '<div class="sit-adapt-facts">'+neverFacts+'</div>'+neverBlock+
+      srcLink(s)+'</article>';
+  }
+  function renderFoot(b){
+    var src=b.sources||{};
+    var names=(src.names||[]).map(function(n){return String(n).toLowerCase()});
+    var missing=(src.missing||[]).map(function(n){return String(n).toLowerCase()});
+    var meta=(names.length?'read from '+names.join(' · ')+' · ':'')+
+      'composed '+fmtAsOf(b.as_of);
+    var status=missing.length
+      ? '<span class="sit-foot-status missing">no reading: '+esc(missing.join(' · '))+'</span>'
+      : '<span class="sit-foot-status">'+esc((src.reporting||0)+'/'+(src.of||0))+' answering</span>';
+    return '<div class="sit-foot-left"><span class="sit-foot-meta">'+esc(meta)+'</span></div>'+status;
   }
   function renderSit(b){
-    sitPosture.hidden=false;
-    sitPosture.className='sit-posture '+(b.posture||'');
-    sitPosture.textContent=b.posture||'';
-
-    var tens=(b.tensions||[]).map(function(t){
-      var rule=t.rule?' · <span class="sit-need-rule">'+esc(t.rule)+'</span>':'';
-      return '<a class="sit-need'+(t.severity<3?' minor':'')+'" href="'+esc(t.href)+'">'+
-        '<span><span class="sit-need-claim">'+esc(t.claim)+'</span>'+
-          '<span class="sit-need-meta">'+esc(t.evidence)+rule+
-            ' · <span class="sit-open" aria-hidden="true">open →</span></span></span></a>';
-    }).join('');
-
-    var needs=tens
-      ? '<div class="sit-needs"><p class="sit-needs-title">what needs attention?</p>'+tens+'</div>'
-      : '<div class="sit-needs calm"><p class="sit-needs-title">what needs attention?</p>'+
-        '<p class="sit-needs-calm">nothing is out of line — every declared rule is met.</p></div>';
-
-    var bands=[], band=null;
-    (b.sections||[]).forEach(function(s){
-      if(!s.text)return;                       // an absent reading is named in the colophon
-      if(!band||band.name!==s.group){band={name:s.group,rows:[]};bands.push(band)}
-      band.rows.push(s);
-    });
-    var items=bands.map(function(g){
-      return '<section class="sit-band"><h3 class="sit-group">'+esc(g.name)+'</h3>'+
-        '<ul class="sit-rows">'+g.rows.map(function(s){
-          return '<li class="sit-item">'+
-            '<div class="sit-q">'+esc(s.label)+'</div>'+
-            '<div class="sit-a">'+emph(s.text, s.figure)+
-              (s.detail?'<span class="sit-d">'+esc(s.detail)+'</span>':'')+'</div>'+
-            '<a class="sit-src" href="'+esc(s.href)+'">'+esc(s.source.toLowerCase())+'</a>'+
-          '</li>';
-        }).join('')+'</ul></section>';
-    }).join('');
-
-    var src=b.sources||{};
-    var missing=(src.missing||[]).map(function(n){return n.toLowerCase()});
-    var answer=missing.length
-      ? esc(missing.join(' · '))+' did not answer'
-      : esc((src.reporting||0)+'/'+(src.of||0)+' answering');
-    var foot='<span>'+esc(((src.names||[]).map(function(n){return n.toLowerCase()}).join(' · '))||'—')+
-      ' · composed '+esc(fmtAsOf(b.as_of))+'</span><span>'+answer+'</span>';
-
-    sitBody.innerHTML=needs+
-      (items?'<div class="sit-items">'+items+'</div>':'')+
-      '<div class="sit-foot">'+foot+'</div>';
+    sitBody.setAttribute('aria-busy','false');
+    var byKey=sectionMap(b);
+    sitBody.innerHTML=
+      renderNeeds(b)+
+      '<section class="sit-sec" aria-labelledby="sitCycleH">'+
+        secHead('02','deliberative cycle','sitCycleH')+
+        '<div class="sit-flow">'+renderFlow(byKey)+'</div>'+
+        renderInstrument(byKey['attending'])+
+      '</section>'+
+      '<section class="sit-sec" aria-labelledby="sitAdaptH">'+
+        secHead('03','adaptation &amp; improvement cycle','sitAdaptH')+
+        '<div class="sit-adapt">'+renderKnowing(byKey['knowing'])+renderBecoming(byKey['becoming'])+'</div>'+
+      '</section>';
+    sitFoot.innerHTML=renderFoot(b);
+    sitFoot.hidden=false;
     markScroll();
   }
   function markScroll(){

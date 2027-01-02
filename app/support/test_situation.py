@@ -160,3 +160,50 @@ def test_the_text_brief_carries_every_section_and_the_tensions():
     assert "what do you want?" in text
     assert "what needs attention?" in text
     assert "no capacity ceiling" in text
+
+
+def test_sections_carry_structured_metrics_for_the_brief():
+    brief = compose(getter(fixture("")), THRESHOLDS, NOW)
+    by_key = {s["key"]: s for s in brief["sections"]}
+    assert by_key["noticed"]["metrics"]["observations"] == 7367
+    assert by_key["noticed"]["metrics"]["sources"] == 260
+    assert by_key["noticed"]["metrics"]["newest_age_s"] == 1200
+    assert by_key["want"]["metrics"] == {"selected": 0, "triage": 2, "held": 33}
+    assert by_key["took-on"]["metrics"] == {
+        "in_motion": 10, "blocked": 2, "committed_hours": 20}
+    assert by_key["did"]["metrics"]["completed"] == 3
+    assert by_key["did"]["metrics"]["sessions"] == 6
+    assert by_key["did"]["metrics"]["hours"] == 10
+    assert by_key["attending"]["metrics"]["keys"] == 2558
+    assert by_key["attending"]["metrics"]["idle_gaps"] == 1
+    assert by_key["attending"]["metrics"]["longest_gap"] == "33 min"
+    assert by_key["knowing"]["metrics"] == {
+        "active": 17, "total": 23, "critical": 5, "pks_edits": 1}
+    assert by_key["becoming"]["metrics"]["on_track"] == 0
+    assert by_key["becoming"]["metrics"]["domains"] == 1
+    assert by_key["becoming"]["metrics"]["never"] == ["Technical writing"]
+
+
+def test_absent_sources_have_no_metrics_instead_of_zeroes():
+    brief = compose(getter({}), THRESHOLDS, NOW)
+    by_key = {s["key"]: s for s in brief["sections"]}
+    assert by_key["noticed"]["metrics"]["observations"] is None
+    assert by_key["took-on"]["metrics"]["in_motion"] is None
+    assert by_key["knowing"]["metrics"]["active"] is None
+    assert by_key["becoming"]["metrics"]["on_track"] is None
+    assert by_key["becoming"]["metrics"]["never"] == []
+
+
+def test_neglect_tension_lists_every_unpractised_skill():
+    data = fixture("")
+    names = ["Technical writing", "Systems Thinking", "CouchDB data modeling",
+             "Designing practice regimes"]
+    data["acsms/api/dashboard/stats"]["attention"] = [
+        {"name": n, "state": "never-practiced"} for n in names]
+    brief = compose(getter(data), THRESHOLDS, NOW)
+    becoming = next(s for s in brief["sections"] if s["key"] == "becoming")
+    neglect = next(t for t in brief["tensions"] if t["kind"] == "neglect")
+    assert becoming["metrics"]["never"] == names
+    assert neglect["chips"] == names
+    # the compact text line still names the first three; the UI has all four
+    assert len(neglect["evidence"].split(" · ")) == 3
